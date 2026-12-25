@@ -1,0 +1,4 @@
+# Python tools for the decompilation (all MIT): pip install -r requirements.txt
+splat64[mips]>=0.30
+spimdisasm>=1.30
+rabbitizer>=1.12

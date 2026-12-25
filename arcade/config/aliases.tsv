@@ -1,0 +1,64 @@
+# Names for a place inside another variable. SHC only gives the ROM's code when these are
+# variables of their own for the file that uses them, while the file that owns the memory has a
+# larger object there. tools/gameobjs.py exports each name from the owner's object, at its offset.
+#
+# name	inside	offset	used by
+g_8C189129	g_8C189128	1	entry
+g_8C18912A	g_8C189128	2	entry
+g_8C18912B	g_8C189128	3	entry
+g_8C18912C	g_8C189128	4	entry
+g_8C18912D	g_8C189128	5	entry
+g_8C18912E	g_8C189128	6	entry
+g_8C18912F	g_8C189128	7	entry
+g_8C189130	g_8C189128	8	entry
+g_8C189131	g_8C189128	9	entry
+g_8C189132	g_8C189128	10	entry
+g_8C189133	g_8C189128	11	entry
+g_8C189140	g_8C189128	24	sprite, nameentry
+g_8C1891E0	g_8C189128	184	sprite, nameentry
+g_8C18929C	g_8C189284	24	stage
+g_8C21799A	g_8C217998	2	motion
+g_8C2179A1	g_8C2179A0	1	select, dbgtool
+g_8C2179B8	g_8C2179A0	24	stobj
+g_8C27CA84	g_8C27CA80	4	player, motion, hitbox
+g_8C27CA86	g_8C27CA80	6	player
+g_8C27CBAB	g_8C27CBA4	7	actcmd
+g_8C27CBCC	g_8C27CBA4	40	actcmd
+g_8C27CC0C	g_8C27CBA4	104	motion, depth, hitbox, actcmd
+g_8C27CCA0	g_8C27CBA4	252	actcmd, camera
+g_8C359A14	g_8C3599E0	52	sprite
+g_8C359A48	g_8C3599E0	104	sprite
+g_8C359A7C	g_8C3599E0	156	sprite
+g_8C359AB0	g_8C3599E0	208	sprite
+g_8C359AE4	g_8C3599E0	260	sprite
+g_8C359C84	g_8C359C50	52	sprite
+g_8C359CB8	g_8C359C50	104	sprite
+g_8C359CEC	g_8C359C50	156	sprite
+g_8C359E28	g_8C359DF0	56	sprite
+g_8C35BE8C	g_8C35BE7C	16	howto
+g_8C35BE90	g_8C35BE7C	20	demoplay
+g_8C368982	g_8C368980	2	dirtask
+g_8C368998	g_8C368994	4	dirtask
+g_8C36899C	g_8C368994	8	sprite
+g_8C3689A0	g_8C368994	12	sprite
+g_8C3689A4	g_8C368994	16	sprite
+g_8C3689A8	g_8C368994	20	sprite
+g_8C3689AC	g_8C368994	24	sprite
+g_8C3689B0	g_8C368994	28	sprite
+g_8C3689B5	g_8C368994	33	dirtask
+g_8C3689B6	g_8C368994	34	sprite, dirtask
+g_8C3689B9	g_8C368994	37	dirtask
+g_8C36A005	g_8C369EA0	357	unpack
+g_8C36A348	g_8C36A324	36	rndend
+g_8C12EE44	g_8C12EDCC	120	nameentry
+g_8C12EE4C	g_8C12EDCC	128	credit
+g_8C12EE54	g_8C12EDCC	136	credit
+g_8C12EE5C	g_8C12EDCC	144	credit
+g_8C12EE64	g_8C12EDCC	152	credit
+g_8C12EEBC	g_8C12EDCC	240	credit
+g_8C12EEC4	g_8C12EDCC	248	credit
+g_8C12EF1C	g_8C12EDCC	336	nameentry
+g_8C12EF24	g_8C12EDCC	344	credit
+g_8C12EF2C	g_8C12EDCC	352	credit
+g_8C12EF3C	g_8C12EDCC	368	nameentry
+g_8C2179C0	g_8C2179A0	32	stevent

@@ -1,0 +1,1 @@
+-cpu=sh4 -endian=little -fpu=single -division=cpu -optimize=1 -macsave=0 -size

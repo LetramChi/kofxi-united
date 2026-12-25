@@ -1,0 +1,15 @@
+# The least size, in bytes, that a C file is given to the compiler with: "file bytes" per line (docs/matching.md, "The size
+# of the file"). Files not listed are compiled as they are.
+src/game/nameentry.c 34000
+src/game/chrdata.c 160000
+src/game/gauge.c 170000
+src/game/rndpose.c 200000
+src/game/padplay.c 180000
+src/game/disctask.c 180000
+src/game/challist.c 180000
+src/game/ribbon.c 180000
+src/game/tagpass.c 180000
+src/game/tagswap.c 180000
+src/game/team.c 200000
+src/game/exdir.c 200000
+src/game/number8.c 180000

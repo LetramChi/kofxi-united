@@ -1,0 +1,23 @@
+# Nothing of the game goes into the repository: the disc, the executable and everything made from them
+build/
+disc/
+*.iso
+*.chd
+*.bin
+SLPS_256.60
+*.elf
+*.o
+*.obj
+# tools downloaded by tools/setup.py, and the SDK files you bring
+tools/binutils/
+tools/wibo
+tools/mwcc/
+tools/sdk/
+tools/m2c
+assets/
+__pycache__/
+.venv/
+memcard/
+*.iso
+data-ps2/
+images/

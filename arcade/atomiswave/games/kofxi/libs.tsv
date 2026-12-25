@@ -1,0 +1,70 @@
+address	library	version	build_date	source	status
+8C108CDD	syStartKn	2.08	Nov 27 2004	Shinobi for AtomisWave 2.01, not public	to decompile
+8C108D11	AIPP	0.60	Nov 27 2004	Shinobi for AtomisWave 2.01, not public	to decompile
+8C108F0D	Ninja2	2.01.009	Aug 30 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C1091F1	Nindows2	2.11	Aug 08 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C1095D9	ADXT	5.93	Jul 13 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C109D35	gdFsDmy	1.13	Apr 21 2005	Shinobi for AtomisWave 2.01, not public	to decompile
+8C109D65	pdKbd	2.00	Mar 09 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C109D95	pd	2.02	Mar 09 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C109DF9	syMalloc	2.01	Aug 09 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C109E29	syHw	2.01	Jun 07 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C109E59	syTmr	2.03a	Dec 24 1999	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C109E89	syFbr	2.00.05	Dec 24 1999	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C109EB9	syVideo	2.10	Nov 27 2004	Shinobi for AtomisWave 2.01, not public	to decompile
+8C109EE9	syFs	2.00	Dec 27 1999	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C109F19	pdMouse	2.02	Feb 09 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C109F69	syCallback	2.01	Jan 17 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C109F9D	syMem	2.10	Apr 12 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C109FE1	syMng	1.04	Oct 17 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10A011	syMallocMulti	1.00	Aug 15 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10A07B	kamui2	16,5,3,2	Jun 16 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10A5A1	sd2 for DC	2.50.13	Sep 08 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10A6DD	ADXF	5.77	Jun 20 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10A825	CRI LSC	1.10	Jul 12 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10AA01	mwRna	2.01	Apr 13 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10AA4D	SJ	5.53	Feb 25 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10AA9D	syChain	2.08	Oct 24 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10AAD1	syInt	2.02	Jan 18 2001	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10AB01	sySq	2.00	Dec 24 1999	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10AB91	syRtc	1.03	Oct 13 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10AEE1	kd	2.03	Jan 20 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10AFC9	gdCi	1.03	Jul 06 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10BA19	cvFs	1.03	Jul 06 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10BA45	pdPnt	2.02	Feb 09 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10BB11	sxFs	1.10	Apr 21 2005	Shinobi for AtomisWave 2.01, not public	to decompile
+8C10CE61	mwSb	2.00	Sep 08 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10CFD9	Shinobi	2.01	Apr 21 2005	Shinobi for AtomisWave 2.01, not public	to decompile
+8C10D00D	syCache	2.01	Mar 01 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10D041	syMmu	2.00	Oct 29 1999	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10D0F1	syExtChk	2.04	Dec 14 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10D16B	kmdk	1,5,1,2	Jun 16 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10D475	syG2	2.01.03	Oct 25 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10D4B5	pdLcd	2.00	Dec 27 1999	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C10D521	pdVib	2.01	Feb 15 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK
+8C1137D9	sx_SramUtl	0.90	Jun 10 2005	Atomiswave system library (sx_*), not public	to decompile
+8C113821	sx_Coin	0.91	Apr 08 2005	Atomiswave system library (sx_*), not public	to decompile
+8C113875	sx_Input	0.90	Apr 08 2005	Atomiswave system library (sx_*), not public	to decompile
+8C1138A9	sx_Int	0.91	Apr 08 2005	Atomiswave system library (sx_*), not public	to decompile
+8C11390D	sx_System	0.90	Jun 10 2005	Atomiswave system library (sx_*), not public	to decompile
+8C113D79	sx_Credit	0.90	Apr 08 2005	Atomiswave system library (sx_*), not public	to decompile
+8C113DAD	sx_SM_System	0.90	Feb 22 2005	Atomiswave system library (sx_*), not public	to decompile
+8C114199	sx_SystemSetting	0.90	Feb 22 2005	Atomiswave system library (sx_*), not public	to decompile
+8C1144A1	sx_SystemMenu	0.90	Feb 22 2005	Atomiswave system library (sx_*), not public	to decompile
+8C11459D	sx_TestMenu	0.90	Feb 22 2005	Atomiswave system library (sx_*), not public	to decompile
+8C114AAD	sx_CoinSetting	0.90	Feb 22 2005	Atomiswave system library (sx_*), not public	to decompile
+8C114C11	sx_ConfigMenu	0.90	Feb 22 2005	Atomiswave system library (sx_*), not public	to decompile
+8C114F3D	sx_ClearMenu	0.90	Feb 22 2005	Atomiswave system library (sx_*), not public	to decompile
+8C114F91	sx_LongBook	0.90	Dec 08 2003	Atomiswave system library (sx_*), not public	to decompile
+8C114FC9	sx_BackupSrv	0.90	Mar 04 2004	Atomiswave system library (sx_*), not public	to decompile
+8C115001	sx_Sram	0.90	Jun 10 2005	Atomiswave system library (sx_*), not public	to decompile
+8C1150DD	sx_Gun	0.90	Apr 08 2005	Atomiswave system library (sx_*), not public	to decompile
+8C1153C5	sx_SystemBackup	0.90	Apr 08 2005	Atomiswave system library (sx_*), not public	to decompile
+8C115401	sx_Output	0.90	Apr 08 2005	Atomiswave system library (sx_*), not public	to decompile
+8C1155A9	sx_ClockSetting	0.90	Feb 22 2005	Atomiswave system library (sx_*), not public	to decompile
+8C115695	sx_ColorTest	0.90	Feb 22 2005	Atomiswave system library (sx_*), not public	to decompile
+8C11572D	sx_CrossHatch	0.90	Feb 22 2005	Atomiswave system library (sx_*), not public	to decompile
+8C115861	sx_SoundTest	0.90	Feb 22 2005	Atomiswave system library (sx_*), not public	to decompile
+8C115A39	sx_MemoryTest	0.90	Feb 22 2005	Atomiswave system library (sx_*), not public	to decompile
+8C115D49	sx_Bookkeeping	0.90	Feb 22 2005	Atomiswave system library (sx_*), not public	to decompile
+8C118C7A	manatee.drv	2.50.04	Jul 11 2000	Katana SDK R2.00J (to confirm with modscan.py)	link from SDK

@@ -1,0 +1,98 @@
+SDL 3.4.22, Direct3D 12: a fence went back to 0 each time it was used again, and forward to 1. Direct3D wants them only to go up: one that goes
+back may be missed, and then the job it is of is not known to be finished, and what it uses is not let go. Here each use has the next number.
+
+diff --git a/src/gpu/d3d12/SDL_gpu_d3d12.c b/src/gpu/d3d12/SDL_gpu_d3d12.c
+index 6325338..282be94 100644
+--- a/src/gpu/d3d12/SDL_gpu_d3d12.c
++++ b/src/gpu/d3d12/SDL_gpu_d3d12.c
+@@ -117,7 +117,6 @@
+ #define D3D_FEATURE_LEVEL_CHOICE_STR        "11_0"
+ #define MAX_ROOT_SIGNATURE_PARAMETERS         64
+ #define D3D12_FENCE_UNSIGNALED_VALUE          0
+-#define D3D12_FENCE_SIGNAL_VALUE              1
+ // TODO: do these need to be tuned?
+ #define VIEW_GPU_DESCRIPTOR_COUNT             65536
+ #define SAMPLER_GPU_DESCRIPTOR_COUNT          2048
+@@ -737,6 +736,7 @@ typedef struct D3D12Fence
+     ID3D12Fence *handle;
+     HANDLE event; // used for blocking
+     SDL_AtomicInt referenceCount;
++    Uint64 value; // what it is signaled with this time: it only goes up
+ } D3D12Fence;
+ 
+ struct D3D12DescriptorHeap
+@@ -1560,7 +1560,7 @@ static bool D3D12_QueryFence(
+     SDL_GPUFence *fence)
+ {
+     D3D12Fence *d3d12Fence = (D3D12Fence *)fence;
+-    return ID3D12Fence_GetCompletedValue(d3d12Fence->handle) == D3D12_FENCE_SIGNAL_VALUE;
++    return ID3D12Fence_GetCompletedValue(d3d12Fence->handle) >= d3d12Fence->value;
+ }
+ 
+ static void D3D12_INTERNAL_DestroyDescriptorHeap(D3D12DescriptorHeap *descriptorHeap)
+@@ -7381,11 +7381,11 @@ static D3D12Fence *D3D12_INTERNAL_AcquireFence(
+     } else {
+         fence = renderer->availableFences[renderer->availableFenceCount - 1];
+         renderer->availableFenceCount -= 1;
+-        ID3D12Fence_Signal(fence->handle, D3D12_FENCE_UNSIGNALED_VALUE);
+     }
+ 
+     SDL_UnlockMutex(renderer->fenceLock);
+ 
++    fence->value += 1;
+     (void)SDL_AtomicIncRef(&fence->referenceCount);
+     return fence;
+ }
+@@ -8072,7 +8072,7 @@ static bool D3D12_INTERNAL_Submit(
+     res = ID3D12CommandQueue_Signal(
+         renderer->commandQueue,
+         d3d12CommandBuffer->inFlightFence->handle,
+-        D3D12_FENCE_SIGNAL_VALUE);
++        d3d12CommandBuffer->inFlightFence->value);
+     if (FAILED(res)) {
+         SDL_UnlockMutex(renderer->submitLock);
+         CHECK_D3D12_ERROR_AND_RETURN("Failed to enqueue fence signal!", false);
+@@ -8151,7 +8151,7 @@ static bool D3D12_INTERNAL_Submit(
+         Uint64 fenceValue = ID3D12Fence_GetCompletedValue(
+             renderer->submittedCommandBuffers[i]->inFlightFence->handle);
+ 
+-        if (fenceValue == D3D12_FENCE_SIGNAL_VALUE) {
++        if (fenceValue >= renderer->submittedCommandBuffers[i]->inFlightFence->value) {
+             result &= D3D12_INTERNAL_CleanCommandBuffer(
+                 renderer,
+                 renderer->submittedCommandBuffers[i],
+@@ -8224,13 +8224,13 @@ static bool D3D12_Wait(
+         ID3D12CommandQueue_Signal(
+             renderer->commandQueue,
+             fence->handle,
+-            D3D12_FENCE_SIGNAL_VALUE);
++            fence->value);
+ 
+         // ...and then block on it.
+-        if (ID3D12Fence_GetCompletedValue(fence->handle) != D3D12_FENCE_SIGNAL_VALUE) {
++        if (ID3D12Fence_GetCompletedValue(fence->handle) < fence->value) {
+             res = ID3D12Fence_SetEventOnCompletion(
+                 fence->handle,
+-                D3D12_FENCE_SIGNAL_VALUE,
++                fence->value,
+                 fence->event);
+             CHECK_D3D12_ERROR_AND_RETURN("Setting fence event failed", false);
+ 
+@@ -8278,7 +8278,7 @@ static bool D3D12_WaitForFences(
+ 
+         res = ID3D12Fence_SetEventOnCompletion(
+             fence->handle,
+-            D3D12_FENCE_SIGNAL_VALUE,
++            fence->value,
+             fence->event);
+         CHECK_D3D12_ERROR_AND_RETURN("Setting fence event failed", false);
+ 
+@@ -8303,7 +8303,7 @@ static bool D3D12_WaitForFences(
+         Uint64 fenceValue = ID3D12Fence_GetCompletedValue(
+             renderer->submittedCommandBuffers[i]->inFlightFence->handle);
+ 
+-        if (fenceValue == D3D12_FENCE_SIGNAL_VALUE) {
++        if (fenceValue >= renderer->submittedCommandBuffers[i]->inFlightFence->value) {
+             result &= D3D12_INTERNAL_CleanCommandBuffer(
+                 renderer,
+                 renderer->submittedCommandBuffers[i],

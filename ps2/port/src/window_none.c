@@ -1,0 +1,24 @@
+/* Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md */
+/* window_none.c - no window: the tests */
+#ifndef _WIN32
+#include <stdio.h>
+#include <time.h>
+#include "port.h"
+#include "window.h"
+double window_clock(void) { return clock() * 1000.0 / CLOCKS_PER_SEC; }
+int window_png(unsigned long *dots, int w, int h) { return 0; }
+void menu_notice(const char *what, const char *value) { port_log("%s: %s\n", what, value ? value : ""); }
+int window_open(void) { return 0; }
+void window_took(const char *what) { }
+void window_frame(void) { }
+int window_sound(const short *data, int n) { return 0; }
+void window_error(const char *text) { }
+void window_text(const char *text) { puts(text); }
+int window_ask(const char *text) { return 0; }
+int window_arcade_first(void) { return 0; }
+int window_progress(int percent) { return 1; }
+int window_restart(void) { return 0; }
+void window_arcade(void) { port_log("to the arcade version\n"); }
+int window_pick(char *path, int size) { return 0; }
+void window_key_name(int key, char *s, int size) { snprintf(s, size, "KEY %d", key); }
+#endif

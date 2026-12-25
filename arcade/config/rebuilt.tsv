@@ -1,0 +1,7 @@
+# Sega modules the game linked from another build of the library: the same code, only the version
+# string differs. tools/bootobjs.py copies each one out of Katana R2.00J's library into build/ and puts
+# the game's string in; every other byte is the library's.
+#
+# address	section	library	module	string in R2.00J	string in the game
+8C039760,8C121D70	PSG,DSG	shinobi2.lib	syIntCtrl_	2.01 Build:Nov 10 1999 16:15:19	2.02 Build:Jan 18 2001 22:55:12
+8C1223B0	DSG	shinobi2.lib	sy_g2_version_	2.01.01 Build:Apr 13 2000 18:32:04	2.01.03 Build:Oct 25 2000 20:15:13

@@ -1,0 +1,89 @@
+# Modules of Sega's libraries whose place modscan.py does not settle: twins (the same code under
+# two names, as sdShotSetPan and sdMidiSetPan), code too short to be looked for (under 16 bytes),
+# and modules that are only work areas. Each one exports a name that code already linked uses at an
+# address of this program, and its bytes are the ROM's there (tools/placemods.py writes this list).
+#
+# address	section	library	module
+8C0134F4	PSG	Ninja2.lib	njRoundUp_
+8C013518	PSG	Ninja2.lib	njSin_
+8C01BBF8	PSG	sg_sd2.lib	sd_memblk_set_transfer_mode_
+8C01C52C	PSG	sg_sd2.lib	sd_mlt_download_
+8C01D188	PSG	sg_sd2.lib	sd_shot_set_pan_
+8C01D23C	PSG	sg_sd2.lib	sd_shot_set_vol_
+8C020EF4	PSG	shinobi2.lib	pdmain_
+8C0260C0	PSG	kamui2.lib	kmyGetDMATime_kmydma_lib_
+8C0269A0	PSG	kamui2.lib	kmySetDMACallback_kmydma_lib_
+8C029EC0	PSG	kamui2.lib	kmGetFreeTextureMem_km2tex_lib_
+8C031FE8	PSG	sg_sd2.lib	sd_memblk_execute_callback_
+8C032538	PSG	sg_sd2.lib	sd_memblk_set_user_set_prm_
+8C032D3C	PSG	sg_sd2.lib	sd_shot_reset_prm_wrk_
+8C035CE4	PSG	adx_sofdec_mwk2.lib	adx_fcch
+8C039760	PSG	shinobi2.lib	syIntCtrl_
+8C03DFB8	PSG	shinobi2.lib	pdpnt_
+8C0425C0	PSG	kamui2.lib	kmyGetLastTextureDMAID_kmybase_lib_
+8C043EA0	PSG	kamui2.lib	kmySetDMAValue_kmydma_lib_
+8C04BD40	PSG	sg_sd2.lib	sd_snd_mem_read_sint32_
+8C04BE14	PSG	sg_sd2.lib	sd_snd_mem_read_uint8_
+8C04C328	PSG	sg_sd2.lib	sd_midi_server_
+8C04C544	PSG	sg_sd2.lib	sd_midi_set_pan_
+8C04CD64	PSG	sg_sd2.lib	sd_sys_flush_host_cmd_
+8C052668	PSG	shinobi2.lib	mpsmp_
+8C053580	PSG	kamui2.lib	kmyIsEnabledASyncCopy_kmybase_lib_
+8C055A1C	PSG	sg_sd2.lib	sd_midi_reset_prm_wrk_
+8C05633C	PSG	sg_sd2.lib	sd_pstm_close_port_mw_
+8C056348	PSG	sg_sd2.lib	sd_pstm_get_cur_adr_mw_
+8C0565F0	PSG	sg_sd2.lib	sd_pstm_play_mw_
+8C05661C	PSG	sg_sd2.lib	sd_pstm_reset_prm_mw_
+8C056664	PSG	sg_sd2.lib	sd_pstm_set_drct_lev_mw_
+8C056670	PSG	sg_sd2.lib	sd_pstm_set_fx_ch_mw_
+8C05667C	PSG	sg_sd2.lib	sd_pstm_set_pan_mw_
+8C056688	PSG	sg_sd2.lib	sd_pstm_set_pitch_mw_
+8C056694	PSG	sg_sd2.lib	sd_pstm_set_use_ch_mw_
+8C0566A0	PSG	sg_sd2.lib	sd_pstm_set_vol_mw_
+8C0566AC	PSG	sg_sd2.lib	sd_pstm_stop_mw_
+8C05A754	PSG	sg_sd2.lib	sd_snd_mem_write_uint32_
+8C0FC690	P	sh4nlfzn.lib	abs
+8C0FC740	P	sh4nlfzn.lib	cos
+8C0FC970	P	sh4nlfzn.lib	srand
+8C0FC97C	P	sh4nlfzn.lib	strcmp
+8C10656C	P	sh4nlfzn.lib	floorf
+8C1065BC	P	sh4nlfzn.lib	memcmp
+8C108204	P	sh4nlfzn.lib	_umemcmp
+8C108900	P	sh4nlfzn.lib	log10
+8C116CAC	DSG	Ninja2.lib	njGlobal_
+8C121F04	DSG	kamui2.lib	kmiglobal_km2base_lib_
+8C1220C4	DSG	shinobi2.lib	sy_g2_variable_
+8C1223B0	DSG	shinobi2.lib	sy_g2_version_
+8C126C60	DSG32	kamui2.lib	kmiasmglobal_km2base_lib_
+8C1327EC	D	sh4nlfzn.lib	_rnext
+8C134C60	BSG	shinobi2.lib	pdmain_
+8C13D60C	BSG	Ninja2.lib	njGlobal_
+8C13E040	BSG	sg_sd2.lib	sd_global_variable_
+8C148A78	BSG	kamui2.lib	kmyDisplayDevice_kmydisplay_lib_
+8C148C28	BSG	kamui2.lib	kmyFogDevice_kmyFog_lib_
+8C149210	BSG	kamui2.lib	kmypaletteDevice_kmypalette_lib_
+8C14A238	BSG	kamui2.lib	kmiglobal_km2base_lib_
+8C14BEF0	BSG	sg_sd2.lib	sd_buffer_
+8C159E2C	BSG	shinobi2.lib	sy_g2_variable_
+8C15B164	BSG	kamui2.lib	kmyDriverObject_kmybase_lib_
+8C15B188	BSG	kamui2.lib	kmyPVR2Device_kmybase_lib_
+8C15B1BC	BSG	kamui2.lib	kmyTADevice_kmynative_lib_
+8C15C500	BSG32	Ninja2.lib	njGlobal_
+8C15CA80	BSG32	kamui2.lib	kmyDMAWork_kmydma_lib_
+8C38DC58	B	sh4nlfzn.lib	_errno
+# math functions, told apart by the inner one they call (__in_ceils...); ceilf and log10 are the
+# copies Ninja and the sound library name
+8C0FC6F0	P	sh4nlfzn.lib	ceil
+8C0FC790	P	sh4nlfzn.lib	log10f
+8C0FC8E4	P	sh4nlfzn.lib	sin
+8C10651C	P	sh4nlfzn.lib	ceilf
+# sections no code refers to: the only gap left between their neighbours, with their bytes
+8C035CE4	PSG	adx_sofdec_mwk2.lib	adx_fcch
+8C10A6D4	CSG	adx_sofdec_mwk2.lib	adx_fcch
+8C132980	BSG	sg_sd2.lib	sd_memblk_set_transfer_mode_
+# twins: the name the rest of the program calls
+8C056354	PSG	sg_sd2.lib	sd_pstm_open_port_mw_
+8C03293C	PSG	sg_sd2.lib	sd_snd_mem_read_uint32_
+8C04BE50	PSG	sg_sd2.lib	sd_snd_mem_write_sint32_
+8C058D0C	PSG	sg_sd2.lib	sd_snd_mem_write_uint8_
+8C0FC6A0	P	sh4nlfzn.lib	atan

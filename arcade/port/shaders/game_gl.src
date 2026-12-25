@@ -1,0 +1,30 @@
+/* game.src for OpenGL 2 (GLSL 1.20), whose cards have no whole numbers and read a texture only by its place */
+vec4 dot_at(vec2 p)
+{
+    p = how.y > 1.5 ? clamp(p, vec2(0.0), size - 1.0) : mod(p, size);
+    vec4 c = texture2D(t, (p + 0.5) / size);
+    if (how.x > 1.5) return texture2D(colours, vec2((mod(floor(c.r * 255.0 + 0.5) + floor(how.w + 0.5) * 16.0, 1024.0) + 0.5) / 1024.0, 0.5));
+    return c;
+}
+
+void main()
+{
+    vec4 c = col;
+
+    if (how.x > 0.5) {
+        vec2 at = clamp(uv.xy / uv.z * size, edges.xy, edges.zw) + 0.0001;
+        if (mod(floor(how.y + 0.5), 2.0) > 0.5) {
+            at -= 0.5;
+            vec2 p = floor(at);
+            vec2 f = floor((at - p) * 256.0) / 256.0;
+            c = mix(mix(dot_at(p), dot_at(p + vec2(1.0, 0.0)), f.x),
+                    mix(dot_at(p + vec2(0.0, 1.0)), dot_at(p + vec2(1.0, 1.0)), f.x), f.y);
+        } else {
+            c = dot_at(floor(at));
+        }
+        if (how.z > 1.5 && c.a < 0.001) discard;
+        c = clamp(c * col + vec4(off.rgb, 0.0), 0.0, 1.0);
+    }
+    if (how.z > 0.5 && how.z < 1.5) c.a = 1.0;
+    gl_FragColor = c;
+}

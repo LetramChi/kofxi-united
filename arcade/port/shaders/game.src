@@ -1,0 +1,36 @@
+/* A strip of the game, as raster.c draws it: the texture's colour (straight, or a place in the palette), smoothed
+ * or not, by the vertices' colour, plus the offset. The same text for GLSL and HLSL:
+ *   FETCH(p) a dot of the texture, PAL(n) a colour of the palette, SIZE the texture's size
+ *   edges: the part of the texture it may read, in dots (gfx_edges)
+ *   flags: 0-1 no texture, straight, palette; 2 smooth; 3 its edges do not repeat; 4 opaque; 5 nothing where the
+ *   alpha is 0; 8- the first colour of its part of the palette */
+vec4 dot_at(ivec2 p, uint flags)
+{
+    ivec2 size = SIZE;
+    if ((flags & 8u) != 0u) p = clamp(p, ivec2(0, 0), size - 1); else p = p & (size - 1);
+    vec4 c = FETCH(p);
+    if ((flags & 3u) == 2u) return PAL((int(flags >> 8u) + int(c.r * 255.0 + 0.5)) & 1023);
+    return c;
+}
+
+vec4 game(vec2 uv, vec4 col, vec4 off, uint flags, vec4 edges)
+{
+    vec4 c = col;
+
+    if ((flags & 3u) != 0u) {
+        vec2 at = clamp(uv * vec2(SIZE), edges.xy, edges.zw);
+        if ((flags & 4u) != 0u) {
+            at -= 0.5;
+            ivec2 p = ivec2(floor(at + 0.0001));
+            vec2 f = clamp(floor((at + 0.0001 - vec2(p)) * 256.0) / 256.0, 0.0, 1.0);
+            c = mix(mix(dot_at(p, flags), dot_at(p + ivec2(1, 0), flags), f.x),
+                    mix(dot_at(p + ivec2(0, 1), flags), dot_at(p + ivec2(1, 1), flags), f.x), f.y);
+        } else {
+            c = dot_at(ivec2(floor(at + 0.0001)), flags);
+        }
+        if ((flags & 32u) != 0u && c.a < 0.001) discard;
+        c = clamp(c * col + vec4(off.rgb, 0.0), 0.0, 1.0);
+    }
+    if ((flags & 16u) != 0u) c.a = 1.0;
+    return c;
+}

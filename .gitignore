@@ -1,0 +1,17 @@
+# nothing of the games goes into the repository
+build/
+data/
+saves/
+rom/
+disc/
+*.iso
+*.chd
+*.zip
+*.bin
+*.exe
+*.elf
+*.xdelta
+SLPS_256.60
+kofxi.ini
+kofxi.log
+__pycache__/

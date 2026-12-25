@@ -1,0 +1,15 @@
+build/
+rom/
+*.bin
+*.obj
+*.elf
+*.fmem1
+*.mrom*
+*.zip
+__pycache__/
+data/
+guest/
+*.exe
+saves/
+*.ic23
+*.ic48

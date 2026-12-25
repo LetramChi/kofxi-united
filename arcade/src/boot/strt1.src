@@ -1,0 +1,368 @@
+; strt1: the first module of the program, Sega's start-up for the Atomiswave board. It was assembly
+; in the original as well. The boot ROM jumps to 8C010000; from there it goes to START_SYS, which is
+; the Dreamcast's, and to syStartKn's _INIT, which calls main().
+;
+; It is also the first input of the link, and it names every section: that gives the program its
+; layout, and the linker fills the table in CSG with where each section starts and ends.
+; Everything but STRT1 is as in Katana R2.00J's strt1.OBJ, plus two labels in the table.
+
+          .EXPORT   _START_SYS
+          .IMPORT   __INIT, __STACK_BOTTOM, _memset
+
+BOOT_STACK: .EQU    H'8C00F400          ; below the program; the vectors (VBR) go from there up
+P2:         .EQU    H'A0000000          ; or'ed into an address: the same memory, not cached
+
+; ---- 8C010000: the board's part (512 bytes) ----
+          .SECTION  STRT1,CODE,ALIGN=4
+boot:
+          mov.l     alpha_adr,r2        ; PT_ALPHA_REF, the video chip's punch-through threshold
+          mov.w     alpha_ref,r3
+          mov.l     r3,@r2
+          bra       entry1
+          nop
+alpha_ref: .DATA.W  H'00FF
+alpha_adr: .DATA.L  H'A05F811C
+entry1:
+          nop
+          bra       entry2
+          nop
+          nop                         ; eleven, not reached
+          nop
+          nop
+          nop
+          nop
+          nop
+          nop
+          nop
+          nop
+          nop
+          nop
+          bra       entry2
+          nop
+          .DATA.L   H'00000055          ; not read
+entry2:
+          nop
+          nop
+          mov.l     cache_inv_adr,r1    ; cache_invalidate(), run from uncached memory
+          mov.l     p2_a,r3
+          or        r3,r1
+          jsr       @r1
+          nop
+          stc       sr,r0               ; no interrupts: SR's mask at 15
+          mov.w     imask_and,r2
+          and       r2,r0
+          or        #H'F0,r0
+          ldc       r0,sr
+          bra       set_stack
+          nop
+imask_and: .DATA.W  H'FF0F,0
+p2_a:     .DATA.L   P2
+cache_inv_adr: .DATA.L cache_invalidate
+
+set_stack:
+          mov.l     stack_p2,r0         ; a stack in uncached memory while the cache is off
+          mov       r0,r15
+          bra       clear_low
+          nop
+stack_p2: .DATA.L   BOOT_STACK+H'20000000
+
+clear_low:
+          mov.l     cache_off_adr,r1    ; cache_off(), uncached too
+          mov.l     p2_b,r3
+          or        r3,r1
+          jsr       @r1
+          nop
+          mov.l     memset_adr,r3       ; memset(8C00FC00, 0, 0x400), through the uncached mirror
+          mov.l     low_adr,r4
+          mov.w     low_size,r6
+          jsr       @r3
+          mov       #0,r5
+          bra       set_regs
+          nop
+low_size: .DATA.W   H'0400,0
+p2_b:     .DATA.L   P2
+cache_off_adr: .DATA.L cache_off
+low_adr:  .DATA.L   H'AC00FC00
+memset_adr: .DATA.L _memset
+
+set_regs:
+          mov.l     sr_init,r0          ; privileged, bank 1, exceptions and interrupts blocked
+          ldc       r0,sr
+          sub       r0,r0
+          mov       r0,r1
+          mov       r0,r2
+          mov       r0,r3
+          mov       r0,r4
+          mov       r0,r5
+          mov       r0,r6
+          mov       r0,r7
+          mov       r0,r8
+          mov       r0,r9
+          mov       r0,r10
+          mov       r0,r11
+          mov       r0,r12
+          mov       r0,r13
+          mov       r0,r14
+          mov.l     stack_adr,r0
+          mov       r0,r15
+          mov.l     vbr_init,r0
+          ldc       r0,vbr
+          mov.l     fpscr_init,r0       ; single precision, round to nearest, denormals as zero
+          lds       r0,fpscr
+          mov.l     start_adr,r0
+          jsr       @r0                 ; START_SYS; it does not come back
+          mov       r1,r0
+hang1:    bra       hang1
+          nop
+start_adr:  .DATA.L _START_SYS
+stack_adr:  .DATA.L BOOT_STACK
+fpscr_init: .DATA.L H'00040000
+sr_init:    .DATA.L H'700000F0
+vbr_init:   .DATA.L BOOT_STACK
+hang2:    bra       hang2
+          nop
+
+cache_off:                              ; CCR = 0
+          mov.l     ccr_adr1,r2
+          mov       #0,r3
+          rts
+          mov.l     r3,@r2
+ccr_adr1: .DATA.L   H'FF00001C
+
+cache_invalidate:                       ; CCR: discard the instruction cache's contents
+          mov.l     ccr_adr2,r0
+          mov.l     @r0,r1
+          mov.l     ccr_and2,r2
+          and       r2,r1
+          mov.w     ccr_ici2,r2
+          or        r2,r1
+          mov.l     r1,@r0
+          bra       inv_end             ; far enough for the change to take effect
+          nop
+          nop
+ccr_ici2: .DATA.W   H'0800
+          nop
+ccr_adr2: .DATA.L   H'FF00001C
+ccr_and2: .DATA.L   H'000089AF
+inv_end:  rts
+          nop
+          .ORG      H'200               ; zeros up to START_SYS
+
+; ---- 8C010200: the Dreamcast's strt1 ----
+          .SECTION  DSGLH,DATA,ALIGN=4
+_START_SYS:
+          nop
+          nop
+          nop
+          nop
+          nop
+          nop
+          mov.l     ccr_adr,r0
+          mov.l     @r0,r1
+          mov.l     ccr_and,r2
+          and       r2,r1
+          mov.w     ccr_ici,r2
+          or        r2,r1
+          mov.l     r1,@r0
+          mov.l     bottom_adr,r0       ; the program's stack
+          mov.l     @r0,r15
+          mov.l     init_adr,r0
+          jmp       @r0                 ; syStartKn's _INIT
+          nop
+ccr_ici:  .DATA.W   H'0800,0
+ccr_adr:  .DATA.L   H'FF00001C
+ccr_and:  .DATA.L   H'000089AF
+bottom_adr: .DATA.L __STACK_BOTTOM
+init_adr: .DATA.L   __INIT
+          .SDATA    "Lib Handle Start"  ; between these two marks go the libraries' handles
+
+          .SECTION  DSGLE,DATA,ALIGN=4
+          .DATA.L   0,0,0,0
+          .SDATA    "Lib Handle End  "
+
+          .SECTION  PSG,CODE,ALIGN=4
+          .SECTION  PSGRSV0,CODE,ALIGN=4
+          .SECTION  PSGRSV1,CODE,ALIGN=4
+          .SECTION  PSGRSV2,CODE,ALIGN=4
+          .SECTION  PSGRSV3,CODE,ALIGN=4
+          .SECTION  PUSER0,CODE,ALIGN=4
+          .SECTION  PUSER1,CODE,ALIGN=4
+          .SECTION  PUSER2,CODE,ALIGN=4
+          .SECTION  PUSER3,CODE,ALIGN=4
+          .SECTION  P,CODE,ALIGN=4
+
+          .SECTION  CSG,DATA,ALIGN=4
+          .EXPORT   __D_ROM, __D32_ROM, __D_BGN, __D4_END
+          .EXPORT   __D32_BGN, __D_END, __B_BGN, __B4_END
+          .EXPORT   __B32_BGN, __B_END, __BGAP_BGN, __BGAP_END
+          .EXPORT   __BSS_END, __PRESG_BGN, __PRESG_END, __POSTSG_BGN
+          .EXPORT   __POSTSG_END, __PRE_BGN, __PRE_END, __POST_BGN
+          .EXPORT   __POST_END, __DSGLH_BGN, __DSGLH_END, __DSGLE_BGN
+          .EXPORT   __DSGLE_END, __DSG_ROM, __DSG32_ROM, __DSG_BGN
+          .EXPORT   __DSG4_END, __DSG32_BGN, __DSG_END, __BSG_BGN
+          .EXPORT   __BSG4_END, __BSG32_BGN, __BSG_END, __START_PSGSFD00
+          .EXPORT   __START_PSGSFD01, __START_PSGSFD02, __START_PSGSFD03, __START_PSGSFD04
+          .EXPORT   __START_PSGSFD05, __START_PSGSFD06, __START_PSGSFD07, __START_PSGSFD08
+          .EXPORT   __START_PSGSFD09, __START_PSGSFD10, __START_PSGSFD11, __START_PSGSFD12
+          .EXPORT   __START_PSGSFD13, __START_PSGSFD14, __START_PSGSFD15, __END_PSGSFD00
+          .EXPORT   __END_PSGSFD01, __END_PSGSFD02, __END_PSGSFD03, __END_PSGSFD04
+          .EXPORT   __END_PSGSFD05, __END_PSGSFD06, __END_PSGSFD07, __END_PSGSFD08
+          .EXPORT   __END_PSGSFD09, __END_PSGSFD10, __END_PSGSFD11, __END_PSGSFD12
+          .EXPORT   __END_PSGSFD13, __END_PSGSFD14, __END_PSGSFD15, __SIZE_PSGSFD00
+          .EXPORT   __SIZE_PSGSFD01, __SIZE_PSGSFD02, __SIZE_PSGSFD03, __SIZE_PSGSFD04
+          .EXPORT   __SIZE_PSGSFD05, __SIZE_PSGSFD06, __SIZE_PSGSFD07, __SIZE_PSGSFD08
+          .EXPORT   __SIZE_PSGSFD09, __SIZE_PSGSFD10, __SIZE_PSGSFD11, __SIZE_PSGSFD12
+          .EXPORT   __SIZE_PSGSFD13, __SIZE_PSGSFD14, __SIZE_PSGSFD15
+__D_ROM:          .DATA.L   (STARTOF D)
+__D32_ROM:        .DATA.L   (STARTOF D32)
+__D_BGN:          .DATA.L   (STARTOF R)
+__D4_END:         .DATA.L   (STARTOF R)+(SIZEOF R)
+__D32_BGN:        .DATA.L   (STARTOF R32)
+__D_END:          .DATA.L   (STARTOF R32)+(SIZEOF R32)
+__B_BGN:          .DATA.L   (STARTOF B)
+__B4_END:         .DATA.L   (STARTOF B)+(SIZEOF B)
+__B32_BGN:        .DATA.L   (STARTOF B32)
+__B_END:          .DATA.L   (STARTOF B32)+(SIZEOF B32)
+__BGAP_BGN:       .DATA.L   (STARTOF BGAP)
+__BGAP_END:       .DATA.L   (STARTOF BGAP)+(SIZEOF BGAP)
+__BSS_END:        .DATA.L   (STARTOF BGAP)+(SIZEOF BGAP)
+__PRESG_BGN:      .DATA.L   (STARTOF DSG_INIT_)
+__PRESG_END:      .DATA.L   (STARTOF DSG_INIT_)+(SIZEOF DSG_INIT_)
+__POSTSG_BGN:     .DATA.L   (STARTOF DSG_END_)
+__POSTSG_END:     .DATA.L   (STARTOF DSG_END_)+(SIZEOF DSG_END_)
+__PRE_BGN:        .DATA.L   (STARTOF D_INIT_)
+__PRE_END:        .DATA.L   (STARTOF D_INIT_)+(SIZEOF D_INIT_)
+__POST_BGN:       .DATA.L   (STARTOF D_END_)
+__POST_END:       .DATA.L   (STARTOF D_END_)+(SIZEOF D_END_)
+; the board's two: an empty section between CSG_$VTBL and C, whose name is not known (not in R2.00J).
+; Nothing in the program reads them
+          .DATA.L   (STARTOF C)
+          .DATA.L   (STARTOF C)
+__DSGLH_BGN:      .DATA.L   (STARTOF DSGLH)
+__DSGLH_END:      .DATA.L   (STARTOF DSGLH)+(SIZEOF DSGLH)
+__DSGLE_BGN:      .DATA.L   (STARTOF DSGLE)
+__DSGLE_END:      .DATA.L   (STARTOF DSGLE)+(SIZEOF DSGLE)
+__DSG_ROM:        .DATA.L   (STARTOF DSG)
+__DSG32_ROM:      .DATA.L   (STARTOF DSG32)
+__DSG_BGN:        .DATA.L   (STARTOF RSG)
+__DSG4_END:       .DATA.L   (STARTOF RSG)+(SIZEOF RSG)
+__DSG32_BGN:      .DATA.L   (STARTOF RSG32)
+__DSG_END:        .DATA.L   (STARTOF RSG32)+(SIZEOF RSG32)
+__BSG_BGN:        .DATA.L   (STARTOF BSG)
+__BSG4_END:       .DATA.L   (STARTOF BSG)+(SIZEOF BSG)
+__BSG32_BGN:      .DATA.L   (STARTOF BSG32)
+__BSG_END:        .DATA.L   (STARTOF BSG32)+(SIZEOF BSG32)
+__START_PSGSFD00: .DATA.L   (STARTOF PSGSFD00)
+__START_PSGSFD01: .DATA.L   (STARTOF PSGSFD01)
+__START_PSGSFD02: .DATA.L   (STARTOF PSGSFD02)
+__START_PSGSFD03: .DATA.L   (STARTOF PSGSFD03)
+__START_PSGSFD04: .DATA.L   (STARTOF PSGSFD04)
+__START_PSGSFD05: .DATA.L   (STARTOF PSGSFD05)
+__START_PSGSFD06: .DATA.L   (STARTOF PSGSFD06)
+__START_PSGSFD07: .DATA.L   (STARTOF PSGSFD07)
+__START_PSGSFD08: .DATA.L   (STARTOF PSGSFD08)
+__START_PSGSFD09: .DATA.L   (STARTOF PSGSFD09)
+__START_PSGSFD10: .DATA.L   (STARTOF PSGSFD10)
+__START_PSGSFD11: .DATA.L   (STARTOF PSGSFD11)
+__START_PSGSFD12: .DATA.L   (STARTOF PSGSFD12)
+__START_PSGSFD13: .DATA.L   (STARTOF PSGSFD13)
+__START_PSGSFD14: .DATA.L   (STARTOF PSGSFD14)
+__START_PSGSFD15: .DATA.L   (STARTOF PSGSFD15)
+__END_PSGSFD00:   .DATA.L   (STARTOF PSGSFD00)+(SIZEOF PSGSFD00)
+__END_PSGSFD01:   .DATA.L   (STARTOF PSGSFD01)+(SIZEOF PSGSFD01)
+__END_PSGSFD02:   .DATA.L   (STARTOF PSGSFD02)+(SIZEOF PSGSFD02)
+__END_PSGSFD03:   .DATA.L   (STARTOF PSGSFD03)+(SIZEOF PSGSFD03)
+__END_PSGSFD04:   .DATA.L   (STARTOF PSGSFD04)+(SIZEOF PSGSFD04)
+__END_PSGSFD05:   .DATA.L   (STARTOF PSGSFD05)+(SIZEOF PSGSFD05)
+__END_PSGSFD06:   .DATA.L   (STARTOF PSGSFD06)+(SIZEOF PSGSFD06)
+__END_PSGSFD07:   .DATA.L   (STARTOF PSGSFD07)+(SIZEOF PSGSFD07)
+__END_PSGSFD08:   .DATA.L   (STARTOF PSGSFD08)+(SIZEOF PSGSFD08)
+__END_PSGSFD09:   .DATA.L   (STARTOF PSGSFD09)+(SIZEOF PSGSFD09)
+__END_PSGSFD10:   .DATA.L   (STARTOF PSGSFD10)+(SIZEOF PSGSFD10)
+__END_PSGSFD11:   .DATA.L   (STARTOF PSGSFD11)+(SIZEOF PSGSFD11)
+__END_PSGSFD12:   .DATA.L   (STARTOF PSGSFD12)+(SIZEOF PSGSFD12)
+__END_PSGSFD13:   .DATA.L   (STARTOF PSGSFD13)+(SIZEOF PSGSFD13)
+__END_PSGSFD14:   .DATA.L   (STARTOF PSGSFD14)+(SIZEOF PSGSFD14)
+__END_PSGSFD15:   .DATA.L   (STARTOF PSGSFD15)+(SIZEOF PSGSFD15)
+__SIZE_PSGSFD00:  .DATA.L   (SIZEOF PSGSFD00)
+__SIZE_PSGSFD01:  .DATA.L   (SIZEOF PSGSFD01)
+__SIZE_PSGSFD02:  .DATA.L   (SIZEOF PSGSFD02)
+__SIZE_PSGSFD03:  .DATA.L   (SIZEOF PSGSFD03)
+__SIZE_PSGSFD04:  .DATA.L   (SIZEOF PSGSFD04)
+__SIZE_PSGSFD05:  .DATA.L   (SIZEOF PSGSFD05)
+__SIZE_PSGSFD06:  .DATA.L   (SIZEOF PSGSFD06)
+__SIZE_PSGSFD07:  .DATA.L   (SIZEOF PSGSFD07)
+__SIZE_PSGSFD08:  .DATA.L   (SIZEOF PSGSFD08)
+__SIZE_PSGSFD09:  .DATA.L   (SIZEOF PSGSFD09)
+__SIZE_PSGSFD10:  .DATA.L   (SIZEOF PSGSFD10)
+__SIZE_PSGSFD11:  .DATA.L   (SIZEOF PSGSFD11)
+__SIZE_PSGSFD12:  .DATA.L   (SIZEOF PSGSFD12)
+__SIZE_PSGSFD13:  .DATA.L   (SIZEOF PSGSFD13)
+__SIZE_PSGSFD14:  .DATA.L   (SIZEOF PSGSFD14)
+__SIZE_PSGSFD15:  .DATA.L   (SIZEOF PSGSFD15)
+
+          .SECTION  CSG32,DATA,ALIGN=32
+          .SECTION  CSG_$VTBL,DATA,ALIGN=4
+          .SECTION  C,DATA,ALIGN=4
+          .SECTION  C32,DATA,ALIGN=32
+          .SECTION  C_$VTBL,DATA,ALIGN=4
+          .SECTION  DSG,DATA,ALIGN=4
+          .SECTION  DSG32,DATA,ALIGN=32
+          .SECTION  DSG_INIT_,DATA,ALIGN=4
+          .SECTION  DSG_END_,DATA,ALIGN=4
+          .SECTION  DSGRSV0,DATA,ALIGN=4
+          .SECTION  DSGRSV1,DATA,ALIGN=4
+          .SECTION  DSGRSV2,DATA,ALIGN=4
+          .SECTION  DSGRSV3,DATA,ALIGN=4
+          .SECTION  DUSER0,DATA,ALIGN=4
+          .SECTION  DUSER1,DATA,ALIGN=4
+          .SECTION  DUSER2,DATA,ALIGN=4
+          .SECTION  DUSER3,DATA,ALIGN=4
+          .SECTION  D,DATA,ALIGN=4
+          .SECTION  D32,DATA,ALIGN=32
+          .SECTION  D_INIT_,DATA,ALIGN=4
+          .SECTION  D_END_,DATA,ALIGN=4
+          .SECTION  RSG,DATA,ALIGN=4
+          .SECTION  RSG32,DATA,ALIGN=32
+          .SECTION  R,DATA,ALIGN=4
+          .SECTION  R32,DATA,ALIGN=32
+          .SECTION  PSGSFD00,CODE,ALIGN=4
+          .SECTION  PSGSFD01,CODE,ALIGN=4
+          .SECTION  PSGSFD02,CODE,ALIGN=4
+          .SECTION  PSGSFD03,CODE,ALIGN=4
+          .SECTION  PSGSFD04,CODE,ALIGN=4
+          .SECTION  PSGSFD05,CODE,ALIGN=4
+          .SECTION  PSGSFD06,CODE,ALIGN=4
+          .SECTION  PSGSFD07,CODE,ALIGN=4
+          .SECTION  PSGSFD08,CODE,ALIGN=4
+          .SECTION  PSGSFD09,CODE,ALIGN=4
+          .SECTION  PSGSFD10,CODE,ALIGN=4
+          .SECTION  PSGSFD11,CODE,ALIGN=4
+          .SECTION  PSGSFD12,CODE,ALIGN=4
+          .SECTION  PSGSFD13,CODE,ALIGN=4
+          .SECTION  PSGSFD14,CODE,ALIGN=4
+          .SECTION  PSGSFD15,CODE,ALIGN=4
+          .SECTION  DSGSFD00,DATA,ALIGN=4
+          .SECTION  DSGSFD01,DATA,ALIGN=4
+          .SECTION  DSGSFD02,DATA,ALIGN=4
+          .SECTION  DSGSFD03,DATA,ALIGN=4
+          .SECTION  DSGSFD04,DATA,ALIGN=4
+          .SECTION  DSGSFD05,DATA,ALIGN=4
+          .SECTION  DSGSFD06,DATA,ALIGN=4
+          .SECTION  DSGSFD07,DATA,ALIGN=4
+          .SECTION  DSGSFD08,DATA,ALIGN=4
+          .SECTION  DSGSFD09,DATA,ALIGN=4
+          .SECTION  DSGSFD10,DATA,ALIGN=4
+          .SECTION  DSGSFD11,DATA,ALIGN=4
+          .SECTION  DSGSFD12,DATA,ALIGN=4
+          .SECTION  DSGSFD13,DATA,ALIGN=4
+          .SECTION  DSGSFD14,DATA,ALIGN=4
+          .SECTION  DSGSFD15,DATA,ALIGN=4
+          .SECTION  BSG,DATA,ALIGN=4
+          .SECTION  BSG32,DATA,ALIGN=32
+          .SECTION  B,DATA,ALIGN=4
+          .SECTION  B32,DATA,ALIGN=32
+          .SECTION  BGAP,DATA,ALIGN=32
+          .RES.B    32
+
+          .END

@@ -1,0 +1,41 @@
+# splat configuration for KOF XI PS2 (SLPS_256.60), written by tools/mkconfig.py: a starting point.
+# Layout without section headers: code up to 00358400 (given), the rest data.
+name: SLPS_256.60
+sha1: 5b40279f5de311847c5df352022dbb045d3ddd9c
+options:
+  basename: SLPS_256.60
+  target_path: build/SLPS_256.60
+  base_path: ..
+  platform: ps2
+  compiler: MWCCPS2
+  asm_path: build/asm
+  src_path: src
+  build_path: build
+  ld_script_path: build/SLPS_256.60.ld
+  symbol_addrs_path: [config/symbol_addrs.txt, build/census_syms.txt]
+  undefined_funcs_auto_path: build/undefined_funcs_auto.txt
+  undefined_syms_auto_path: build/undefined_syms_auto.txt
+  find_file_boundaries: True
+  ld_align_section_vram_end: False
+  ld_align_segment_vram_end: False
+  subalign: 16  # Metrowerks aligns each function on 16 (every code and data file here starts on 16)
+  use_legacy_include_asm: False
+  section_order: [".text", ".data", ".rodata", ".bss"]
+  auto_link_sections: [".data", ".rodata", ".bss"]
+  string_encoding: EUC-JP
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
+segments:
+  - [0x0, bin, elf_header]
+  - name: main
+    type: code
+    start: 0x100
+    vram: 0x00100000
+    align: 4
+    bss_size: 0x19F6880
+    subsegments:
+      - [0x100, asm]  # .text at 00100000
+      - [0x258500, data]  # .data at 00358400
+      - { type: bss, vram: 0x00405700 }
+  - [0x305800, bin, elf_tail]
+  - [0x3059D8]

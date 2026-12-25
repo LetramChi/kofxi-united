@@ -1,0 +1,35 @@
+/* number8.c - a number of eight digits in a frame, without its leading zeros */
+#include "game/kofxi.h"
+
+typedef struct {
+    unsigned short x;
+    unsigned short y;
+    unsigned short w;
+    unsigned short h;
+    unsigned char z;
+    char p[3];
+} R;
+extern void func_00302EA0(int, int, int, int, int, int, int, int, int, int, int, int);
+extern R D_003D2620;
+extern void func_00302E00(R *, int, int, int, int);
+/* n on x, y: eight digits of 16 by 16, two in a byte's place of the sheet */
+void func_00335BF0(int x, unsigned int y, int n)
+{
+    int i;
+    int d;
+    int q;
+    int f;
+
+    func_00302E00(&D_003D2620, x, y, 0x80, 0x10);
+    f = 0;
+    for (d = 10000000, i = 0; i < 8; i++, x += 16) {
+        q = n / d;
+        n %= d;
+        d /= 10;
+        if (q || (!q && f)) {
+            func_00302EA0(x, y - 14, -0x57CD, 16, 16, (unsigned int)(q % 16) * 16, q / 16 * 16 + 0x150, 16, 16, 0xFF, 0,
+                          3);
+            f = 1;
+        }
+    }
+}

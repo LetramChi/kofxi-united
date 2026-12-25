@@ -1,0 +1,32 @@
+# Section layout of KOF XI's program, in link order.
+#
+# How it was found:
+#  - label: the section-label table the linker filled in strt1's constants (0x8C108B68..0x8C108C7C),
+#    read through the start-up code that uses it (syStartKn's _INIT and _INITSCT: which word is the
+#    start and which the end of the B, D, DSG, BSG and BGAP areas).
+#  - modules: where atomiswave/tools/modscan.py places the exact Katana R2.00J modules of that section name.
+#  - edge: an edge between two regions inferred from the modules on either side; "uncertain" ones
+#    are where a later look (or the first real link) may move it.
+# Names in capitals that Sega's objects use (PSG, CSG, DSG, DSG32, DSGLH, DSGLE, BSG, B, D, C, P)
+# are theirs; only STRT1, the board's boot code, has a name of ours. The first module of the link,
+# strt1 (src/boot/strt1.src), declares every section, empty ones too, in this order. The empty ones
+# explain the gaps: CSG32, C32, D32 and RSG32 are aligned to 32 bytes and leave zeros before them.
+#
+# section	start	end	in_image	source	note
+STRT1	8C010000	8C010200	yes	edge	boot code at gamePC, before strt1's DSGLH; the board's strt1 (not the R2.00J object)
+DSGLH	8C010200	8C010248	yes	label	strt1 ("Lib Handle Start")
+DSGLE	8C010248	8C010268	yes	label	strt1 ("Lib Handle End")
+PSG	8C010268	8C05A8FC	yes	modules	Sega's code and the board's Shinobi modules (syStartKn first, at 0x8C010268; sbRomBoard last)
+P	8C05A8FC	8C108B68	yes	modules	sbInitAw (the game's sbinit.c, whose work areas open B), SNK's code from main() at 0x8C05AA44 (called by _INIT), then Njutil, sh4nlfzn and the board's sx_ library (0x8C0F3E4C)
+CSG	8C108B68	8C10DDB4	yes	modules	starts with strt1's (the section labels the linker fills, 0x8C108B68-0x8C108CBC), then syStartKn's (reset code, build string); ends with adx_qtbl's table (the 20 bytes the scan took for adxenc's at 0x8C112F94 are SNK's, and adxenc's code is not in the ROM)
+CSG_$VTBL	8C10DDB4	8C10EF48	yes	modules	the virtual tables of Nindows' C++ classes (26 modules of Nindows2.lib), found through their relocations
+C	8C10EF48	8C116180	yes	modules	SNK's constants (main.c's first: the build date at 0x8C10EF48), then Njutil's and sh4nlfzn's (0x8C115C34)
+C_$VTBL	8C116180	8C1164B0	yes	objects	SHC C++'s virtual tables: one of 0x110 bytes for each debug window (src/game/dbgflags.cpp, dbgbank.cpp, dbgmem.cpp)
+DSG	8C1164B0	8C1223C0	yes	label	_DSG_ROM/_DSG_BGN
+DSG32	8C1223C0	8C126CA4	yes	modules	Nindows2, Ninja2; the last 68 bytes before D are unexplained
+D	8C126CA4	8C132800	yes	label	_D_ROM: initialised data, used in place (no copy: _D_BGN = _D_END)
+D_INIT_	8C132800	8C132820	yes	label	SHC C++'s table of initialisers, 0x8C132800-0x8C132804 in the labels at 0x8C108BAC: one pointer (dbgflags.cpp's), then zeros up to 32 bytes
+BSG	8C132900	8C15C4F0	no	label	_BSG_BGN; work areas of Sega's libraries
+BSG32	8C15C500	8C15EA80	no	modules	_BSG_END: second part of the area _INITSCT clears as BSG; Ninja2 njGlobal_ and kamui2 kmyDMAWork, whose BSG32 it is
+B	8C15EA80	8C38DC60	no	label	_B_BGN/_B_END: the game's work areas (2.2 MB)
+BGAP	8C38DC60	8C38DC80	no	label	_BGAP_BGN/_BGAP_END: filled with "SEGA" by _INIT

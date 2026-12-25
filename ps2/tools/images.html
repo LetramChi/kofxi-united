@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KOF XI - pictures</title>
+<style>
+:root{--bg:#17191d;--side:#1f2227;--line:#33383f;--ink:#e8eaed;--dim:#98a0aa;--on:#ff9a3c;--card:#23272d}
+*{box-sizing:border-box}body{margin:0;height:100vh;display:grid;grid-template-columns:250px 1fr;grid-template-rows:auto 1fr;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+header{grid-column:1/3;display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+header b{font-size:16px;margin-right:auto}input[type=search]{width:240px;max-width:45vw;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--side);color:var(--ink);font:inherit}
+label{color:var(--dim);display:flex;gap:6px;align-items:center}select{background:var(--side);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}
+nav{overflow:auto;background:var(--side);padding:8px 0}nav button{display:flex;justify-content:space-between;gap:8px;width:100%;padding:6px 16px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+nav button.in{padding-left:32px;color:var(--dim)}nav button:hover{background:var(--card)}nav button.on{background:var(--card);color:var(--on);box-shadow:inset 3px 0 var(--on)}nav i{font-style:normal;color:var(--dim)}
+main{overflow:auto;padding:16px}#n{color:var(--dim);margin:0 0 12px}#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w,170px),1fr));gap:12px}
+figure{margin:0;background:var(--card);border-radius:8px;overflow:hidden;cursor:zoom-in}figure:focus{outline:2px solid var(--on)}
+.p{height:var(--w,170px);display:flex;align-items:center;justify-content:center}.p img{max-width:100%;max-height:100%}
+.checks{background:repeating-conic-gradient(#3a3f46 0 25%,#2c3036 0 50%) 0 0/16px 16px}.black{background:#000}.white{background:#fff}.pink{background:#ff00ff}
+figcaption{padding:6px 8px;font-size:12px;overflow-wrap:anywhere}figcaption i{font-style:normal;color:var(--dim);display:block}
+dialog{width:100vw;height:100vh;max-width:none;max-height:none;border:0;padding:0;background:var(--bg);color:var(--ink)}dialog[open]{display:grid;grid-template-rows:auto 1fr}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line)}.bar span{margin-right:auto}.bar button,.bar a{padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--side);color:var(--ink);font:inherit;text-decoration:none;cursor:pointer}
+#v{overflow:auto;display:grid}#v img{margin:auto;image-rendering:pixelated}
+@media(max-width:700px){body{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}header{grid-column:1}nav{display:flex;overflow:auto;padding:0}nav button,nav button.in{width:auto;white-space:nowrap;padding:8px 12px}}
+</style></head><body>
+<header><b>KOF XI - pictures</b><input type="search" id="q" placeholder="Search: ash, stage, gallery..." aria-label="Search"><label>Size <input type="range" id="s" min="90" max="420" value="170"></label>
+<label>Behind <select id="b"><option value="checks">squares</option><option value="black">black</option><option value="white">white</option><option value="pink">pink</option></select></label></header>
+<nav id="k"></nav><main id="m"><p id="n"></p><div id="g"></div><div id="more"></div></main>
+<dialog id="d"><div class="bar"><span id="t"></span><button id="prev">Previous</button><button id="next">Next</button><button id="minus">-</button><button id="z">Fit</button><button id="plus">+</button><a id="save" download>Save</a><button id="x">Close</button></div><div id="v"><img id="i" alt=""></div></dialog>
+<script>
+const all=/*LIST*/[],$=i=>document.getElementById(i);let kind='',shown=[],drawn=0,at=0,zoom=0,back='checks';
+const src=p=>p[0].split('/').concat(p[1]+'.png').map(encodeURIComponent).join('/');
+const count={};for(const p of all){const a=p[0].split('/');count[a[0]]=(count[a[0]]||0)+1;if(a[1])count[p[0]]=(count[p[0]]||0)+1}
+function menu(){$('k').textContent='';for(const [k,n] of [['',all.length],...Object.entries(count).sort((a,b)=>a[0]<b[0]?-1:1)]){if(k.includes('/')&&kind.split('/')[0]!==k.split('/')[0])continue;
+ const b=document.createElement('button'),i=document.createElement('i');b.textContent=k?k.split('/').pop():'All';i.textContent=n;b.append(i);if(k.includes('/'))b.className='in';if(k===kind)b.classList.add('on');b.onclick=()=>{kind=k;menu();list()};$('k').append(b)}}
+function list(){const q=$('q').value.toLowerCase().split(/\s+/).filter(Boolean);shown=all.filter(p=>(!kind||p[0]===kind||p[0].startsWith(kind+'/'))&&q.every(w=>(p[0]+' '+p[1]).toLowerCase().includes(w)));
+ $('g').textContent='';drawn=0;$('n').textContent=shown.length+' pictures';$('m').scrollTop=0;more()}
+function more(){const f=document.createDocumentFragment();for(const end=Math.min(drawn+150,shown.length);drawn<end;drawn++){const p=shown[drawn],n=drawn,g=document.createElement('figure');g.tabIndex=0;
+ const d=document.createElement('div');d.className='p '+back;const i=document.createElement('img');i.loading='lazy';i.src=src(p);i.alt=p[1];d.append(i);const c=document.createElement('figcaption'),s=document.createElement('i');c.textContent=p[1];s.textContent=p[2]+' x '+p[3];c.append(s);g.append(d,c);g.onclick=()=>look(n);g.onkeydown=e=>{if(e.key==='Enter')look(n)};f.append(g)}$('g').append(f)}
+new IntersectionObserver(e=>{if(e[0].isIntersecting&&drawn<shown.length)more()},{root:$('m'),rootMargin:'800px'}).observe($('more'));
+function look(n){if(n<0||n>=shown.length)return;at=n;const p=shown[n];$('i').src=src(p);$('i').alt=p[1];$('t').textContent=p[0]+' / '+p[1]+'  ('+p[2]+' x '+p[3]+')';$('save').href=src(p);$('save').download=p[1]+'.png';$('v').className=back;if(!$('d').open)$('d').showModal();size()}
+function size(){const p=shown[at],v=$('v'),fit=Math.min(v.clientWidth/p[2],v.clientHeight/p[3]),z=zoom||(fit>=1?Math.floor(fit):fit);$('i').style.width=p[2]*z+'px';$('i').style.height=p[3]*z+'px';$('z').textContent=zoom?zoom+'x':'Fit'}
+$('prev').onclick=()=>look(at-1);$('next').onclick=()=>look(at+1);$('plus').onclick=()=>{zoom=Math.min((zoom||1)*2,16);size()};$('minus').onclick=()=>{zoom=Math.max((zoom||1)/2,.25);size()};$('z').onclick=()=>{zoom=0;size()};$('x').onclick=()=>$('d').close();
+addEventListener('keydown',e=>{if(!$('d').open)return;if(e.key==='ArrowLeft')look(at-1);if(e.key==='ArrowRight')look(at+1);if(e.key==='+')$('plus').click();if(e.key==='-')$('minus').click();if(e.key==='0')$('z').click()});addEventListener('resize',()=>{if($('d').open)size()});
+$('q').oninput=list;$('s').oninput=e=>document.documentElement.style.setProperty('--w',e.target.value+'px');$('b').onchange=e=>{back=e.target.value;for(const d of document.querySelectorAll('.p'))d.className='p '+back};
+menu();list();
+</script></body></html>
