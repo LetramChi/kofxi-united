@@ -1,12 +1,13 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
 """tries compiler switches: how many more functions match, how much closer the rest gets"""
+from root import ROOT
 import sys;sys.path[:0]=['/tmp/x'];O=sys.argv[1:];sys.argv=['x']
 import tune as T,re,glob,os,subprocess
 from concurrent.futures import ThreadPoolExecutor
 EX=[]
 def comp(src,tag,ex):
     src=re.sub(r'#include <([^>]*)>',r'#include "\1"',src); p='/tmp/x/aw/_w_%s.c'%tag; open(p,'w').write(src); o='/tmp/x/_w_%s.o'%tag
-    r=subprocess.run(['setarch','x86_64','-R','-L','/home/claude/kofxi-ps2/tools/wibo','./mwccps2.exe','-c','-O4,p','-nostdinc','-sdatathreshold','0','-relax_pointers','-flag','divbyzerocheck']+ex+['-i',os.path.relpath('/tmp/x/aw',T.fold),p,'-o',o],cwd=T.fold,capture_output=True,text=True)
+    r=subprocess.run(['setarch','x86_64','-R','-L',ROOT+'/tools/wibo','./mwccps2.exe','-c','-O4,p','-nostdinc','-sdatathreshold','0','-relax_pointers','-flag','divbyzerocheck']+ex+['-i',os.path.relpath('/tmp/x/aw',T.fold),p,'-o',o],cwd=T.fold,capture_output=True,text=True)
     return None if r.returncode else T.F.functions(o)
 F_={}
 for p in glob.glob('/tmp/x/tuned/*.c'):

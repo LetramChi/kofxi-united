@@ -5,10 +5,10 @@
 
 extern u8 game_mode;
 
-extern s32 func_00192D60(void);
+extern s32 mode_counts_wins(void);
 
 /* 0x192D60 */
-s32 func_00192D60(void) {
+s32 mode_counts_wins(void) {
     if ((game_mode != 5) && (game_mode != 3) && (game_mode != 1)) {
         return 0;
     }

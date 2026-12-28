@@ -31,32 +31,32 @@ typedef struct {
 
 /* a fighter's work area, as far as this file reads it */
 typedef struct FIGHTER {
-    short w0;                   /* 0: x */
-    short w2;                   /* 2: y */
-    float f4;                   /* 4: z */
+    short x;                    /* 0: x */
+    short y;                    /* 2: y */
+    float z;                    /* 4: z */
     char b8;                    /* 8 */
     char unk9[63];
-    long l72;                   /* 72 */
-    long l76;                   /* 76 */
+    long frac_x;                /* 72 */
+    long frac_y;                /* 76 */
     char unk80[60];
-    char b140;                  /* 140 */
+    char flips;                 /* 140 */
     char unk141[3];
-    float f144;                 /* 144 */
-    float f148;                 /* 148 */
+    float scale_x;              /* 144 */
+    float scale_y;              /* 148 */
     char unk152[4];
     long l156;                  /* 156 */
     void *p160;                 /* 160 */
     char unk164[32];
     long l196[4];               /* 196: the colour added to each part */
     char unk212[8];
-    unsigned long l220;         /* 220: side and member */
+    unsigned long id;           /* 220: side and member */
     char unk224[4];
     unsigned char b228;         /* 228 */
     char unk229[5];
-    unsigned short w234;        /* 234: the character */
+    unsigned short chr;         /* 234: the character */
     char unk236[4];
-    short w240;                 /* 240 */
-    unsigned short w242;        /* 242 */
+    short new_action;           /* 240 */
+    unsigned short queued_action; /* 242 */
     char unk244[380];
     long l624;                  /* 624 */
     char unk628[24];
@@ -73,34 +73,34 @@ typedef struct FIGHTER {
     unsigned char b860;         /* 860 */
     unsigned char b861;         /* 861 */
     char unk862[6];
-    long l868;                  /* 868 */
-    unsigned char b872;         /* 872 */
+    long throws_who;            /* 868 */
+    unsigned char throw_row;    /* 872 */
     char unk873[3];
-    unsigned char b876;         /* 876 */
+    unsigned char is_thrown;    /* 876 */
     unsigned char b877;         /* 877 */
     char unk878[6];
-    long l884;                  /* 884 */
+    long thrown_by;             /* 884 */
     char unk888[44];
     unsigned short w932;        /* 932 */
     char unk934[230];
     long l1164[3];              /* 1164: flags */
     char unk1176[128];
-    long l1304;                 /* 1304 */
-    long l1308;                 /* 1308 */
+    long hit_by;                /* 1304 */
+    long opponent;              /* 1308 */
     char unk1312[16];
-    long l1328;                 /* 1328 */
+    long throw_flags;           /* 1328 */
     short w1332;                /* 1332 */
     char unk1334[70];
     char b1404;                 /* 1404 */
     char unk1405[95];
-    TASK *t1500;                /* 1500: its own task */
-    char unk1504[2];
+    TASK *own_task;             /* 1500: its own task */
+    char end_flags[2];
     unsigned short w1506;       /* 1506 */
     char unk1508[8];
-    short w1516;                /* 1516 */
-    short w1518;                /* 1518 */
+    short offset_x;             /* 1516 */
+    short offset_y;             /* 1518 */
     char unk1520;
-    unsigned char b1521;        /* 1521: its helper slot */
+    unsigned char helper_slot;  /* 1521: its helper slot */
 } FIGHTER;
 
 /* a step of a state's colour cycle */
@@ -133,8 +133,8 @@ typedef struct {
     char unk0[104];
     TASK *tasks[3];             /* 104: the members' tasks */
     char unk116[12];
-    TASK *l128[6];              /* 128: the members' helpers, two to a member */
-    TASK *l152[6];              /* 152: the members' parts, two to a member */
+    TASK *helper_controls[6];   /* 128: the members' helpers, two to a member */
+    TASK *helpers[6];           /* 152: the members' parts, two to a member */
     char unk176[76];
     SLOT team[3];               /* 252 */
     char unk348[156];
@@ -142,23 +142,23 @@ typedef struct {
 
 int sprintf(char *s, const char *fmt, ...);
 void syMemCopy2(void *d, void *s, long n);
-char f_8C0A9D9C(long a, long b);
-void f_8C0AA340(char *name, char *buf, void **p);
-void f_8C0BEB70(void *p);
-void f_8C0A9CB8(void);
-void f_8C0CF258(char *src, unsigned char a, unsigned char b, unsigned char c);
-void f_8C0CF1B8(FIGHTER *f);
-void f_8C0CF5CA(FIGHTER *f, long n);
+char file_slots_status(long a, long b);
+void file_load(char *name, char *buf, void **p);
+void free_and_clear(void *p);
+void file_slots_clear(void);
+void palette_copy_pair(char *src, unsigned char a, unsigned char b, unsigned char c);
+void fighter_color_forget(FIGHTER *f);
+void fighter_color_ask(FIGHTER *f, long n);
 
 extern short g_8C12F2C8[];
-extern void *g_8C12F2C4;
-extern char g_8C35A398[];
-extern PLAYER g_8C27CBA4[4];
-FIGHTER *f_8C0A3806(long attr);
-char f_8C0CF05C(unsigned short ch, unsigned char n);
-char *f_8C0BCF20(long ch, long n);
+extern void *g_palette_file;
+extern char g_file_slots[];
+extern PLAYER g_teams[4];
+FIGHTER *fighter_of(long attr);
+char character_color_byte(unsigned short ch, unsigned char n);
+char *character_misc_block(long ch, long n);
 extern char g_8C12F310[];
-long f_8C0CFE40(long offset, long count, void *data);
+long palette_upload_add(long offset, long count, void *data);
 float njSin(long a);
 float njCos(long a);
 
@@ -192,56 +192,56 @@ typedef struct {
     short w2;                   /* 2: the member */
 } PALVIEW;
 
-extern long g_8C35AB3C[];
-unsigned short f_8C07A52A(long a, long b);
-long f_8C060934(void);
-void *f_8C0BD75E(char *name);
-long f_8C0C8774(long x, ...);
-void f_8C0CFFA8(long x, long y, long w, long h, unsigned long col);
-void f_8C0D0094(long x, long y, long row);
-extern unsigned char g_8C12F320[][2][2];
-long f_8C0BDC70(long n);
-TASK *f_8C0D08CE(TASK *t, unsigned char id, short x, short y);
-float f_8C08D170(long attr, char b);
-void f_8C079A54(TASK *t);
-void f_8C0D07DC(TASK *t);
-void f_8C0D0714(TASK *t);
-long f_8C0D05CE(unsigned long attr);
-long f_8C0D063C(unsigned long attr);
-unsigned char *f_8C0A374A(long side);
-TASK *f_8C079918(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
-void f_8C0D1064(TASK *t);
-void f_8C0D0ED0(TASK *t);
-void f_8C096074(TASK *t);
+extern long g_debug_bits2[];
+unsigned short pad_read_board(long a, long b);
+long keyboard_function_key(void);
+void *file_read(char *name);
+long fixed_font_print(long x, ...);
+void draw_rectangle(long x, long y, long w, long h, unsigned long col);
+void debug_palettes(long x, long y, long row);
+extern unsigned char g_character_helpers[][2][2];
+long character_load(long n);
+TASK *helper_start(TASK *t, unsigned char id, short x, short y);
+float depth_next(long attr, char b);
+void task_end(TASK *t);
+void helpers_end(TASK *t);
+void helpers_start(TASK *t);
+long helpers_free_count(unsigned long attr);
+long helper_find_free(unsigned long attr);
+unsigned char *side_work(long side);
+TASK *task_start(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
+void helper_follow_owner(TASK *t);
+void helper_control_frame(TASK *t);
+void script_fighter_frame(TASK *t);
 extern long g_8C12F420[];
 extern long g_8C12F430[];
-void f_8C0D0B04(TASK *a, TASK *b);
-void f_8C07961E(long attr, short ch, FIGHTER *f);
-void f_8C092C28(long *p);
-long f_8C0BCA62(short ch);
-extern char g_8C12AFEC[];
-void f_8C08DAAE(void *d, void *s);
-void f_8C0AC774(FIGHTER *f);
-void f_8C0AC848(FIGHTER *f);
-void f_8C0AC8A4(FIGHTER *f);
-void f_8C0AC80C(FIGHTER *f);
+void helper_body_init(TASK *a, TASK *b);
+void fighter_init(long attr, short ch, FIGHTER *f);
+void sprite_source_clear(long *p);
+long character_data(short ch);
+extern char g_common_textures[];
+void part_copy(void *d, void *s);
+void throw_state_clear(FIGHTER *f);
+void throw_escape_flags(FIGHTER *f);
+void hit_marks_clear(FIGHTER *f);
+void throw_reaction_flags(FIGHTER *f);
 #ifdef KOFXI_PORT             /* what it is; SHC gives the ROM's code with the other */
-short f_8C0AC994(long a, FIGHTER *f, long b);
+short throw_can_escape(long a, FIGHTER *f, long b);
 #else
-long f_8C0AC994(long a, FIGHTER *f, long b);
+long throw_can_escape(long a, FIGHTER *f, long b);
 #endif
-short f_8C0AC53C(FIGHTER *f, long a, long b, unsigned short *c);
-void f_8C06E3A8(FIGHTER *f);
-void f_8C06EAE4(FIGHTER *f);
-void f_8C06E788(FIGHTER *f);
-TASK *f_8C0A377A(unsigned long attr);
-void f_8C0A4A78(FIGHTER *f);
-void f_8C0D1194(TASK *t);
-void f_8C079B32(void (*func)(TASK *t), TASK *t);
-unsigned short f_8C096722(FIGHTER *f);
-short f_8C09DF02(FIGHTER *f);
-void f_8C0D0C98(FIGHTER *f);
-TASK *f_8C0D0C60(unsigned long attr, unsigned char n);
+short throw_row(FIGHTER *f, long a, long b, unsigned short *c);
+void action_start(FIGHTER *f);
+void action_start_own(FIGHTER *f);
+void helper_action_start(FIGHTER *f);
+TASK *member_task_of(unsigned long attr);
+void fighter_check_facing(FIGHTER *f);
+void helper_control_hit(TASK *t);
+void task_set(void (*func)(TASK *t), TASK *t);
+unsigned short screen_edges_passed(FIGHTER *f);
+short script_wait_action(FIGHTER *f);
+void helper_commands(FIGHTER *f);
+TASK *helper_body_task(unsigned long attr, unsigned char n);
 
 /* a state a fighter can be asked for (12 bytes) */
 typedef struct {
@@ -317,16 +317,16 @@ const STATE g_8C111CF8[42] = {
 };
 
 /* the variables, with their sizes at the end of the file: SHC sees no size here */
-extern long g_8C3651B0;
-extern unsigned short g_8C3651B4;
-extern PALQ g_8C3651B8[64];
+extern long g_attribute_colors_flags;
+extern unsigned short g_palette_uploads_count;
+extern PALQ g_palette_uploads[64];
 extern long g_8C3654B8;
-extern short g_8C3654BC[];
-extern short g_8C3684BC[];
+extern short g_palettes[];
+extern short g_attribute_palette[];
 extern short g_8C3688BC[];
 
 /* a byte of a character's table 6, or of the default one */
-char f_8C0CF05C(unsigned short ch, unsigned char n)
+char character_color_byte(unsigned short ch, unsigned char n)
 {
     char *p;
 
@@ -334,7 +334,7 @@ char f_8C0CF05C(unsigned short ch, unsigned char n)
         if (n >= 15) {
             n &= 15;
         }
-        p = f_8C0BCF20(ch, 6);
+        p = character_misc_block(ch, 6);
         if (p) {
             return p[n];
         }
@@ -344,7 +344,7 @@ char f_8C0CF05C(unsigned short ch, unsigned char n)
 }
 
 /* the number of a side's member's object */
-long f_8C0CF0D8(unsigned long attr)
+long member_palette_no(unsigned long attr)
 {
     unsigned long side;
     unsigned long m;
@@ -354,7 +354,7 @@ long f_8C0CF0D8(unsigned long attr)
     return (side * 3 + m) * 6 + 2;
 }
 
-long f_8C0CF110(REQ *p, long n)
+long palette_request_clear(REQ *p, long n)
 {
     long i;
 
@@ -370,7 +370,7 @@ long f_8C0CF110(REQ *p, long n)
     return 1;
 }
 
-long f_8C0CF168(FIGHTER *f, long n)
+long fighter_color_init(FIGHTER *f, long n)
 {
     f->b664 = n;
     f->w658 = 0;
@@ -381,19 +381,19 @@ long f_8C0CF168(FIGHTER *f, long n)
     return 1;
 }
 
-void f_8C0CF1B8(FIGHTER *f)
+void fighter_color_forget(FIGHTER *f)
 {
     f->w658 = 0;
 }
 
 /* the flashing colours: the first of each row lit, the others not */
-long f_8C0CF1CA(void)
+long attribute_colors_reset(void)
 {
     unsigned long i;
     long j;
     unsigned short v;
 
-    g_8C3651B0 = 0;
+    g_attribute_colors_flags = 0;
     for (i = 0; i < 6; i++) {
         for (j = 0; j < 16; j++) {
             v = g_8C12F2C8[i];
@@ -409,18 +409,18 @@ long f_8C0CF1CA(void)
 }
 
 /* copies a character's two colours into palette bank a and a + 12 */
-void f_8C0CF258(char *src, unsigned char a, unsigned char b, unsigned char c)
+void palette_copy_pair(char *src, unsigned char a, unsigned char b, unsigned char c)
 {
     long i;
     short *p;
 
-    p = &g_8C3654BC[a * 256];
+    p = &g_palettes[a * 256];
     syMemCopy2(p, (short *)src + b * 256, 256);
     for (i = 0; i < 16; i++) {
         *p = 15855;
         p += 16;
     }
-    p = &g_8C3654BC[a * 256 + 3072];
+    p = &g_palettes[a * 256 + 3072];
     syMemCopy2(p, (short *)src + c * 256, 256);
     for (i = 0; i < 16; i++) {
         *p = 15855;
@@ -429,23 +429,23 @@ void f_8C0CF258(char *src, unsigned char a, unsigned char b, unsigned char c)
 }
 
 /* loads a member's palette file: 1 once in, -1 if it is not there, 0 while it loads */
-long f_8C0CF324(MEMBER *m, char n)
+long member_palette_load(MEMBER *m, char n)
 {
     char buf[260];
     long u0[2];
 
-    if (f_8C0A9D9C(0, 0) == -1) {
+    if (file_slots_status(0, 0) == -1) {
         sprintf(buf, "%04x.PAL", m->b4);
-        f_8C0AA340(buf, g_8C35A398, &g_8C12F2C4);
+        file_load(buf, g_file_slots, &g_palette_file);
     }
-    if (f_8C0A9D9C(0, 0) != -2) {
-        if (g_8C12F2C4) {
-            f_8C0CF258(PORT_ONLY(1 ? port_colours(g_8C12F2C4, m->b4) :) g_8C12F2C4, n, m->b5, m->b6);
-            f_8C0BEB70(&g_8C12F2C4);
-            f_8C0A9CB8();
+    if (file_slots_status(0, 0) != -2) {
+        if (g_palette_file) {
+            palette_copy_pair(PORT_ONLY(1 ? port_colours(g_palette_file, m->b4) :) g_palette_file, n, m->b5, m->b6);
+            free_and_clear(&g_palette_file);
+            file_slots_clear();
             return 1;
         } else {
-            f_8C0A9CB8();
+            file_slots_clear();
             return -1;
         }
     }
@@ -453,24 +453,24 @@ long f_8C0CF324(MEMBER *m, char n)
 }
 
 /* loads the palette of the attributes */
-long f_8C0CF40A(void)
+long attribute_palette_load(void)
 {
     char buf[260];
     short *p;
 
-    if (f_8C0A9D9C(0, 0) == -1) {
+    if (file_slots_status(0, 0) == -1) {
         sprintf(buf, "ATTR.PAL");
-        f_8C0AA340(buf, g_8C35A398, &g_8C12F2C4);
+        file_load(buf, g_file_slots, &g_palette_file);
     }
-    if (f_8C0A9D9C(0, 0) != -2) {
-        if (g_8C12F2C4) {
-            p = g_8C3684BC;
-            syMemCopy2(p, g_8C12F2C4, 512);
-            f_8C0BEB70(&g_8C12F2C4);
-            f_8C0A9CB8();
+    if (file_slots_status(0, 0) != -2) {
+        if (g_palette_file) {
+            p = g_attribute_palette;
+            syMemCopy2(p, g_palette_file, 512);
+            free_and_clear(&g_palette_file);
+            file_slots_clear();
             return 1;
         } else {
-            f_8C0A9CB8();
+            file_slots_clear();
             return -1;
         }
     }
@@ -478,7 +478,7 @@ long f_8C0CF40A(void)
 }
 
 /* turns the attributes' colours, one step every four frames */
-long f_8C0CF4DA(void)
+long attribute_colors_turn(void)
 {
     long i;
     long j;
@@ -486,15 +486,15 @@ long f_8C0CF4DA(void)
     short u4;
     long k;
 
-    if (!(g_8C3651B0 & 1)) {
+    if (!(g_attribute_colors_flags & 1)) {
         if (g_8C3654B8 >= 4) {
             for (i = 0; i < 16; i++) {
                 k = i * 16;
-                v = (&g_8C3684BC[1])[k];
+                v = (&g_attribute_palette[1])[k];
                 for (j = 2; j < 16; j++) {
-                    g_8C3684BC[k + j - 1] = g_8C3684BC[k + j];
+                    g_attribute_palette[k + j - 1] = g_attribute_palette[k + j];
                 }
-                (&g_8C3684BC[15])[k] = v;
+                (&g_attribute_palette[15])[k] = v;
             }
             g_8C3654B8 = 0;
         }
@@ -504,18 +504,18 @@ long f_8C0CF4DA(void)
 }
 
 /* chooses the state of highest priority among those asked for */
-void f_8C0CF588(FIGHTER *f)
+void fighter_color_choose(FIGHTER *f)
 {
     long i;
 
-    f_8C0CF1B8(f);
+    fighter_color_forget(f);
     for (i = 0; i < 3; i++) {
-        f_8C0CF5CA(f, f->w652[i]);
+        fighter_color_ask(f, f->w652[i]);
     }
 }
 
 /* asks for state n: it is chosen if no state of higher priority was */
-void f_8C0CF5CA(FIGHTER *f, long n)
+void fighter_color_ask(FIGHTER *f, long n)
 {
     unsigned char cur;
 
@@ -525,14 +525,14 @@ void f_8C0CF5CA(FIGHTER *f, long n)
     }
 }
 
-void f_8C0CF610(REQ *p, long i, long v)
+void palette_request(REQ *p, long i, long v)
 {
     p->w0[i] = v;
 }
 
 /* the colours of a part of a fighter for this frame: its palette row, from the state asked
  * for (kind, or 30 for the state of the fighter it belongs to); returns the row */
-unsigned short f_8C0CF628(FIGHTER *f, PALREQ *q, unsigned char base, unsigned char kind)
+unsigned short fighter_color_row(FIGHTER *f, PALREQ *q, unsigned char base, unsigned char kind)
 {
     unsigned char k;
     unsigned short w;
@@ -566,29 +566,29 @@ unsigned short f_8C0CF628(FIGHTER *f, PALREQ *q, unsigned char base, unsigned ch
         }
     }
     if (kind == 30) {
-        g = f_8C0A3806(f->l220);
+        g = fighter_of(f->id);
         f->b665 = g->b665;
         st = &g_8C111CF8[g->w658];
     } else {
         st = &g_8C111CF8[kind];
     }
-    if (f->l220 & 0x01E03C00 && f->w1506 & 0x8000) {
+    if (f->id & 0x01E03C00 && f->w1506 & 0x8000) {
         attr = f->w1506 & 63;
-        ch = g_8C27CBA4[(attr & 12) >> 2].team[(attr & 48) >> 4].b1;
-    } else if (f->l220 & 0x01E08000) {
-        g = f_8C0A3806(f->l220);
-        attr = g->l220;
-        ch = g->w234;
+        ch = g_teams[(attr & 12) >> 2].team[(attr & 48) >> 4].b1;
+    } else if (f->id & 0x01E08000) {
+        g = fighter_of(f->id);
+        attr = g->id;
+        ch = g->chr;
     } else {
-        attr = f->l220;
-        ch = f->w234;
+        attr = f->id;
+        ch = f->chr;
     }
-    ch2 = g_8C27CBA4[(attr & 12) >> 2].team[(attr & 48) >> 4].b1;
+    ch2 = g_teams[(attr & 12) >> 2].team[(attr & 48) >> 4].b1;
     if (ch != ch2) {
         attr = attr & -256 | f->b228;
         off = 3072;
     }
-    v5 = f_8C0CF05C(ch, col);
+    v5 = character_color_byte(ch, col);
     v7 = v5 & 127;
     v6 = v5 >> 7 & 1;
     switch (attr & -256) {
@@ -623,12 +623,12 @@ unsigned short f_8C0CF628(FIGHTER *f, PALREQ *q, unsigned char base, unsigned ch
     if (flag) {
         if (!v6) {
             q->l4 = 0;
-            f_8C0CFE40(w * 16, 16, &g_8C3654BC[(w2 << 8) + col * 16 + off]);
+            palette_upload_add(w * 16, 16, &g_palettes[(w2 << 8) + col * 16 + off]);
         } else {
             switch (st->b1) {
             case 0:
                 q->l4 = 0;
-                f_8C0CFE40(w * 16, 16, &g_8C3654BC[(w2 << 8) + col * 16 + off]);
+                palette_upload_add(w * 16, 16, &g_palettes[(w2 << 8) + col * 16 + off]);
                 if (w == base + 1) {
                     break;
                 }
@@ -637,13 +637,13 @@ unsigned short f_8C0CF628(FIGHTER *f, PALREQ *q, unsigned char base, unsigned ch
                 q->l4 = 0;
                 switch (st->b2) {
                 case 0:
-                    f_8C0CFE40(w * 16, 16, &g_8C3654BC[(w2 << 8) + st->b3 * 16 + off]);
+                    palette_upload_add(w * 16, 16, &g_palettes[(w2 << 8) + st->b3 * 16 + off]);
                     break;
                 case 1:
-                    f_8C0CFE40(w * 16, 16, &g_8C3684BC[st->b3 * 16]);
+                    palette_upload_add(w * 16, 16, &g_attribute_palette[st->b3 * 16]);
                     break;
                 case 2:
-                    f_8C0CFE40(w * 16, 16, &g_8C3688BC[st->b3 * 16]);
+                    palette_upload_add(w * 16, 16, &g_8C3688BC[st->b3 * 16]);
                     break;
                 }
                 break;
@@ -661,16 +661,16 @@ unsigned short f_8C0CF628(FIGHTER *f, PALREQ *q, unsigned char base, unsigned ch
                 switch (e->b0) {
                 case 0:
                     if (e->b1 != 255) {
-                        f_8C0CFE40(w * 16, 16, &g_8C3654BC[(w2 << 8) + e->b1 * 16 + off]);
+                        palette_upload_add(w * 16, 16, &g_palettes[(w2 << 8) + e->b1 * 16 + off]);
                     } else {
-                        f_8C0CFE40(w * 16, 16, &g_8C3654BC[(w2 << 8) + col * 16 + off]);
+                        palette_upload_add(w * 16, 16, &g_palettes[(w2 << 8) + col * 16 + off]);
                     }
                     break;
                 case 1:
-                    f_8C0CFE40(w * 16, 16, &g_8C3684BC[e->b1 * 16]);
+                    palette_upload_add(w * 16, 16, &g_attribute_palette[e->b1 * 16]);
                     break;
                 case 2:
-                    f_8C0CFE40(w * 16, 16, &g_8C3688BC[e->b1 * 16]);
+                    palette_upload_add(w * 16, 16, &g_8C3688BC[e->b1 * 16]);
                     break;
                 }
                 break;
@@ -681,13 +681,13 @@ unsigned short f_8C0CF628(FIGHTER *f, PALREQ *q, unsigned char base, unsigned ch
                 sel = f->b665 % 3;
                 switch (st->b2) {
                 case 0:
-                    f_8C0CFE40(w * 16, 16, &g_8C3654BC[(w2 << 8) + st->b3 * 16 + off]);
+                    palette_upload_add(w * 16, 16, &g_palettes[(w2 << 8) + st->b3 * 16 + off]);
                     break;
                 case 1:
-                    f_8C0CFE40(w * 16, 16, &g_8C3684BC[st->b3 * 16]);
+                    palette_upload_add(w * 16, 16, &g_attribute_palette[st->b3 * 16]);
                     break;
                 case 2:
-                    f_8C0CFE40(w * 16, 16, &g_8C3688BC[st->b3 * 16]);
+                    palette_upload_add(w * 16, 16, &g_8C3688BC[st->b3 * 16]);
                     break;
                 }
                 if (sel == 1) {
@@ -712,62 +712,62 @@ unsigned short f_8C0CF628(FIGHTER *f, PALREQ *q, unsigned char base, unsigned ch
 }
 
 /* empties the palette uploads */
-void f_8C0CFDE6(void)
+void palette_uploads_clear(void)
 {
     long i;
 
-    g_8C3651B4 = 0;
+    g_palette_uploads_count = 0;
     for (i = 0; i < 64; i++) {
-        g_8C3651B8[i].offset = 0;
-        g_8C3651B8[i].count = 0;
-        g_8C3651B8[i].data = 0;
+        g_palette_uploads[i].offset = 0;
+        g_palette_uploads[i].count = 0;
+        g_palette_uploads[i].data = 0;
     }
 }
 
 /* adds a palette upload, or changes the data of the same one already there */
-long f_8C0CFE40(long offset, long count, void *data)
+long palette_upload_add(long offset, long count, void *data)
 {
     long n;
     long i;
 
-    n = g_8C3651B4;
+    n = g_palette_uploads_count;
     if (n == 64) {
         return -1;
     }
     for (i = 0; i < n; i++) {
-        if (g_8C3651B8[i].offset == offset && g_8C3651B8[i].count == count) {
-            if (g_8C3651B8[i].data == data) {
+        if (g_palette_uploads[i].offset == offset && g_palette_uploads[i].count == count) {
+            if (g_palette_uploads[i].data == data) {
                 return -1;
             } else {
-                g_8C3651B8[i].data = data;
+                g_palette_uploads[i].data = data;
             }
             return -1;
         }
     }
-    g_8C3651B8[n].offset = offset;
-    g_8C3651B8[n].count = count;
-    g_8C3651B8[n].data = data;
-    g_8C3651B4++;
+    g_palette_uploads[n].offset = offset;
+    g_palette_uploads[n].count = count;
+    g_palette_uploads[n].data = data;
+    g_palette_uploads_count++;
     return 0;
 }
 
 /* uploads the palettes */
-void f_8C0CFF44(void)
+void palette_uploads_do(void)
 {
     long i;
     long n;
     PALQ *p;
 
-    n = g_8C3651B4;
+    n = g_palette_uploads_count;
     for (i = 0; i < n; i++) {
         njSetPaletteMode(0);
-        p = &g_8C3651B8[i];
+        p = &g_palette_uploads[i];
         njSetPaletteData(p->offset, p->count, p->data);
     }
 }
 
 /* a flat rectangle */
-void f_8C0CFFA8(long x, long y, long w, long h, unsigned long col)
+void draw_rectangle(long x, long y, long w, long h, unsigned long col)
 {
     NJS_POLYGON_VTX v[4];
 
@@ -791,7 +791,7 @@ void f_8C0CFFA8(long x, long y, long w, long h, unsigned long col)
 }
 
 /* SNK's palette viewer: a row of the fighters' palettes and the same row of the second ones */
-void f_8C0D0094(long x, long y, long row)
+void debug_palettes(long x, long y, long row)
 {
     long u48 = 0;
     long i = 0;
@@ -813,25 +813,25 @@ void f_8C0D0094(long x, long y, long row)
         px = x;
         for (j = 0; j < 16; j++) {
             idx = (row << 8) + i * 16 + j;
-            v = g_8C3654BC[idx];
+            v = g_palettes[idx];
             r = (v >> 10 & 31) << 3;
             g = (v >> 5 & 31) << 3;
             b = (v & 31) << 3;
             col = r << 16 | g << 8 | b | 0xFF000000;
-            f_8C0CFFA8(px, py, 8, 8, col);
-            v = g_8C3654BC[idx + 3072];
+            draw_rectangle(px, py, 8, 8, col);
+            v = g_palettes[idx + 3072];
             r = (v >> 10 & 31) << 3;
             g = (v >> 5 & 31) << 3;
             b = (v & 31) << 3;
             col = r << 16 | g << 8 | b | 0xFF000000;
-            f_8C0CFFA8(px, py + 136, 8, 8, col);
+            draw_rectangle(px, py + 136, 8, 8, col);
             px += 8;
         }
         py += 8;
     }
 }
 
-void f_8C0D01E4(TASK *t)
+void debug_palettes_start(TASK *t)
 {
     PALVIEW *p;
 
@@ -842,7 +842,7 @@ void f_8C0D01E4(TASK *t)
 }
 
 /* the palette viewer's task: picks a side and member, loads another colour, shows it */
-void f_8C0D0206(TASK *t)
+void debug_palettes_task(TASK *t)
 {
     PALVIEW *p;
     long u348 = 0;
@@ -858,8 +858,8 @@ void f_8C0D0206(TASK *t)
     long idx;
 
     p = t->work;
-    if (g_8C35AB3C[0] & 128) {
-        keys = f_8C07A52A(2, 2);
+    if (g_debug_bits2[0] & 128) {
+        keys = pad_read_board(2, 2);
         if (keys & 1) {
             p->b0--;
             if (p->b0 <= -1) {
@@ -884,26 +884,26 @@ void f_8C0D0206(TASK *t)
                 p->w2 = 0;
             }
         }
-        data = f_8C060934();
+        data = keyboard_function_key();
         if (data != -1) {
-            sprintf(name, "%04x.PAL", g_8C27CBA4[p->b0].team[p->w2].b4);
-            pal = f_8C0BD75E(name);
+            sprintf(name, "%04x.PAL", g_teams[p->b0].team[p->w2].b4);
+            pal = file_read(name);
             if (pal) {
                 idx = p->b0 * 3 + p->w2;
-                g_8C27CBA4[p->b0].team[p->w2].b5 = data;
-                g_8C27CBA4[p->b0].team[p->w2].b6 = data;
-                f_8C0CF258(pal, idx, data, data);
-                f_8C0BEB70(&pal);
+                g_teams[p->b0].team[p->w2].b5 = data;
+                g_teams[p->b0].team[p->w2].b6 = data;
+                palette_copy_pair(pal, idx, data, data);
+                free_and_clear(&pal);
             }
         }
-        sprintf(buf2, "SIDE %02d:%02d:%02X", p->b0, p->w2, g_8C27CBA4[p->b0].team[p->w2].b5);
-        f_8C0C8774(2, 6, buf2);
-        f_8C0D0094(10, 128, p->b0 * 4 + p->w2);
+        sprintf(buf2, "SIDE %02d:%02d:%02X", p->b0, p->w2, g_teams[p->b0].team[p->w2].b5);
+        fixed_font_print(2, 6, buf2);
+        debug_palettes(10, 128, p->b0 * 4 + p->w2);
     }
 }
 
 /* the task of a member's part n */
-long f_8C0D04B0(unsigned long attr, unsigned char n)
+long helper_task(unsigned long attr, unsigned char n)
 {
     unsigned char side;
     unsigned char m;
@@ -911,7 +911,7 @@ long f_8C0D04B0(unsigned long attr, unsigned char n)
 
     side = (attr & 12) >> 2;
     m = (attr & 48) >> 4 << 1;
-    r = (long)g_8C27CBA4[side].l152[m + n];
+    r = (long)g_teams[side].helpers[m + n];
     if (r) {
         return r;
     }
@@ -919,11 +919,11 @@ long f_8C0D04B0(unsigned long attr, unsigned char n)
 }
 
 /* its work area */
-void *f_8C0D0514(unsigned long attr, unsigned char n)
+void *helper_work(unsigned long attr, unsigned char n)
 {
     TASK *t;
 
-    t = (TASK *)f_8C0D04B0(attr, n);
+    t = (TASK *)helper_task(attr, n);
     if (t) {
         return t->work;
     }
@@ -931,7 +931,7 @@ void *f_8C0D0514(unsigned long attr, unsigned char n)
 }
 
 /* sets the value at 242 of a member's part n */
-long f_8C0D054C(unsigned long attr, unsigned char n, short v)
+long helper_ask_action(unsigned long attr, unsigned char n, short v)
 {
     unsigned char side;
     unsigned char m;
@@ -942,18 +942,18 @@ long f_8C0D054C(unsigned long attr, unsigned char n, short v)
     if (attr & 768) {
         side = (attr & 12) >> 2;
         m = (attr & 48) >> 4 << 1;
-        t = g_8C27CBA4[side].l152[m + n];
+        t = g_teams[side].helpers[m + n];
         if (!t) {
             return 0;
         }
         w = t->work;
-        w->w242 = v;
+        w->queued_action = v;
     }
     return 1;
 }
 
 /* the free helpers of a member */
-long f_8C0D05CE(unsigned long attr)
+long helpers_free_count(unsigned long attr)
 {
     long i;
     long cnt;
@@ -964,7 +964,7 @@ long f_8C0D05CE(unsigned long attr)
     m = (attr & 48) >> 4 << 1;
     cnt = 0;
     for (i = m; i < m + 2; i++) {
-        if (!g_8C27CBA4[side].l128[i]) {
+        if (!g_teams[side].helper_controls[i]) {
             cnt++;
         }
     }
@@ -972,7 +972,7 @@ long f_8C0D05CE(unsigned long attr)
 }
 
 /* the first free helper of a member */
-long f_8C0D063C(unsigned long attr)
+long helper_find_free(unsigned long attr)
 {
     long i;
     unsigned char side;
@@ -981,7 +981,7 @@ long f_8C0D063C(unsigned long attr)
     side = (attr & 12) >> 2;
     m = (attr & 48) >> 4 << 1;
     for (i = m; i < m + 2; i++) {
-        if (!g_8C27CBA4[side].l128[i]) {
+        if (!g_teams[side].helper_controls[i]) {
             return i;
         }
     }
@@ -989,13 +989,13 @@ long f_8C0D063C(unsigned long attr)
 }
 
 /* whether a character's helper n is loaded (or it has none) */
-long f_8C0D06A6(long ch, unsigned char n)
+long helper_load(long ch, unsigned char n)
 {
     unsigned char id;
 
-    id = g_8C12F320[ch][n][0];
+    id = g_character_helpers[ch][n][0];
     if (id != 255) {
-        if (f_8C0BDC70(id)) {
+        if (character_load(id)) {
             return 1;
         }
     } else {
@@ -1005,7 +1005,7 @@ long f_8C0D06A6(long ch, unsigned char n)
 }
 
 /* starts a fighter's helpers */
-void f_8C0D0714(TASK *t)
+void helpers_start(TASK *t)
 {
     long i;
     TASK *tk;
@@ -1014,25 +1014,25 @@ void f_8C0D0714(TASK *t)
 
     f = t->work;
     for (i = 0; i < 2; i++) {
-        id = g_8C12F320[f->w234][i][0];
+        id = g_character_helpers[f->chr][i][0];
         if (id != 255) {
-            tk = f_8C0D08CE(t, id, 0, 0);
+            tk = helper_start(t, id, 0, 0);
             if (tk) {
                 f = tk->work;
-                f->w240 = 0;
-                if (g_8C12F320[f->w234][i][1]) {
+                f->new_action = 0;
+                if (g_character_helpers[f->chr][i][1]) {
                     f->b8 = 1;
                 } else {
                     f->b8 = 2;
                 }
-                f->f4 = f_8C08D170(f->l220, f->b8);
+                f->z = depth_next(f->id, f->b8);
             }
         }
     }
 }
 
 /* ends a fighter's helpers and parts */
-void f_8C0D07DC(TASK *t)
+void helpers_end(TASK *t)
 {
     long i;
     unsigned char side;
@@ -1041,31 +1041,31 @@ void f_8C0D07DC(TASK *t)
     FIGHTER *f;
 
     f = t->work;
-    side = (f->l220 & 12) >> 2;
-    m = (f->l220 & 48) >> 4 << 1;
+    side = (f->id & 12) >> 2;
+    m = (f->id & 48) >> 4 << 1;
     for (i = m; i < m + 2; i++) {
-        tk = g_8C27CBA4[side].l128[i];
+        tk = g_teams[side].helper_controls[i];
         if (tk) {
-            f_8C079A54(tk);
-            g_8C27CBA4[side].l128[i] = 0;
+            task_end(tk);
+            g_teams[side].helper_controls[i] = 0;
         }
-        tk = g_8C27CBA4[side].l152[i];
+        tk = g_teams[side].helpers[i];
         if (tk) {
-            f_8C079A54(tk);
-            g_8C27CBA4[side].l152[i] = 0;
+            task_end(tk);
+            g_teams[side].helpers[i] = 0;
         }
     }
 }
 
 /* starts a fighter's helpers again */
-void f_8C0D08B4(TASK *t)
+void helpers_restart(TASK *t)
 {
-    f_8C0D07DC(t);
-    f_8C0D0714(t);
+    helpers_end(t);
+    helpers_start(t);
 }
 
 /* starts a helper of a fighter (an animal): its control task and its body */
-TASK *f_8C0D08CE(TASK *t, unsigned char id, short x, short y)
+TASK *helper_start(TASK *t, unsigned char id, short x, short y)
 {
     short u36;
     TASK *ctl;
@@ -1083,54 +1083,54 @@ TASK *f_8C0D08CE(TASK *t, unsigned char id, short x, short y)
 
     flag = 0;
     f = t->work;
-    side = (f->l220 & 12) >> 2;
-    cnt = f_8C0D05CE(f->l220);
+    side = (f->id & 12) >> 2;
+    cnt = helpers_free_count(f->id);
     if (!cnt) {
         return 0;
     }
-    p = (void *)f_8C0A374A((f->l220 & 12) >> 2);
+    p = (void *)side_work((f->id & 12) >> 2);
     if (p) {
-        if (p->b4[(f->l220 & 48) >> 4] == 5) {
+        if (p->b4[(f->id & 48) >> 4] == 5) {
             flag = 1;
         }
     }
     if (flag) {
-        ctl = f_8C079918(f_8C0D1064, "ANIMAL_CTL", g_8C12F420[side], 1548, t);
+        ctl = task_start(helper_follow_owner, "ANIMAL_CTL", g_8C12F420[side], 1548, t);
     } else {
-        ctl = f_8C079918(f_8C0D0ED0, "ANIMAL_CTL", g_8C12F420[side], 1548, t);
+        ctl = task_start(helper_control_frame, "ANIMAL_CTL", g_8C12F420[side], 1548, t);
     }
     if (!ctl) {
         return 0;
     }
-    slot = f_8C0D063C(f->l220);
-    g_8C27CBA4[side].l128[slot] = ctl;
+    slot = helper_find_free(f->id);
+    g_teams[side].helper_controls[slot] = ctl;
     w = ctl->work;
-    w->l220 = *(unsigned char *)&f->l220 | 0x8000;
-    w->b1521 = slot;
-    tk = f_8C079918(f_8C096074, "ANIMAL", g_8C12F430[side], 1548, t);
+    w->id = *(unsigned char *)&f->id | 0x8000;
+    w->helper_slot = slot;
+    tk = task_start(script_fighter_frame, "ANIMAL", g_8C12F430[side], 1548, t);
     if (!tk) {
-        f_8C079A54(ctl);
+        task_end(ctl);
         return 0;
     }
-    g_8C27CBA4[side].l152[slot] = tk;
+    g_teams[side].helpers[slot] = tk;
     f = tk->work;
-    f->t1500 = tk;
-    f->w234 = id;
-    f->b1521 = slot;
-    f_8C0D0B04(tk, t);
+    f->own_task = tk;
+    f->chr = id;
+    f->helper_slot = slot;
+    helper_body_init(tk, t);
     if (flag) {
-        f->w242 = 11;
+        f->queued_action = 11;
     } else {
-        f->w242 = 0;
+        f->queued_action = 0;
     }
     PORT_ONLY(w2 = f;)          /* SHC does the left side first */
-    (w2 = f)->w0 = w2->w0 + x;
-    w2->w2 = w2->w2 + y;
+    (w2 = f)->x = w2->x + x;
+    w2->y = w2->y + y;
     return tk;
 }
 
 /* a helper's body takes the place and look of its control */
-void f_8C0D0B04(TASK *a, TASK *b)
+void helper_body_init(TASK *a, TASK *b)
 {
     long i;
     FIGHTER *g;
@@ -1140,39 +1140,39 @@ void f_8C0D0B04(TASK *a, TASK *b)
 
     f = a->work;
     g = b->work;
-    attr = *(unsigned char *)&g->l220 | 0x8000;
-    ch = f->w234;
-    f_8C07961E(attr, ch, f);
-    f->f144 = g->f144;
-    f->f148 = g->f148;
-    f->w1516 = 0;
-    f->w1518 = 0;
-    f->b140 = g->b140;
-    f->b140 |= 60;
-    f->w0 = g->w0;
-    f->w2 = g->w2;
-    f->l72 = 0;
-    f->l76 = 0;
-    f->f4 = g->f4 + -0.0010000001f;
-    f_8C092C28(&f->l156);
-    f->l156 = f_8C0BCA62(f->w234);
-    f->p160 = g_8C12AFEC;
+    attr = *(unsigned char *)&g->id | 0x8000;
+    ch = f->chr;
+    fighter_init(attr, ch, f);
+    f->scale_x = g->scale_x;
+    f->scale_y = g->scale_y;
+    f->offset_x = 0;
+    f->offset_y = 0;
+    f->flips = g->flips;
+    f->flips |= 60;
+    f->x = g->x;
+    f->y = g->y;
+    f->frac_x = 0;
+    f->frac_y = 0;
+    f->z = g->z + -0.0010000001f;
+    sprite_source_clear(&f->l156);
+    f->l156 = character_data(f->chr);
+    f->p160 = g_common_textures;
     for (i = 0; i < 3; i++) {
-        f_8C08DAAE(f->x668[i], g->x668[i]);
+        part_copy(f->x668[i], g->x668[i]);
     }
 }
 
 /* a member's part n */
-TASK *f_8C0D0C60(unsigned long attr, unsigned char n)
+TASK *helper_body_task(unsigned long attr, unsigned char n)
 {
     long side;
 
     side = (attr & 12) >> 2;
-    return g_8C27CBA4[side].l152[n];
+    return g_teams[side].helpers[n];
 }
 
 /* a helper's control reads the commands of its owner */
-void f_8C0D0C98(FIGHTER *f)
+void helper_commands(FIGHTER *f)
 {
     unsigned short a;
     short r;
@@ -1182,57 +1182,57 @@ void f_8C0D0C98(FIGHTER *f)
 
     a = 0;
     r = -1;
-    if (f->b876 == 1) {
-        f_8C0AC774(f);
-        f->l1304 = f->l884;
+    if (f->is_thrown == 1) {
+        throw_state_clear(f);
+        f->hit_by = f->thrown_by;
         v = f->b877 & 127;
-        f_8C0AC848(f);
-        p = f->l1304;
+        throw_escape_flags(f);
+        p = f->hit_by;
         f->l1164[2] |= 1;
-        f->l1328 |= 1;
-        f_8C0AC8A4(f);
+        f->throw_flags |= 1;
+        hit_marks_clear(f);
         f->w1332 = a;
         return;
     }
     if (f->b860 == 1) {
-        f_8C0AC774(f);
-        f->l1304 = f->l868;
-        p = f->l1304;
+        throw_state_clear(f);
+        f->hit_by = f->throws_who;
+        p = f->hit_by;
         v = f->b861 & 127;
-        if (f->b872 >= 112) {
-            f->l1308 = f->l868;
-            r = f_8C0AC53C(f, 0, f->b872 - 112, &a);
+        if (f->throw_row >= 112) {
+            f->opponent = f->throws_who;
+            r = throw_row(f, 0, f->throw_row - 112, &a);
             switch ((a & 0xC000) >> 14) {
             case 0:
-                g = g_8C27CBA4[(f->l220 & 12) >> 2].tasks[(f->l220 & 48) >> 4]->work;
-                g->w240 = r;
-                f_8C06E3A8(g);
+                g = g_teams[(f->id & 12) >> 2].tasks[(f->id & 48) >> 4]->work;
+                g->new_action = r;
+                action_start(g);
                 break;
             case 1:
-                f->w240 = r;
-                f_8C06EAE4(f);
+                f->new_action = r;
+                action_start_own(f);
                 break;
             case 2:
-                f->w240 = r;
-                f_8C06EAE4(f);
+                f->new_action = r;
+                action_start_own(f);
                 break;
             case 3:
-                f->w240 = r;
-                f_8C06E788(f);
+                f->new_action = r;
+                helper_action_start(f);
                 break;
             }
         }
-        f_8C0AC80C(f);
-        if (!f_8C0AC994(f->l868, f, f->b861)) {
+        throw_reaction_flags(f);
+        if (!throw_can_escape(f->throws_who, f, f->b861)) {
             f->l1164[2] |= 0x80000;
         }
-        f_8C0AC8A4(f);
+        hit_marks_clear(f);
         return;
     }
 }
 
 /* a helper's control: follows its body and the owner's state */
-void f_8C0D0ED0(TASK *t)
+void helper_control_frame(TASK *t)
 {
     short s;
     short u76;
@@ -1245,40 +1245,40 @@ void f_8C0D0ED0(TASK *t)
     struct { char unk0[4]; unsigned char b4[4]; } *q;
 
     f = t->work;
-    tk = f_8C0D0C60(f->l220, f->b1521);
+    tk = helper_body_task(f->id, f->helper_slot);
     g = tk->work;
-    x = f_8C0A377A(g->l220);
+    x = member_task_of(g->id);
     xw = x->work;
-    f_8C0A4A78(g);
-    q = (void *)f_8C0A374A((g->l220 & 12) >> 2);
+    fighter_check_facing(g);
+    q = (void *)side_work((g->id & 12) >> 2);
     if (g->b1404 >= 0) {
-        f_8C079B32(f_8C0D1194, t);
-    } else if (q->b4[(g->l220 & 48) >> 4] == 5) {
-        if (f_8C096722(g)) {
-            f_8C079B32(f_8C0D1064, t);
+        task_set(helper_control_hit, t);
+    } else if (q->b4[(g->id & 48) >> 4] == 5) {
+        if (screen_edges_passed(g)) {
+            task_set(helper_follow_owner, t);
             g->l624 |= 4;
             g->w932 |= 128;
-            g->w242 = 11;
+            g->queued_action = 11;
         }
     } else {
         g->l624 &= -5;
         g->w932 &= 0xFF7F;
     }
-    f_8C0D0C98(g);
-    s = f_8C09DF02(g);
+    helper_commands(g);
+    s = script_wait_action(g);
     if (s != -1) {
-        g->w240 = s;
-        f_8C06E788(g);
+        g->new_action = s;
+        helper_action_start(g);
         return;
     }
-    if (g->w242 != 0xFFFF) {
-        g->w240 = g->w242;
-        f_8C06E788(g);
+    if (g->queued_action != 0xFFFF) {
+        g->new_action = g->queued_action;
+        helper_action_start(g);
     }
 }
 
 /* the same when the owner's state makes the helper follow it */
-void f_8C0D1064(TASK *t)
+void helper_follow_owner(TASK *t)
 {
     short s;
     FIGHTER *x;
@@ -1287,22 +1287,22 @@ void f_8C0D1064(TASK *t)
     FIGHTER *g;
 
     f = t->work;
-    tk = f_8C0D0C60(f->l220, f->b1521);
+    tk = helper_body_task(f->id, f->helper_slot);
     g = tk->work;
-    x = f_8C0A3806(g->l220);
-    f_8C0A4A78(g);
-    g->w0 = x->w0;
-    g->l72 = 0;
-    g->b140 = x->b140;
-    s = f_8C09DF02(g);
+    x = fighter_of(g->id);
+    fighter_check_facing(g);
+    g->x = x->x;
+    g->frac_x = 0;
+    g->flips = x->flips;
+    s = script_wait_action(g);
     if (s != -1) {
-        g->w240 = s;
-        f_8C06E788(g);
+        g->new_action = s;
+        helper_action_start(g);
         return;
     }
-    if (g->w242 != 0xFFFF) {
-        g->w240 = g->w242;
-        f_8C06E788(g);
+    if (g->queued_action != 0xFFFF) {
+        g->new_action = g->queued_action;
+        helper_action_start(g);
     }
     if (x->l1164[0] & 0x8000) {
         g->l624 |= 4;
@@ -1310,12 +1310,12 @@ void f_8C0D1064(TASK *t)
     } else {
         g->l624 &= -5;
         g->w932 &= 0xFF7F;
-        f_8C079B32(f_8C0D0ED0, t);
+        task_set(helper_control_frame, t);
     }
 }
 
 /* a helper's control while the helper is hit */
-void f_8C0D1194(TASK *t)
+void helper_control_hit(TASK *t)
 {
     short s;
     short u72;
@@ -1327,25 +1327,25 @@ void f_8C0D1194(TASK *t)
     long u0[13];
 
     f = t->work;
-    tk = f_8C0D0C60(f->l220, f->b1521);
+    tk = helper_body_task(f->id, f->helper_slot);
     g = tk->work;
-    x = f_8C0A377A(g->l220);
+    x = member_task_of(g->id);
     xw = x->work;
-    f_8C0A4A78(g);
+    fighter_check_facing(g);
     g->l624 |= 4;
     g->w932 |= 128;
-    f_8C0D0C98(g);
-    s = f_8C09DF02(g);
+    helper_commands(g);
+    s = script_wait_action(g);
     if (s != -1) {
-        g->w240 = s;
-        f_8C06E788(g);
+        g->new_action = s;
+        helper_action_start(g);
         return;
     }
     if (!g->b1404) {
         g->l624 |= 4;
         g->w932 |= 128;
         if (!(g->l1164[2] & 0x10000)) {
-            g->w242 = 11;
+            g->queued_action = 11;
         }
         g->l1164[2] |= 0x10000;
     } else {
@@ -1356,14 +1356,14 @@ void f_8C0D1194(TASK *t)
             g->l624 |= 4;
         }
     }
-    if (g->w242 != 0xFFFF) {
-        g->w240 = g->w242;
-        f_8C06E788(g);
+    if (g->queued_action != 0xFFFF) {
+        g->new_action = g->queued_action;
+        helper_action_start(g);
     }
 }
 
 /* turns point p round base by the angles ang (x, y, z, in degrees) into out */
-void f_8C0D130C(VEC *base, VEC *p, ANG *ang, VEC *out)
+void point_turn(VEC *base, VEC *p, ANG *ang, VEC *out)
 {
     VEC a;
     VEC b;
@@ -1415,7 +1415,7 @@ void f_8C0D130C(VEC *base, VEC *p, ANG *ang, VEC *out)
 }
 
 /* the data */
-void *g_8C12F2C4 = 0;
+void *g_palette_file = 0;
 short g_8C12F2C8[] = { 32767, 0, 31744, 31, 992, 32736 };
 unsigned char g_8C12F2D4[4] = { 0, 255, 1, 15 };
 unsigned char g_8C12F2D8[4] = { 0, 255, 1, 16 };
@@ -1432,7 +1432,7 @@ unsigned char g_8C12F304[4] = { 0, 255, 2, 5 };
 unsigned char g_8C12F308[4] = { 0, 255, 0, 4 };
 unsigned char g_8C12F30C[4] = { 0, 0, 0, 3 };
 char g_8C12F310[] = { -128, -127, 2, 3, 4, 5, 6, 7, 2, 3, 4, 5, 6, 7, 2, 3 };
-unsigned char g_8C12F320[][2][2] = {
+unsigned char g_character_helpers[][2][2] = {
     { { 255, 0 }, { 255, 0 } }, { { 255, 0 }, { 255, 0 } }, { { 255, 0 }, { 255, 0 } },
     { { 255, 0 }, { 255, 0 } }, { { 255, 0 }, { 255, 0 } }, { { 255, 0 }, { 255, 0 } },
     { { 255, 0 }, { 255, 0 } }, { { 255, 0 }, { 255, 0 } }, { { 40, 0 }, { 255, 0 } },
@@ -1460,10 +1460,10 @@ long g_8C12F420[] = { 23, 24, 25, 26 };
 long g_8C12F430[] = { 27, 28, 29, 30 };
 
 /* the file's variables, in the order they have in RAM (8C3651B0-8C36897C) */
-long g_8C3651B0;
-unsigned short g_8C3651B4;
-PALQ g_8C3651B8[64];
+long g_attribute_colors_flags;
+unsigned short g_palette_uploads_count;
+PALQ g_palette_uploads[64];
 long g_8C3654B8;
-short g_8C3654BC[6144];
-short g_8C3684BC[512];
+short g_palettes[6144];
+short g_attribute_palette[512];
 short g_8C3688BC[96];

@@ -13,12 +13,11 @@ typedef struct {
     int window_w, window_h, maximized;      /* as it was left; 0: the size it comes with */
     int fullscreen, show_fps;
     int wide, art, labels, teams, inputs;   /* over.c: the sides of a 16:9 window */
-    int hd_text;                            /* hd.c */
     int resolution;                         /* of the picture the card draws: times the console's; 0: as the window asks */
     int renderer, card, filter, present;    /* BY_...; auto, integrated or dedicated; none to CRT; v-sync: 0 on, 1 with less lag, 2 off */
     int music, effects;                     /* 0 to 10 */
     int reverb;                             /* the arcade board's echo, when its files are there */
-    int boxes, meter, speed, time_stop, dummy, dummy_guard, tape, plays, dummy_reversal, dummy_counter, ukemi, throws, record_delay, swap;
+    int boxes, meter, speed, time_stop, dummy, dummy_guard, tape, plays, dummy_reversal, dummy_counter, ukemi, stun_recovery, throws, record_delay, swap;
     int life, life_of[2], guard_gauge, power, skill, no_stun, combo;    /* training.c */
     int same, select_time, stage;
     int hidden, bosses, gallery, challenges;        /* unlock.c */
@@ -30,7 +29,7 @@ typedef struct {
     int socd, dead_zone;
     int key[2][DO_COUNT];                   /* the system's codes; 0: none */
     int pad[2][DO_COUNT];                   /* PAD_* */
-    int layout[2];                          /* how the panel of each player is drawn: 0 A C E over B D, 1 A B E over C D */
+    int layout[2];                          /* 0 TYPE A: A C E over B D; 1 TYPE B: A B E over C D; 2 any other. Of both versions */
     int device[2];                          /* which gamepad: 0 none, 1 to 4 */
 } OPTIONS;
 extern OPTIONS options;

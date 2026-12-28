@@ -28,18 +28,18 @@ typedef struct {
 typedef struct ftr {
     short x;                    /* 0 */
     short y;                    /* 2 */
-    float f4;                   /* 4 */
+    float z;                    /* 4 */
     char b8;                    /* 8 */
     char unk9;
-    short w10;                  /* 10 */
-    short w12;                  /* 12 */
-    short w14;                  /* 14 */
-    char unk16[2];
-    short w18;                  /* 18 */
+    short last_x;               /* 10 */
+    short last_y;               /* 12 */
+    short motion_x;             /* 14 */
+    char motion_y[2];
+    short cam_x;                /* 18 */
     short w20;                  /* 20 */
     char unk22[2];
-    long l24;                   /* 24 */
-    long l28;                   /* 28 */
+    long vx;                    /* 24 */
+    long vy;                    /* 28 */
     long l32;                   /* 32 */
     char unk36[4];
     long l40;                   /* 40: where it holds who it carries */
@@ -47,21 +47,21 @@ typedef struct ftr {
     unsigned char b48;          /* 48 */
     unsigned char b49;          /* 49 */
     char unk50[10];
-    short w60;                  /* 60 */
-    short w62;                  /* 62 */
-    long l64;                   /* 64 */
-    long l68;                   /* 68 */
-    long l72;                   /* 72 */
-    long l76;                   /* 76 */
+    short base_x;               /* 60 */
+    short base_y;               /* 62 */
+    long push_x;                /* 64 */
+    long push_y;                /* 68 */
+    long frac_x;                /* 72 */
+    long frac_y;                /* 76 */
     union {
         long l;
         short w;
     } push;                     /* 80: how far it pushes */
     char unk84[56];
-    unsigned char b140;         /* 140 */
+    unsigned char flips;        /* 140 */
     char unk141[3];
-    float f144;                 /* 144 */
-    float f148;                 /* 148 */
+    float scale_x;              /* 144 */
+    float scale_y;              /* 148 */
     char unk152[4];
     long l156;                  /* 156 */
     long l160;                  /* 160 */
@@ -76,20 +76,20 @@ typedef struct ftr {
     char b216;                  /* 216 */
     char b217;                  /* 217 */
     char unk218[2];
-    unsigned long l220;         /* 220: its id */
+    unsigned long id;           /* 220: its id */
     char unk224[4];
     unsigned long l228;         /* 228 */
     char unk232[2];
-    unsigned short w234;        /* 234: its character */
-    unsigned short w236;        /* 236 */
-    char unk238[2];
-    short w240;                 /* 240: its action */
-    unsigned short w242;        /* 242: the action asked for */
-    char unk244[2];
-    unsigned char b246;         /* 246: a state asked for, 255 none */
-    unsigned char b247;         /* 247 */
+    unsigned short chr;         /* 234: its character */
+    unsigned short action;      /* 236 */
+    char last_action[2];
+    short new_action;           /* 240: its action */
+    unsigned short queued_action; /* 242: the action asked for */
+    char queued_action2[2];
+    unsigned char asked_state;  /* 246: a state asked for, 255 none */
+    unsigned char form;         /* 247 */
     char unk248[268];
-    unsigned char b516;         /* 516 */
+    unsigned char doing;        /* 516 */
     char unk517[99];
     char mot[8];                /* 616 */
     unsigned long l624;         /* 624 */
@@ -121,16 +121,16 @@ typedef struct ftr {
     unsigned char b862;         /* 862 */
     unsigned char b863;         /* 863 */
     long l864;                  /* 864 */
-    struct ftr *p868;           /* 868: who it throws */
-    unsigned char b872;         /* 872: the throw's row */
+    struct ftr *throws_who;     /* 868: who it throws */
+    unsigned char throw_row;    /* 872: the throw's row */
     unsigned char b873;         /* 873 */
     char unk874[2];
-    unsigned char b876;         /* 876: 2 while it is thrown */
+    unsigned char is_thrown;    /* 876: 2 while it is thrown */
     unsigned char b877;         /* 877 */
     unsigned char b878;         /* 878 */
-    unsigned char b879;         /* 879 */
+    unsigned char attack_row;   /* 879 */
     long l880;                  /* 880 */
-    struct ftr *p884;           /* 884: who throws it */
+    struct ftr *thrown_by;      /* 884: who throws it */
     unsigned char b888;         /* 888: its kind */
     unsigned char b889;         /* 889 */
     char unk890[2];
@@ -160,17 +160,17 @@ typedef struct ftr {
     char unk1222[37];
     unsigned char b1259;        /* 1259 */
     char unk1260[4];
-    unsigned char b1264;        /* 1264: 128 out of the round */
+    unsigned char round_flags;  /* 1264: 128 out of the round */
     char unk1265[27];
     short w1292;                /* 1292 */
     char unk1294[2];
     unsigned short *pc;         /* 1296: the script's next word */
     char b1300;                 /* 1300 */
     char unk1301[3];
-    struct ftr *p1304;          /* 1304: who hit it */
-    struct ftr *p1308;          /* 1308 */
+    struct ftr *hit_by;         /* 1304: who hit it */
+    struct ftr *opponent;       /* 1308 */
     HIT h;                      /* 1312: the hit it takes */
-    unsigned long l1328;        /* 1328 */
+    unsigned long throw_flags;  /* 1328 */
     unsigned short w1332;       /* 1332 */
     char unk1334[2];
     unsigned long l1336;        /* 1336 */
@@ -199,15 +199,15 @@ typedef struct ftr {
     struct {
         char unk0[28];
         TASK *t28;              /* 28 */
-    } *p1500;                   /* 1500 */
-    unsigned short w1504;       /* 1504 */
+    } *own_task;                /* 1500 */
+    unsigned short end_flags;   /* 1504 */
     unsigned short w1506;       /* 1506 */
-    unsigned char b1508;        /* 1508 */
+    unsigned char slot;         /* 1508 */
     char unk1509[7];
-    short w1516;                /* 1516 */
-    short w1518;                /* 1518 */
+    short offset_x;             /* 1516 */
+    short offset_y;             /* 1518 */
     char b1520;                 /* 1520 */
-    char b1521;                 /* 1521 */
+    char helper_slot;           /* 1521 */
     char unk1522[2];
     struct ftr *p1524;          /* 1524 */
     char x1528[4];              /* 1528 */
@@ -228,28 +228,28 @@ typedef struct {
 typedef struct {
     char unk0[5];
     unsigned char members;      /* 5 */
-    unsigned char b6;           /* 6 */
-    unsigned char b7;           /* 7 */
+    unsigned char won;          /* 6 */
+    unsigned char hits;         /* 7 */
     char unk8[4];
     unsigned long flags;        /* 12 */
     char unk16[2];
-    unsigned short w18;         /* 18 */
+    unsigned short script_flags; /* 18 */
     char unk20[20];
     unsigned char order[3];     /* 40 */
     char unk43[41];
-    TASK *t84;                  /* 84 */
-    TASK *t88;                  /* 88 */
-    TASK *t92[3];               /* 92 */
+    TASK *floor_task;           /* 84 */
+    TASK *side_task;            /* 88 */
+    TASK *controls[3];          /* 92 */
     TASK *tasks[3];             /* 104 */
     char unk116[36];
-    TASK *t152[6];              /* 152 */
-    TASK *t176[8];              /* 176: the partners' tasks */
-    TASK *t208[8];              /* 208 */
-    char unk240[12];
+    TASK *helpers[6];           /* 152 */
+    TASK *bullet_controls[8];   /* 176: the partners' tasks */
+    TASK *bullets[8];           /* 208 */
+    char afterimages[12];
     MEMBER team[3];             /* 252 */
     char unk348[156];
 } PLAYER;
-extern PLAYER g_8C27CBA4[4];
+extern PLAYER g_teams[4];
 
 /* a box of a fighter (10 bytes, from its byte 788 on) */
 typedef struct {
@@ -316,44 +316,44 @@ typedef struct {
 
 extern void (*g_8C12C214[4])(FTR *p);
 extern void (*g_8C12C224[4])(FTR *p);
-FTR *f_8C0A3806(unsigned long id);
-void f_8C0B20F2(void);
-void f_8C0B26E6(void);
-void f_8C0B5434(void);
+FTR *fighter_of(unsigned long id);
+void attack_boxes_frame(void);
+void body_boxes_frame(void);
+void pushes_frame(void);
 
 /* the file's variables, in the order they have in RAM (8C35A79C-8C35AB34) */
-HENTRY g_8C35A79C[64];
-unsigned short g_8C35A99C;
+HENTRY g_box_list[64];
+unsigned short g_box_list_count;
 /* the two fighters' centres and half sizes, as the overlap test sees them */
 short g_8C35A99E;
-FTR *g_8C35A9A0;
-FTR *g_8C35A9A4;
-FTR *g_8C35A9A8;
-long g_8C35A9AC;
+FTR *g_box_fighter1;
+FTR *g_box_fighter2;
+FTR *g_pair_fighter1;
+long g_pair_id1;
 unsigned char g_8C35A9B0[1];            /* nothing refers to it */
 unsigned char g_8C35A9B1;
-short g_8C35A9B2;
-float g_8C35A9B4;
-float g_8C35A9B8;
-HBOX *g_8C35A9BC;
-SXY *g_8C35A9C0;                        /* where the fighter is */
-short g_8C35A9C4;
-short g_8C35A9C6;
+short g_pair_chr1;
+float g_pair_scale_x1;
+float g_pair_scale_y1;
+HBOX *g_pair_boxes1;
+SXY *g_pair_place1;                        /* where the fighter is */
+short g_pair_left1;
+short g_pair_top1;
 short g_8C35A9C8;
 short g_8C35A9CA;
-short g_8C35A9CC;
-short g_8C35A9CE;
+short g_pair_right1;
+short g_pair_bottom1;
 float g_8C35A9D0;
 float g_8C35A9D4;
-FTR *g_8C35A9D8;
-long g_8C35A9DC;
+FTR *g_pair_fighter2;
+long g_pair_id2;
 unsigned char g_8C35A9E0[1];            /* nothing refers to it */
-unsigned char g_8C35A9E1;
-short g_8C35A9E2;
-float g_8C35A9E4;
-float g_8C35A9E8;
-HBOX *g_8C35A9EC;
-SXY *g_8C35A9F0;                        /* where the fighter is */
+unsigned char g_pair_flips2;
+short g_pair_chr2;
+float g_pair_scale_x2;
+float g_pair_scale_y2;
+HBOX *g_pair_boxes2;
+SXY *g_pair_place2;                        /* where the fighter is */
 short g_8C35A9F4;
 short g_8C35A9F6;
 short g_8C35A9F8;
@@ -362,38 +362,38 @@ short g_8C35A9FC;
 short g_8C35A9FE;
 float g_8C35AA00;
 float g_8C35AA04;
-unsigned char g_8C35AA08;
+unsigned char g_pair_guard_value;
 unsigned char g_8C35AA09;
 short g_8C35AA0A[12][12];
 unsigned char g_8C35AB2A[2];            /* nothing refers to it */
-char g_8C35AB2C;
+char g_fog;
 float g_8C35AB30;
 
-void f_8C0B17B0(void)
+void box_list_clear(void)
 {
     unsigned short i;
 
     for (i = 0; i < 64; i++) {
-        g_8C35A79C[i].p = 0;
-        g_8C35A79C[i].id = 0;
+        g_box_list[i].p = 0;
+        g_box_list[i].id = 0;
     }
-    g_8C35A99C = 0;
+    g_box_list_count = 0;
 }
 
 /* puts a fighter in this frame's list */
-long f_8C0B1804(FTR *p)
+long box_list_add(FTR *p)
 {
     HBOX *h;
     FTR *q;
 
-    q = f_8C0A3806(p->l220);
-    if (!(q->b1264 & 128)) {
+    q = fighter_of(p->id);
+    if (!(q->round_flags & 128)) {
         h = (HBOX *)&p->x788[0];
         if (!(h->w144 & 128)) {
-            if (g_8C35A99C < 64) {
-                g_8C35A79C[g_8C35A99C].p = p;
-                g_8C35A79C[g_8C35A99C].id = p->l220;
-                g_8C35A99C++;
+            if (g_box_list_count < 64) {
+                g_box_list[g_box_list_count].p = p;
+                g_box_list[g_box_list_count].id = p->id;
+                g_box_list_count++;
                 return 0;
             }
         }
@@ -401,23 +401,23 @@ long f_8C0B1804(FTR *p)
     return -1;
 }
 
-void f_8C0B18A4(HBOX *h)
+void box_hit_flag_clear(HBOX *h)
 {
     h->w144 &= ~1;
 }
 
-void f_8C0B18C0(HBOX *h)
+void box_touch_flags_clear(HBOX *h)
 {
     h->w144 &= ~6;
 }
 
-void f_8C0B18D6(HBOX *h)
+void box_touch_flags_clear2(HBOX *h)
 {
     h->w144 &= ~6;
 }
 
 /* clears a fighter's throw and its boxes' state */
-void f_8C0B18F4(FTR *p)
+void fighter_boxes_clear(FTR *p)
 {
     long i;
     long j;
@@ -426,8 +426,8 @@ void f_8C0B18F4(FTR *p)
     p->b863 = 0;
     p->b860 = 0;
     p->b877 = 0;
-    p->b879 = 0;
-    p->b876 = 0;
+    p->attack_row = 0;
+    p->is_thrown = 0;
     p->w892 = 0;
     p->w894 = 0;
     p->b896 = 0;
@@ -449,7 +449,7 @@ void f_8C0B18F4(FTR *p)
     p->b934 = 0;
 }
 
-void f_8C0B1A16(FTR *p)
+void boxes_timers_frame(FTR *p)
 {
     HBOX *h;
     MOT *m;
@@ -465,7 +465,7 @@ void f_8C0B1A16(FTR *p)
     h->w134--;
 }
 
-void f_8C0B1A64(FTR *p)
+void box_timer_frame(FTR *p)
 {
     HBOX *h;
     MOT *m;
@@ -481,7 +481,7 @@ void f_8C0B1A64(FTR *p)
     h->w136--;
 }
 
-void f_8C0B1AB4(FTR *p)
+void box_state_frame(FTR *p)
 {
     unsigned short k;
     HBOX *h;
@@ -493,7 +493,7 @@ void f_8C0B1AB4(FTR *p)
     }
 }
 
-void f_8C0B1B00(FTR *p)
+void box_state_keep(FTR *p)
 {
     HBOX *h;
     MOT *m;
@@ -502,7 +502,7 @@ void f_8C0B1B00(FTR *p)
     m = (MOT *)&p->mot[0];
 }
 
-void f_8C0B1B1E(FTR *p)
+void box_state_new(FTR *p)
 {
     HBOX *h;
 
@@ -510,7 +510,7 @@ void f_8C0B1B1E(FTR *p)
     h->w144 &= ~6;
 }
 
-void f_8C0B1B44(FTR *p)
+void box_state_done(FTR *p)
 {
     HBOX *h;
 
@@ -518,7 +518,7 @@ void f_8C0B1B44(FTR *p)
     h->w144 |= 4;
 }
 
-void f_8C0B1B64(FTR *p)
+void box_state_again(FTR *p)
 {
     HBOX *h;
 
@@ -527,7 +527,7 @@ void f_8C0B1B64(FTR *p)
     h->w144 &= ~2;
 }
 
-void f_8C0B1B94(FTR *p)
+void box_state2_frame(FTR *p)
 {
     unsigned short k;
     HBOX *h;
@@ -539,7 +539,7 @@ void f_8C0B1B94(FTR *p)
     }
 }
 
-void f_8C0B1BE0(FTR *p)
+void box_state2_keep(FTR *p)
 {
     HBOX *h;
     MOT *m;
@@ -548,7 +548,7 @@ void f_8C0B1BE0(FTR *p)
     m = (MOT *)&p->mot[0];
 }
 
-void f_8C0B1BFE(FTR *p)
+void box_state2_new(FTR *p)
 {
     HBOX *h;
 
@@ -556,7 +556,7 @@ void f_8C0B1BFE(FTR *p)
     h->w144 &= ~0x300;
 }
 
-void f_8C0B1C24(FTR *p)
+void box_state2_done(FTR *p)
 {
     HBOX *h;
 
@@ -564,7 +564,7 @@ void f_8C0B1C24(FTR *p)
     h->w144 |= 512;
 }
 
-void f_8C0B1C46(FTR *p)
+void box_state2_again(FTR *p)
 {
     HBOX *h;
 
@@ -573,15 +573,15 @@ void f_8C0B1C46(FTR *p)
     h->w144 &= ~256;
 }
 
-void f_8C0B1C78(TASK *t)
+void boxes_frame(TASK *t)
 {
-    f_8C0B20F2();
-    f_8C0B26E6();
-    f_8C0B5434();
+    attack_boxes_frame();
+    body_boxes_frame();
+    pushes_frame();
 }
 
 /* the tests of who a box may touch */
-long f_8C0B1C98(FTR *a, FTR *b)
+long target_not_down(FTR *a, FTR *b)
 {
     if ((!b->b852 || b->b852 == 1) && !(b->fl[2] & 24)) {
         return 1;
@@ -589,23 +589,23 @@ long f_8C0B1C98(FTR *a, FTR *b)
     return 0;
 }
 
-long f_8C0B1CD8(FTR *a, FTR *b)
+long target_kind0(FTR *a, FTR *b)
 {
     if (!b->b852) {
-        return f_8C0B1C98(a, b);
+        return target_not_down(a, b);
     }
     return 0;
 }
 
-long f_8C0B1D0E(FTR *a, FTR *b)
+long target_kind1(FTR *a, FTR *b)
 {
     if (b->b852 == 1) {
-        return f_8C0B1C98(a, b);
+        return target_not_down(a, b);
     }
     return 0;
 }
 
-long f_8C0B1D46(FTR *a, FTR *b)
+long target_kind2(FTR *a, FTR *b)
 {
     if (b->b852 == 2) {
         return 1;
@@ -613,12 +613,12 @@ long f_8C0B1D46(FTR *a, FTR *b)
     return 0;
 }
 
-long f_8C0B1D6E(FTR *a, FTR *b)
+long target_any(FTR *a, FTR *b)
 {
     return 1;
 }
 
-long f_8C0B1D84(FTR *a, FTR *b)
+long target_down(FTR *a, FTR *b)
 {
     if (b->fl[2] & 24) {
         return 1;
@@ -653,10 +653,10 @@ typedef struct {
 } HSIDE;
 
 extern long (*g_8C12C234[6])(FTR *a, FTR *b);
-char *f_8C0BC7F0(short chr, long a);
+char *character_throws(short chr, long a);
 
 /* box n of fighter a against fighter b: 1 when it touches, with the contact filled in */
-long f_8C0B1DAC(FTR *a, FTR *b, CONTACT *c, unsigned char n)
+long box_touches(FTR *a, FTR *b, CONTACT *c, unsigned char n)
 {
     long k;
     char x;
@@ -667,7 +667,7 @@ long f_8C0B1DAC(FTR *a, FTR *b, CONTACT *c, unsigned char n)
     char *tab;
 
     lvl = ((BOX *)&a->x788[0])[n].lvl;
-    if (!(b->l220 & 768)) {
+    if (!(b->id & 768)) {
         return 0;
     }
     if (!lvl || lvl > 16) {
@@ -676,7 +676,7 @@ long f_8C0B1DAC(FTR *a, FTR *b, CONTACT *c, unsigned char n)
     if ((lvl = lvl - 1) >= 16) {
         return 0;
     }
-    tab = f_8C0BC7F0(a->w234, 3);
+    tab = character_throws(a->chr, 3);
     v = tab[lvl];
     u = (v - 1) % 4;
     v = (v - 1) / 4;
@@ -695,13 +695,13 @@ long f_8C0B1DAC(FTR *a, FTR *b, CONTACT *c, unsigned char n)
     }
     c->on = 1;
     c->pri = u;
-    c->b36 = (b->l220 & 12) >> 2;
-    c->b37 = (b->l220 & 48) >> 4;
-    c->b38 = (a->l220 & 12) >> 2;
-    c->b39 = (a->l220 & 48) >> 4;
+    c->b36 = (b->id & 12) >> 2;
+    c->b37 = (b->id & 48) >> 4;
+    c->b38 = (a->id & 12) >> 2;
+    c->b39 = (a->id & 48) >> 4;
     u = ((BOX *)&a->x788[0])[n].b6;
     w = ((BOX *)&a->x788[0])[n].b5;
-    if (a->b140 & 2) {
+    if (a->flips & 2) {
         w |= 64;
     } else {
         w &= 191;
@@ -710,7 +710,7 @@ long f_8C0B1DAC(FTR *a, FTR *b, CONTACT *c, unsigned char n)
     c->h20.b2 = w;
     c->h20.b1 = lvl;
     c->h20.b3 = u;
-    c->h20.l4 = g_8C35A9AC;
+    c->h20.l4 = g_pair_id1;
     c->h20.p8 = a;
     c->h20.b12 = lvl;
     c->h20.b13 = w;
@@ -718,7 +718,7 @@ long f_8C0B1DAC(FTR *a, FTR *b, CONTACT *c, unsigned char n)
     c->h4.b2 = w;
     c->h4.b1 = lvl;
     c->h4.b3 = u;
-    c->h4.l4 = g_8C35A9DC;
+    c->h4.l4 = g_pair_id2;
     c->h4.p8 = b;
     c->h4.b12 = lvl;
     c->h4.b13 = w;
@@ -726,7 +726,7 @@ long f_8C0B1DAC(FTR *a, FTR *b, CONTACT *c, unsigned char n)
 }
 
 /* two contacts between the same fighters: the stronger one stays */
-long f_8C0B2050(CONTACT *a, CONTACT *b, CONTACT *c)
+long contacts_keep_stronger(CONTACT *a, CONTACT *b, CONTACT *c)
 {
     if (a->b36 == b->b38 && a->b37 == b->b39) {
         if (a->pri > b->pri) {
@@ -747,11 +747,11 @@ long f_8C0B2050(CONTACT *a, CONTACT *b, CONTACT *c)
     return 0;
 }
 
-short f_8C0B4DC0(BOX *a, BOX *b, short k);
+short boxes_overlap(BOX *a, BOX *b, short k);
 
 /* the frame's box tests: every fighter's attack boxes against the others', then the
  * contacts kept are handed to the two fighters */
-void f_8C0B20F2(void)
+void attack_boxes_frame(void)
 {
     long i;
     long j;
@@ -773,35 +773,35 @@ void f_8C0B20F2(void)
             c[i][j].b39 = 0;
         }
     }
-    for (i = 0; i < g_8C35A99C; i++) {
-        b = g_8C35A79C[i].p;
-        s1 = (b->l220 & 12) >> 2;
-        m1 = (b->l220 & 48) >> 4;
-        g_8C35A9EC = (HBOX *)b->x788;
+    for (i = 0; i < g_box_list_count; i++) {
+        b = g_box_list[i].p;
+        s1 = (b->id & 12) >> 2;
+        m1 = (b->id & 48) >> 4;
+        g_pair_boxes2 = (HBOX *)b->x788;
     l1:                         /* labels: SHC forgets what its registers hold */
-        g_8C35A9F0 = (SXY *)&b->x;
-        g_8C35A9E1 = b->b140;
-        g_8C35A9E4 = b->f144;
-        g_8C35A9E8 = b->f148;
-        for (j = 0; j < g_8C35A99C; j++) {
-            a = g_8C35A79C[j].p;
-            s2 = (a->l220 & 12) >> 2;
+        g_pair_place2 = (SXY *)&b->x;
+        g_pair_flips2 = b->flips;
+        g_pair_scale_x2 = b->scale_x;
+        g_pair_scale_y2 = b->scale_y;
+        for (j = 0; j < g_box_list_count; j++) {
+            a = g_box_list[j].p;
+            s2 = (a->id & 12) >> 2;
             if (s2 != s1) {
-                m2 = (a->l220 & 48) >> 4;
-                g_8C35A9BC = (HBOX *)a->x788;
+                m2 = (a->id & 48) >> 4;
+                g_pair_boxes1 = (HBOX *)a->x788;
             l2:
-                g_8C35A9C0 = (SXY *)&a->x;
-                g_8C35A9B1 = a->b140;
-                g_8C35A9B4 = a->f144;
-                g_8C35A9B8 = a->f148;
-                if (g_8C35A9BC->b139 & g_8C35A9BC->b138 & 16) {
-                    if (!f_8C0B4DC0(&((BOX *)&a->x788[0])[4], &((BOX *)&b->x788[0])[6], g_8C35A9EC->w136)) {
-                        f_8C0B1DAC(a, b, &c[s1][m1], 4);
+                g_pair_place1 = (SXY *)&a->x;
+                g_8C35A9B1 = a->flips;
+                g_pair_scale_x1 = a->scale_x;
+                g_pair_scale_y1 = a->scale_y;
+                if (g_pair_boxes1->b139 & g_pair_boxes1->b138 & 16) {
+                    if (!boxes_overlap(&((BOX *)&a->x788[0])[4], &((BOX *)&b->x788[0])[6], g_pair_boxes2->w136)) {
+                        box_touches(a, b, &c[s1][m1], 4);
                     }
                 }
-                if (g_8C35A9BC->b139 & g_8C35A9BC->b138 & 32) {
-                    if (!f_8C0B4DC0(&((BOX *)&a->x788[0])[5], &((BOX *)&b->x788[0])[6], g_8C35A9EC->w136)) {
-                        f_8C0B1DAC(a, b, &c[s1][m1], 5);
+                if (g_pair_boxes1->b139 & g_pair_boxes1->b138 & 32) {
+                    if (!boxes_overlap(&((BOX *)&a->x788[0])[5], &((BOX *)&b->x788[0])[6], g_pair_boxes2->w136)) {
+                        box_touches(a, b, &c[s1][m1], 5);
                     }
                 }
             }
@@ -812,20 +812,20 @@ void f_8C0B20F2(void)
             if (c[i][j].on) {
                 cc = &c[c[i][j].b38][c[i][j].b39];
                 if (cc->on) {
-                    if (f_8C0B2050(&c[i][j], cc, &c[cc->b38][cc->b39])) {
+                    if (contacts_keep_stronger(&c[i][j], cc, &c[cc->b38][cc->b39])) {
                         break;
                     }
                 }
-                a = g_8C27CBA4[i].tasks[j]->work;
-                b = g_8C27CBA4[c[i][j].b38].tasks[c[i][j].b39]->work;
+                a = g_teams[i].tasks[j]->work;
+                b = g_teams[c[i][j].b38].tasks[c[i][j].b39]->work;
                 pa = &c[i][j].h4;
                 pb = &c[i][j].h20;
-                a->b876 = pb->b0;
+                a->is_thrown = pb->b0;
                 a->b877 = pb->b1;
                 a->b878 = pb->b2;
-                a->b879 = pb->b3;
+                a->attack_row = pb->b3;
                 a->l880 = pb->l4;
-                a->p884 = b;
+                a->thrown_by = b;
                 a->b888 = pb->b12;
                 a->b889 = pb->b13;
                 b->b860 = pa->b0;
@@ -833,29 +833,29 @@ void f_8C0B20F2(void)
                 b->b862 = pa->b2;
                 b->b863 = pa->b3;
                 b->l864 = pa->l4;
-                b->p868 = a;
-                b->b872 = pa->b12;
+                b->throws_who = a;
+                b->throw_row = pa->b12;
                 b->b873 = pa->b13;
-                g_8C35A99C = 0;
+                g_box_list_count = 0;
             }
         }
     }
 }
 
-extern long (*g_8C12C24C[])(unsigned char a, unsigned char b, unsigned char c);
-extern unsigned char g_8C12C114[256];
-short f_8C0B523C(void);
-short f_8C0B530E(void);
-short f_8C0B5218(void);
-short f_8C0B4768(BOX *a, BOX *b);
-void f_8C0B5F1C(void);
-short f_8C0B27F4(void);
-short f_8C0B28DC(unsigned short i, unsigned short j);
-short f_8C0B299C(unsigned char a, unsigned char b, unsigned char c);
-short f_8C0B2AF8(unsigned char a, unsigned char b, unsigned char c);
+extern long (*g_box_pairs_first[])(unsigned char a, unsigned char b, unsigned char c);
+extern unsigned char g_box_kinds[256];
+short pair_set_first(void);
+short pair_set_second(void);
+short second_is_touching(void);
+short bodies_push(BOX *a, BOX *b);
+void body_contacts_swap(void);
+short body_boxes_pair(void);
+short box_against_box(unsigned short i, unsigned short j);
+short box_pair_first(unsigned char a, unsigned char b, unsigned char c);
+short box_pair_second(unsigned char a, unsigned char b, unsigned char c);
 
 /* the frame's body tests: every pair of fighters of different sides */
-void f_8C0B26E6(void)
+void body_boxes_frame(void)
 {
     short r1;
     short r2;
@@ -867,21 +867,21 @@ void f_8C0B26E6(void)
 
     i = 0;
     j = 0;
-    if (g_8C35A99C) {
-        for (n = g_8C35A99C; n > 0; n--) {
-            g_8C35A9A8 = g_8C35A79C[i].p;
-            g_8C35A9AC = g_8C35A79C[i].id;
+    if (g_box_list_count) {
+        for (n = g_box_list_count; n > 0; n--) {
+            g_pair_fighter1 = g_box_list[i].p;
+            g_pair_id1 = g_box_list[i].id;
             i++;
-            r1 = f_8C0B523C();
+            r1 = pair_set_first();
             if (r1 != -1) {
-                for (m = g_8C35A99C; m > 0; m--) {
-                    g_8C35A9D8 = g_8C35A79C[j].p;
-                    g_8C35A9DC = g_8C35A79C[j].id;
+                for (m = g_box_list_count; m > 0; m--) {
+                    g_pair_fighter2 = g_box_list[j].p;
+                    g_pair_id2 = g_box_list[j].id;
                     j++;
-                    r2 = f_8C0B530E();
+                    r2 = pair_set_second();
                     if (r2 != -1) {
-                        if ((g_8C35A9AC & 12) != (g_8C35A9DC & 12)) {
-                            r3 = f_8C0B27F4();
+                        if ((g_pair_id1 & 12) != (g_pair_id2 & 12)) {
+                            r3 = body_boxes_pair();
                             if (r3 == -1) {
                                 break;
                             }
@@ -891,13 +891,13 @@ void f_8C0B26E6(void)
                 j = 0;
             }
         }
-        g_8C35A99C = 0;
+        g_box_list_count = 0;
     }
-    f_8C0B5F1C();
+    body_contacts_swap();
 }
 
 /* the body boxes of the two fighters against each other */
-short f_8C0B27F4(void)
+short body_boxes_pair(void)
 {
     short r;
     short s;
@@ -906,18 +906,18 @@ short f_8C0B27F4(void)
     unsigned char k;
     unsigned char l;
 
-    k = g_8C35A9BC->b139 & g_8C35A9BC->b138;
-    l = g_8C35A9EC->b139 & g_8C35A9EC->b138;
+    k = g_pair_boxes1->b139 & g_pair_boxes1->b138;
+    l = g_pair_boxes2->b139 & g_pair_boxes2->b138;
     for (i = 0; i < 4; i++) {
         if ((1 << i) & k) {
-            if (g_8C35A9BC->w144 & 3) {
+            if (g_pair_boxes1->w144 & 3) {
                 return -1;
             }
             for (j = 0; j < 4; j++) {
                 if ((1 << j) & l) {
-                    r = f_8C0B5218();
+                    r = second_is_touching();
                     if (r != -1) {
-                        s = f_8C0B28DC(i, j);
+                        s = box_against_box(i, j);
                         if (s != -1) {
                         }
                     }
@@ -929,7 +929,7 @@ short f_8C0B27F4(void)
 }
 
 /* box i of the first fighter against box j of the second */
-short f_8C0B28DC(unsigned short i, unsigned short j)
+short box_against_box(unsigned short i, unsigned short j)
 {
     short r;
     BOX *pa;
@@ -938,50 +938,50 @@ short f_8C0B28DC(unsigned short i, unsigned short j)
     unsigned char t;
     unsigned char lb;
 
-    pa = &g_8C35A9BC->box[i];
+    pa = &g_pair_boxes1->box[i];
     la = pa->lvl;
-    pb = &g_8C35A9EC->box[j];
+    pb = &g_pair_boxes2->box[j];
     lb = pb->lvl;
-    t = g_8C12C114[la];
-    r = f_8C0B299C(t, la, pa->b6);
+    t = g_box_kinds[la];
+    r = box_pair_first(t, la, pa->b6);
     if (r == -1) {
         return -1;
     }
-    r = f_8C0B2AF8(t, la, lb);
+    r = box_pair_second(t, la, lb);
     if (r == -1) {
         return -1;
     }
-    f_8C0B4768(pa, pb);
+    bodies_push(pa, pb);
     return -1;
 }
 
-short f_8C0B299C(unsigned char a, unsigned char b, unsigned char c)
+short box_pair_first(unsigned char a, unsigned char b, unsigned char c)
 {
     short r;
 
-    return r = g_8C12C24C[a](a, b, c);
+    return r = g_box_pairs_first[a](a, b, c);
 }
 
-extern long (*g_8C12C3E8[])(unsigned char a, unsigned char b, unsigned char c);
-unsigned char f_8C0B51DE(unsigned char c);
+extern long (*g_box_pairs[])(unsigned char a, unsigned char b, unsigned char c);
+unsigned char guard_value_of(unsigned char c);
 
-long f_8C0B29E8(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_none(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B2A0A(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_guard_value(unsigned char a, unsigned char b, unsigned char c)
 {
-    g_8C35AA08 = f_8C0B51DE(c);
+    g_pair_guard_value = guard_value_of(c);
     return 0;
 }
 
-long f_8C0B2A48(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_zero(unsigned char a, unsigned char b, unsigned char c)
 {
     return 0;
 }
 
-long f_8C0B2A6A(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_by_throw(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char k;
     unsigned char v;
@@ -990,90 +990,90 @@ long f_8C0B2A6A(unsigned char a, unsigned char b, unsigned char c)
     char *tab;
 
     k = b + 144;
-    tab = f_8C0BC7F0(g_8C35A9B2, 2);
+    tab = character_throws(g_pair_chr1, 2);
     v = tab[k];
     v = v + 128;
-    idx = g_8C12C114[v];
-    r = g_8C12C24C[idx](idx, b, c);
+    idx = g_box_kinds[v];
+    r = g_box_pairs_first[idx](idx, b, c);
     return r;
 }
 
-short f_8C0B2AF8(unsigned char a, unsigned char b, unsigned char c)
+short box_pair_second(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned short idx;
     short r;
 
-    idx = g_8C12C114[c];
-    r = g_8C12C3E8[idx](a, b, c);
+    idx = g_box_kinds[c];
+    r = g_box_pairs[idx](a, b, c);
     return r;
 }
 
-long f_8C0B2B50(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_none2(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B2B72(unsigned char a, unsigned char b, unsigned char c)
-{
-    unsigned char v;
-
-    v = b;
-    v = v - 15;
-    if (v > 12 && !(g_8C35A9BC->b140 & 16)) {
-        return 0;
-    }
-    return -1;
-}
-
-long f_8C0B2BC8(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_001(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
     v = b;
     v = v - 15;
-    if (v > 12 && !(g_8C35A9BC->b140 & 8)) {
+    if (v > 12 && !(g_pair_boxes1->b140 & 16)) {
         return 0;
     }
     return -1;
 }
 
-long f_8C0B2C1C(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_002(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
     v = b;
     v = v - 15;
-    if (v > 12 && !(g_8C35A9BC->b140 & 4)) {
+    if (v > 12 && !(g_pair_boxes1->b140 & 8)) {
         return 0;
     }
     return -1;
 }
 
-long f_8C0B2C70(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_003(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
     v = b;
     v = v - 15;
-    if (v > 12 && !(g_8C35A9BC->b140 & 2)) {
+    if (v > 12 && !(g_pair_boxes1->b140 & 4)) {
         return 0;
     }
     return -1;
 }
 
-long f_8C0B2CC4(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_004(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
     v = b;
     v = v - 15;
-    if (v > 12 && !(g_8C35A9BC->b140 & 1)) {
+    if (v > 12 && !(g_pair_boxes1->b140 & 2)) {
         return 0;
     }
     return -1;
 }
 
-long f_8C0B2D18(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_005(unsigned char a, unsigned char b, unsigned char c)
+{
+    unsigned char v;
+
+    v = b;
+    v = v - 15;
+    if (v > 12 && !(g_pair_boxes1->b140 & 1)) {
+        return 0;
+    }
+    return -1;
+}
+
+long box_pair_007(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
@@ -1084,7 +1084,7 @@ long f_8C0B2D18(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B2D4E(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_006(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
@@ -1096,7 +1096,7 @@ long f_8C0B2D4E(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B2D8E(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_009(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char k;
     unsigned char v;
@@ -1105,27 +1105,27 @@ long f_8C0B2D8E(unsigned char a, unsigned char b, unsigned char c)
     char *tab;
 
     k = c + 144;
-    tab = f_8C0BC7F0(g_8C35A9E2, 2);
+    tab = character_throws(g_pair_chr2, 2);
     v = tab[k];
     v = v + 128;
-    idx = g_8C12C114[v];
-    r = g_8C12C3E8[idx](a, b, c);
+    idx = g_box_kinds[v];
+    r = g_box_pairs[idx](a, b, c);
     return r;
 }
 
-long f_8C0B2E1C(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_011(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
     v = b;
     v = v - 15;
-    if (v < 13 && (g_8C35A9DC & 0x600C00)) {
+    if (v < 13 && (g_pair_id2 & 0x600C00)) {
         return 0;
     }
     return -1;
 }
 
-long f_8C0B2E6E(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_012(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
@@ -1137,7 +1137,7 @@ long f_8C0B2E6E(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B2EAE(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_014(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
@@ -1150,325 +1150,325 @@ long f_8C0B2EAE(unsigned char a, unsigned char b, unsigned char c)
 }
 
 /* the pairs of kinds of boxes that never touch */
-long f_8C0B2EEE(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_019(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B2F10(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_020(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B2F32(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_021(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B2F54(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_022(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B2F76(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_023(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B2F98(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_024(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B2FBA(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_025(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B2FDC(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_026(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B2FFE(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_027(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3020(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_028(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3042(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_029(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3064(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_030(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3086(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_031(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B30A8(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_unused1(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B30CA(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_033(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B30EC(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_034(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B310E(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_035(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3130(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_036(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3152(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_037(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3174(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_038(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3196(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_032(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B31B8(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_040(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B31DA(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_041(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B31FC(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_042(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B321E(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_043(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3240(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_044(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3262(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_045(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3284(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_046(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B32A6(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_047(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B32C8(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_048(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B32EA(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_049(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B330C(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_050(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B332E(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_051(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3350(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_052(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3372(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_unused2(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3394(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_054(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B33B6(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_055(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B33D8(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_056(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B33FA(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_057(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B341C(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_058(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B343E(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_059(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3460(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_053(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3482(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_061(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B34A4(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_062(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B34C6(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_063(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B34E8(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_064(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B350A(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_065(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B352C(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_066(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B354E(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_067(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3570(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_068(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3592(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_069(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B35B4(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_070(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B35D6(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_071(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B35F8(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_072(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B361A(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_073(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B363C(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_unused3(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B365E(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_075(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3680(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_076(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B36A2(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_077(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B36C4(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_078(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B36E6(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_079(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B3708(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_080(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-long f_8C0B372A(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_074(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-unsigned char f_8C0B6388(long ch, unsigned char a, short b);
+unsigned char motion_state_flags(long ch, unsigned char a, short b);
 
 /* the kinds of boxes that touch only in some states */
-long f_8C0B374C(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_082(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
@@ -1476,14 +1476,14 @@ long f_8C0B374C(unsigned char a, unsigned char b, unsigned char c)
 
     ok = 0;
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(g_8C35A9A0->fl[1] & 8192)) {
-            if (!(g_8C35A9BC->b140 & 128)) {
-                k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        if (!(g_box_fighter1->fl[1] & 8192)) {
+            if (!(g_pair_boxes1->b140 & 128)) {
+                k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
                 switch (k & 240) {
                 case 32:
                     ok = 1;
@@ -1500,7 +1500,7 @@ long f_8C0B374C(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B3826(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_083(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
@@ -1508,14 +1508,14 @@ long f_8C0B3826(unsigned char a, unsigned char b, unsigned char c)
 
     ok = 0;
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(g_8C35A9A0->fl[1] & 8192)) {
-            if (g_8C35A9BC->b140 & 128) {
-                k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        if (!(g_box_fighter1->fl[1] & 8192)) {
+            if (g_pair_boxes1->b140 & 128) {
+                k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
                 switch (k & 240) {
                 case 32:
                     ok = 1;
@@ -1532,7 +1532,7 @@ long f_8C0B3826(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B3900(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_084(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
@@ -1540,13 +1540,13 @@ long f_8C0B3900(unsigned char a, unsigned char b, unsigned char c)
 
     ok = 0;
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(g_8C35A9A0->fl[1] & 8192)) {
-            k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        if (!(g_box_fighter1->fl[1] & 8192)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             switch (k & 240) {
             case 32:
                 ok = 1;
@@ -1562,7 +1562,7 @@ long f_8C0B3900(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B39C2(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_085(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
@@ -1570,16 +1570,16 @@ long f_8C0B39C2(unsigned char a, unsigned char b, unsigned char c)
 
     ok = 0;
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (g_8C35A9A0->fl[1] & 8192) {
+        if (g_box_fighter1->fl[1] & 8192) {
             return 0;
         }
-        if (!(g_8C35A9BC->b140 & 128)) {
-            k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        if (!(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             switch (k & 240) {
             case 48:
             case 64:
@@ -1598,7 +1598,7 @@ long f_8C0B39C2(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B3AB4(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_086(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
@@ -1606,14 +1606,14 @@ long f_8C0B3AB4(unsigned char a, unsigned char b, unsigned char c)
 
     ok = 0;
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(g_8C35A9A0->fl[1] & 8192)) {
-            if (g_8C35A9BC->b140 & 128) {
-                k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        if (!(g_box_fighter1->fl[1] & 8192)) {
+            if (g_pair_boxes1->b140 & 128) {
+                k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
                 switch (k & 240) {
                 case 48:
                 case 64:
@@ -1633,7 +1633,7 @@ long f_8C0B3AB4(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B3B98(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_087(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
@@ -1641,15 +1641,15 @@ long f_8C0B3B98(unsigned char a, unsigned char b, unsigned char c)
 
     ok = 0;
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(g_8C35A9A0->fl[1] & 8192)) {
+        if (!(g_box_fighter1->fl[1] & 8192)) {
             return 0;
         }
-        k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
         switch (k & 240) {
         case 48:
         case 64:
@@ -1667,12 +1667,12 @@ long f_8C0B3B98(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B3C78(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_088(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
@@ -1682,19 +1682,19 @@ long f_8C0B3C78(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B3CD0(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_089(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(g_8C35AA08 & 4) && !(g_8C35A9A0->fl[1] & 8192) && !(g_8C35A9BC->b140 & 128)) {
-            k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        if (!(g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192) && !(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 32) {
                 return 0;
@@ -1704,19 +1704,19 @@ long f_8C0B3CD0(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B3DA4(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_090(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(g_8C35AA08 & 4) && !(g_8C35A9A0->fl[1] & 8192) && !(g_8C35A9BC->b140 & 128)) {
-            k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        if (!(g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192) && !(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 32) {
                 return 0;
@@ -1726,19 +1726,19 @@ long f_8C0B3DA4(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B3E78(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_091(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(g_8C35AA08 & 4) && !(g_8C35A9A0->fl[1] & 8192)) {
-            k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        if (!(g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 32) {
                 return 0;
@@ -1748,23 +1748,23 @@ long f_8C0B3E78(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B3F36(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_092(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(g_8C35AA08 & 4)) {
-            if (!(g_8C35A9A0->fl[1] & 8192)) {
+        if (!(g_pair_guard_value & 4)) {
+            if (!(g_box_fighter1->fl[1] & 8192)) {
                 return 0;
             }
-            if (!(g_8C35A9BC->b140 & 128)) {
-                k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+            if (!(g_pair_boxes1->b140 & 128)) {
+                k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
                 k = k & 240;
                 if (k & 112) {
                     return 0;
@@ -1775,19 +1775,19 @@ long f_8C0B3F36(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B4014(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_093(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(g_8C35AA08 & 4) && !(g_8C35A9A0->fl[1] & 8192) && !(g_8C35A9BC->b140 & 128)) {
-            k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        if (!(g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192) && !(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 112) {
                 return 0;
@@ -1797,22 +1797,22 @@ long f_8C0B4014(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B40E8(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_094(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(g_8C35AA08 & 4)) {
-            if (!(g_8C35A9A0->fl[1] & 8192)) {
+        if (!(g_pair_guard_value & 4)) {
+            if (!(g_box_fighter1->fl[1] & 8192)) {
                 return 0;
             }
-            k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 112) {
                 return 0;
@@ -1822,35 +1822,35 @@ long f_8C0B40E8(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B41B4(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_095(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
-    if (v > 13 && !(g_8C35AA08 & 4)) {
+    if (v > 13 && !(g_pair_guard_value & 4)) {
         return 0;
     }
     return -1;
 }
 
-long f_8C0B421C(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_096(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if ((g_8C35AA08 & 4) && !(g_8C35A9A0->fl[1] & 8192) && !(g_8C35A9BC->b140 & 128)) {
-            k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        if ((g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192) && !(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 32) {
                 return 0;
@@ -1860,19 +1860,19 @@ long f_8C0B421C(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B42F0(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_097(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if ((g_8C35AA08 & 4) && !(g_8C35A9A0->fl[1] & 8192) && !(g_8C35A9BC->b140 & 128)) {
-            k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        if ((g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192) && !(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 32) {
                 return 0;
@@ -1882,19 +1882,19 @@ long f_8C0B42F0(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B43C4(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_098(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if ((g_8C35AA08 & 4) && !(g_8C35A9A0->fl[1] & 8192)) {
-            k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        if ((g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 32) {
                 return 0;
@@ -1904,23 +1904,23 @@ long f_8C0B43C4(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B4482(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_099(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (g_8C35AA08 & 4) {
-            if (!(g_8C35A9A0->fl[1] & 8192)) {
+        if (g_pair_guard_value & 4) {
+            if (!(g_box_fighter1->fl[1] & 8192)) {
                 return 0;
             }
-            if (!(g_8C35A9BC->b140 & 128)) {
-                k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+            if (!(g_pair_boxes1->b140 & 128)) {
+                k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
                 k = k & 240;
                 if (k & 112) {
                     return 0;
@@ -1931,19 +1931,19 @@ long f_8C0B4482(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B4560(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_100(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if ((g_8C35AA08 & 4) && !(g_8C35A9A0->fl[1] & 8192) && !(g_8C35A9BC->b140 & 128)) {
-            k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+        if ((g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192) && !(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 112) {
                 return 0;
@@ -1953,22 +1953,22 @@ long f_8C0B4560(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B4634(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_101(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (g_8C35AA08 & 4) {
-            if (!(g_8C35A9A0->fl[1] & 8192)) {
+        if (g_pair_guard_value & 4) {
+            if (!(g_box_fighter1->fl[1] & 8192)) {
                 return 0;
             }
-            k = f_8C0B6388(g_8C35A9A0->w234, g_8C35A9A0->b247, g_8C35A9A0->w236);
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 112) {
                 return 0;
@@ -1978,29 +1978,29 @@ long f_8C0B4634(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-long f_8C0B4700(unsigned char a, unsigned char b, unsigned char c)
+long box_pair_102(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (g_8C35A9AC & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
-    if (v > 13 && (g_8C35AA08 & 4)) {
+    if (v > 13 && (g_pair_guard_value & 4)) {
         return 0;
     }
     return -1;
 }
 
-extern short (*g_8C12C584[])(BOX *a, BOX *b);
-void f_8C0B4C86(BOX *a, BOX *b);
-void f_8C0B5096(void);
-void f_8C0B51B8(HALF *p);
+extern short (*g_body_pairs[])(BOX *a, BOX *b);
+void bodies_touch(BOX *a, BOX *b);
+void bodies_meet_at(void);
+void guard_value_first(HALF *p);
 
 /* a body box of the first fighter against one of the second: who pushes whom */
-short f_8C0B4768(BOX *a, BOX *b)
+short bodies_push(BOX *a, BOX *b)
 {
     short r1;
     short r2;
@@ -2010,8 +2010,8 @@ short f_8C0B4768(BOX *a, BOX *b)
     unsigned short wb;
     HALF *p;
 
-    p = &g_8C35A9EC->h88;
-    r1 = f_8C0B4DC0(a, b, g_8C35A9EC->w134);
+    p = &g_pair_boxes2->h88;
+    r1 = boxes_overlap(a, b, g_pair_boxes2->w134);
     if (r1 == -1) {
         return -1;
     }
@@ -2022,124 +2022,124 @@ short f_8C0B4768(BOX *a, BOX *b)
     wa = wa - 15;
     wb = wb - 15;
     if (wa < 13 && wb < 13) {
-        r2 = g_8C12C584[wb](a, b);
+        r2 = g_body_pairs[wb](a, b);
         if (r2 < 0) {
             return -1;
         }
-        f_8C0B4C86(a, b);
-        if (g_8C35A9AC & 0x600C00) {
-            if (!(g_8C35A9DC & 0x600C00) && g_8C35A9EC->h88.b1 < 32) {
-                g_8C35A9EC->h88.b0 = 0;
-                g_8C35A9EC->h88.b1 = 0;
-                g_8C35A9EC->h88.b3 = 0;
+        bodies_touch(a, b);
+        if (g_pair_id1 & 0x600C00) {
+            if (!(g_pair_id2 & 0x600C00) && g_pair_boxes2->h88.b1 < 32) {
+                g_pair_boxes2->h88.b0 = 0;
+                g_pair_boxes2->h88.b1 = 0;
+                g_pair_boxes2->h88.b3 = 0;
             }
             if (wa >= 9) {
-                if (g_8C35A9BC->w144 & 4) {
-                    g_8C35A9BC->w144 |= 2;
+                if (g_pair_boxes1->w144 & 4) {
+                    g_pair_boxes1->w144 |= 2;
                 }
             } else if (wb < 9) {
             }
         } else {
-            if (g_8C35A9BC->w144 & 4) {
-                g_8C35A9BC->w144 |= 2;
+            if (g_pair_boxes1->w144 & 4) {
+                g_pair_boxes1->w144 |= 2;
             }
         }
         return -1;
     }
-    if (g_8C35A9DC & 0x600C00) {
-        f_8C0B4C86(a, b);
-        if (g_8C35A9BC->w144 & 4) {
-            g_8C35A9BC->w144 = g_8C35A9BC->w144 | 2;
+    if (g_pair_id2 & 0x600C00) {
+        bodies_touch(a, b);
+        if (g_pair_boxes1->w144 & 4) {
+            g_pair_boxes1->w144 = g_pair_boxes1->w144 | 2;
         }
-        if (g_8C35A9DC & 768) {
-            f_8C0B5096();
-            f_8C0B51B8(p);
+        if (g_pair_id2 & 768) {
+            bodies_meet_at();
+            guard_value_first(p);
         }
         return -1;
     } else {
-        f_8C0B4C86(a, b);
-        if (g_8C35A9BC->w144 & 4) {
-            g_8C35A9BC->w144 = g_8C35A9BC->w144 | 2;
+        bodies_touch(a, b);
+        if (g_pair_boxes1->w144 & 4) {
+            g_pair_boxes1->w144 = g_pair_boxes1->w144 | 2;
         }
-        if (g_8C35A9DC & 768) {
-            f_8C0B5096();
-            f_8C0B51B8(p);
+        if (g_pair_id2 & 768) {
+            bodies_meet_at();
+            guard_value_first(p);
         }
         return -1;
     }
 }
 
 extern unsigned char g_8C12C5B8[8];
-long f_8C0B4B04(BOX *a, BOX *b);
-long f_8C0B4C02(BOX *a, BOX *b);
+long body_against_body(BOX *a, BOX *b);
+long body_against_wall(BOX *a, BOX *b);
 
-long f_8C0B4964(BOX *a, BOX *b)
+long body_pair_00(BOX *a, BOX *b)
 {
-    return f_8C0B4B04(a, b);
+    return body_against_body(a, b);
 }
 
-long f_8C0B4984(BOX *a, BOX *b)
+long body_pair_01(BOX *a, BOX *b)
 {
-    return f_8C0B4B04(a, b);
+    return body_against_body(a, b);
 }
 
-long f_8C0B49A4(BOX *a, BOX *b)
+long body_pair_02(BOX *a, BOX *b)
 {
-    return f_8C0B4B04(a, b);
+    return body_against_body(a, b);
 }
 
-long f_8C0B49C4(BOX *a, BOX *b)
+long body_pair_03(BOX *a, BOX *b)
 {
-    return f_8C0B4B04(a, b);
+    return body_against_body(a, b);
 }
 
-long f_8C0B49E4(BOX *a, BOX *b)
+long body_pair_04(BOX *a, BOX *b)
 {
-    return f_8C0B4B04(a, b);
+    return body_against_body(a, b);
 }
 
-long f_8C0B4A04(BOX *a, BOX *b)
+long body_pair_05(BOX *a, BOX *b)
 {
-    return f_8C0B4B04(a, b);
+    return body_against_body(a, b);
 }
 
-long f_8C0B4A24(BOX *a, BOX *b)
+long body_pair_06(BOX *a, BOX *b)
 {
-    return f_8C0B4B04(a, b);
+    return body_against_body(a, b);
 }
 
-long f_8C0B4A44(BOX *a, BOX *b)
+long body_pair_07(BOX *a, BOX *b)
 {
-    return f_8C0B4B04(a, b);
+    return body_against_body(a, b);
 }
 
-long f_8C0B4A64(BOX *a, BOX *b)
+long body_pair_08(BOX *a, BOX *b)
 {
-    return f_8C0B4B04(a, b);
+    return body_against_body(a, b);
 }
 
-long f_8C0B4A84(BOX *a, BOX *b)
+long wall_pair_09(BOX *a, BOX *b)
 {
-    return f_8C0B4C02(a, b);
+    return body_against_wall(a, b);
 }
 
-long f_8C0B4AA4(BOX *a, BOX *b)
+long wall_pair_10(BOX *a, BOX *b)
 {
-    return f_8C0B4C02(a, b);
+    return body_against_wall(a, b);
 }
 
-long f_8C0B4AC4(BOX *a, BOX *b)
+long wall_pair_11(BOX *a, BOX *b)
 {
-    return f_8C0B4C02(a, b);
+    return body_against_wall(a, b);
 }
 
-long f_8C0B4AE4(BOX *a, BOX *b)
+long wall_pair_12(BOX *a, BOX *b)
 {
-    return f_8C0B4C02(a, b);
+    return body_against_wall(a, b);
 }
 
 /* body box against body box: the second may be pushed */
-long f_8C0B4B04(BOX *a, BOX *b)
+long body_against_body(BOX *a, BOX *b)
 {
     unsigned char la;
     unsigned short wa;
@@ -2155,7 +2155,7 @@ long f_8C0B4B04(BOX *a, BOX *b)
     if (wa > 8) {
         return -1;
     }
-    g_8C35A9A0->fl[2] &= ~0x02000000;
+    g_box_fighter1->fl[2] &= ~0x02000000;
     wa = wa & 15;
     wb = wb & 15;
     if (g_8C12C5B8[wa] < g_8C12C5B8[wb]) {
@@ -2164,18 +2164,18 @@ long f_8C0B4B04(BOX *a, BOX *b)
     if (wa == 8 && wb == 8) {
         return -1;
     }
-    if (!(g_8C35A9AC & 0x600C00)) {
-        if (g_8C35A9DC & 0x600C00) {
-            g_8C35A9A0->fl[2] |= 0x02000000;
+    if (!(g_pair_id1 & 0x600C00)) {
+        if (g_pair_id2 & 0x600C00) {
+            g_box_fighter1->fl[2] |= 0x02000000;
         }
-        if (!(g_8C35A9DC & 0x600C00)) {
+        if (!(g_pair_id2 & 0x600C00)) {
             return -1;
         }
     }
     return 0;
 }
 
-long f_8C0B4C02(BOX *a, BOX *b)
+long body_against_wall(BOX *a, BOX *b)
 {
     unsigned char la;
     unsigned short wa;
@@ -2191,7 +2191,7 @@ long f_8C0B4C02(BOX *a, BOX *b)
     if (wa > 3) {
         return -1;
     }
-    if (g_8C35A9DC & 0x108300) {
+    if (g_pair_id2 & 0x108300) {
         return -1;
     }
     if (g_8C12C5B8[wa] > wb) {
@@ -2201,33 +2201,33 @@ long f_8C0B4C02(BOX *a, BOX *b)
 }
 
 /* two body boxes touch: each fighter keeps who it touched */
-void f_8C0B4C86(BOX *a, BOX *b)
+void bodies_touch(BOX *a, BOX *b)
 {
     HALF *pa72;
     HALF *pa88;
     HALF *pb72;
     HALF *pb88;
 
-    if (g_8C35A9A8->b140 & 2) {
+    if (g_pair_fighter1->flips & 2) {
         a->b5 |= 64;
     } else {
         a->b5 &= 191;
     }
-    if (g_8C35A9D8->b140 & 2) {
+    if (g_pair_fighter2->flips & 2) {
         b->b5 |= 64;
     } else {
         b->b5 &= 191;
     }
-    pa72 = &g_8C35A9BC->h72;
-    pa88 = &g_8C35A9BC->h88;
-    pb72 = &g_8C35A9EC->h72;
-    pb88 = &g_8C35A9EC->h88;
+    pa72 = &g_pair_boxes1->h72;
+    pa88 = &g_pair_boxes1->h88;
+    pb72 = &g_pair_boxes2->h72;
+    pb88 = &g_pair_boxes2->h88;
     pb88->b0 = 1;
     pb88->b1 = a->lvl;
     pb88->b2 = a->b5;
     pb88->b3 = a->b6;
-    pb88->l4 = g_8C35A9AC;
-    pb88->p8 = g_8C35A9A8;
+    pb88->l4 = g_pair_id1;
+    pb88->p8 = g_pair_fighter1;
     pb88->b12 = b->lvl;
     pb88->b13 = b->b5;
     if (!(pa72->b0 & 1)) {
@@ -2235,16 +2235,16 @@ void f_8C0B4C86(BOX *a, BOX *b)
         pa72->b1 = b->lvl;
         pa72->b2 = b->b5;
         pa72->b3 = b->b6;
-        pa72->l4 = g_8C35A9DC;
-        pa72->p8 = g_8C35A9D8;
+        pa72->l4 = g_pair_id2;
+        pa72->p8 = g_pair_fighter2;
         pa72->b12 = a->lvl;
         pa72->b13 = a->b5;
     }
-    g_8C35A9BC->w144 = g_8C35A9BC->w144 | 1;
+    g_pair_boxes1->w144 = g_pair_boxes1->w144 | 1;
 }
 
 /* do box a of the first fighter and box b of the second overlap? */
-short f_8C0B4DC0(BOX *a, BOX *b, short n)
+short boxes_overlap(BOX *a, BOX *b, short n)
 {
     short dx;
     short sx;
@@ -2254,60 +2254,60 @@ short f_8C0B4DC0(BOX *a, BOX *b, short n)
     if (n > 0) {
         return -1;
     }
-    g_8C35A9F4 = g_8C35A9F0->x;
+    g_8C35A9F4 = g_pair_place2->x;
     g_8C35A9F8 = b->x;
-    if (!(g_8C35A9E1 & 2)) {
+    if (!(g_pair_flips2 & 2)) {
         g_8C35A9F8 = -g_8C35A9F8;
     }
-    g_8C35AA00 = g_8C35A9F8 * g_8C35A9E4;
+    g_8C35AA00 = g_8C35A9F8 * g_pair_scale_x2;
     g_8C35A9F4 = (short)g_8C35AA00 + g_8C35A9F4;
-    g_8C35A9C4 = g_8C35A9C0->x;
+    g_pair_left1 = g_pair_place1->x;
     g_8C35A9C8 = a->x;
     if (!(g_8C35A9B1 & 2)) {
         g_8C35A9C8 = -g_8C35A9C8;
     }
-    g_8C35A9D0 = g_8C35A9C8 * g_8C35A9B4;
-    g_8C35A9C4 = (short)g_8C35A9D0 + g_8C35A9C4;
-    dx = fabsf(g_8C35A9F4 - g_8C35A9C4);
+    g_8C35A9D0 = g_8C35A9C8 * g_pair_scale_x1;
+    g_pair_left1 = (short)g_8C35A9D0 + g_pair_left1;
+    dx = fabsf(g_8C35A9F4 - g_pair_left1);
     if (dx < 0) {
         dx = -dx;
     }
     g_8C35A9FC = b->w;
-    g_8C35AA00 = g_8C35A9FC * g_8C35A9E4;
+    g_8C35AA00 = g_8C35A9FC * g_pair_scale_x2;
     g_8C35A9FC = g_8C35AA00;
-    g_8C35A9CC = a->w;
-    g_8C35A9D0 = g_8C35A9CC * g_8C35A9B4;
-    g_8C35A9CC = g_8C35A9D0;
-    sx = g_8C35A9FC + g_8C35A9CC;
+    g_pair_right1 = a->w;
+    g_8C35A9D0 = g_pair_right1 * g_pair_scale_x1;
+    g_pair_right1 = g_8C35A9D0;
+    sx = g_8C35A9FC + g_pair_right1;
     if (sx <= dx) {
         return -1;
     }
     g_8C35A99E = sx - dx;
-    g_8C35A9F6 = g_8C35A9F0->y;
+    g_8C35A9F6 = g_pair_place2->y;
     g_8C35A9FA = b->y;
-    if (!(g_8C35A9E1 & 1)) {
+    if (!(g_pair_flips2 & 1)) {
         g_8C35A9FA = -g_8C35A9FA;
     }
-    g_8C35AA04 = g_8C35A9FA * g_8C35A9E8;
+    g_8C35AA04 = g_8C35A9FA * g_pair_scale_y2;
     g_8C35A9F6 = (short)g_8C35AA04 + g_8C35A9F6;
-    g_8C35A9C6 = g_8C35A9C0->y;
+    g_pair_top1 = g_pair_place1->y;
     g_8C35A9CA = a->y;
     if (!(g_8C35A9B1 & 1)) {
         g_8C35A9CA = -g_8C35A9CA;
     }
-    g_8C35A9D4 = g_8C35A9CA * g_8C35A9B8;
-    g_8C35A9C6 = (short)g_8C35A9D4 + g_8C35A9C6;
-    dy = g_8C35A9F6 - g_8C35A9C6;
+    g_8C35A9D4 = g_8C35A9CA * g_pair_scale_y1;
+    g_pair_top1 = (short)g_8C35A9D4 + g_pair_top1;
+    dy = g_8C35A9F6 - g_pair_top1;
     if (dy < 0) {
         dy = -dy;
     }
     g_8C35A9FE = b->h;
-    g_8C35AA04 = g_8C35A9FE * g_8C35A9E8;
+    g_8C35AA04 = g_8C35A9FE * g_pair_scale_y2;
     g_8C35A9FE = g_8C35AA04;
-    g_8C35A9CE = a->h;
-    g_8C35A9D4 = g_8C35A9CE * g_8C35A9B8;
-    g_8C35A9CE = g_8C35A9D4;
-    sy = g_8C35A9FE + g_8C35A9CE;
+    g_pair_bottom1 = a->h;
+    g_8C35A9D4 = g_pair_bottom1 * g_pair_scale_y1;
+    g_pair_bottom1 = g_8C35A9D4;
+    sy = g_8C35A9FE + g_pair_bottom1;
     if (sy <= dy) {
         return -1;
     }
@@ -2315,7 +2315,7 @@ short f_8C0B4DC0(BOX *a, BOX *b, short n)
 }
 
 /* where the two bodies meet: the middle of the overlap of the two boxes */
-void f_8C0B5096(void)
+void bodies_meet_at(void)
 {
     short l;
     short r;
@@ -2326,48 +2326,48 @@ void f_8C0B5096(void)
     short t2;
     short b2;
 
-    l = g_8C35A9C4 - g_8C35A9CC;
+    l = g_pair_left1 - g_pair_right1;
     if ((l2 = g_8C35A9F4 - g_8C35A9FC) > l) {
         l = l2;
     }
-    r = g_8C35A9C4 + g_8C35A9CC;
+    r = g_pair_left1 + g_pair_right1;
     if ((r2 = g_8C35A9F4 + g_8C35A9FC) < r) {
         r = r2;
     }
     l = (l + r) >> 1;
-    t = g_8C35A9C6 - g_8C35A9CE;
+    t = g_pair_top1 - g_pair_bottom1;
     if ((t2 = g_8C35A9F6 - g_8C35A9FE) > t) {
         t = t2;
     }
-    b = g_8C35A9C6 + g_8C35A9CE;
+    b = g_pair_top1 + g_pair_bottom1;
     if ((b2 = g_8C35A9F6 + g_8C35A9FE) < b) {
         b = b2;
     }
     t = (t + b) >> 1;
-    g_8C35A9EC->b108 = g_8C35A9E1;
-    g_8C35A9EC->w104 = l;
-    g_8C35A9EC->w106 = t;
-    g_8C35A9EC->b109 = g_8C35AA08;
+    g_pair_boxes2->b108 = g_pair_flips2;
+    g_pair_boxes2->w104 = l;
+    g_pair_boxes2->w106 = t;
+    g_pair_boxes2->b109 = g_pair_guard_value;
 }
 
-unsigned char f_8C0BCFEE(short chr, long a, long b);
+unsigned char attack_value(short chr, long a, long b);
 
-void f_8C0B51B8(HALF *p)
+void guard_value_first(HALF *p)
 {
-    g_8C35AA09 = f_8C0BCFEE(g_8C35A9B2, p->b3, 0);
+    g_8C35AA09 = attack_value(g_pair_chr1, p->b3, 0);
 }
 
-unsigned char f_8C0B51DE(unsigned char c)
+unsigned char guard_value_of(unsigned char c)
 {
-    return f_8C0BCFEE(g_8C35A9B2, c, 0);
+    return attack_value(g_pair_chr1, c, 0);
 }
 
 /* is the second fighter already touching a body? */
-short f_8C0B5218(void)
+short second_is_touching(void)
 {
     HALF *p;
 
-    p = &g_8C35A9EC->h88;
+    p = &g_pair_boxes2->h88;
     if (p->b1) {
         return -1;
     }
@@ -2375,54 +2375,54 @@ short f_8C0B5218(void)
 }
 
 /* the first fighter of the pair: kept for the box tests; may its body touch? */
-short f_8C0B523C(void)
+short pair_set_first(void)
 {
     unsigned char m;
 
-    if (g_8C35A9AC & 0x708F00) {
-        g_8C35A9A0 = g_8C35A9A8;
-        g_8C35A9BC = (HBOX *)&g_8C35A9A0->x788[0];
-        g_8C35A9C0 = (SXY *)&g_8C35A9A0->x;
-        g_8C35A9B1 = g_8C35A9A0->b140;
-        g_8C35A9B4 = g_8C35A9A0->f144;
-        g_8C35A9B8 = g_8C35A9A0->f148;
-        g_8C35A9B2 = g_8C35A9A0->w234;
-        m = g_8C35A9BC->b139 & g_8C35A9BC->b138;
+    if (g_pair_id1 & 0x708F00) {
+        g_box_fighter1 = g_pair_fighter1;
+        g_pair_boxes1 = (HBOX *)&g_box_fighter1->x788[0];
+        g_pair_place1 = (SXY *)&g_box_fighter1->x;
+        g_8C35A9B1 = g_box_fighter1->flips;
+        g_pair_scale_x1 = g_box_fighter1->scale_x;
+        g_pair_scale_y1 = g_box_fighter1->scale_y;
+        g_pair_chr1 = g_box_fighter1->chr;
+        m = g_pair_boxes1->b139 & g_pair_boxes1->b138;
         if (m & 15) {
             return 0;
         }
         return -1;
-    } else if (g_8C35A9AC & 0xF3000) {
+    } else if (g_pair_id1 & 0xF3000) {
         return -1;
     }
     return -1;
 }
 
 /* the second fighter of the pair: kept for the box tests; may its body touch? */
-short f_8C0B530E(void)
+short pair_set_second(void)
 {
     unsigned char m;
 
-    if (g_8C35A9DC & 0x608F00) {
-        g_8C35A9A4 = g_8C35A9D8;
-        g_8C35A9EC = (HBOX *)&g_8C35A9A4->x788[0];
-        g_8C35A9F0 = (SXY *)&g_8C35A9A4->x;
-        g_8C35A9E1 = g_8C35A9A4->b140;
-        g_8C35A9E4 = g_8C35A9A4->f144;
-        g_8C35A9E8 = g_8C35A9A4->f148;
-        g_8C35A9E2 = g_8C35A9A4->w234;
-        m = g_8C35A9EC->b139 & g_8C35A9EC->b138;
+    if (g_pair_id2 & 0x608F00) {
+        g_box_fighter2 = g_pair_fighter2;
+        g_pair_boxes2 = (HBOX *)&g_box_fighter2->x788[0];
+        g_pair_place2 = (SXY *)&g_box_fighter2->x;
+        g_pair_flips2 = g_box_fighter2->flips;
+        g_pair_scale_x2 = g_box_fighter2->scale_x;
+        g_pair_scale_y2 = g_box_fighter2->scale_y;
+        g_pair_chr2 = g_box_fighter2->chr;
+        m = g_pair_boxes2->b139 & g_pair_boxes2->b138;
         if (m & 15) {
             return 0;
         }
         return -1;
-    } else if (g_8C35A9DC & 0x1F3000) {
+    } else if (g_pair_id2 & 0x1F3000) {
         return -1;
     }
     return -1;
 }
 
-void f_8C0B53DC(void)
+void pushes_clear(void)
 {
     long i;
     long j;
@@ -2434,13 +2434,13 @@ void f_8C0B53DC(void)
     }
 }
 
-extern TASK *g_8C27CC0C[][126];     /* in the player slots: each member's task */
-void f_8C0B55CE(FTR *a, FTR *b, long i, long k);
-short f_8C0B57B8(FTR *a, FTR *b, short d);
-void f_8C0B599A(void);
+extern TASK *g_team_member_tasks[][126];     /* in the player slots: each member's task */
+void push_pair(FTR *a, FTR *b, long i, long k);
+short push_way(FTR *a, FTR *b, short d);
+void pushes_at_edges(void);
 
 /* the frame's body tests: every fighter on the field against every other one */
-void f_8C0B5434(void)
+void pushes_frame(void)
 {
     long i;
     long j;
@@ -2451,33 +2451,33 @@ void f_8C0B5434(void)
     FTR *a;
     FTR *b;
 
-    f_8C0B53DC();
+    pushes_clear();
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            t1 = g_8C27CC0C[i][j];
+            t1 = g_team_member_tasks[i][j];
             if (t1) {
                 a = t1->work;
                 if (!((unsigned short)a->w932 & 56)) {
-                    g_8C35A9BC = (HBOX *)&a->x788[0];
+                    g_pair_boxes1 = (HBOX *)&a->x788[0];
                 l1:                     /* a label: SHC forgets what its registers hold */
-                    g_8C35A9C0 = (SXY *)&a->x;
-                    g_8C35A9B1 = a->b140;
-                    g_8C35A9B4 = a->f144;
-                    g_8C35A9B8 = a->f148;
+                    g_pair_place1 = (SXY *)&a->x;
+                    g_8C35A9B1 = a->flips;
+                    g_pair_scale_x1 = a->scale_x;
+                    g_pair_scale_y1 = a->scale_y;
                     for (k = 0; k < 4; k++) {
                         for (l = 0; l < 3; l++) {
-                            t2 = g_8C27CC0C[k][l];
+                            t2 = g_team_member_tasks[k][l];
                             if (t2) {
                                 b = t2->work;
                                 if (t1 != t2) {
                                     if (!((unsigned short)b->w932 & 56)) {
-                                        g_8C35A9EC = (HBOX *)&b->x788[0];
+                                        g_pair_boxes2 = (HBOX *)&b->x788[0];
                 l2:
-                                        g_8C35A9F0 = (SXY *)&b->x;
-                                        g_8C35A9E1 = b->b140;
-                                        g_8C35A9E4 = b->f144;
-                                        g_8C35A9E8 = b->f148;
-                                        f_8C0B55CE(a, b, i, k);
+                                        g_pair_place2 = (SXY *)&b->x;
+                                        g_pair_flips2 = b->flips;
+                                        g_pair_scale_x2 = b->scale_x;
+                                        g_pair_scale_y2 = b->scale_y;
+                                        push_pair(a, b, i, k);
                                     }
                                 }
                             }
@@ -2487,11 +2487,11 @@ void f_8C0B5434(void)
             }
         }
     }
-    f_8C0B599A();
+    pushes_at_edges();
 }
 
 /* two fighters' bodies against each other: how far each is pushed back */
-void f_8C0B55CE(FTR *a, FTR *b, long i, long k)
+void push_pair(FTR *a, FTR *b, long i, long k)
 {
     short r;
     BOX *ba;
@@ -2504,29 +2504,29 @@ void f_8C0B55CE(FTR *a, FTR *b, long i, long k)
     long x;
     long y;
 
-    s1 = (a->l220 & 12) >> 2;
-    m1 = (a->l220 & 48) >> 4;
-    s2 = (b->l220 & 12) >> 2;
-    m2 = (b->l220 & 48) >> 4;
-    g_8C35A9C0 = (SXY *)&a->x;
+    s1 = (a->id & 12) >> 2;
+    m1 = (a->id & 48) >> 4;
+    s2 = (b->id & 12) >> 2;
+    m2 = (b->id & 48) >> 4;
+    g_pair_place1 = (SXY *)&a->x;
     ba = &((BOX *)&a->x788[0])[6];
-    g_8C35A9B4 = a->f144;
-    g_8C35A9B8 = a->f148;
-    g_8C35A9F0 = (SXY *)&b->x;
+    g_pair_scale_x1 = a->scale_x;
+    g_pair_scale_y1 = a->scale_y;
+    g_pair_place2 = (SXY *)&b->x;
     bb = &((BOX *)&b->x788[0])[6];
-    g_8C35A9E4 = b->f144;
-    g_8C35A9E8 = b->f148;
+    g_pair_scale_x2 = b->scale_x;
+    g_pair_scale_y2 = b->scale_y;
     if (a->w898[s2][m2]) {
         return;
     }
     if (b->w898[s1][m1]) {
         return;
     }
-    r = f_8C0B4DC0(ba, bb, 0);
+    r = boxes_overlap(ba, bb, 0);
     if (r == -1) {
         return;
     }
-    push = f_8C0B57B8(a, b, fabsf(g_8C35A99E));
+    push = push_way(a, b, fabsf(g_8C35A99E));
     a->w898[s2][m2] = push / 2;
     b->w898[s1][m1] = -(push / 2);
     x = s1 * 4 + m1;
@@ -2540,13 +2540,13 @@ typedef struct {
     unsigned long left;
     unsigned long right;
 } ATEDGE;
-extern ATEDGE g_8C217988;
-extern short g_8C27CAB8;
-extern short g_8C27CABA;
-void f_8C0B5A10(FTR *a, long i);
+extern ATEDGE g_at_edges;
+extern short g_view_left;
+extern short g_view_right;
+void push_apply(FTR *a, long i);
 
 /* which way the push between two bodies goes, for the first one */
-short f_8C0B57B8(FTR *a, FTR *b, short d)
+short push_way(FTR *a, FTR *b, short d)
 {
     unsigned char fa;
     unsigned char fb;
@@ -2558,15 +2558,15 @@ short f_8C0B57B8(FTR *a, FTR *b, short d)
     unsigned long q;
 
     r = 0;
-    if (a->b140 & 2) {
-        xa = ((BOX *)&a->x788[0])[6].x * a->f144 + a->x;
+    if (a->flips & 2) {
+        xa = ((BOX *)&a->x788[0])[6].x * a->scale_x + a->x;
     } else {
-        xa = a->x - ((BOX *)&a->x788[0])[6].x * a->f144;
+        xa = a->x - ((BOX *)&a->x788[0])[6].x * a->scale_x;
     }
-    if (b->b140 & 2) {
-        xb = ((BOX *)&b->x788[0])[6].x * b->f144 + b->x;
+    if (b->flips & 2) {
+        xb = ((BOX *)&b->x788[0])[6].x * b->scale_x + b->x;
     } else {
-        xb = b->x - ((BOX *)&b->x788[0])[6].x * b->f144;
+        xb = b->x - ((BOX *)&b->x788[0])[6].x * b->scale_x;
     }
     if (xa < xb) {
         return -d;
@@ -2574,31 +2574,31 @@ short f_8C0B57B8(FTR *a, FTR *b, short d)
     if (xa > xb) {
         return d;
     }
-    fa = a->b140 & 2;
-    fb = b->b140 & 2;
+    fa = a->flips & 2;
+    fb = b->flips & 2;
     if (fa ^ fb) {
         if (fa & 2) {
             return -d;
         }
         return d;
     }
-    if (!((a->l220 & 12) >> 2)) {
+    if (!((a->id & 12) >> 2)) {
         p = a;
     } else {
         p = b;
     }
     dir = 2;
     r = d;
-    q = g_8C217988.right;
-    if (p->x < (g_8C27CABA - g_8C27CAB8) / 2) {
+    q = g_at_edges.right;
+    if (p->x < (g_view_right - g_view_left) / 2) {
         dir = 0;
         r = -d;
-        q = g_8C217988.left;
+        q = g_at_edges.left;
     }
-    if ((p->b140 ^ dir) & 2) {
+    if ((p->flips ^ dir) & 2) {
         r = -r;
     }
-    if (((a->l220 & 12) >> 2) == ((q & 12) >> 2)) {
+    if (((a->id & 12) >> 2) == ((q & 12) >> 2)) {
         d = r;
     } else {
         d = -r;
@@ -2607,7 +2607,7 @@ short f_8C0B57B8(FTR *a, FTR *b, short d)
 }
 
 /* the frame's body tests against the stage's edges */
-void f_8C0B599A(void)
+void pushes_at_edges(void)
 {
     long i;
     long j;
@@ -2616,11 +2616,11 @@ void f_8C0B599A(void)
 
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            t = g_8C27CC0C[i][j];
+            t = g_team_member_tasks[i][j];
             if (t) {
                 a = t->work;
                 if (!((unsigned short)a->w932 & 56)) {
-                    f_8C0B5A10(a, i);
+                    push_apply(a, i);
                 }
             }
         }
@@ -2632,11 +2632,11 @@ typedef struct {
     short left;
     short right;
 } EDGES;
-extern EDGES g_8C27CA84;
+extern EDGES g_screen_limits_x;
 
 /* a fighter is pushed by the bodies it touches: by the strongest push, kept
  * on the field; if it is pushed both ways, the pushes go back to the others */
-void f_8C0B5A10(FTR *a, long i)
+void push_apply(FTR *a, long i)
 {
     long j;
     long k;
@@ -2654,8 +2654,8 @@ void f_8C0B5A10(FTR *a, long i)
     v = 0;
     mx = 0;
     fl = 0;
-    s = (a->l220 & 12) >> 2;
-    m = (a->l220 & 48) >> 4;
+    s = (a->id & 12) >> 2;
+    m = (a->id & 48) >> 4;
     if ((unsigned short)a->w932 & 64) {
         fl |= 3;
     } else {
@@ -2677,7 +2677,7 @@ void f_8C0B5A10(FTR *a, long i)
         for (j = 0; j < 4; j++) {
             for (k = 0; k < 3; k++) {
                 v = a->w898[j][k];
-                t = g_8C27CC0C[j][k];
+                t = g_team_member_tasks[j][k];
                 if (t) {
                     b = t->work;
                     b->w898[s][m] -= v;
@@ -2692,17 +2692,17 @@ void f_8C0B5A10(FTR *a, long i)
             a->x -= mx;
         }
         ox = a->x;
-        if (a->x < g_8C27CA84.left) {
-            a->x = g_8C27CA84.left;
+        if (a->x < g_screen_limits_x.left) {
+            a->x = g_screen_limits_x.left;
         }
-        if (a->x > g_8C27CA84.right) {
-            a->x = g_8C27CA84.right;
+        if (a->x > g_screen_limits_x.right) {
+            a->x = g_screen_limits_x.right;
         }
         dx = a->x - ox;
         for (j = 0; j < 4; j++) {
             for (k = 0; k < 3; k++) {
                 v = a->w898[j][k];
-                t = g_8C27CC0C[j][k];
+                t = g_team_member_tasks[j][k];
                 if (t) {
                     b = t->work;
                 }
@@ -2712,15 +2712,15 @@ void f_8C0B5A10(FTR *a, long i)
     }
 }
 
-TASK *f_8C0B5CC0(long i)
+TASK *side_floor_task(long i)
 {
-    return g_8C27CBA4[i].t84;
+    return g_teams[i].floor_task;
 }
 
-void f_8C0B5EC4(FTR *a, FTR *b, short l, short r);
+void keep_between(FTR *a, FTR *b, short l, short r);
 
 /* two fighters pushed apart by d, kept between the stage's edges */
-void f_8C0B5CE4(FTR *a, FTR *b, short d, short e)
+void push_apart(FTR *a, FTR *b, short d, short e)
 {
     long dir;
     unsigned char f;
@@ -2729,8 +2729,8 @@ void f_8C0B5CE4(FTR *a, FTR *b, short d, short e)
     short xa;
     short xb;
 
-    l = g_8C27CA84.left;
-    r = g_8C27CA84.right;
+    l = g_screen_limits_x.left;
+    r = g_screen_limits_x.right;
     xa = a->x;
     xb = b->x;
     if (xa < l) {
@@ -2748,27 +2748,27 @@ void f_8C0B5CE4(FTR *a, FTR *b, short d, short e)
     if (xa < xb) {
         a->x = a->x - d;
         b->x = b->x + d;
-        f_8C0B5EC4(a, b, l, r);
+        keep_between(a, b, l, r);
         return;
     }
     if (xa > xb) {
         a->x = a->x + d;
         b->x = b->x - d;
-        f_8C0B5EC4(a, b, l, r);
+        keep_between(a, b, l, r);
         return;
     }
     dir = 1;
-    f = a->b140 & 2;
+    f = a->flips & 2;
     if (xa > r) {
         if (f ^ dir) {
             a->x = a->x + d;
             b->x = b->x - d;
-            f_8C0B5EC4(a, b, l, r);
+            keep_between(a, b, l, r);
             return;
         }
         a->x = a->x - d;
         b->x = b->x + d;
-        f_8C0B5EC4(a, b, l, r);
+        keep_between(a, b, l, r);
         return;
     }
     d = -d;
@@ -2776,16 +2776,16 @@ void f_8C0B5CE4(FTR *a, FTR *b, short d, short e)
     if (f ^ dir) {
         a->x = a->x + d;
         b->x = b->x - d;
-        f_8C0B5EC4(a, b, l, r);
+        keep_between(a, b, l, r);
         return;
     }
     a->x = a->x - d;
     b->x = b->x + d;
-    f_8C0B5EC4(a, b, l, r);
+    keep_between(a, b, l, r);
 }
 
 /* both fighters kept between the stage's edges */
-void f_8C0B5EC4(FTR *a, FTR *b, short l, short r)
+void keep_between(FTR *a, FTR *b, short l, short r)
 {
     if (a->x < l) {
         a->x = l;
@@ -2801,21 +2801,21 @@ void f_8C0B5EC4(FTR *a, FTR *b, short l, short r)
     }
 }
 
-void f_8C0B5F18(void)
+void hitbox_nothing(void)
 {
 }
 
-void f_8C0B5F28(void);
+void body_contacts_swap_all(void);
 
-void f_8C0B5F1C(void)
+void body_contacts_swap(void)
 {
-    f_8C0B5F28();
+    body_contacts_swap_all();
 }
 
-short f_8C0B5FE2(long i, long j);
-short f_8C0B6124(long i, long j);
+short body_contact_may_pass(long i, long j);
+short body_contact_swap(long i, long j);
 
-void f_8C0B5F28(void)
+void body_contacts_swap_all(void)
 {
     long i;
     long j;
@@ -2827,7 +2827,7 @@ void f_8C0B5F28(void)
 
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            t = g_8C27CC0C[i][j];
+            t = g_team_member_tasks[i][j];
             if (t) {
                 a = t->work;
                 hb = (HBOX *)&a->x788[0];
@@ -2837,8 +2837,8 @@ void f_8C0B5F28(void)
     }
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            if (!(r1 = f_8C0B5FE2(i, j))) {
-                r2 = f_8C0B6124(i, j);
+            if (!(r1 = body_contact_may_pass(i, j))) {
+                r2 = body_contact_swap(i, j);
             }
         }
     }
@@ -2846,7 +2846,7 @@ void f_8C0B5F28(void)
 
 /* may the member's body push be passed on?  (both partners there, the push not
  * handled yet, and the move that touched allows it) */
-short f_8C0B5FE2(long i, long j)
+short body_contact_may_pass(long i, long j)
 {
     unsigned char k;
     unsigned char v;
@@ -2862,9 +2862,9 @@ short f_8C0B5FE2(long i, long j)
     HALF *h88;
     short ch;
 
-    t1 = g_8C27CBA4[i].t88;
-    t2 = g_8C27CBA4[i].t92[j];
-    t = g_8C27CC0C[i][j];
+    t1 = g_teams[i].side_task;
+    t2 = g_teams[i].controls[j];
+    t = g_team_member_tasks[i][j];
     if (!t1 || !t2 || !t) {
         return -1;
     }
@@ -2879,11 +2879,11 @@ short f_8C0B5FE2(long i, long j)
     if ((k = lvl + 144) > 15) {
         return -1;
     }
-    ch = h72->p8->w234;
-    q = f_8C0BC7F0(ch, 2);
+    ch = h72->p8->chr;
+    q = character_throws(ch, 2);
     v = q[k];
     v = v + 128;
-    lvl = g_8C12C114[v];
+    lvl = g_box_kinds[v];
     lvl = lvl + 237;
     if (lvl > 83) {
         return -1;
@@ -2892,7 +2892,7 @@ short f_8C0B5FE2(long i, long j)
 }
 
 /* the member and the partner it touched swap what each body contact kept */
-short f_8C0B6124(long i, long j)
+short body_contact_swap(long i, long j)
 {
     TASK *t;
     FTR *a;
@@ -2915,7 +2915,7 @@ short f_8C0B6124(long i, long j)
     short w;
     unsigned char c;
 
-    t = g_8C27CC0C[i][j];
+    t = g_team_member_tasks[i][j];
     a = t->work;
     hb = (HBOX *)&a->x788[0];
     hb->b146 = 255;
@@ -2989,7 +2989,7 @@ short f_8C0B6124(long i, long j)
 /* ---- data ---- */
 
 /* the kind of box for each byte value: 0 none, ... */
-unsigned char g_8C12C114[256] = {
+unsigned char g_box_kinds[256] = {
     0, 1, 1, 1, 1, 1, 1, 2, 3, 4, 5, 2, 3, 4, 5, 11,
     11, 11, 11, 12, 12, 12, 12, 13, 14, 14, 14, 14, 6, 6, 6, 6,
     8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
@@ -3008,76 +3008,76 @@ unsigned char g_8C12C114[256] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 };
 void (*g_8C12C214[4])(FTR *p) = {
-    f_8C0B1B00, f_8C0B1B1E, f_8C0B1B44, f_8C0B1B64
+    box_state_keep, box_state_new, box_state_done, box_state_again
 };
 void (*g_8C12C224[4])(FTR *p) = {
-    f_8C0B1BE0, f_8C0B1BFE, f_8C0B1C24, f_8C0B1C46
+    box_state2_keep, box_state2_new, box_state2_done, box_state2_again
 };
 long (*g_8C12C234[6])(FTR *a, FTR *b) = {
-    f_8C0B1CD8, f_8C0B1D0E, f_8C0B1C98, f_8C0B1D46,
-    f_8C0B1D6E, f_8C0B1D84
+    target_kind0, target_kind1, target_not_down, target_kind2,
+    target_any, target_down
 };
-long (*g_8C12C24C[103])(unsigned char a, unsigned char b, unsigned char c) = {
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B2A0A, f_8C0B2A6A, f_8C0B2A0A, f_8C0B2A48,
-    f_8C0B2A48, f_8C0B2A48, f_8C0B2A48, f_8C0B2A0A,
-    f_8C0B2A0A, f_8C0B2A0A, f_8C0B2A0A, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8, f_8C0B29E8,
-    f_8C0B29E8, f_8C0B29E8, f_8C0B29E8
+long (*g_box_pairs_first[103])(unsigned char a, unsigned char b, unsigned char c) = {
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_guard_value, box_pair_by_throw, box_pair_guard_value, box_pair_zero,
+    box_pair_zero, box_pair_zero, box_pair_zero, box_pair_guard_value,
+    box_pair_guard_value, box_pair_guard_value, box_pair_guard_value, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none
 };
-long (*g_8C12C3E8[103])(unsigned char a, unsigned char b, unsigned char c) = {
-    f_8C0B2B50, f_8C0B2B72, f_8C0B2BC8, f_8C0B2C1C,
-    f_8C0B2C70, f_8C0B2CC4, f_8C0B2D4E, f_8C0B2D18,
-    f_8C0B2B50, f_8C0B2D8E, f_8C0B2B50, f_8C0B2E1C,
-    f_8C0B2E6E, f_8C0B2E6E, f_8C0B2EAE, f_8C0B2B50,
-    f_8C0B2B50, f_8C0B2B50, f_8C0B2B50, f_8C0B2EEE,
-    f_8C0B2F10, f_8C0B2F32, f_8C0B2F54, f_8C0B2F76,
-    f_8C0B2F98, f_8C0B2FBA, f_8C0B2FDC, f_8C0B2FFE,
-    f_8C0B3020, f_8C0B3042, f_8C0B3064, f_8C0B3086,
-    f_8C0B3196, f_8C0B30CA, f_8C0B30EC, f_8C0B310E,
-    f_8C0B3130, f_8C0B3152, f_8C0B3174, f_8C0B3196,
-    f_8C0B31B8, f_8C0B31DA, f_8C0B31FC, f_8C0B321E,
-    f_8C0B3240, f_8C0B3262, f_8C0B3284, f_8C0B32A6,
-    f_8C0B32C8, f_8C0B32EA, f_8C0B330C, f_8C0B332E,
-    f_8C0B3350, f_8C0B3460, f_8C0B3394, f_8C0B33B6,
-    f_8C0B33D8, f_8C0B33FA, f_8C0B341C, f_8C0B343E,
-    f_8C0B3460, f_8C0B3482, f_8C0B34A4, f_8C0B34C6,
-    f_8C0B34E8, f_8C0B350A, f_8C0B352C, f_8C0B354E,
-    f_8C0B3570, f_8C0B3592, f_8C0B35B4, f_8C0B35D6,
-    f_8C0B35F8, f_8C0B361A, f_8C0B372A, f_8C0B365E,
-    f_8C0B3680, f_8C0B36A2, f_8C0B36C4, f_8C0B36E6,
-    f_8C0B3708, f_8C0B372A, f_8C0B374C, f_8C0B3826,
-    f_8C0B3900, f_8C0B39C2, f_8C0B3AB4, f_8C0B3B98,
-    f_8C0B3C78, f_8C0B3CD0, f_8C0B3DA4, f_8C0B3E78,
-    f_8C0B3F36, f_8C0B4014, f_8C0B40E8, f_8C0B41B4,
-    f_8C0B421C, f_8C0B42F0, f_8C0B43C4, f_8C0B4482,
-    f_8C0B4560, f_8C0B4634, f_8C0B4700
+long (*g_box_pairs[103])(unsigned char a, unsigned char b, unsigned char c) = {
+    box_pair_none2, box_pair_001, box_pair_002, box_pair_003,
+    box_pair_004, box_pair_005, box_pair_006, box_pair_007,
+    box_pair_none2, box_pair_009, box_pair_none2, box_pair_011,
+    box_pair_012, box_pair_012, box_pair_014, box_pair_none2,
+    box_pair_none2, box_pair_none2, box_pair_none2, box_pair_019,
+    box_pair_020, box_pair_021, box_pair_022, box_pair_023,
+    box_pair_024, box_pair_025, box_pair_026, box_pair_027,
+    box_pair_028, box_pair_029, box_pair_030, box_pair_031,
+    box_pair_032, box_pair_033, box_pair_034, box_pair_035,
+    box_pair_036, box_pair_037, box_pair_038, box_pair_032,
+    box_pair_040, box_pair_041, box_pair_042, box_pair_043,
+    box_pair_044, box_pair_045, box_pair_046, box_pair_047,
+    box_pair_048, box_pair_049, box_pair_050, box_pair_051,
+    box_pair_052, box_pair_053, box_pair_054, box_pair_055,
+    box_pair_056, box_pair_057, box_pair_058, box_pair_059,
+    box_pair_053, box_pair_061, box_pair_062, box_pair_063,
+    box_pair_064, box_pair_065, box_pair_066, box_pair_067,
+    box_pair_068, box_pair_069, box_pair_070, box_pair_071,
+    box_pair_072, box_pair_073, box_pair_074, box_pair_075,
+    box_pair_076, box_pair_077, box_pair_078, box_pair_079,
+    box_pair_080, box_pair_074, box_pair_082, box_pair_083,
+    box_pair_084, box_pair_085, box_pair_086, box_pair_087,
+    box_pair_088, box_pair_089, box_pair_090, box_pair_091,
+    box_pair_092, box_pair_093, box_pair_094, box_pair_095,
+    box_pair_096, box_pair_097, box_pair_098, box_pair_099,
+    box_pair_100, box_pair_101, box_pair_102
 };
-short (*g_8C12C584[13])(BOX *a, BOX *b) = {
-    f_8C0B4964, f_8C0B4984, f_8C0B49A4, f_8C0B49C4,
-    f_8C0B49E4, f_8C0B4A04, f_8C0B4A24, f_8C0B4A44,
-    f_8C0B4A64, f_8C0B4A84, f_8C0B4AA4, f_8C0B4AC4,
-    f_8C0B4AE4
+short (*g_body_pairs[13])(BOX *a, BOX *b) = {
+    body_pair_00, body_pair_01, body_pair_02, body_pair_03,
+    body_pair_04, body_pair_05, body_pair_06, body_pair_07,
+    body_pair_08, wall_pair_09, wall_pair_10, wall_pair_11,
+    wall_pair_12
 };
 unsigned char g_8C12C5B8[8] = {
     0, 1, 2, 3, 0, 1, 2, 3

@@ -48,6 +48,17 @@ typedef struct {
     int mute;                           /* it goes on from the training point, but is not heard */
 } SHOT;
 
+/* what is played does not change: the sound and the moments that are kept (point.c, back.c) have the same one, and the last lets it go */
+#define HEAD 16
+static void *shared(unsigned long n)
+{
+    unsigned char *p = calloc(1, n + HEAD);
+    if (p) *(long *)p = 1;
+    return p ? p + HEAD : 0;
+}
+static void *share(void *p) { if (p) ++*(long *)((char *)p - HEAD); return p; }
+static void leave(void *p) { if (p && !--*(long *)((char *)p - HEAD)) free((char *)p - HEAD); }
+
 static BANK banks[BANKS];
 static int held(const unsigned char *data);             /* some point has it */
 static BANK fx_banks[2];                /* the programs and the outputs */
@@ -199,8 +210,8 @@ long sdShotPlay(long h, signed char bank, signed char no, signed char prio)
         if (from >= b->size) return -1;
         n = kind == 0 ? (b->size - from) / 2 : kind == 1 ? b->size - from : (b->size - from) * 2;
     }
-    free(s->pcm);
-    s->pcm = malloc((n + 2) * sizeof *s->pcm);
+    leave(s->pcm);
+    if (!(s->pcm = shared((n + 2) * sizeof *s->pcm))) return -1;
     if (kind == 0) memcpy(s->pcm, b->data + from, n * 2);
     else if (kind == 1) for (end = 0; end < n; end++) s->pcm[end] = (signed char)b->data[from + end] * 256;
     else adpcm(b->data + from, s->pcm, n);
@@ -412,6 +423,7 @@ typedef struct {
 static ADXT players[8];
 static ADXT better;                     /* the same tune as the first one's, from the PS2 version */
 static void better_start(const char *name);
+static void *file_kept(const char *name, long *size);        /* some moment has it: it was read already */
 static void better_stop(void);
 static int adx_open(ADXT *p, unsigned char *f);
 
@@ -444,7 +456,7 @@ void *ADXT_Create(long channels, void *work, long size)
 void ADXT_Stop(ADXT *p)
 {
     if (p == players) better_stop();
-    free(p->file);
+    leave(p->file);
     p->file = 0;
     p->stat = STOP;
 }
@@ -465,17 +477,20 @@ void ADXT_SetOutVol(ADXT *p, long tenths)
 
 void ADXT_StartFname(ADXT *p, const char *name)
 {
-    void *h = gdFsOpen(name, 0);
-    unsigned char *f;
+    long size = 0;
+    unsigned char *f = file_kept(name, &size);
+    void *h = f ? 0 : gdFsOpen(name, 0);
 
     ADXT_Stop(p);
-    if (!h) return;
+    if (!h && !f) return;
     snprintf(p->name, sizeof p->name, "%s", name);
-    gdFsGetFileSize(h, &p->size);
-    f = calloc(1, p->size + 4096);
-    if (f) gdFsRead(h, (p->size + 2047) / 2048, f);
-    gdFsClose(h);
-    if (!f || !adx_open(p, f)) free(f);
+    if (h) {
+        gdFsGetFileSize(h, &size);
+        if ((f = shared(size + 4096))) gdFsRead(h, (size + 2047) / 2048, f);
+        gdFsClose(h);
+    }
+    p->size = size;
+    if (!f || !adx_open(p, f)) leave(f);
     else if (p == players) better_start(name);
 }
 
@@ -553,7 +568,7 @@ static int afs_read(unsigned long at, unsigned long n, unsigned char *to)
 
 static void better_stop(void)
 {
-    free(better.file);
+    leave(better.file);
     better.file = 0, better.stat = STOP;
 }
 
@@ -574,9 +589,14 @@ static void better_start(const char *name)
     if (number >= count || !afs_read(8 + 8 * number, 8, entry)) return;
     at = entry[0] | entry[1] << 8 | entry[2] << 16 | (unsigned long)entry[3] << 24;
     size = entry[4] | entry[5] << 8 | entry[6] << 16 | (unsigned long)entry[7] << 24;
-    if (size < 64 || size > 64 << 20 || !(f = calloc(1, size + 4096))) return;
-    better.size = size;
-    if (!afs_read(at, size, f) || !adx_open(&better, f)) { free(f); return; }
+    if (size < 64 || size > 64 << 20) return;
+    snprintf(better.name, sizeof better.name, "BGM%lu", number);
+    if (!(f = file_kept(better.name, &better.size))) {
+        if (!(f = shared(size + 4096))) return;
+        better.size = size;
+        if (!afs_read(at, size, f)) { leave(f); return; }
+    }
+    if (!adx_open(&better, f)) { leave(f); return; }
     better.gain = powf(10.0f, tunes[i].tenths / 200.0f);
     better.stat = PLAYING;
 }
@@ -682,27 +702,30 @@ static float curve(float a, float b, float c, float d, float f)
     return f == 0 ? b : b + 0.5f * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
 }
 
+/* m 0: nobody listens, but it goes on all the same */
 static void mix_shot(SHOT *s, float (*m)[2], int n)
 {
-    float (*e)[16] = s->fx && fx.on && options.reverb ? to_fx : 0, wet = powf(2.0f, -(15 - s->fx) / 2.0f), g0 = 0;
+    float (*e)[16] = m && s->fx && fx.on && options.reverb ? to_fx : 0, wet = powf(2.0f, -(15 - s->fx) / 2.0f), g0 = 0;
     int pan = driver.pan[within(s->own_pan + s->pan - 128, 127)], send = driver.send[within(s->own_level * 4 + s->level / 2 - 64, 63)], was = -1;
     float l = 1, r = 1, c = (pan & 15) == 15 ? 0 : powf(2.0f, -(pan & 15) / 2.0f), g = 0;
 
     if (pan & 16) r = c; else l = c;                    /* the chip only turns one side down */
-    for (; n > 0; n--, m++) {
-        if ((int)s->vol != was) {                       /* steps of 3/8 of a decibel, and of 3 */
+    for (; n > 0; n--) {
+        if (m && (int)s->vol != was) {                       /* steps of 3/8 of a decibel, and of 3 */
             int tl = driver.tl[within(s->own_vol + 2 * (was = (int)s->vol) - 256, 255)];
             g0 = tl < 255 ? powf(2.0f, -tl / 16.0f) * options.effects / 10 : 0;
             g = send ? g0 * powf(2.0f, -(15 - send) / 2.0f) : 0;
         }
-        long i = (long)s->at;
-        float f = (float)(s->at - i), v = curve(s->pcm[i ? i - 1 : 0], s->pcm[i], s->pcm[i + 1], s->pcm[i + 2], f) * s->env;
+        if (m) {
+            long i = (long)s->at;
+            float f = (float)(s->at - i), v = curve(s->pcm[i ? i - 1 : 0], s->pcm[i], s->pcm[i + 1], s->pcm[i + 2], f) * s->env;
 
-        if (s->mute) v = 0;
-        if (e) (*e++)[s->fx_in] += v * g0 * wet;            /* before its level and its pan */
-        v *= g;
-        (*m)[0] += v * l;
-        (*m)[1] += v * r;
+            if (s->mute) v = 0;
+            if (e) (*e++)[s->fx_in] += v * g0 * wet;        /* before its level and its pan */
+            v *= g;
+            (*m)[0] += v * l;
+            (*m++)[1] += v * r;
+        }
         if (s->vol_step) {
             s->vol += s->vol_step;
             if ((s->vol_step > 0) == (s->vol >= s->vol_to)) { s->vol = s->vol_to; s->vol_step = 0; }
@@ -743,25 +766,26 @@ static void mix_effects(float (*m)[2], int n)
 static void mix_adx(ADXT *p, float (*m)[2], int n, float gain)
 {
 
-    for (; n > 0; n--, m++) {
+    for (; n > 0; n--) {
         long i;
         float f, l, r;
 
         while (p->at >= p->n - 1) {
             p->at -= p->n - 2;
             if (!more(p)) {
-                free(p->file);
+                leave(p->file);
                 p->file = 0;
                 p->stat = PLAYEND;
                 return;
             }
         }
+        if (!m) { p->at += p->step; continue; }
         i = (long)p->at;
         f = (float)(p->at - i);
         l = curve(p->pcm[0][i], p->pcm[0][i + 1], p->pcm[0][i + 2], p->pcm[0][i + 3], f);        /* one sample late, not to need the next block */
         r = p->ch == 2 ? curve(p->pcm[1][i], p->pcm[1][i + 1], p->pcm[1][i + 2], p->pcm[1][i + 3], f) : l;
         (*m)[0] += l * gain;
-        (*m)[1] += r * gain;
+        (*m++)[1] += r * gain;
         p->at += p->step;
     }
 }
@@ -784,15 +808,16 @@ static int stretch(int n, int to)
 
 int sound_frame(const short **data, int extra)
 {
-    static float m[2048][2];
+    static float all[2048][2], (*m)[2];
     int n, i, k;
 
     left += RATE / 59.94;
     n = (int)left;
     left -= n;
-    memset(m, 0, n * sizeof *m);
+    m = data ? all : 0;
+    if (m) memset(m, 0, n * sizeof *m);
     for (i = 0; i < SHOTS; i++) if (shots[i].on) mix_shot(&shots[i], m, n);
-    if (fx.on) mix_effects(m, n);
+    if (m && fx.on) mix_effects(m, n);
     for (i = 0; i < 8; i++) {
         if (players[i].stat == PREP && --players[i].wait <= 0) players[i].stat = PLAYING;
         /* the first is for the music; the second, for the announcer, and the others for the fighters' long voices */
@@ -805,6 +830,7 @@ int sound_frame(const short **data, int extra)
             if (ours && better.stat == PLAYING) mix_adx(&better, m, n, gain * better.gain);
         }
     }
+    if (!m) return n;
     if (tune.on) mix_tune(m, n);
     for (i = 0; i < n; i++)
         for (k = 0; k < 2; k++) {
@@ -829,9 +855,10 @@ typedef struct KEPT {
     struct KEPT *next;
     BANK banks[BANKS];
     SHOT shots[SHOTS];
-    ADXT players[8];
+    ADXT players[8], better;
     BLOCK blocks[16];
     double left;
+    int exact;
 } KEPT;
 static KEPT *points;
 
@@ -844,21 +871,31 @@ static int held(const unsigned char *data)
     return 0;
 }
 
-static void *copy(const void *p, unsigned long n)
+int sound_loading(void)
 {
-    void *q = p ? malloc(n) : 0;
-    if (q) memcpy(q, p, n);
-    return q;
+    int i;
+    for (i = 0; i < BANKS; i++) if (banks[i].got < banks[i].size) return 1;
+    return 0;
 }
 
-#define PCM(s) (((s)->n + 2) * sizeof *(s)->pcm)
-
-void *sound_keep(void)
+static void *file_kept(const char *name, long *size)
 {
     KEPT *k;
     int i;
 
-    for (i = 0; i < BANKS; i++) if (banks[i].got < banks[i].size) return 0;     /* it is loading */
+    for (k = points; k; k = k->next) for (i = 0; i < 9; i++) {
+        ADXT *p = i < 8 ? &k->players[i] : &k->better;
+        if (p->file && !strcmp(p->name, name)) { *size = p->size; return share(p->file); }
+    }
+    return 0;
+}
+
+void *sound_keep(int exact)
+{
+    KEPT *k;
+    int i;
+
+    if (sound_loading()) return 0;
     if (!(k = calloc(1, sizeof *k))) return 0;
     memcpy(k->banks, banks, sizeof banks);
     memcpy(k->shots, shots, sizeof shots);
@@ -867,15 +904,17 @@ void *sound_keep(void)
     k->left = left;
     for (i = 0; i < SHOTS; i++) {
         SHOT *s = &k->shots[i];
-        s->mute = 1;
-        s->pcm = s->on ? copy(shots[i].pcm, PCM(s)) : 0;
-        if (!s->pcm) s->on = 0;
+        if (!exact) s->mute = 1;
+        s->pcm = s->on ? share(s->pcm) : 0;
     }
-    for (i = 1; i < 8; i++) {
+    k->exact = exact;
+    for (i = !exact; i < 8; i++) {
         ADXT *p = &k->players[i];
-        p->mute = 1;
-        if (p->file && !(p->file = copy(players[i].file, p->size))) p->stat = STOP;
+        if (!exact) p->mute = 1;
+        share(p->file);
     }
+    if (!exact) k->players[0].file = 0;
+    else k->better = better, share(better.file);
     k->next = points;
     points = k;
     return k;
@@ -890,14 +929,14 @@ void sound_back(const void *kept)
 
     for (i = 0; i < SHOTS; i++) {
         SHOT *s = &shots[i];
-        free(s->pcm);
+        leave(s->pcm);
         *s = k->shots[i];
-        if (s->on && !(s->pcm = copy(s->pcm, PCM(s)))) s->on = 0;
+        share(s->pcm);
     }
-    for (i = 1; i < 8; i++) {
-        free(players[i].file);
+    for (i = !k->exact; i < 8; i++) {
+        leave(players[i].file);
         players[i] = k->players[i];
-        if (players[i].file && !(players[i].file = copy(players[i].file, players[i].size))) players[i].stat = STOP;
+        share(players[i].file);
     }
     for (i = 0; i < BANKS; i++) {
         if (!held(banks[i].data)) free(banks[i].data);
@@ -905,6 +944,12 @@ void sound_back(const void *kept)
     }
     memcpy(blocks, k->blocks, sizeof blocks);
     left = k->left;
+    if (k->exact) {
+        leave(better.file);
+        better = k->better;
+        share(better.file);
+        return;
+    }
     if (was->stat != PREP && was->stat != PLAYING) ADXT_Stop(p);
     else if (!playing || strcmp(p->name, was->name)) {
         char name[24];
@@ -928,9 +973,23 @@ void sound_let_go(void *kept)
         for (j = 0; j < BANKS && banks[j].data != data; j++) {}
         if (j == BANKS && !held(data)) free(data);
     }
-    for (i = 0; i < SHOTS; i++) free(k->shots[i].pcm);
-    for (i = 1; i < 8; i++) free(k->players[i].file);
+    for (i = 0; i < SHOTS; i++) leave(k->shots[i].pcm);
+    for (i = 0; i < 8; i++) leave(k->players[i].file);
+    leave(k->better.file);
     free(k);
+}
+
+/* where everything goes: for the tests */
+unsigned long sound_sum(void)
+{
+    unsigned long sum = 2166136261UL, i;
+    int k;
+
+#define SUM(v) for (i = 0; i < sizeof (v); i++) sum = (sum ^ ((unsigned char *)&(v))[i]) * 16777619UL
+    for (k = 0; k < SHOTS; k++) { SUM(shots[k].on); if (shots[k].on) { SUM(shots[k].at); SUM(shots[k].vol); SUM(shots[k].env); SUM(shots[k].n); } }
+    for (k = 0; k < 9; k++) { ADXT *p = k < 8 ? &players[k] : &better; SUM(p->stat); SUM(p->wait); if (p->stat == PLAYING) { SUM(p->at); SUM(p->pos); SUM(p->pcm); } }
+    SUM(left);
+    return sum;
 }
 
 void sound_restart(void)

@@ -49,18 +49,18 @@ typedef struct {
 typedef struct ftr {
     short x;                    /* 0 */
     short y;                    /* 2 */
-    float f4;                   /* 4 */
+    float z;                    /* 4 */
     char b8;                    /* 8 */
     char unk9;
-    short w10;                  /* 10 */
-    short w12;                  /* 12 */
-    short w14;                  /* 14 */
-    char unk16[2];
-    short w18;                  /* 18 */
+    short last_x;               /* 10 */
+    short last_y;               /* 12 */
+    short motion_x;             /* 14 */
+    char motion_y[2];
+    short cam_x;                /* 18 */
     short w20;                  /* 20 */
     char unk22[2];
-    long l24;                   /* 24 */
-    long l28;                   /* 28 */
+    long vx;                    /* 24 */
+    long vy;                    /* 28 */
     long l32;                   /* 32 */
     char unk36[4];
     long l40;                   /* 40: where it holds who it carries */
@@ -68,21 +68,21 @@ typedef struct ftr {
     unsigned char b48;          /* 48 */
     unsigned char b49;          /* 49 */
     char unk50[10];
-    short w60;                  /* 60 */
-    short w62;                  /* 62 */
-    long l64;                   /* 64 */
-    long l68;                   /* 68 */
-    long l72;                   /* 72 */
-    long l76;                   /* 76 */
+    short base_x;               /* 60 */
+    short base_y;               /* 62 */
+    long push_x;                /* 64 */
+    long push_y;                /* 68 */
+    long frac_x;                /* 72 */
+    long frac_y;                /* 76 */
     union {
         long l;
         short w;
     } push;                     /* 80: how far it pushes */
     char unk84[56];
-    unsigned char b140;         /* 140 */
+    unsigned char flips;        /* 140 */
     char unk141[3];
-    float f144;                 /* 144 */
-    float f148;                 /* 148 */
+    float scale_x;              /* 144 */
+    float scale_y;              /* 148 */
     char unk152[4];
     long l156;                  /* 156 */
     long l160;                  /* 160 */
@@ -97,23 +97,23 @@ typedef struct ftr {
     char b216;                  /* 216 */
     char b217;                  /* 217 */
     char unk218[2];
-    unsigned long l220;         /* 220: its id */
+    unsigned long id;           /* 220: its id */
     char unk224[4];
     unsigned long l228;         /* 228 */
     char unk232[2];
-    unsigned short w234;        /* 234: its character */
-    unsigned short w236;        /* 236 */
-    unsigned short w238;        /* 238 */
-    short w240;                 /* 240: its action */
-    unsigned short w242;        /* 242: the action asked for */
-    char unk244[2];
-    unsigned char b246;         /* 246: a state asked for, 255 none */
-    unsigned char b247;         /* 247 */
-    long l248;                  /* 248 */
+    unsigned short chr;         /* 234: its character */
+    unsigned short action;      /* 236 */
+    unsigned short last_action; /* 238 */
+    short new_action;           /* 240: its action */
+    unsigned short queued_action; /* 242: the action asked for */
+    char queued_action2[2];
+    unsigned char asked_state;  /* 246: a state asked for, 255 none */
+    unsigned char form;         /* 247 */
+    long effects;               /* 248 */
     char unk252[224];
     short w476;                 /* 476 */
     char unk478[38];
-    unsigned char b516;         /* 516 */
+    unsigned char doing;        /* 516 */
     char unk517[97];
     short w614;                 /* 614 */
     MOT m;                      /* 616: the motion being played */
@@ -140,15 +140,15 @@ typedef struct ftr {
     char unk862;
     unsigned char b863;         /* 863 */
     long l864;                  /* 864 */
-    struct ftr *p868;           /* 868: who it throws */
-    unsigned char b872;         /* 872: the throw's row */
+    struct ftr *throws_who;     /* 868: who it throws */
+    unsigned char throw_row;    /* 872: the throw's row */
     char unk873[3];
-    unsigned char b876;         /* 876: 2 while it is thrown */
+    unsigned char is_thrown;    /* 876: 2 while it is thrown */
     unsigned char b877;         /* 877 */
     unsigned char b878;         /* 878 */
-    unsigned char b879;         /* 879 */
+    unsigned char attack_row;   /* 879 */
     long l880;                  /* 880 */
-    struct ftr *p884;           /* 884: who throws it */
+    struct ftr *thrown_by;      /* 884: who throws it */
     unsigned char b888;         /* 888: its kind */
     char unk889[3];
     short w892;                 /* 892 */
@@ -190,7 +190,7 @@ typedef struct ftr {
     unsigned char b1258;        /* 1258 */
     unsigned char b1259;        /* 1259 */
     char unk1260[4];
-    unsigned char b1264;        /* 1264: 128 out of the round */
+    unsigned char round_flags;  /* 1264: 128 out of the round */
     char b1265;                 /* 1265 */
     char b1266;                 /* 1266 */
     char b1267;                 /* 1267 */
@@ -202,10 +202,10 @@ typedef struct ftr {
     unsigned short *pc;         /* 1296: the script's next word */
     char b1300;                 /* 1300 */
     char unk1301[3];
-    struct ftr *p1304;          /* 1304: who hit it */
-    struct ftr *p1308;          /* 1308 */
+    struct ftr *hit_by;         /* 1304: who hit it */
+    struct ftr *opponent;       /* 1308 */
     HIT h;                      /* 1312: the hit it takes */
-    unsigned long l1328;        /* 1328 */
+    unsigned long throw_flags;  /* 1328 */
     unsigned short w1332;       /* 1332 */
     char unk1334[2];
     unsigned long l1336;        /* 1336 */
@@ -231,15 +231,15 @@ typedef struct ftr {
     char unk1437[7];
     unsigned long l1444;        /* 1444 */
     char unk1448[52];
-    TASK *p1500;                /* 1500: its own task */
-    unsigned short w1504;       /* 1504 */
+    TASK *own_task;             /* 1500: its own task */
+    unsigned short end_flags;   /* 1504 */
     unsigned short w1506;       /* 1506 */
-    unsigned char b1508;        /* 1508 */
+    unsigned char slot;         /* 1508 */
     char unk1509[7];
-    short w1516;                /* 1516 */
-    short w1518;                /* 1518 */
+    short offset_x;             /* 1516 */
+    short offset_y;             /* 1518 */
     char b1520;                 /* 1520 */
-    char b1521;                 /* 1521 */
+    char helper_slot;           /* 1521 */
     char unk1522[2];
     struct ftr *p1524;          /* 1524 */
     char x1528[4];              /* 1528 */
@@ -269,38 +269,38 @@ typedef struct {
     unsigned char b3;           /* 3: the member in play */
     char unk4;
     unsigned char members;      /* 5 */
-    unsigned char b6;           /* 6 */
-    unsigned char b7;           /* 7 */
+    unsigned char won;          /* 6 */
+    unsigned char hits;         /* 7 */
     char unk8[2];
-    unsigned char b10;          /* 10: 1 played by hand, 2 by the CPU */
+    unsigned char played_by;    /* 10: 1 played by hand, 2 by the CPU */
     char unk11;
     unsigned long flags;        /* 12 */
     char unk16[2];
-    unsigned short w18;         /* 18 */
+    unsigned short script_flags; /* 18 */
     char unk20[20];
     unsigned char order[3];     /* 40 */
     char unk43[41];
-    TASK *t84;                  /* 84 */
-    TASK *t88;                  /* 88 */
-    TASK *t92[3];               /* 92 */
+    TASK *floor_task;           /* 84 */
+    TASK *side_task;            /* 88 */
+    TASK *controls[3];          /* 92 */
     TASK *tasks[3];             /* 104 */
     char unk116[36];
-    TASK *t152[6];              /* 152 */
-    TASK *t176[8];              /* 176: the partners' tasks */
-    TASK *t208[8];              /* 208 */
-    TASK *t240[3];              /* 240: the members' afterimage tasks */
+    TASK *helpers[6];           /* 152 */
+    TASK *bullet_controls[8];   /* 176: the partners' tasks */
+    TASK *bullets[8];           /* 208 */
+    TASK *afterimages[3];       /* 240: the members' afterimage tasks */
     MEMBER team[3];             /* 252 */
     char unk348[156];
 } PLAYER;
-extern PLAYER g_8C27CBA4[4];
+extern PLAYER g_teams[4];
 
-void f_8C0825E4(short mot, MOT *m);
-void f_8C082616(FTR *c, TASK *t);
-void f_8C08D898(FTR *c);
-unsigned short f_8C07A47E(long p, long n);
-TASK *f_8C079918(long func, const char *name, long prio, long size, TASK *parent);
-extern unsigned long g_8C35AB38[];
-void f_8C0BA330(void);
+void motion_set(short mot, MOT *m);
+void motion_frame(FTR *c, TASK *t);
+void draw_list_add(FTR *c);
+unsigned short pad_read(long p, long n);
+TASK *task_start(long func, const char *name, long prio, long size, TASK *parent);
+extern unsigned long g_debug_bits[];
+void hit_logs_clear(void);
 
 /* one hit as the hit log keeps it (14 bytes) */
 typedef struct {
@@ -334,62 +334,62 @@ typedef struct {
 
 /* the file's variables, in the order they have in RAM (8C35AB44-8C35B158) */
 long g_8C35AB44[2];
-unsigned long g_8C35AB4C;
-unsigned char g_8C35AB50[32];
+unsigned long g_debug_tool_flags;
+unsigned char g_debug_work[32];
 unsigned char g_8C35AB70[4];
 long g_8C35AB74;
 unsigned char g_8C35AB78[4];            /* nothing refers to it */
 long g_8C35AB7C;
-HITLOG g_8C35AB80[4];
-INPLOG g_8C35AF18[4];
-unsigned char g_8C35B058[128];
-unsigned char g_8C35B0D8[128];
+HITLOG g_hit_logs[4];
+INPLOG g_input_logs[4];
+unsigned char g_character_slot[128];
+unsigned char g_character_load_slot[128];
 
-void f_8C0B91D4(void)
+void debug_init(void)
 {
     long i;
 
     for (i = 0; i < 3; i++) {
-        g_8C35AB38[i] = 0;
+        g_debug_bits[i] = 0;
     }
     for (i = 0; i < 2; i++) {
         g_8C35AB44[i] = 0;
     }
-    f_8C0BA330();
+    hit_logs_clear();
 }
 
-void f_8C0B94DC(void);
-void f_8C0B9C2C(void);
-void f_8C0BA748(void);
-void f_8C0BB05C(void);
+void debug_watch_start(void);
+void debug_sequence_menu(void);
+void hit_logs_draw(void);
+void debug_command_list(void);
 
-void f_8C0B9234(void)
+void debug_frame(void)
 {
-    f_8C0B94DC();
-    f_8C0B9C2C();
-    f_8C0BA748();
-    f_8C0BB05C();
+    debug_watch_start();
+    debug_sequence_menu();
+    hit_logs_draw();
+    debug_command_list();
 }
 
 /* a test task: the pad steps the fighter's motion and moves it */
-void f_8C0B9258(TASK *t)
+void debug_motion_task(TASK *t)
 {
     FTR *c;
     unsigned short btn;
     unsigned short mot;
 
     c = t->work;
-    btn = f_8C07A47E(2, 2);
+    btn = pad_read(2, 2);
     mot = c->m.w12;
     if (btn & 256) {
         mot = --mot % 1023;
-        f_8C0825E4(mot, &c->m);
+        motion_set(mot, &c->m);
     }
     if (btn & 512) {
         mot = ++mot % 1023;
-        f_8C0825E4(mot, &c->m);
+        motion_set(mot, &c->m);
     }
-    btn = f_8C07A47E(2, 1);
+    btn = pad_read(2, 1);
     if (btn & 1) {
         c->y--;
     }
@@ -402,36 +402,36 @@ void f_8C0B9258(TASK *t)
     if (btn & 8) {
         c->x++;
     }
-    f_8C082616(c, t);
-    f_8C08D898(c);
+    motion_frame(c, t);
+    draw_list_add(c);
 }
 
 void njSetBackColor(unsigned long c1, unsigned long c2, unsigned long c3);
 void njPrintColor(unsigned long c);
 void njPrint(long loc, const char *fmt, ...);
-unsigned short f_8C07A52A(long port, long which);
-extern char g_8C2179A1;                 /* the stage chosen */
+unsigned short pad_read_board(long port, long which);
+extern char g_stage_chosen;                 /* the stage chosen */
 
 /* the stage select */
-void f_8C0B9354(void)
+void debug_stage_select(void)
 {
     long port = 0;
     unsigned long btn;
 
     njSetBackColor(0, 0xFFFF00, 0);
     njPrint(0x30002, "STAGE SELECT");
-    btn = f_8C07A52A(port, 2);
+    btn = pad_read_board(port, 2);
     if (btn & 4) {
-        if (--g_8C2179A1 < 0) {
-            g_8C2179A1 = 8;
+        if (--g_stage_chosen < 0) {
+            g_stage_chosen = 8;
         }
     }
     if (btn & 8) {
-        if (++g_8C2179A1 > 8) {
-            g_8C2179A1 = 0;
+        if (++g_stage_chosen > 8) {
+            g_stage_chosen = 0;
         }
     }
-    switch (g_8C2179A1) {
+    switch (g_stage_chosen) {
     case 0:
         njPrint(0x50004, "00_CAMBODIA");
         break;
@@ -462,18 +462,18 @@ void f_8C0B9354(void)
     }
 }
 
-void f_8C0B9AF0(TASK *t);
+void debug_watch_task(TASK *t);
 
 /* starts the debug tools' task, once */
-void f_8C0B94DC(void)
+void debug_watch_start(void)
 {
     TASK *t;
 
-    if (g_8C35AB38[0] & 0x4000000) {
-        if (!(g_8C35AB4C & 1)) {
-            t = f_8C079918((long)f_8C0B9AF0, " ", 62, 0, 0);
+    if (g_debug_bits[0] & 0x4000000) {
+        if (!(g_debug_tool_flags & 1)) {
+            t = task_start((long)debug_watch_task, " ", 62, 0, 0);
             if (t) {
-                g_8C35AB4C = g_8C35AB4C | 1;
+                g_debug_tool_flags = g_debug_tool_flags | 1;
             }
         }
     }
@@ -489,7 +489,7 @@ typedef struct {
 } WATCH;
 
 /* prints the names of n watched values at x, y */
-void f_8C0B9538(long x, long y, WATCH *w, long n)
+void debug_print_names(long x, long y, WATCH *w, long n)
 {
     long i;
     WATCH *p;
@@ -512,7 +512,7 @@ TOOLMENU g_8C12C5C0 = {
 };
 
 /* the values watched for a fighter */
-WATCH g_8C12C5DC[36] = {
+WATCH g_debug_watch[36] = {
     { 0xFFFFFFFF, "CTRL TYPE  ", 2, { 0 }, 0 },
     { 0xFFFFFFFF, "CHAR TYPE  ", 4, { 0 }, 0 },
     { 0xFFFFFFFF, "ACT  CODE  ", 4, { 0 }, 0 },
@@ -556,10 +556,10 @@ typedef struct {
     char unk0[4];
     unsigned char x4[4];        /* 4: each member's controller */
 } PADW;
-PADW *f_8C0A374A(long side);
+PADW *side_work(long side);
 
 /* shows a fighter's watched values at x, y */
-void f_8C0B95A4(FTR *a, long x, long y)
+void debug_watch_fighter(FTR *a, long x, long y)
 {
     long i;
     long s;
@@ -570,72 +570,72 @@ void f_8C0B95A4(FTR *a, long x, long y)
     MEMBER *mem;
     char *q;
 
-    s = (a->l220 & 12) >> 2;
-    m = (a->l220 & 48) >> 4;
-    pl = &g_8C27CBA4[s];
+    s = (a->id & 12) >> 2;
+    m = (a->id & 48) >> 4;
+    pl = &g_teams[s];
     mem = &pl->team[m];
     q = a->x1190;
     i = 0;
-    if ((pv = f_8C0A374A((a->l220 & 12) >> 2)) != 0) {
-        g_8C12C5DC[i++].val = pv->x4[(a->l220 & 48) >> 4];
+    if ((pv = side_work((a->id & 12) >> 2)) != 0) {
+        g_debug_watch[i++].val = pv->x4[(a->id & 48) >> 4];
     } else {
-        g_8C12C5DC[i++].val = 85;
+        g_debug_watch[i++].val = 85;
     }
-    g_8C12C5DC[i++].val = a->w234;
-    g_8C12C5DC[i++].val = a->m.w12;
-    g_8C12C5DC[i++].val = a->w236;
-    g_8C12C5DC[i++].val = a->w238;
-    g_8C12C5DC[i++].val = a->b247;
-    g_8C12C5DC[i++].val = a->l248;
-    g_8C12C5DC[i++].val = mem->w10;
-    g_8C12C5DC[i++].val = mem->w8;
-    g_8C12C5DC[i++].val = a->w1198;
-    g_8C12C5DC[i++].val = a->w1194;
-    g_8C12C5DC[i++].val = mem->guard;
-    g_8C12C5DC[i++].val = a->w1226;
-    g_8C12C5DC[i++].val = a->w1222;
-    g_8C12C5DC[i++].val = mem->stun;
-    g_8C12C5DC[i++].val = a->w1218;
-    g_8C12C5DC[i++].val = a->w1214;
-    g_8C12C5DC[i++].val = a->b140;
-    g_8C12C5DC[i++].val = (unsigned short)(a->fl[0] >> 16);
-    g_8C12C5DC[i++].val = (unsigned short)a->fl[0];
-    g_8C12C5DC[i++].val = (unsigned short)(a->fl[1] >> 16);
-    g_8C12C5DC[i++].val = (unsigned short)a->fl[1];
-    g_8C12C5DC[i++].val = (unsigned short)(a->fl[2] >> 16);
-    g_8C12C5DC[i++].val = (unsigned short)a->fl[2];
-    g_8C12C5DC[i++].val = (unsigned short)(a->fl2[0] >> 16);
-    g_8C12C5DC[i++].val = (unsigned short)a->fl2[0];
-    g_8C12C5DC[i++].val = (unsigned short)(a->fl2[1] >> 16);
-    g_8C12C5DC[i++].val = (unsigned short)a->fl2[1];
-    g_8C12C5DC[i++].val = a->m.x22[3];
-    g_8C12C5DC[i++].val = a->b1188;
-    g_8C12C5DC[i++].val = a->w1154;
-    g_8C12C5DC[i++].val = a->b928;
-    g_8C12C5DC[i++].val = a->b930;
-    g_8C12C5DC[i++].val = a->w476;
-    g_8C12C5DC[i++].val = a->w922;
-    g_8C12C5DC[i++].val = a->w924;
-    for (i = 0; i < sizeof(g_8C12C5DC) / sizeof(g_8C12C5DC[0]); i++) {
-        njPrintColor(g_8C12C5DC[i].col);
-        switch (g_8C12C5DC[i].size) {
+    g_debug_watch[i++].val = a->chr;
+    g_debug_watch[i++].val = a->m.w12;
+    g_debug_watch[i++].val = a->action;
+    g_debug_watch[i++].val = a->last_action;
+    g_debug_watch[i++].val = a->form;
+    g_debug_watch[i++].val = a->effects;
+    g_debug_watch[i++].val = mem->w10;
+    g_debug_watch[i++].val = mem->w8;
+    g_debug_watch[i++].val = a->w1198;
+    g_debug_watch[i++].val = a->w1194;
+    g_debug_watch[i++].val = mem->guard;
+    g_debug_watch[i++].val = a->w1226;
+    g_debug_watch[i++].val = a->w1222;
+    g_debug_watch[i++].val = mem->stun;
+    g_debug_watch[i++].val = a->w1218;
+    g_debug_watch[i++].val = a->w1214;
+    g_debug_watch[i++].val = a->flips;
+    g_debug_watch[i++].val = (unsigned short)(a->fl[0] >> 16);
+    g_debug_watch[i++].val = (unsigned short)a->fl[0];
+    g_debug_watch[i++].val = (unsigned short)(a->fl[1] >> 16);
+    g_debug_watch[i++].val = (unsigned short)a->fl[1];
+    g_debug_watch[i++].val = (unsigned short)(a->fl[2] >> 16);
+    g_debug_watch[i++].val = (unsigned short)a->fl[2];
+    g_debug_watch[i++].val = (unsigned short)(a->fl2[0] >> 16);
+    g_debug_watch[i++].val = (unsigned short)a->fl2[0];
+    g_debug_watch[i++].val = (unsigned short)(a->fl2[1] >> 16);
+    g_debug_watch[i++].val = (unsigned short)a->fl2[1];
+    g_debug_watch[i++].val = a->m.x22[3];
+    g_debug_watch[i++].val = a->b1188;
+    g_debug_watch[i++].val = a->w1154;
+    g_debug_watch[i++].val = a->b928;
+    g_debug_watch[i++].val = a->b930;
+    g_debug_watch[i++].val = a->w476;
+    g_debug_watch[i++].val = a->w922;
+    g_debug_watch[i++].val = a->w924;
+    for (i = 0; i < sizeof(g_debug_watch) / sizeof(g_debug_watch[0]); i++) {
+        njPrintColor(g_debug_watch[i].col);
+        switch (g_debug_watch[i].size) {
         case 2:
-            njPrint(x << 16 | (y + i), "%02XH", g_8C12C5DC[i].val);
+            njPrint(x << 16 | (y + i), "%02XH", g_debug_watch[i].val);
             break;
         case 4:
-            njPrint(x << 16 | (y + i), "%04XH", g_8C12C5DC[i].val);
+            njPrint(x << 16 | (y + i), "%04XH", g_debug_watch[i].val);
             break;
         case 8:
-            njPrint(x << 16 | (y + i), "%08XH", g_8C12C5DC[i].val);
+            njPrint(x << 16 | (y + i), "%08XH", g_debug_watch[i].val);
             break;
         }
     }
 }
 
-void f_8C079A54(TASK *t);               /* end a task */
+void task_end(TASK *t);               /* end a task */
 
 /* the debug tools' task: the watched values of every member in play */
-void f_8C0B9AF0(TASK *t)
+void debug_watch_task(TASK *t)
 {
     long i;
     unsigned char k;
@@ -645,34 +645,34 @@ void f_8C0B9AF0(TASK *t)
     long x;
     long y;
 
-    if (!(g_8C35AB38[0] & 0x4000000)) {
-        f_8C079A54(t);
-        g_8C35AB4C = g_8C35AB4C & -2;
+    if (!(g_debug_bits[0] & 0x4000000)) {
+        task_end(t);
+        g_debug_tool_flags = g_debug_tool_flags & -2;
         return;
     }
     x = 0;
     y = 14;
-    f_8C0B9538(x, y, g_8C12C5DC, 36);
+    debug_print_names(x, y, g_debug_watch, 36);
     x += 12;
     for (i = 0; i < 3; i++) {
-        k = g_8C27CBA4[0].order[i];
-        tk = g_8C27CBA4[0].tasks[k];
+        k = g_teams[0].order[i];
+        tk = g_teams[0].tasks[k];
         if (tk) {
             a = tk->work;
-            f_8C0B95A4(a, x, y);
+            debug_watch_fighter(a, x, y);
         }
         x += 6;
     }
     x = 69;
     y = 14;
-    f_8C0B9538(x, y, g_8C12C5DC, 36);
+    debug_print_names(x, y, g_debug_watch, 36);
     x -= 6;
     for (i = 0; i < 3; i++) {
-        k = g_8C27CBA4[1].order[i];
-        tk = g_8C27CBA4[1].tasks[k];
+        k = g_teams[1].order[i];
+        tk = g_teams[1].tasks[k];
         if (tk) {
             a = tk->work;
-            f_8C0B95A4(a, x, y);
+            debug_watch_fighter(a, x, y);
         }
         x -= 6;
     }
@@ -685,8 +685,8 @@ typedef struct {
     short max;
 } SEQSET;
 
-char g_8C12C9CC = 0;                    /* the setting chosen */
-SEQSET g_8C12C9CE[12] = {
+char g_debug_setting = 0;                    /* the setting chosen */
+SEQSET g_debug_settings[12] = {
     { 0, 0, 7 },
     { 0, 0, 7 },
     { 0, 0, 6 },
@@ -700,20 +700,20 @@ SEQSET g_8C12C9CE[12] = {
     { 0, 0, 1 },
     { 0, 0, 1 },
 };
-char g_8C12CA16 = 0;                    /* the work byte chosen */
+char g_debug_work_at = 0;                    /* the work byte chosen */
 
-extern unsigned char g_8C131E29;
-extern unsigned char g_8C131E2A;
-extern unsigned short g_8C131E2C;
+extern unsigned char g_cpu_level_setting;
+extern unsigned char g_cpu_stage_setting;
+extern unsigned short g_cpu_time;
 extern long g_8C131E30;
 extern short g_8C131E34;
 extern long g_8C131E38;
 extern long g_8C131E40;
-extern unsigned char g_8C27CB5D;
+extern unsigned char g_sides_playing;
 
 /* the sequence tool: the stage and game levels, the timer, who plays each side, the test
  * modes and 32 work bytes */
-void f_8C0B9C2C(void)
+void debug_sequence_menu(void)
 {
     unsigned short btn;
     long i;
@@ -724,109 +724,109 @@ void f_8C0B9C2C(void)
     char *side[2] = { "HUMAN", "CPU" };
     char onoff[2][4] = { "OFF", "ON" };
 
-    if (g_8C35AB38[1] & 64) {
+    if (g_debug_bits[1] & 64) {
         g_8C35AB70[0] = 255;
-        btn = f_8C07A52A(2, 2);
+        btn = pad_read_board(2, 2);
         if (!g_8C35AB7C) {
             if (btn & 1) {
-                g_8C12C9CC--;
+                g_debug_setting--;
             }
             if (btn & 2) {
-                g_8C12C9CC++;
+                g_debug_setting++;
             }
-            if (g_8C12C9CC < 0) {
-                g_8C12C9CC = 11;
+            if (g_debug_setting < 0) {
+                g_debug_setting = 11;
             }
-            if (g_8C12C9CC >= 12u) {
-                g_8C12C9CC = 0;
+            if (g_debug_setting >= 12u) {
+                g_debug_setting = 0;
             }
             if (btn & 256) {
-                g_8C12C9CE[g_8C12C9CC].v--;
+                g_debug_settings[g_debug_setting].v--;
             }
             if (btn & 2048) {
-                g_8C12C9CE[g_8C12C9CC].v -= 16;
+                g_debug_settings[g_debug_setting].v -= 16;
             }
             if (btn & 512) {
-                g_8C12C9CE[g_8C12C9CC].v++;
+                g_debug_settings[g_debug_setting].v++;
             }
             if (btn & 4096) {
-                g_8C12C9CE[g_8C12C9CC].v += 16;
+                g_debug_settings[g_debug_setting].v += 16;
             }
-            if (g_8C12C9CE[g_8C12C9CC].v < g_8C12C9CE[g_8C12C9CC].min) {
-                g_8C12C9CE[g_8C12C9CC].v = g_8C12C9CE[g_8C12C9CC].max;
+            if (g_debug_settings[g_debug_setting].v < g_debug_settings[g_debug_setting].min) {
+                g_debug_settings[g_debug_setting].v = g_debug_settings[g_debug_setting].max;
             }
-            if (g_8C12C9CE[g_8C12C9CC].v > g_8C12C9CE[g_8C12C9CC].max) {
-                g_8C12C9CE[g_8C12C9CC].v = g_8C12C9CE[g_8C12C9CC].min;
+            if (g_debug_settings[g_debug_setting].v > g_debug_settings[g_debug_setting].max) {
+                g_debug_settings[g_debug_setting].v = g_debug_settings[g_debug_setting].min;
             }
             if (btn & 8192) {
-                if (g_8C12C9CC == 11) {
+                if (g_debug_setting == 11) {
                     g_8C35AB7C = 1;
                 }
             }
         } else {
             if (btn & 1) {
-                g_8C12CA16 -= 8;
+                g_debug_work_at -= 8;
             }
             if (btn & 2) {
-                g_8C12CA16 += 8;
+                g_debug_work_at += 8;
             }
             if (btn & 4) {
-                g_8C12CA16--;
+                g_debug_work_at--;
             }
             if (btn & 8) {
-                g_8C12CA16++;
+                g_debug_work_at++;
             }
-            g_8C12CA16 &= 31;
+            g_debug_work_at &= 31;
             if (btn & 256) {
-                g_8C35AB50[g_8C12CA16]--;
+                g_debug_work[g_debug_work_at]--;
             }
             if (btn & 512) {
-                g_8C35AB50[g_8C12CA16]++;
+                g_debug_work[g_debug_work_at]++;
             }
             if (btn & 2048) {
-                g_8C35AB50[g_8C12CA16] -= 16;
+                g_debug_work[g_debug_work_at] -= 16;
             }
             if (btn & 4096) {
-                g_8C35AB50[g_8C12CA16] += 16;
+                g_debug_work[g_debug_work_at] += 16;
             }
             if (btn & 8192) {
                 g_8C35AB7C = 0;
             }
         }
-        g_8C131E29 = g_8C12C9CE[0].v;
-        g_8C131E2A = g_8C12C9CE[1].v;
-        g_8C131E2C = g_8C12C9CE[2].v * 10;
+        g_cpu_level_setting = g_debug_settings[0].v;
+        g_cpu_stage_setting = g_debug_settings[1].v;
+        g_cpu_time = g_debug_settings[2].v * 10;
         for (i = 0; i < 4; i++) {
             for (j = 0; j < 3; j++) {
-                t = g_8C27CBA4[i].tasks[j];
+                t = g_teams[i].tasks[j];
                 if (t) {
                     a = t->work;
-                    a->l220 &= -769;
-                    if ((&g_8C12C9CE[3])[i].v) {
-                        a->l220 |= 512;
-                        g_8C27CBA4[i].b10 = 2;
-                        g_8C27CB5D &= ~(1 << i);
+                    a->id &= -769;
+                    if ((&g_debug_settings[3])[i].v) {
+                        a->id |= 512;
+                        g_teams[i].played_by = 2;
+                        g_sides_playing &= ~(1 << i);
                     } else {
-                        a->l220 |= 256;
-                        g_8C27CBA4[i].b10 = 1;
-                        g_8C27CB5D |= 1 << i;
+                        a->id |= 256;
+                        g_teams[i].played_by = 1;
+                        g_sides_playing |= 1 << i;
                     }
                 }
             }
         }
-        g_8C131E30 = g_8C12C9CE[7].v;
-        g_8C131E34 = g_8C12C9CE[8].v;
-        g_8C131E38 = g_8C12C9CE[9].v;
-        g_8C35AB74 = g_8C12C9CE[11].v;
-        g_8C131E40 = g_8C12C9CE[10].v;
+        g_8C131E30 = g_debug_settings[7].v;
+        g_8C131E34 = g_debug_settings[8].v;
+        g_8C131E38 = g_debug_settings[9].v;
+        g_8C35AB74 = g_debug_settings[11].v;
+        g_8C131E40 = g_debug_settings[10].v;
         njPrintColor(-1);
         njPrint(0x150018, "SEQUENCE TOOL");
-        njPrint(g_8C12C9CC + 26 | 0x140000, ">");
-        njPrint(0x15001A, "Stage Level   : %d", g_8C131E29);
-        njPrint(0x15001B, "Game Level    : %d", g_8C131E2A);
-        njPrint(0x15001C, "GameTimer     : %d", g_8C131E2C);
+        njPrint(g_debug_setting + 26 | 0x140000, ">");
+        njPrint(0x15001A, "Stage Level   : %d", g_cpu_level_setting);
+        njPrint(0x15001B, "Game Level    : %d", g_cpu_stage_setting);
+        njPrint(0x15001C, "GameTimer     : %d", g_cpu_time);
         for (i = 0; i < 4; i++) {
-            njPrint(i + 29 | 0x150000, "%dP Side Mode  : %s", i + 1, side[(&g_8C12C9CE[3])[i].v]);
+            njPrint(i + 29 | 0x150000, "%dP Side Mode  : %s", i + 1, side[(&g_debug_settings[3])[i].v]);
         }
         njPrintColor(0xFFFF0000);
         njPrint(0x150021, "TestPlayMode  : %s", onoff[g_8C131E30]);
@@ -839,67 +839,67 @@ void f_8C0B9C2C(void)
             njPrint(i + 38 | 0x150000, "Work:");
             for (j = 0; j < 8; j++) {
                 k = i * 8 + j;
-                if (k == g_8C12CA16) {
+                if (k == g_debug_work_at) {
                     njPrintColor(0xFF00FF00);
                 } else {
                     njPrintColor(0xFFFF0000);
                 }
-                njPrint((j * 3 + 26) << 16 | (i + 38), " %02X", g_8C35AB50[k]);
+                njPrint((j * 3 + 26) << 16 | (i + 38), " %02X", g_debug_work[k]);
             }
         }
     } else {
         g_8C35AB7C = 0;
-        g_8C12CA16 = 0;
+        g_debug_work_at = 0;
     }
     return;
 }
 
 /* clears the four hit logs */
-void f_8C0BA330(void)
+void hit_logs_clear(void)
 {
     long j;
     long i;
 
     for (i = 0; i < 4; i++) {
-        g_8C35AB80[i].n = 0;
-        g_8C35AB80[i].max = 0;
-        g_8C35AB80[i].sum = 0;
+        g_hit_logs[i].n = 0;
+        g_hit_logs[i].max = 0;
+        g_hit_logs[i].sum = 0;
         for (j = 0; j < 16; j++) {
-            g_8C35AB80[i].rec[j].w0 = 0;
-            g_8C35AB80[i].rec[j].w2 = 0;
-            g_8C35AB80[i].rec[j].b6 = 0;
-            g_8C35AB80[i].rec[j].b7 = 0;
-            g_8C35AB80[i].rec[j].w4 = 0;
+            g_hit_logs[i].rec[j].w0 = 0;
+            g_hit_logs[i].rec[j].w2 = 0;
+            g_hit_logs[i].rec[j].b6 = 0;
+            g_hit_logs[i].rec[j].b7 = 0;
+            g_hit_logs[i].rec[j].w4 = 0;
         }
     }
 }
 
 /* clears one */
-void f_8C0BA42C(long i)
+void hit_log_clear(long i)
 {
     long j;
     long unused;
 
-    g_8C35AB80[i].n = 0;
-    g_8C35AB80[i].max = 0;
-    g_8C35AB80[i].sum = 0;
+    g_hit_logs[i].n = 0;
+    g_hit_logs[i].max = 0;
+    g_hit_logs[i].sum = 0;
     for (j = 0; j < 16; j++) {
-        g_8C35AB80[i].rec[j].w0 = 0;
-        g_8C35AB80[i].rec[j].w2 = 0;
-        g_8C35AB80[i].rec[j].b6 = 0;
-        g_8C35AB80[i].rec[j].b7 = 0;
-        g_8C35AB80[i].rec[j].w4 = 0;
+        g_hit_logs[i].rec[j].w0 = 0;
+        g_hit_logs[i].rec[j].w2 = 0;
+        g_hit_logs[i].rec[j].b6 = 0;
+        g_hit_logs[i].rec[j].b7 = 0;
+        g_hit_logs[i].rec[j].w4 = 0;
     }
 }
 
 /* adds a hit to side i's log, dropping the oldest when it is full */
-void f_8C0BA50C(long i, HITREC *h)
+void hit_log_add(long i, HITREC *h)
 {
     long j;
     long n;
     HITLOG *p;
 
-    p = &g_8C35AB80[i];
+    p = &g_hit_logs[i];
     n = p->n;
     if (n >= 16) {
         n = 15;
@@ -935,18 +935,18 @@ void f_8C0BA50C(long i, HITREC *h)
 }
 
 /* the hit logs of the two sides */
-void f_8C0BA748(void)
+void hit_logs_draw(void)
 {
     long j = 0;
     long i = 0;
     long xs[2] = { 5, 42 };
 
-    if (g_8C35AB38[2] & 256) {
+    if (g_debug_bits[2] & 256) {
         njPrintColor(-1);
         for (i = 0; i < 2; i++) {
-            njPrint(xs[i] << 16 | 14, "%3dHIT %3d ", g_8C35AB80[i].max, g_8C35AB80[i].sum);
-            for (j = 0; j < g_8C35AB80[i].n; j++) {
-                switch (g_8C35AB80[i].rec[j].b8) {
+            njPrint(xs[i] << 16 | 14, "%3dHIT %3d ", g_hit_logs[i].max, g_hit_logs[i].sum);
+            for (j = 0; j < g_hit_logs[i].n; j++) {
+                switch (g_hit_logs[i].rec[j].b8) {
                 case 0:
                     njPrintColor(-1);
                     break;
@@ -963,21 +963,21 @@ void f_8C0BA748(void)
                     njPrintColor(-1);
                     break;
                 }
-                njPrint(xs[i] << 16 | (j + 15), "DM %2d %3d(%3d%%) %3d %3d", g_8C35AB80[i].rec[j].w4,
-                        g_8C35AB80[i].rec[j].w0, g_8C35AB80[i].rec[j].w2, g_8C35AB80[i].rec[j].w10,
-                        g_8C35AB80[i].rec[j].w12);
+                njPrint(xs[i] << 16 | (j + 15), "DM %2d %3d(%3d%%) %3d %3d", g_hit_logs[i].rec[j].w4,
+                        g_hit_logs[i].rec[j].w0, g_hit_logs[i].rec[j].w2, g_hit_logs[i].rec[j].w10,
+                        g_hit_logs[i].rec[j].w12);
             }
         }
     }
 }
 
-unsigned short *f_8C0BC664(void);
-unsigned char f_8C0B6388(long ch, unsigned char a, short b);
-void f_8C0C8758(unsigned long col);
-void f_8C0C88E4(long x, ...);
+unsigned short *motions_table(void);
+unsigned char motion_state_flags(long ch, unsigned char a, short b);
+void fixed_font_color(unsigned long col);
+void fixed_font_print_scaled(long x, ...);
 
 /* draws command k of the command list as button icons from x, y; returns its length */
-long f_8C0BA950(short x, short y, long k, long colmode)
+long draw_command_icons(short x, short y, long k, long colmode)
 {
     long n;
     unsigned short *p;
@@ -996,7 +996,7 @@ long f_8C0BA950(short x, short y, long k, long colmode)
     unsigned short w4;
     short fl;
 
-    base = f_8C0BC664();
+    base = motions_table();
     if (!base) {
         return 0;
     }
@@ -1013,89 +1013,89 @@ long f_8C0BA950(short x, short y, long k, long colmode)
         w8 = *p++;
         btn = *p++;
         if (fl) {
-            f_8C0C8758(0xFFFF0000);
+            fixed_font_color(0xFFFF0000);
         } else {
             switch (colmode) {
             case 0:
-                f_8C0C8758(-1);
+                fixed_font_color(-1);
                 break;
             case 1:
-                f_8C0C8758(0xFFFCB212);
+                fixed_font_color(0xFFFCB212);
                 break;
             case 2:
-                f_8C0C8758(0xFF11FD43);
+                fixed_font_color(0xFF11FD43);
                 break;
             }
         }
         switch (btn) {
         case 0:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "N");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "N");
             break;
         case 1:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "r");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "r");
             break;
         case 2:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "v");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "v");
             break;
         case 4:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "t");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "t");
             break;
         case 8:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "p");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "p");
             break;
         case 16:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "s");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "s");
             break;
         case 32:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "q");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "q");
             break;
         case 64:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "u");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "u");
             break;
         case 128:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "w");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "w");
             break;
         case 49:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "r");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "r");
             break;
         case 194:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "v");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "v");
             break;
         case 84:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "t");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "t");
             break;
         case 168:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "p");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "p");
             break;
         case 21:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "s");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "s");
             break;
         case 41:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "q");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "q");
             break;
         case 70:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "u");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "u");
             break;
         case 138:
-            f_8C0C88E4(x + n, y, 15.5f, 16, "w");
+            fixed_font_print_scaled(x + n, y, 15.5f, 16, "w");
             break;
         case 256:
-            f_8C0C88E4(x + n, y, 15.5f, 12, "A");
+            fixed_font_print_scaled(x + n, y, 15.5f, 12, "A");
             break;
         case 512:
-            f_8C0C88E4(x + n, y, 15.5f, 12, "B");
+            fixed_font_print_scaled(x + n, y, 15.5f, 12, "B");
             break;
         case 1024:
-            f_8C0C88E4(x + n, y, 15.5f, 12, "C");
+            fixed_font_print_scaled(x + n, y, 15.5f, 12, "C");
             break;
         case 2048:
-            f_8C0C88E4(x + n, y, 15.5f, 12, "D");
+            fixed_font_print_scaled(x + n, y, 15.5f, 12, "D");
             break;
         case 4096:
-            f_8C0C88E4(x + n, y, 15.5f, 12, "E");
+            fixed_font_print_scaled(x + n, y, 15.5f, 12, "E");
             break;
         case 8192:
-            f_8C0C88E4(x + n, y, 15.5f, 12, "S");
+            fixed_font_print_scaled(x + n, y, 15.5f, 12, "S");
             break;
         }
     }
@@ -1103,18 +1103,18 @@ long f_8C0BA950(short x, short y, long k, long colmode)
 }
 
 /* clears side i's input log */
-void f_8C0BAFBC(long i)
+void input_log_clear(long i)
 {
     long j;
     long unused;
 
     for (j = 0; j < 18; j++) {
-        g_8C35AF18[i].a[j] = 0;
-        g_8C35AF18[i].b[j] = 0;
+        g_input_logs[i].a[j] = 0;
+        g_input_logs[i].b[j] = 0;
     }
-    g_8C35AF18[i].l0 = 0;
-    g_8C35AF18[i].w76 = 0;
-    g_8C35AF18[i].w78 = 0;
+    g_input_logs[i].l0 = 0;
+    g_input_logs[i].w76 = 0;
+    g_input_logs[i].w78 = 0;
 }
 
 /* a command as read from the character data */
@@ -1128,10 +1128,10 @@ typedef struct {
     unsigned char b33;          /* 33: 1 hidden */
     char unk34[10];
 } CMD;
-int f_8C07D114(long ch, long idx, CMD *c);
+int command_read(long ch, long idx, CMD *c);
 
 /* the command list of each side's member and the input log */
-void f_8C0BB05C(void)
+void debug_command_list(void)
 {
     long i;
     long j;
@@ -1147,84 +1147,84 @@ void f_8C0BB05C(void)
     long m;
     long w;
 
-    if (g_8C35AB38[2] & 0x10000) {
+    if (g_debug_bits[2] & 0x10000) {
         for (i = 0; i < 2; i++) {
-            pl = &g_8C27CBA4[i];
+            pl = &g_teams[i];
             ch = pl->team[pl->b3].b4;
-            n = f_8C07D114(ch, 0, &c);
-            btn = f_8C07A47E(i, 1);
+            n = command_read(ch, 0, &c);
+            btn = pad_read(i, 1);
             if (btn & 8192) {
-                btn = f_8C07A47E(i, 7);
+                btn = pad_read(i, 7);
                 if (btn & 1) {
-                    g_8C35AF18[i].w78--;
+                    g_input_logs[i].w78--;
                 }
                 if (btn & 2) {
-                    g_8C35AF18[i].w78++;
+                    g_input_logs[i].w78++;
                 }
-                if (g_8C35AF18[i].w78 < 0) {
-                    g_8C35AF18[i].w78 = 0;
+                if (g_input_logs[i].w78 < 0) {
+                    g_input_logs[i].w78 = 0;
                 }
-                if (g_8C35AF18[i].w78 >= n - 1) {
-                    g_8C35AF18[i].w78 = n - 1;
+                if (g_input_logs[i].w78 >= n - 1) {
+                    g_input_logs[i].w78 = n - 1;
                 }
             }
             k = 0;
             m = 0;
             for (j = 0; j < n; j++) {
-                f_8C07D114(ch, j, &c);
+                command_read(ch, j, &c);
                 if (c.b33 == 0) {
                     if (c.w4 >= 35) {
-                        if (m >= g_8C35AF18[i].w78) {
+                        if (m >= g_input_logs[i].w78) {
                             p = i * 20 + 1;
-                            st = f_8C0B6388(ch, 0, c.w0) & 240;
+                            st = motion_state_flags(ch, 0, c.w0) & 240;
                             switch (st) {
                             case 0:
                             case 16:
                             case 32:
                             case 48:
                             case 64:
-                                w = f_8C0BA950(p, k + 7, c.w4 - 35, 0);
-                                f_8C0C8758(-1);
+                                w = draw_command_icons(p, k + 7, c.w4 - 35, 0);
+                                fixed_font_color(-1);
                                 break;
                             case 80:
-                                w = f_8C0BA950(p, k + 7, c.w4 - 35, 1);
-                                f_8C0C8758(0xFFFCB212);
+                                w = draw_command_icons(p, k + 7, c.w4 - 35, 1);
+                                fixed_font_color(0xFFFCB212);
                                 break;
                             case 96:
-                                w = f_8C0BA950(p, k + 7, c.w4 - 35, 2);
-                                f_8C0C8758(0xFF11FD43);
+                                w = draw_command_icons(p, k + 7, c.w4 - 35, 2);
+                                fixed_font_color(0xFF11FD43);
                                 break;
                             default:
-                                w = f_8C0BA950(p, k + 7, c.w4 - 35, 0);
-                                f_8C0C8758(-1);
+                                w = draw_command_icons(p, k + 7, c.w4 - 35, 0);
+                                fixed_font_color(-1);
                                 break;
                             }
                             p += w;
-                            f_8C0C88E4(p, k + 7, 15.5f, 16, "+");
+                            fixed_font_print_scaled(p, k + 7, 15.5f, 16, "+");
                             cnt = 0;
                             p++;
                             if (c.w8 & 256) {
-                                f_8C0C88E4(p + cnt, k + 7, 15.5f, 12, "A");
+                                fixed_font_print_scaled(p + cnt, k + 7, 15.5f, 12, "A");
                                 cnt++;
                             }
                             if (c.w8 & 512) {
-                                f_8C0C88E4(p + cnt, k + 7, 15.5f, 12, "B");
+                                fixed_font_print_scaled(p + cnt, k + 7, 15.5f, 12, "B");
                                 cnt++;
                             }
                             if (c.w8 & 1024) {
-                                f_8C0C88E4(p + cnt, k + 7, 15.5f, 12, "C");
+                                fixed_font_print_scaled(p + cnt, k + 7, 15.5f, 12, "C");
                                 cnt++;
                             }
                             if (c.w8 & 2048) {
-                                f_8C0C88E4(p + cnt, k + 7, 15.5f, 12, "D");
+                                fixed_font_print_scaled(p + cnt, k + 7, 15.5f, 12, "D");
                                 cnt++;
                             }
                             if (c.w8 & 4096) {
-                                f_8C0C88E4(p + cnt, k + 7, 15.5f, 12, "E");
+                                fixed_font_print_scaled(p + cnt, k + 7, 15.5f, 12, "E");
                                 cnt++;
                             }
                             if (c.w8 & 8192) {
-                                f_8C0C88E4(p + cnt, k + 7, 15.5f, 12, "S");
+                                fixed_font_print_scaled(p + cnt, k + 7, 15.5f, 12, "S");
                                 cnt++;
                             }
                             if (++k >= 17) {
@@ -1238,98 +1238,98 @@ void f_8C0BB05C(void)
             }
         }
     }
-    if (g_8C35AB38[2] & 0x8000) {
+    if (g_debug_bits[2] & 0x8000) {
         for (i = 0; i < 2; i++) {
-            btn = f_8C07A47E(i, 2);
+            btn = pad_read(i, 2);
             if (btn & 8192) {
-                f_8C0BAFBC(i);
+                input_log_clear(i);
             }
-            btn = f_8C07A47E(i, 1);
-            if (g_8C35AF18[i].w76 != btn) {
-                if (g_8C35AF18[i].l0 == 18) {
+            btn = pad_read(i, 1);
+            if (g_input_logs[i].w76 != btn) {
+                if (g_input_logs[i].l0 == 18) {
                     for (j = 1; j < 18; j++) {
-                        g_8C35AF18[i].a[j - 1] = g_8C35AF18[i].a[j];
-                        g_8C35AF18[i].b[j - 1] = g_8C35AF18[i].b[j];
+                        g_input_logs[i].a[j - 1] = g_input_logs[i].a[j];
+                        g_input_logs[i].b[j - 1] = g_input_logs[i].b[j];
                     }
-                    g_8C35AF18[i].l0 = 17;
+                    g_input_logs[i].l0 = 17;
                 }
-                g_8C35AF18[i].a[g_8C35AF18[i].l0] = btn;
-                g_8C35AF18[i].b[g_8C35AF18[i].l0] = 0;
-                if ((g_8C35AF18[i].w76 & 255) == (btn & 255)) {
-                    g_8C35AF18[i].b[g_8C35AF18[i].l0] = 1;
+                g_input_logs[i].a[g_input_logs[i].l0] = btn;
+                g_input_logs[i].b[g_input_logs[i].l0] = 0;
+                if ((g_input_logs[i].w76 & 255) == (btn & 255)) {
+                    g_input_logs[i].b[g_input_logs[i].l0] = 1;
                 }
-                if ((g_8C35AF18[i].w76 & 16128) == (btn & 16128)) {
-                    g_8C35AF18[i].b[g_8C35AF18[i].l0] = 2;
+                if ((g_input_logs[i].w76 & 16128) == (btn & 16128)) {
+                    g_input_logs[i].b[g_input_logs[i].l0] = 2;
                 }
-                g_8C35AF18[i].w76 = btn;
-                g_8C35AF18[i].l0++;
+                g_input_logs[i].w76 = btn;
+                g_input_logs[i].l0++;
             }
         }
         i = 0;
         for (i = 0; i < 2; i++) {
-            for (j = 0; j < g_8C35AF18[i].l0; j++) {
-                if (g_8C35AF18[i].b[j] & 1) {
-                    f_8C0C8758(0xFFFF0000);
+            for (j = 0; j < g_input_logs[i].l0; j++) {
+                if (g_input_logs[i].b[j] & 1) {
+                    fixed_font_color(0xFFFF0000);
                 } else {
-                    f_8C0C8758(-1);
+                    fixed_font_color(-1);
                 }
-                switch (g_8C35AF18[i].a[j] & 255) {
+                switch (g_input_logs[i].a[j] & 255) {
                 case 0:
-                    f_8C0C88E4(i * 20 + j + 1, 26, 15.5f, 16, "N");
+                    fixed_font_print_scaled(i * 20 + j + 1, 26, 15.5f, 16, "N");
                     break;
                 case 1:
-                    f_8C0C88E4(i * 20 + j + 1, 26, 15.5f, 16, "r");
+                    fixed_font_print_scaled(i * 20 + j + 1, 26, 15.5f, 16, "r");
                     break;
                 case 2:
-                    f_8C0C88E4(i * 20 + j + 1, 26, 15.5f, 16, "v");
+                    fixed_font_print_scaled(i * 20 + j + 1, 26, 15.5f, 16, "v");
                     break;
                 case 4:
-                    f_8C0C88E4(i * 20 + j + 1, 26, 15.5f, 16, "t");
+                    fixed_font_print_scaled(i * 20 + j + 1, 26, 15.5f, 16, "t");
                     break;
                 case 8:
-                    f_8C0C88E4(i * 20 + j + 1, 26, 15.5f, 16, "p");
+                    fixed_font_print_scaled(i * 20 + j + 1, 26, 15.5f, 16, "p");
                     break;
                 case 5:
-                    f_8C0C88E4(i * 20 + j + 1, 26, 15.5f, 16, "s");
+                    fixed_font_print_scaled(i * 20 + j + 1, 26, 15.5f, 16, "s");
                     break;
                 case 9:
-                    f_8C0C88E4(i * 20 + j + 1, 26, 15.5f, 16, "q");
+                    fixed_font_print_scaled(i * 20 + j + 1, 26, 15.5f, 16, "q");
                     break;
                 case 6:
-                    f_8C0C88E4(i * 20 + j + 1, 26, 15.5f, 16, "u");
+                    fixed_font_print_scaled(i * 20 + j + 1, 26, 15.5f, 16, "u");
                     break;
                 case 10:
-                    f_8C0C88E4(i * 20 + j + 1, 26, 15.5f, 16, "w");
+                    fixed_font_print_scaled(i * 20 + j + 1, 26, 15.5f, 16, "w");
                     break;
                 }
                 cnt = 0;
-                if (g_8C35AF18[i].b[j] & 2) {
-                    f_8C0C8758(0xFFFF0000);
+                if (g_input_logs[i].b[j] & 2) {
+                    fixed_font_color(0xFFFF0000);
                 } else {
-                    f_8C0C8758(-1);
+                    fixed_font_color(-1);
                 }
-                if (g_8C35AF18[i].a[j] & 256) {
-                    f_8C0C88E4(i * 20 + j + 1, 25 - cnt, 15.5f, 12, "A");
+                if (g_input_logs[i].a[j] & 256) {
+                    fixed_font_print_scaled(i * 20 + j + 1, 25 - cnt, 15.5f, 12, "A");
                     cnt++;
                 }
-                if (g_8C35AF18[i].a[j] & 512) {
-                    f_8C0C88E4(i * 20 + j + 1, 25 - cnt, 15.5f, 12, "B");
+                if (g_input_logs[i].a[j] & 512) {
+                    fixed_font_print_scaled(i * 20 + j + 1, 25 - cnt, 15.5f, 12, "B");
                     cnt++;
                 }
-                if (g_8C35AF18[i].a[j] & 1024) {
-                    f_8C0C88E4(i * 20 + j + 1, 25 - cnt, 15.5f, 12, "C");
+                if (g_input_logs[i].a[j] & 1024) {
+                    fixed_font_print_scaled(i * 20 + j + 1, 25 - cnt, 15.5f, 12, "C");
                     cnt++;
                 }
-                if (g_8C35AF18[i].a[j] & 2048) {
-                    f_8C0C88E4(i * 20 + j + 1, 25 - cnt, 15.5f, 12, "D");
+                if (g_input_logs[i].a[j] & 2048) {
+                    fixed_font_print_scaled(i * 20 + j + 1, 25 - cnt, 15.5f, 12, "D");
                     cnt++;
                 }
-                if (g_8C35AF18[i].a[j] & 4096) {
-                    f_8C0C88E4(i * 20 + j + 1, 25 - cnt, 15.5f, 12, "E");
+                if (g_input_logs[i].a[j] & 4096) {
+                    fixed_font_print_scaled(i * 20 + j + 1, 25 - cnt, 15.5f, 12, "E");
                     cnt++;
                 }
-                if (g_8C35AF18[i].a[j] & 8192) {
-                    f_8C0C88E4(i * 20 + j + 1, 25 - cnt, 15.5f, 12, "S");
+                if (g_input_logs[i].a[j] & 8192) {
+                    fixed_font_print_scaled(i * 20 + j + 1, 25 - cnt, 15.5f, 12, "S");
                     cnt++;
                 }
             }
@@ -1352,29 +1352,29 @@ typedef struct {
     unsigned char b148;         /* 148 */
     char unk149[3];
 } SNDSLOT;
-extern SNDSLOT g_8C35B1D8[19];
-extern char g_8C35BD20;
-void f_8C0BBE64(SNDSLOT *p);
+extern SNDSLOT g_characters[19];
+extern char g_character_slot_next;
+void character_slot_clear(SNDSLOT *p);
 
-void f_8C0BBDE4(void)
+void character_slots_clear(void)
 {
     long i;
     long unused;
     SNDSLOT *p;
 
     for (i = 0; i < 128; i++) {
-        g_8C35B058[i] = 255;
-        g_8C35B0D8[i] = 255;
+        g_character_slot[i] = 255;
+        g_character_load_slot[i] = 255;
     }
     for (i = 0; i < 19; i++) {
-        p = &g_8C35B1D8[i];
-        f_8C0BBE64(p);
+        p = &g_characters[i];
+        character_slot_clear(p);
     }
-    g_8C35BD20 = 0;
+    g_character_slot_next = 0;
     return;
 }
 
-void f_8C0BBE64(SNDSLOT *p)
+void character_slot_clear(SNDSLOT *p)
 {
     long i;
 
@@ -1418,7 +1418,7 @@ void f_8C0BBE64(SNDSLOT *p)
     return;
 }
 
-extern long g_8C35BD24;
+extern long g_sound_tables;
 extern long g_8C35BD28;
 extern long g_8C35BD2C;
 extern long g_8C35BD30;
@@ -1426,16 +1426,16 @@ extern long g_8C35BD34;
 extern long g_8C35BD38;
 extern long g_8C35BD3C;
 extern long g_8C35BD40;
-extern long g_8C35BD44;
-extern long g_8C35BD48;
-extern long g_8C35BD4C;
-extern long g_8C35BD50;
+extern long g_demo_sounds1;
+extern long g_demo_sounds2;
+extern long g_demo_sounds3;
+extern long g_demo_sounds4;
 
-void f_8C0BBF92(long k)
+void sound_tables_clear(long k)
 {
     switch (k) {
     case 0:
-        g_8C35BD24 = 0;
+        g_sound_tables = 0;
         g_8C35BD28 = 0;
         g_8C35BD2C = 0;
         g_8C35BD30 = 0;
@@ -1447,10 +1447,10 @@ void f_8C0BBF92(long k)
         g_8C35BD40 = 0;
         break;
     case 2:
-        g_8C35BD44 = 0;
-        g_8C35BD48 = 0;
-        g_8C35BD4C = 0;
-        g_8C35BD50 = 0;
+        g_demo_sounds1 = 0;
+        g_demo_sounds2 = 0;
+        g_demo_sounds3 = 0;
+        g_demo_sounds4 = 0;
         break;
     }
 }

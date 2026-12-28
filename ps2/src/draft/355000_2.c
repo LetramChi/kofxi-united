@@ -57,38 +57,38 @@ typedef struct {
     s8 r[0x22C];
 } P_355D50;
 
-extern M_3543F0 D_01DFBED0;
+extern M_3543F0 g_challenge;
 extern P_355D50 D_009BDB74[];
 extern T_354ED0 teams[];
-extern s32 D_01D4D918;
-extern s32 D_01DFBEDC;
-extern s32 D_01DFBEF4;
-extern u8 D_009E9720;
-extern u8 D_01DFBED2;
+extern s32 g_round_flags;
+extern s32 g_challenge_events;
+extern s32 g_challenge_count;
+extern u8 g_player_side;
+extern u8 g_challenge_step;
 extern u8 D_01DFBED9;
 
-extern s32 func_00355C40(void);
-extern s32 func_00355D50(void);
-extern void func_0018A040(s32);
+extern s32 challenge_check_17(void);
+extern s32 challenge_check_18(void);
+extern void side_fighter(s32);
 
 /* 0x355C40 */
-s32 func_00355C40(void) {
-    switch (D_01DFBED0.ED2) {
+s32 challenge_check_17(void) {
+    switch (g_challenge.ED2) {
     case 0:
-        D_01DFBED0.ED9 = 5;
-        D_01DFBED0.EF4 = 0;
-        D_01DFBED0.ED2++;
+        g_challenge.ED9 = 5;
+        g_challenge.EF4 = 0;
+        g_challenge.ED2++;
         break;
     case 1:
-        D_01DFBED0.EE8 = 8;
-        func_0018A040(D_009E9720 ^ 1);
-        if (teams[D_009E9720].st & 4) {
-            D_01DFBED0.EF4++;
-            if (D_01DFBED0.EF4 >= 5) {
+        g_challenge.EE8 = 8;
+        side_fighter(g_player_side ^ 1);
+        if (teams[g_player_side].st & 4) {
+            g_challenge.EF4++;
+            if (g_challenge.EF4 >= 5) {
                 return 1;
             }
         }
-        if (D_01D4D918 & 0x80 || D_01D4D918 & 0x40000) {
+        if (g_round_flags & 0x80 || g_round_flags & 0x40000) {
             return 2;
         }
         break;
@@ -97,28 +97,28 @@ s32 func_00355C40(void) {
 }
 
 /* 0x355D50 */
-s32 func_00355D50(void) {
-    switch (D_01DFBED2) {
+s32 challenge_check_18(void) {
+    switch (g_challenge_step) {
     case 0:
         D_01DFBED9 = 5;
-        D_01DFBEF4 = 0;
-        D_01DFBED2++;
+        g_challenge_count = 0;
+        g_challenge_step++;
         break;
     case 1:
-        D_009BDB74[D_009E9720].x = 0x230;
-        D_009BDB74[D_009E9720].y = 0xE0;
-        func_0018A040(D_009E9720);
-        if (D_01DFBEDC & 2) {
-            D_01DFBEDC &= ~2;
-            D_01DFBEF4++;
-            if (D_01DFBEF4 >= 5) {
+        D_009BDB74[g_player_side].x = 0x230;
+        D_009BDB74[g_player_side].y = 0xE0;
+        side_fighter(g_player_side);
+        if (g_challenge_events & 2) {
+            g_challenge_events &= ~2;
+            g_challenge_count++;
+            if (g_challenge_count >= 5) {
                 return 1;
             }
         }
-        if (D_01D4D918 & 0x80 || D_01D4D918 & 0x40000) {
+        if (g_round_flags & 0x80 || g_round_flags & 0x40000) {
             return 2;
         }
-        if (D_009BDB74[D_009E9720].a + D_009BDB74[D_009E9720].b >= 2) {
+        if (D_009BDB74[g_player_side].a + D_009BDB74[g_player_side].b >= 2) {
             return 2;
         }
         break;

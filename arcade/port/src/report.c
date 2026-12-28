@@ -21,9 +21,9 @@
 #define LATE 25.0
 
 typedef struct { char unk0[3]; unsigned char current, unk4[6], plays, unk11[241]; struct { char unk0[4]; unsigned char character, unk5[27]; } team[3]; char unk348[156]; } SIDE;
-extern SIDE g_8C27CBA4[4];
-extern unsigned short g_8C27CB64;       /* the scene; 0x303: the fight */
-extern short g_8C27CB78[];              /* the fight's clock */
+extern SIDE g_teams[4];
+extern unsigned short g_scene_number;       /* the scene; 0x303: the fight */
+extern short g_round_timer[];              /* the fight's clock */
 
 static double spent[SPENT], last;       /* last: when the last frame ended; 0: do not count this one */
 static char file[40];                   /* the last one read in this frame */
@@ -116,10 +116,10 @@ void report_drawn(double from)
 
 static void where(char *s, int size)
 {
-    const SIDE *a = &g_8C27CBA4[0], *b = &g_8C27CBA4[1];
+    const SIDE *a = &g_teams[0], *b = &g_teams[1];
 
-    if (g_8C27CB64 != 0x303) { snprintf(s, size, "out of the fights (scene %03X)", g_8C27CB64); return; }
-    snprintf(s, size, "in the fight, clock %d, %s against %s", g_8C27CB78[0],
+    if (g_scene_number != 0x303) { snprintf(s, size, "out of the fights (scene %03X)", g_scene_number); return; }
+    snprintf(s, size, "in the fight, clock %d, %s against %s", g_round_timer[0],
              over_name(a->team[a->current % 3].character), over_name(b->team[b->current % 3].character));
 }
 
@@ -161,7 +161,7 @@ void report_rest(void)
 void report_frame(void)
 {
     double now = report_clock(), took = now - last;
-    int in = g_8C27CB64 == 0x303, i;
+    int in = g_scene_number == 0x303, i;
     char s[120];
 
     if (in != fight.on) {

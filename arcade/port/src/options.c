@@ -9,6 +9,8 @@
 #include "gfx.h"
 #include "window.h"
 #include "options.h"
+#include "trial.h"
+#include "net.h"
 #include "dummy.h"
 #include "text.h"
 #include "united.h"
@@ -25,6 +27,7 @@ static const char *const locks[] = { "LOCKED", "UNLOCKED", 0 };
 static const char *const devices[] = { "NONE", "GAMEPAD 1", "GAMEPAD 2", "GAMEPAD 3", "GAMEPAD 4", 0 };
 static const char *const readers[] = { "ALL", "XINPUT ONLY", 0 };
 static const char *const openers[] = { "NONE", "START + BACK", "GUIDE", 0 };
+static const char *const sets[] = { "CASUAL", "FT3", "FT5", "FT10", 0 };
 static const char *const times[] = { "10 SECONDS", "20 SECONDS", "30 SECONDS", 0 };
 static const char *const renderers[] = { "AUTO", "VULKAN", "DIRECT3D 12", "OPENGL", "SOFTWARE", 0 };
 static const char *const cards[] = { "AUTO", "INTEGRATED", "DEDICATED", 0 };
@@ -34,7 +37,7 @@ static const char *const heights[] = { "480", "720", "960", "1080", "1440", 0 };
 static const char *const shapes[] = { "4:3", "16:9", 0 };
 static const char *const arts[] = { "BUILT-IN", "PNG", "NONE", 0 };
 static const char *const opposites[] = { "NEUTRAL", "UP WINS", "LAST ONE WINS", 0 };
-static const char *const layouts[] = { "TYPE A", "TYPE B", 0 };
+static const char *const layouts[] = { "TYPE A", "TYPE B", "CUSTOM", 0 };
 static const char *const zones[] = { "20%", "30%", "40%", "50%", "60%", 0 };
 static const char *const speeds_of_all[] = { "100%", "75%", "50%", "25%", 0 };
 static const char *const where[] = { "OFF", "AT THE SIDES", "ALWAYS", 0 };
@@ -89,8 +92,8 @@ static const char *const sections[PAGES] = { "training", "dummy", "practice", OW
     { page, "special_attack", "E: SPECIAL ATTACK", &options.pad[p][DO_E], 0, 0, PAD_RB, 0, 'P', 0 }, \
     { page, "start", "START", &options.pad[p][DO_START], 0, 0, PAD_START, 0, 'P', 0 }, \
     { page, "coin", "COIN", &options.pad[p][DO_COIN], 0, 0, PAD_BACK, 0, 'P', 0 }, \
-    { page, "training_point", "TRAINING POINT", &options.pad[p][DO_POINT], 0, 0, PAD_L3, 0, 'P', "WITH ANY TRAINING OR DUMMY OPTION ON. HOLD: KEEP. TOUCH: GO BACK", p ? "TRAINING BUTTONS OF 2P" : "TRAINING BUTTONS OF 1P" }, \
-    { page, "dummy_recording", "DUMMY RECORDING", &options.pad[p][DO_TAPE], 0, 0, PAD_R3, 0, 'P', "WITH THE DUMMY. HOLD: RECORD. TOUCH: PLAY, OR END" }, \
+    { page, "training_point", "TRAINING POINT", &options.pad[p][DO_POINT], 0, 0, PAD_L3, 0, 'P', "WITH FRAME METER OR HITBOXES ON. HOLD: KEEP. TOUCH: GO BACK", p ? "TRAINING BUTTONS OF 2P" : "TRAINING BUTTONS OF 1P" }, \
+    { page, "dummy_recording", "DUMMY RECORDING", &options.pad[p][DO_TAPE], 0, 0, PAD_R3, 0, 'P', "IN PRACTICE. HOLD: RECORD. TOUCH: PLAY, OR END" }, \
     { page, "start_positions", "START POSITIONS", &options.pad[p][DO_PLACE], 0, 0, 0, 0, 'P', "OR THE BACKSPACE KEY. HOLDING LEFT OR RIGHT: THAT CORNER" }
 
 const OPTION table[] = {
@@ -108,7 +111,7 @@ const OPTION table[] = {
     { DUMMY, "recording_begins", 0, &options.record_delay, 0, 3, 0, delays, 0, "AFTER F6: WITH WHAT YOU PRESS FIRST, OR AFTER A COUNT" },
     { DUMMY, "dummy_playback", "PLAYBACK", &options.plays, 0, 2, 0, playbacks, 0, "F9 PLAYS THE SLOT. RANDOM: ANY OF THE FOUR EACH TIME" },
     { DUMMY, "dummy_reversal", "REVERSAL", &options.dummy_reversal, 0, 4, 0, reversals, 0, "PLAYS THE SLOT IN THE FIRST FRAME IT CAN" },
-    { DUMMY, "swap_controls", "SWAP CONTROLS", &options.swap, 0, 1, 0, off_on, 0, "1P'S CONTROLS MOVE 2P, AND 2P'S MOVE 1P. NOT SAVED", "WHO PLAYS" },
+    { TRAINING, "swap_controls", "SWAP CONTROLS", &options.swap, 0, 1, 0, off_on, 0, "1P'S CONTROLS MOVE 2P, AND 2P'S MOVE 1P. NOT SAVED", "WHO PLAYS" },
     { PRACTICE, "life", "LIFE", &options.life, 0, 3, 0, recovers, 0, "RECOVERS: HITS TAKE IT, NOBODY IS BEATEN, AND IT COMES BACK" },
     { PRACTICE, "life_of_1p", "LIFE OF 1P", &options.life_of[0], 0, 4, 0, amounts, 0, "OF THE WHOLE TEAM, FROM NOW AND IN EACH FIGHT" },
     { PRACTICE, "life_of_2p", "LIFE OF 2P", &options.life_of[1], 0, 4, 0, amounts, 0, "OF THE WHOLE TEAM, FROM NOW AND IN EACH FIGHT" },
@@ -127,6 +130,7 @@ const OPTION table[] = {
     { GAME, "stage", "STAGE", &options.stage, 0, 9, 0, stages, 0, "OF EVERY FIGHT, FROM THE NEXT ONE", "MATCH" },
     { GAME, "select_time", "SELECT TIME", &options.select_time, 0, 1, 0, limitless, 0, "TO CHOOSE CHARACTERS, LEADER AND ORDER" },
     { GAME, "event_mode", "EVENT MODE", &options.event, 0, 1, 0, off_on, 0, "TWO PLAYERS, FREE PLAY. AFTER EACH MATCH BOTH CHOOSE" },
+    { GAME, "set", "SET", &options.set, 0, 3, 0, sets, 0, "IN EVENT MODE: THE FIRST TO WIN 3, 5 OR 10. NETPLAY HAS ITS OWN" },
     { GAME, "time_to_choose", 0, &options.event_time, 1, 3, 2, times, 0, "ON THE SCREEN BETWEEN MATCHES" },
     { BOARD, "free_play", "FREE PLAY", &options.free_play, 0, 1, 0, off_on, 0, "WITHOUT COINS" },
     { BOARD, "difficulty", "DIFFICULTY", &options.difficulty, 1, 8, 4, 0, 0, "OF THE COMPUTER, FROM 1 TO 8" },
@@ -140,9 +144,10 @@ const OPTION table[] = {
     { BOARD, "continue_service", 0, &options.cont_service, 0, 1, 1, off_on, 0, "A HELP TO CHOOSE, AFTER CONTINUING" },
     { BOARD, "board_music_volume", 0, &options.board_music, 0, 3, 3, 0, 0, 0 },
     { BOARD, "board_effects_volume", 0, &options.board_effects, 0, 3, 3, 0, 0, 0 },
-    { REPLAYS, "save_replays", "SAVE REPLAYS", &options.replays, 0, 1, 0, off_on, 0, "EACH FIGHT IS KEPT WHEN IT ENDS: THE LAST 100, A FEW KB EACH" },
-    { CONTROLS, "button_layout_1p", 0, &options.layout[0], 0, 1, 0, layouts, 0, 0 },
-    { CONTROLS, "button_layout_2p", 0, &options.layout[1], 0, 1, 0, layouts, 0, 0 },
+    { REPLAYS, "save_replays", "SAVE REPLAYS", &options.replays, 0, 1, 0, off_on, 0, "EACH FIGHT IS KEPT WHEN IT ENDS: THE LAST 400, A FEW KB EACH" },
+    { REPLAYS, "save_online_replays", "SAVE ONLINE", &options.net_replays, 0, 1, 1, off_on, 0, "THE FIGHTS OF NETPLAY. EACH PC KEEPS ITS OWN" },
+    { CONTROLS, "layout_of_1p", 0, &options.layout[0], 0, 2, 2, layouts, 0, 0 },
+    { CONTROLS, "layout_of_2p", 0, &options.layout[1], 0, 2, 2, layouts, 0, 0 },
     { CONTROLS, "opposite_directions", "OPPOSITE DIRECTIONS", &options.socd, 0, 2, 0, opposites, 0, "BOTH HELD AT ONCE. UP WINS: UP + DOWN IS UP; LEFT + RIGHT, NEITHER", "BOTH PLAYERS" },
     { CONTROLS, "stick_dead_zone", "STICK DEAD ZONE", &options.dead_zone, 0, 4, 3, zones, 0, "HOW FAR AN ANALOG STICK HAS TO GO TO COUNT AS A DIRECTION" },
     { CONTROLS, "gamepads", 0, &options.only_xinput, 0, 1, 0, readers, 0, "XINPUT ONLY: IF DS4WINDOWS OR STEAM SHOW ONE TWICE" },
@@ -157,7 +162,6 @@ const OPTION table[] = {
     { VIDEO, "window_maximized", 0, &options.maximized, 0, 1, 0, off_on, 0, 0 },
     { VIDEO, "resolution", "RESOLUTION", &options.resolution, 0, 6, 0, resolutions, 0, "WHAT THE CARD DRAWS AT. AUTO: AS THE WINDOW ASKS", "PICTURE" },
     { VIDEO, "filter", "FILTER", &options.filter, 0, 5, 2, filters, 0, "OFF: NO SMOOTHING AT ALL. PIXEL: ONLY THE ARCADE'S OWN" },
-    { VIDEO, "hd_text", "HD TEXT", &options.hd_text, 0, 1, 1, off_on, 0, "SHARP SIGNS AND SMALL LETTERS. FROM 1280 X 960 ON" },
     { VIDEO, "player_labels", 0, &options.labels, 0, 1, 1, off_on, 0, "AT THE SIDES, WITH THE 16:9 SHAPE" },
     { VIDEO, "team_names", 0, &options.teams, 0, 1, 1, off_on, 0, "AT THE SIDES. GREEN: THE LEADER. >: WHO IS FIGHTING" },
     { VIDEO, "renderer", "RENDERER", &options.renderer, 0, 4, 0, renderers, 0, 0 },
@@ -176,6 +180,9 @@ const OPTION table[] = {
 };
 const int options_count = sizeof table / sizeof table[0];
 #define COUNT options_count
+
+/* the dummy, life and gauges are of the console's PRACTICE, that has pages for them (practice.c) and keeps them: they are not in this menu nor in its part of the file */
+static int of_practice(const OPTION *o) { return o->page == DUMMY || o->page == PRACTICE; }
 
 /* of the options of GAME, those that are of both versions: in a section of their own, that each one reads and writes */
 #define SHARED "both_games"
@@ -251,17 +258,74 @@ void options_defaults(int page)          /* -1: all of them */
     for (i = 0; i < COUNT; i++) if (page < 0 || table[i].page == page) *table[i].value = table[i].def;
 }
 
+/* ---- the five buttons ----
+ * The gamepad's and the keyboard's are this version's own: in the PS2 one they are square, cross... that the menus use too, and KEY SETTING says
+ * what each does. With nothing of its own in the file, this one takes that one's */
+static int is_shot(const OPTION *o)
+{
+    int p;
+    for (p = 0; p < 2; p++) if ((o->value >= &options.pad[p][DO_A] && o->value <= &options.pad[p][DO_E]) || (o->value >= &options.key[p][DO_A] && o->value <= &options.key[p][DO_E])) return 1 + p;
+    return 0;
+}
+static const char *const shots[2] = { OWN "player1_buttons", OWN "player2_buttons" };
+
+static int came(const int *value) { int i; for (i = 0; i < COUNT; i++) if (table[i].value == value) return table[i].def; return 0; }
+static int swapped(int d, int type) { return type == 1 && (d == DO_B || d == DO_C) ? DO_B + DO_C - d : d; }      /* TYPE B: one where the other was */
+static int type_was[2];
+
+int buttons_type(int p)                 /* 0 TYPE A, 1 TYPE B, 2 CUSTOM */
+{
+    int *now = options.device[p] ? options.pad[p] : options.key[p], type, d;
+
+    for (type = 0; type < 2; type++) {
+        for (d = DO_A; d <= DO_E && now[d] && now[d] == came(&now[swapped(d, type)]); d++) {}
+        if (d > DO_E) return type;
+    }
+    return 2;
+}
+
+/* of A to E, which of the five places it is in, by the official layout; -1: in another */
+int buttons_place(int p, int shot)
+{
+    int *now = options.device[p] ? options.pad[p] : options.key[p], d;
+    for (d = DO_A; d <= DO_E; d++) if (now[DO_A + shot] && now[DO_A + shot] == came(&now[d])) return d - DO_A;
+    return -1;
+}
+
+static void put(int *now, int type)
+{
+    int d, k, v;
+    for (d = DO_A; d <= DO_E; d++) if ((v = came(&now[swapped(d, type)]))) {
+        for (k = 0; k < DO_COUNT; k++) if (now[k] == v) now[k] = now[d];          /* the control that had it takes what this one leaves */
+        now[d] = v;
+    }
+}
+
+void buttons_set(int p, int type)
+{
+    put(options.pad[p], type), put(options.key[p], type);
+    options.layout[p] = type, type_was[p] = buttons_type(p);
+}
+
+/* after a change by hand; with another device it is not a change */
+void buttons_changed(int by_hand)
+{
+    int p, type;
+    for (p = 0; p < 2; p++) if ((type = buttons_type(p)) != type_was[p]) { type_was[p] = type; if (by_hand) options.layout[p] = type; }
+}
+
 void options_load(void)
 {
     char line[256], *s, *v, *e;
-    int page = -1, i, skip = 0, both = 0;       /* both: this section is of the two versions; what it says goes before what is in another */
+    int page = -1, i, skip = 0, both = 0, old[2] = { 0, 0 }, own = 0, ours[COUNT];       /* both: this section is of the two versions; what it says goes before what is in another */
     char said[COUNT];
     FILE *f;
 
     options_defaults(-1);
     options.language_said = 0;
     memset(said, 0, sizeof said);
-    if (!(f = fopen("kofxi.ini", "r"))) return;
+    for (i = 0; i < COUNT; i++) ours[i] = -1;
+    if (!(f = fopen("kofxi.ini", "r"))) { buttons_changed(0); return; }
     while (fgets(line, sizeof line, f)) {
         for (s = line; *s == ' ' || *s == '\t'; s++) {}
         for (e = s + strlen(s); e > s && strchr(" \t\r\n", e[-1]); ) *--e = 0;
@@ -270,13 +334,24 @@ void options_load(void)
             for (page = PAGES - 1; page >= 0 && strcasecmp(s + 1, sections[page]); page--) {}
             skip = !strncasecmp(s + 1, "ps2_", 4);
             both = !strcasecmp(s + 1, SHARED);
+            own = !strcasecmp(s + 1, shots[0]) ? 1 : !strcasecmp(s + 1, shots[1]) ? 2 : 0;
         } else if (!skip && *s && *s != ';' && *s != '#' && (v = strchr(s, '='))) {
             for (e = v; e > s && strchr(" \t", e[-1]); e--) {}
             *e = 0;
             for (v++; *v == ' ' || *v == '\t'; v++) {}
+            if (own) {
+                int was, key = !strncasecmp(s, "key_", 4);
+                for (i = 0; i < COUNT; i++) if (is_shot(&table[i]) == own && (table[i].kind == 'K') == key && !strcasecmp(s + 4 * key, table[i].name)) {
+                    was = *table[i].value;
+                    *table[i].value = -1, read_value(&table[i], v);
+                    ours[i] = *table[i].value, *table[i].value = was;
+                }
+                continue;
+            }
+            if (!strncasecmp(s, "button_type_", 12) && (s[12] == '1' || s[12] == '2')) old[s[12] - '1'] = !strcasecmp(v, "TYPE B");
             for (i = 0; i < COUNT; i++) {
                 /* but for the controls a name is of only one option: it may be under the title it had before */
-                if ((table[i].page == page || (page < KEYS1 && table[i].page < KEYS1)) &&
+                if (!of_practice(&table[i]) && (table[i].page == page || (page < KEYS1 && table[i].page < KEYS1)) &&
                     (!strcasecmp(s, table[i].name) || (!strcasecmp(s, "life_amount") && (table[i].value == &options.life_of[0] || table[i].value == &options.life_of[1])) || (!strcasecmp(s, "gauges") && (table[i].value == &options.power || table[i].value == &options.skill)))) {
                     if (said[i] && !both) continue;
                     said[i] = both;
@@ -287,6 +362,15 @@ void options_load(void)
         }
     }
     fclose(f);
+    for (i = 0; i < 2; i++) if (old[i]) {       /* one test version kept TYPE B as B and C changed for one another, in the menus too */
+        int key = options.key[i][DO_B], pad = options.pad[i][DO_B];
+        options.key[i][DO_B] = options.key[i][DO_C], options.key[i][DO_C] = key;
+        options.pad[i][DO_B] = options.pad[i][DO_C], options.pad[i][DO_C] = pad;
+        options.layout[i] = 1;
+    }
+    for (i = 0; i < COUNT; i++) if (ours[i] >= 0) *table[i].value = ours[i];
+    for (i = 0; i < 2; i++) if (options.layout[i] < 2 && buttons_type(i) != options.layout[i]) buttons_set(i, options.layout[i]);      /* chosen in the other version */
+    buttons_changed(0);
     options.speed = options.swap = 0;
 }
 
@@ -295,16 +379,24 @@ void options_save(void)
     char s[32];
     int i, k;
     const char *now = "";
-    FILE *f = fopen(INI, "w");
+    FILE *f = trial_on || net_on() ? 0 : fopen(INI, "w");
 
     if (!f) return;
     fprintf(f, "; The King of Fighters XI - options (also in the game's menu: Esc)\n");
     for (k = 0; k < 2; k++) for (i = 0; i < COUNT; i++) {
         const char *section = shared(&table[i]) ? SHARED : sections[table[i].page];
         if (shared(&table[i]) == k) continue;           /* those of both first */
+        if (is_shot(&table[i]) || of_practice(&table[i])) continue;
         if (strcmp(section, now)) fprintf(f, "\n[%s]\n", now = section);
         options_say(&table[i], s, sizeof s);
         fprintf(f, "%s = %s\n", table[i].name, s);
+    }
+    for (k = 0; k < 2; k++) {
+        fprintf(f, "\n[%s]\n", shots[k]);
+        for (i = 0; i < COUNT; i++) if (is_shot(&table[i]) == k + 1) {
+            options_say(&table[i], s, sizeof s);
+            fprintf(f, "%s%s = %s\n", table[i].kind == 'K' ? "key_" : "", table[i].name, s);
+        }
     }
     fclose(f);
 #ifdef KOFXI_UNITED

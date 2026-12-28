@@ -111,28 +111,28 @@ typedef struct {
 } O_30C780;
 
 extern s8 D_01D11E00;
-extern u8 *D_01D33BA0;
+extern u8 *g_scene3d_texture_kinds;
 
 extern s8 *memcpy(s8 *, s8 *, s32);
-extern void func_0030BF50(P_30C060 *, s32);
-extern void func_0030C060(G_30C060 *);
-extern void func_0030C110(N_30C110 *, u32);
-extern void func_0030C350(s8 *, s32);
-extern void func_0030C3F0(s8 *, s32);
-extern void func_0030C490(s8 *, s32);
-extern void func_0030C520(s8 *, s32);
-extern void func_0030C5B0(s8 *);
-extern void func_0030C700(s8 *);
-extern void func_0030C780(O_30C780 *);
+extern void scene3d_mesh_key_set(P_30C060 *, s32);
+extern void scene3d_mesh_keys_frame(G_30C060 *);
+extern void scene3d_texture_change(N_30C110 *, u32);
+extern void texture_scroll_right(s8 *, s32);
+extern void texture_scroll_left(s8 *, s32);
+extern void texture_scroll_up(s8 *, s32);
+extern void texture_scroll_down(s8 *, s32);
+extern void scene3d_texture_scroll(s8 *);
+extern void scene3d_textures_scroll_frame(s8 *);
+extern void scene3d_uv_move(O_30C780 *);
 
 /* 0x30C060 */
-void func_0030C060(G_30C060 *g) {
+void scene3d_mesh_keys_frame(G_30C060 *g) {
     P_30C060 *p;
     u32 i;
     for (p = g->p; p; p = p->next) {
         i = p->t / p->h->step;
         if (i != p->cur) {
-            func_0030BF50(p, i);
+            scene3d_mesh_key_set(p, i);
             p->cur = i;
         }
         p->t++;
@@ -143,7 +143,7 @@ void func_0030C060(G_30C060 *g) {
 }
 
 /* 0x30C110 */
-void func_0030C110(N_30C110 *o, u32 k) {
+void scene3d_texture_change(N_30C110 *o, u32 k) {
     M_307C60 *m = o->m;
     u32 t, c;
     u64 *p;
@@ -152,7 +152,7 @@ void func_0030C110(N_30C110 *o, u32 k) {
     c = k < 7 ? (k << 10) / 4 / 64 + 0x3E80 : 0x3E9C;
     p = (u64 *)o->kB4;
     if (m->k158) {
-        if (D_01D33BA0[k] == 8) {
+        if (g_scene3d_texture_kinds[k] == 8) {
             p[6] = (u64)t | (u64)4 << 14 | (u64)0x13 << 20 | (u64)8 << 26 | (u64)8 << 30 | (u64)1 << 34 | (u64)0 << 35 |
                    (u64)c << 37 | (u64)0 << 51 | (u64)0 << 55 | (u64)0 << 56 | (u64)1 << 61;
         } else {
@@ -160,7 +160,7 @@ void func_0030C110(N_30C110 *o, u32 k) {
                    (u64)c << 37 | (u64)0 << 51 | (u64)0 << 55 | (u64)0 << 56 | (u64)1 << 61;
         }
     } else {
-        if (D_01D33BA0[k] == 8) {
+        if (g_scene3d_texture_kinds[k] == 8) {
             p[6] = (u64)t | (u64)4 << 14 | (u64)0x13 << 20 | (u64)8 << 26 | (u64)8 << 30 | (u64)1 << 34 | (u64)1 << 35 |
                    (u64)c << 37 | (u64)0 << 51 | (u64)0 << 55 | (u64)0 << 56 | (u64)1 << 61;
         } else {
@@ -171,7 +171,7 @@ void func_0030C110(N_30C110 *o, u32 k) {
 }
 
 /* 0x30C350 */
-void func_0030C350(s8 *arg0, s32 arg1) {
+void texture_scroll_right(s8 *arg0, s32 arg1) {
     s32 var_s4;
     s32 temp_s3;
     s8 *var_s1;
@@ -192,7 +192,7 @@ void func_0030C350(s8 *arg0, s32 arg1) {
 }
 
 /* 0x30C3F0 */
-void func_0030C3F0(s8 *arg0, s32 arg1) {
+void texture_scroll_left(s8 *arg0, s32 arg1) {
     s32 var_s4;
     s32 temp_s3;
     s8 *var_s1;
@@ -213,7 +213,7 @@ void func_0030C3F0(s8 *arg0, s32 arg1) {
 }
 
 /* 0x30C490 */
-void func_0030C490(s8 *arg0, s32 arg1) {
+void texture_scroll_up(s8 *arg0, s32 arg1) {
     s32 temp_s1;
     s32 temp_s2;
 
@@ -225,7 +225,7 @@ void func_0030C490(s8 *arg0, s32 arg1) {
 }
 
 /* 0x30C520 */
-void func_0030C520(s8 *arg0, s32 arg1) {
+void texture_scroll_down(s8 *arg0, s32 arg1) {
     s32 temp_s1;
     s32 temp_s2;
 
@@ -237,7 +237,7 @@ void func_0030C520(s8 *arg0, s32 arg1) {
 }
 
 /* 0x30C700 */
-void func_0030C700(s8 *arg0) {
+void scene3d_textures_scroll_frame(s8 *arg0) {
     s8 *temp_a0;
     u32 temp_a1;
     s8 *var_s0;
@@ -250,7 +250,7 @@ void func_0030C700(s8 *arg0) {
                 FIELD(var_s0, u32, 0x10) = temp_a1;
                 temp_a0 = FIELD(var_s0, s8 *, 8);
                 if (temp_a1 >= (u32)FIELD(temp_a0, u32, 4)) {
-                    func_0030C5B0(temp_a0);
+                    scene3d_texture_scroll(temp_a0);
                     FIELD((s32)var_s0, u32, 0x10) = 0U;
                 }
             }
@@ -260,7 +260,7 @@ void func_0030C700(s8 *arg0) {
 }
 
 /* 0x30C780 */
-void func_0030C780(O_30C780 *o) {
+void scene3d_uv_move(O_30C780 *o) {
     N_30C780 *n = o->n;
     u32 i, cnt;
     f32 f;

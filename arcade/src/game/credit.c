@@ -53,10 +53,10 @@ extern POSF g_8C1306D4[];              /* to insert coins */
 extern POSF g_8C1306E4[];
 extern POSF g_8C1306F4[];
 extern char g_8C12EE4C[];              /* the notices' sprites: "INSERT COIN" */
-extern char g_8C12EE54[];              /* "FREE PLAY" */
+extern char g_cell_free_play[];              /* "FREE PLAY" */
 extern char g_8C12EE5C[];
 extern char g_8C12EF24[];              /* "PRESS START" */
-extern char g_8C35BE94[];
+extern char g_fixed_font[];
 extern POSF g_8C130704[];              /* where each side's notice goes in versus mode */
 extern float g_8C130714[];
 extern long g_8C13071C[];
@@ -71,65 +71,65 @@ typedef struct {
 } DIGPOS;
 
 extern DIGPOS g_8C130744[];
-extern char g_8C12EDCC[][8];           /* the digits' sprites from [20] */
+extern char g_font_cells[][8];           /* the digits' sprites from [20] */
 extern char g_8C12EE64[];
 extern char g_8C12EF2C[];
-extern short g_8C27CA8E[2];            /* the join countdown: seconds, frames */
-extern short g_8C27CA92[2];            /* the continue countdown */
-extern unsigned char g_8C27CB5D;
-extern unsigned char g_8C27CA8C;
-extern unsigned char g_8C27CB6C[];
+extern short g_join_countdown[2];            /* the join countdown: seconds, frames */
+extern short g_continue_countdown[2];            /* the continue countdown */
+extern unsigned char g_sides_playing;
+extern unsigned char g_join_notices;
+extern unsigned char g_player_states[];
 
-extern unsigned char g_8C27CB62;
-extern unsigned char g_8C27CB63;
-extern unsigned short g_8C27CB64;
-extern unsigned char g_8C27CB70;
-extern unsigned char g_8C27CA88;
-extern unsigned char g_8C27CA89;
-extern long g_8C27CB84;
-extern unsigned char g_8C27D384[];
-extern unsigned char g_8C369E15;
+extern unsigned char g_credits_new_now;
+extern unsigned char g_credits_new;
+extern unsigned short g_scene_number;
+extern unsigned char g_sides_count;
+extern unsigned char g_credits_hidden;
+extern unsigned char g_join_forbidden;
+extern long g_frame_count;
+extern unsigned char g_name_entry_wanted[];
+extern unsigned char g_board_area;
 
 void sxCreditGetSetting(SX_SETTING *s);
 void sxCreditGet(SX_CREDIT *c);
 unsigned char sxCreditGetEvent(void);
 long sxCoinGetError(void);
-void f_8C0A1B00(void);
-long f_8C05B5A4(long n);
-void f_8C0EAFC4(void);
-void f_8C0D64D6(void);
-void f_8C07A134(void (*func)(void));
-void f_8C09525C(void);
+void sound_confirm(void);
+long backup_save(long n);
+void name_entry_input(void);
+void coin_error(void);
+void scene_go(void (*func)(void));
+void coin_error_start(void);
 void sxCreditGetInfo(unsigned char port, SX_CREDITINFO *info);
 extern char g_8C12EEBC[];
-extern char g_8C12EEC4[];
-void f_8C0C8758(unsigned long col);
-void f_8C0C8774(long x, ...);
-void f_8C0D595C(SX_CREDIT *cr);
-void f_8C0D5CE4(SX_CREDIT *cr);
-void f_8C095732(long side);
-void f_8C0956E4(long side);
+extern char g_cell_credit_digits[];
+void fixed_font_color(unsigned long col);
+void fixed_font_print(long x, ...);
+void draw_shared_credits(SX_CREDIT *cr);
+void draw_each_credits(SX_CREDIT *cr);
+void player_state3(long side);
+void player_state0(long side);
 long sxCreditIsReady(unsigned char port);
-unsigned short f_8C07A52A(long pad, long kind);
-void f_8C0DF798(void *spr, void *tex, float x, float y, long a, long b, float z, float w,
+unsigned short pad_read_board(long pad, long kind);
+void draw_cell(void *spr, void *tex, float x, float y, long a, long b, float z, float w,
                 long c, long d);
 
-void f_8C0D4B20(SX_SETTING *set, SX_CREDIT *cr);
-void f_8C0D4B9C(SX_SETTING *set, SX_CREDIT *cr);
-void f_8C0D506C(SX_SETTING *set, SX_CREDIT *cr);
-void f_8C0D586C(SX_SETTING *set, SX_CREDIT *cr);
-void f_8C0D523C(SX_SETTING *set, SX_CREDIT *cr, float x, float y, long side);
-void f_8C0D537C(SX_SETTING *set, SX_CREDIT *cr, float x, float y, long side);
-void f_8C0D54F0(long side, float x, float y);
-void f_8C0D57B4(long side, float x, float y);
+void credits_display(SX_SETTING *set, SX_CREDIT *cr);
+void draw_side_notices(SX_SETTING *set, SX_CREDIT *cr);
+void draw_versus_notices(SX_SETTING *set, SX_CREDIT *cr);
+void draw_credits_line(SX_SETTING *set, SX_CREDIT *cr);
+void draw_versus_notice_shared(SX_SETTING *set, SX_CREDIT *cr, float x, float y, long side);
+void draw_versus_notice_each(SX_SETTING *set, SX_CREDIT *cr, float x, float y, long side);
+void draw_join_countdown(long side, float x, float y);
+void draw_joined_countdown(long side, float x, float y);
 
 /* the file's variables, in the order they have in RAM (8C369644-8C369688) */
-unsigned char g_8C369644;
+unsigned char g_credit_error;
 SX_SETTING g_8C369645;
 SX_CREDIT g_8C369656;
 
 /* once a frame: the credits put in since the last frame, the errors, the displays */
-void f_8C0D4784(void)
+void credits_frame(void)
 {
     unsigned char i;
     unsigned char n;
@@ -137,33 +137,37 @@ void f_8C0D4784(void)
     SX_SETTING set;
     SX_CREDIT cr;
 
+#ifdef KOFXI_PORT             /* the bytes between their fields are kept too, and were what the stack had: two PCs have to have the same */
+    memset(&set, 0, sizeof set);
+    memset(&cr, 0, sizeof cr);
+#endif
     sxCreditGetSetting(&set);
     sxCreditGet(&cr);
-    g_8C27CB62 = 0;
-    g_8C369644 = sxCreditGetEvent();
-    if (g_8C369644 == 1) {
-        f_8C0A1B00();
-    } else if (g_8C369644 == 2) {
-        f_8C0A1B00();
+    g_credits_new_now = 0;
+    g_credit_error = sxCreditGetEvent();
+    if (g_credit_error == 1) {
+        sound_confirm();
+    } else if (g_credit_error == 2) {
+        sound_confirm();
     } else {
     }
-    if (g_8C369644 == 1 || g_8C369644 == 2) {
+    if (g_credit_error == 1 || g_credit_error == 2) {
         if (!set.b1) {
-            g_8C27CB62 |= 3;
+            g_credits_new_now |= 3;
         } else {
-            for (i = 0; i < g_8C27CB70; i++) {
+            for (i = 0; i < g_sides_count; i++) {
                 if (cr.e[i].w4 != g_8C369656.e[i].w4) {
-                    g_8C27CB62 |= 1 << i;
+                    g_credits_new_now |= 1 << i;
                 }
             }
         }
     }
-    if (g_8C27CA89 & 3) {
-        if (g_8C27CB62) {
-            if ((g_8C27CB64 & 0xFF00) != 0x300) {
-                g_8C27CB63 = g_8C27CB62;
+    if (g_join_forbidden & 3) {
+        if (g_credits_new_now) {
+            if ((g_scene_number & 0xFF00) != 0x300) {
+                g_credits_new = g_credits_new_now;
             } else {
-                g_8C27CB63 = 0;
+                g_credits_new = 0;
             }
         }
     }
@@ -171,34 +175,34 @@ void f_8C0D4784(void)
     g_8C369656 = cr;
     if (!sxCoinGetError()) {
         n = 0;
-        for (i = 0; i < g_8C27CB70; i++) {
-            if (g_8C27D384[i] & 3) {
+        for (i = 0; i < g_sides_count; i++) {
+            if (g_name_entry_wanted[i] & 3) {
                 n++;
             }
         }
-        for (i = 0; i < g_8C27CB70; i++) {
-            if (g_8C27D384[i] & 4) {
-                f_8C05B5A4(3);
-                g_8C27D384[i] &= 0xFB;
+        for (i = 0; i < g_sides_count; i++) {
+            if (g_name_entry_wanted[i] & 4) {
+                backup_save(3);
+                g_name_entry_wanted[i] &= 0xFB;
             }
-            if (g_8C27D384[i] & 8) {
-                f_8C05B5A4(4);
-                g_8C27D384[i] &= 0xF7;
+            if (g_name_entry_wanted[i] & 8) {
+                backup_save(4);
+                g_name_entry_wanted[i] &= 0xF7;
             }
         }
         if (n) {
-            f_8C0EAFC4();
+            name_entry_input();
         } else {
-            f_8C0D4B20(&set, &cr);
+            credits_display(&set, &cr);
         }
-        f_8C0D586C(&set, &cr);
+        draw_credits_line(&set, &cr);
     } else {
-        f_8C0D64D6();
+        coin_error();
     }
 }
 
 /* whether a credit is in: 0 none or free play, 1 one, 2 not yet */
-char f_8C0D49EE(void)
+char credit_status(void)
 {
     long i;
     char f[4];
@@ -220,7 +224,7 @@ char f_8C0D49EE(void)
             return 2;
         }
     } else {
-        for (i = 0; i < g_8C27CB70; i++) {
+        for (i = 0; i < g_sides_count; i++) {
             f[i] = 0;
             if (cr.e[i].b6 == 1) {
                 return 0;
@@ -228,7 +232,7 @@ char f_8C0D49EE(void)
                 f[i] = 1;
             }
         }
-        for (i = 0; i < g_8C27CB70; i++) {
+        for (i = 0; i < g_sides_count; i++) {
             if (f[i]) {
                 return 1;
             }
@@ -238,28 +242,28 @@ char f_8C0D49EE(void)
 }
 
 /* the credit display, when the game shows one */
-void f_8C0D4B20(SX_SETTING *set, SX_CREDIT *cr)
+void credits_display(SX_SETTING *set, SX_CREDIT *cr)
 {
     char u0[28];
 
-    if (g_8C27CA88 & 2) {
+    if (g_credits_hidden & 2) {
         return;
     }
-    if (!(g_8C27CB64 & 0xFF00)) {
+    if (!(g_scene_number & 0xFF00)) {
         return;
     }
-    if ((g_8C27CB64 & 0xFF00) != 0x300) {
-        if (!(g_8C27CB84 & 64)) {
+    if ((g_scene_number & 0xFF00) != 0x300) {
+        if (!(g_frame_count & 64)) {
             return;
         }
-        f_8C0D4B9C(set, cr);
+        draw_side_notices(set, cr);
     } else {
-        f_8C0D506C(set, cr);
+        draw_versus_notices(set, cr);
     }
 }
 
 /* the notice under each side: insert coin, press start or free play */
-void f_8C0D4B9C(SX_SETTING *set, SX_CREDIT *cr)
+void draw_side_notices(SX_SETTING *set, SX_CREDIT *cr)
 {
     long i;
     long j;
@@ -269,42 +273,42 @@ void f_8C0D4B9C(SX_SETTING *set, SX_CREDIT *cr)
     float x;
     float y;
 
-    if (g_8C27CA89 & 3) {
+    if (g_join_forbidden & 3) {
         if (set->b0 == 0) {
             if (set->b1 != 0) {
-                for (i = 0; i < g_8C27CB70; i++) {
+                for (i = 0; i < g_sides_count; i++) {
                     x = g_8C1306D4[i].x;
                     y = g_8C1306D4[i].y;
                     n = 0;
-                    for (j = 0; j < g_8C27CB70; j++) {
+                    for (j = 0; j < g_sides_count; j++) {
                         if (cr->e[j].b6 != 1 && cr->e[j].w4 <= 0) {
                             n++;
                         }
                     }
                     if (n >= 2) {
-                        f_8C0DF798(g_8C12EE5C, g_8C35BE94, 272.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
+                        draw_cell(g_8C12EE5C, g_fixed_font, 272.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
                     } else {
-                        f_8C0DF798(g_8C12EE5C, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+                        draw_cell(g_8C12EE5C, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
                     }
                 }
             } else {
-                f_8C0DF798(g_8C12EE5C, g_8C35BE94, 278.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
+                draw_cell(g_8C12EE5C, g_fixed_font, 278.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
             }
         } else {
-            f_8C0DF798(g_8C12EE5C, g_8C35BE94, 278.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_8C12EE5C, g_fixed_font, 278.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
         }
     } else {
         if (set->b0 == 0) {
             if (set->b1 == 0) {
                 if (cr->b14 == 1) {
-                    f_8C0DF798(g_8C12EE54, g_8C35BE94, 278.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
+                    draw_cell(g_cell_free_play, g_fixed_font, 278.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
                 } else if (cr->w10 > 0) {
-                    f_8C0DF798(g_8C12EF24, g_8C35BE94, 278.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
+                    draw_cell(g_8C12EF24, g_fixed_font, 278.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
                 } else {
-                    f_8C0DF798(g_8C12EE4C, g_8C35BE94, 272.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
+                    draw_cell(g_8C12EE4C, g_fixed_font, 272.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
                 }
             } else {
-                for (i = 0; i < g_8C27CB70; i++) {
+                for (i = 0; i < g_sides_count; i++) {
                     x = g_8C1306E4[i].x;
                     y = g_8C1306E4[i].y;
                     c = 0;
@@ -319,31 +323,31 @@ void f_8C0D4B9C(SX_SETTING *set, SX_CREDIT *cr)
                     }
                     if (c == 0) {
                         n = 0;
-                        for (j = 0; j < g_8C27CB70; j++) {
+                        for (j = 0; j < g_sides_count; j++) {
                             if (cr->e[j].b6 != 1 && cr->e[j].w4 <= 0) {
                                 n++;
                             }
                         }
                         if (n >= 2) {
-                            f_8C0DF798(g_8C12EE4C, g_8C35BE94, 272.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
+                            draw_cell(g_8C12EE4C, g_fixed_font, 272.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
                         } else {
-                            f_8C0DF798(g_8C12EE4C, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+                            draw_cell(g_8C12EE4C, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
                         }
                     } else if (c == 1) {
-                        f_8C0DF798(g_8C12EE54, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+                        draw_cell(g_cell_free_play, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
                     } else {
-                        f_8C0DF798(g_8C12EF24, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+                        draw_cell(g_8C12EF24, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
                     }
                 }
             }
         } else {
-            f_8C0DF798(g_8C12EE54, g_8C35BE94, 278.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_cell_free_play, g_fixed_font, 278.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
         }
     }
 }
 
 /* the notices in versus mode, one for each side */
-void f_8C0D506C(SX_SETTING *set, SX_CREDIT *cr)
+void draw_versus_notices(SX_SETTING *set, SX_CREDIT *cr)
 {
     long i;
     long n;
@@ -352,36 +356,36 @@ void f_8C0D506C(SX_SETTING *set, SX_CREDIT *cr)
     float x;
     float y;
 
-    for (i = 0; i < g_8C27CB70; i++) {
-        if ((1 << i) & g_8C27CA89) {
-            if (!((1 << i) & g_8C27CB5D)) {
-                if (!(g_8C27CB84 & 64)) {
+    for (i = 0; i < g_sides_count; i++) {
+        if ((1 << i) & g_join_forbidden) {
+            if (!((1 << i) & g_sides_playing)) {
+                if (!(g_frame_count & 64)) {
                     return;
                 }
                 x = g_8C130704[i].x;
                 y = g_8C130704[i].y;
-                f_8C0DF798(g_8C12EE5C, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+                draw_cell(g_8C12EE5C, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
             }
         } else {
-            n = g_8C27CB6C[i];
+            n = g_player_states[i];
             if (g_8C13071C[n] != 255) {
-                if (!g_8C27CA8C) {
+                if (!g_join_notices) {
                     if (set->b0 != 0) {
-                        if (g_8C27CB84 & 64) {
+                        if (g_frame_count & 64) {
                             x = g_8C130714[i];
                             y = -4.0f;
-                            f_8C0DF798(g_8C12EE54, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+                            draw_cell(g_cell_free_play, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
                         }
                     } else if (!set->b1) {
-                        f_8C0D523C(set, cr, x, y, i);
+                        draw_versus_notice_shared(set, cr, x, y, i);
                     } else {
-                        f_8C0D537C(set, cr, x, y, i);
+                        draw_versus_notice_each(set, cr, x, y, i);
                     }
                 }
-                if ((1 << i) & g_8C27CA8C) {
-                    f_8C0D54F0(i, x, y);
-                } else if ((1 << (i + 2)) & g_8C27CA8C) {
-                    f_8C0D57B4(i, x, y);
+                if ((1 << i) & g_join_notices) {
+                    draw_join_countdown(i, x, y);
+                } else if ((1 << (i + 2)) & g_join_notices) {
+                    draw_joined_countdown(i, x, y);
                 }
             }
         }
@@ -389,28 +393,28 @@ void f_8C0D506C(SX_SETTING *set, SX_CREDIT *cr)
 }
 
 /* a side's notice in versus mode, with shared credits */
-void f_8C0D523C(SX_SETTING *set, SX_CREDIT *cr, float x, float y, long side)
+void draw_versus_notice_shared(SX_SETTING *set, SX_CREDIT *cr, float x, float y, long side)
 {
-    if (!(g_8C27CB84 & 64)) {
+    if (!(g_frame_count & 64)) {
         return;
     }
     if (cr->b14 == 1) {
         x = g_8C130714[side];
         y = -4.0f;
-        f_8C0DF798(g_8C12EE54, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+        draw_cell(g_cell_free_play, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     } else if (cr->w10 > 0) {
         x = g_8C13072C[side];
         y = -4.0f;
-        f_8C0DF798(g_8C12EF24, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+        draw_cell(g_8C12EF24, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     } else {
         x = g_8C130734[side];
         y = -4.0f;
-        f_8C0DF798(g_8C12EE4C, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+        draw_cell(g_8C12EE4C, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     }
 }
 
 /* a side's notice in versus mode, with credits for each player */
-void f_8C0D537C(SX_SETTING *set, SX_CREDIT *cr, float x, float y, long side)
+void draw_versus_notice_each(SX_SETTING *set, SX_CREDIT *cr, float x, float y, long side)
 {
     unsigned char c;
 
@@ -420,27 +424,27 @@ void f_8C0D537C(SX_SETTING *set, SX_CREDIT *cr, float x, float y, long side)
     } else if (cr->e[side].w4 > 0) {
         c = 2;
     }
-    if (!(g_8C27CB84 & 64)) {
+    if (!(g_frame_count & 64)) {
         return;
     }
     if (c == 0) {
         x = g_8C130734[side];
         y = -4.0f;
-        f_8C0DF798(g_8C12EE4C, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+        draw_cell(g_8C12EE4C, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     } else if (c == 1) {
         x = g_8C130714[side];
         y = -4.0f;
-        f_8C0DF798(g_8C12EE54, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+        draw_cell(g_cell_free_play, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     } else {
         x = g_8C13072C[side];
         y = -4.0f;
-        f_8C0DF798(g_8C12EF24, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+        draw_cell(g_8C12EF24, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     }
 }
 
 /* a side's countdown to join: the seconds left, counted down a frame at a time, and start
  * cuts it short */
-void f_8C0D54F0(long side, float x, float y)
+void draw_join_countdown(long side, float x, float y)
 {
     long tens;
     long ones;
@@ -449,109 +453,109 @@ void f_8C0D54F0(long side, float x, float y)
     key = 0;
     x = g_8C13073C[side];
     y = -4.0f;
-    f_8C0DF798(g_8C12EE64, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
-    if (g_8C369644 == 1) {
+    draw_cell(g_8C12EE64, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+    if (g_credit_error == 1) {
         if (sxCreditIsReady(side) == 1) {
-            g_8C27CA8E[0] = 20;
-            g_8C27CA8E[1] = 60;
+            g_join_countdown[0] = 20;
+            g_join_countdown[1] = 60;
         }
-    } else if (g_8C369644 == 2) {
+    } else if (g_credit_error == 2) {
         if (sxCreditIsReady(side) == 1) {
-            g_8C27CA8E[0] = 20;
-            g_8C27CA8E[1] = 60;
+            g_join_countdown[0] = 20;
+            g_join_countdown[1] = 60;
         }
     }
-    tens = g_8C27CA8E[0] / 10;
-    ones = g_8C27CA8E[0] % 10;
+    tens = g_join_countdown[0] / 10;
+    ones = g_join_countdown[0] % 10;
     x = g_8C130744[side].tens.x;
     y = g_8C130744[side].tens.y;
     if (tens) {
-        f_8C0DF798(g_8C12EDCC[tens + 20], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+        draw_cell(g_font_cells[tens + 20], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     }
     x = g_8C130744[side].ones.x;
     y = g_8C130744[side].ones.y;
-    f_8C0DF798(g_8C12EDCC[ones + 20], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
-    if (--g_8C27CA8E[1] < 0) {
-        g_8C27CA8E[1] = 59;
-        if (--g_8C27CA8E[0] < 0) {
-            g_8C27CA8E[0] = 0;
-            g_8C27CA8C &= ~(1 << side);
-            g_8C27CA8C |= 1 << (side + 2);
-            f_8C095732(side);
-            g_8C27CA92[0] = 0;
-            g_8C27CA92[1] = 59;
+    draw_cell(g_font_cells[ones + 20], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+    if (--g_join_countdown[1] < 0) {
+        g_join_countdown[1] = 59;
+        if (--g_join_countdown[0] < 0) {
+            g_join_countdown[0] = 0;
+            g_join_notices &= ~(1 << side);
+            g_join_notices |= 1 << (side + 2);
+            player_state3(side);
+            g_continue_countdown[0] = 0;
+            g_continue_countdown[1] = 59;
         }
     }
-    key = f_8C07A52A(side, 2);
+    key = pad_read_board(side, 2);
     key &= 0x1F00;
-    if (g_8C27CA8E[0] <= 17) {
+    if (g_join_countdown[0] <= 17) {
         if (key) {
-            if (--g_8C27CA8E[0] < 0) {
-                g_8C27CA8E[0] = 0;
-                g_8C27CA8E[1] = 0;
-                g_8C27CA8C &= ~(1 << side);
-                g_8C27CA8C |= 1 << (side + 2);
-                f_8C095732(side);
-                g_8C27CA92[0] = 0;
-                g_8C27CA92[1] = 59;
+            if (--g_join_countdown[0] < 0) {
+                g_join_countdown[0] = 0;
+                g_join_countdown[1] = 0;
+                g_join_notices &= ~(1 << side);
+                g_join_notices |= 1 << (side + 2);
+                player_state3(side);
+                g_continue_countdown[0] = 0;
+                g_continue_countdown[1] = 59;
             } else {
-                g_8C27CA8E[1] = 59;
+                g_join_countdown[1] = 59;
             }
         }
     }
 }
 
 /* a side's countdown after joining */
-void f_8C0D57B4(long side, float x, float y)
+void draw_joined_countdown(long side, float x, float y)
 {
     x = g_8C130764[side];
     y = -4.0f;
-    f_8C0DF798(g_8C12EF2C, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
-    if (--g_8C27CA92[1] < 0) {
-        g_8C27CA92[1] = 59;
-        if (--g_8C27CA92[0] < 0) {
-            g_8C27CA92[0] = 0;
-            g_8C27CA8C &= ~(1 << (side + 2));
-            f_8C0956E4(side);
+    draw_cell(g_8C12EF2C, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+    if (--g_continue_countdown[1] < 0) {
+        g_continue_countdown[1] = 59;
+        if (--g_continue_countdown[0] < 0) {
+            g_continue_countdown[0] = 0;
+            g_join_notices &= ~(1 << (side + 2));
+            player_state0(side);
         }
     }
 }
 
 /* the credits line at the bottom of the screen, or "FREE PLAY" */
-void f_8C0D586C(SX_SETTING *set, SX_CREDIT *cr)
+void draw_credits_line(SX_SETTING *set, SX_CREDIT *cr)
 {
     long u0;
 
-    if (g_8C27CA88 & 1) {
+    if (g_credits_hidden & 1) {
         return;
     }
 #ifdef SIGNATURE            /* tools/modrom.py: not SNK's; the font only has capitals */
-    f_8C0C8758(-1);
-    f_8C0C8774(15, 1, "LETRAM CHI");
+    fixed_font_color(-1);
+    fixed_font_print(15, 1, "LETRAM CHI");
 #endif
-    if (g_8C27CB64 & 0xFF00) {
+    if (g_scene_number & 0xFF00) {
         if (set->b0 == 0) {
             if (set->b1 == 0) {
-                f_8C0D595C(cr);
+                draw_shared_credits(cr);
             } else {
-                f_8C0D5CE4(cr);
+                draw_each_credits(cr);
             }
         } else {
-            f_8C0C8758(-1);
-            f_8C0C8774(15, 29, "FREE PLAY");
+            fixed_font_color(-1);
+            fixed_font_print(15, 29, "FREE PLAY");
         }
     } else {
-        if (g_8C27CB64 == 8) {
-            if (g_8C369E15 != 1) {
+        if (g_scene_number == 8) {
+            if (g_board_area != 1) {
                 if (set->b0 == 0) {
                     if (set->b1 == 0) {
-                        f_8C0D595C(cr);
+                        draw_shared_credits(cr);
                     } else {
-                        f_8C0D5CE4(cr);
+                        draw_each_credits(cr);
                     }
                 } else {
-                    f_8C0C8758(-1);
-                    f_8C0C8774(15, 29, "FREE PLAY");
+                    fixed_font_color(-1);
+                    fixed_font_print(15, 29, "FREE PLAY");
                 }
             }
         }
@@ -559,7 +563,7 @@ void f_8C0D586C(SX_SETTING *set, SX_CREDIT *cr)
 }
 
 /* "CREDIT" and the shared credits, with the coins towards the next one */
-void f_8C0D595C(SX_CREDIT *cr)
+void draw_shared_credits(SX_CREDIT *cr)
 {
     unsigned char tens;
     unsigned char ones;
@@ -570,28 +574,28 @@ void f_8C0D595C(SX_CREDIT *cr)
     sxCreditGetInfo(0, &info);
     x = 256.0f;
     y = 464.0f;
-    f_8C0DF798(g_8C12EEBC, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+    draw_cell(g_8C12EEBC, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     if (cr->b7 != 1) {
         if (info.b2) {
             x = 356.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[info.b2 + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[info.b2 + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
             x = 364.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EEC4, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_cell_credit_digits, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
             x = 372.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[info.b1 + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[info.b1 + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
         } else if (!info.b0) {
             x = 356.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[info.b2 + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[info.b2 + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
             x = 364.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EEC4, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_cell_credit_digits, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
             x = 372.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[info.b1 + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[info.b1 + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
         }
     }
     tens = info.b0 / 10;
@@ -599,18 +603,18 @@ void f_8C0D595C(SX_CREDIT *cr)
     if (tens) {
         x = 330.0f;
         y = 464.0f;
-        f_8C0DF798(g_8C12EDCC[tens + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+        draw_cell(g_font_cells[tens + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     }
     if (cr->b7 != 1 && !info.b0) {
         return;
     }
     x = 340.0f;
     y = 464.0f;
-    f_8C0DF798(g_8C12EDCC[ones + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+    draw_cell(g_font_cells[ones + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
 }
 
 /* "CREDIT" for each player and each one's credits and coins */
-void f_8C0D5CE4(SX_CREDIT *cr)
+void draw_each_credits(SX_CREDIT *cr)
 {
     unsigned char tens;
     unsigned char ones;
@@ -622,55 +626,55 @@ void f_8C0D5CE4(SX_CREDIT *cr)
     sxCreditGetInfo(1, &info[1]);
     x = 44.0f;
     y = 464.0f;
-    f_8C0DF798(g_8C12EEBC, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+    draw_cell(g_8C12EEBC, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     x = 492.0f;
     if (cr->b7 != 1) {
         x = 444.0f;
     }
     y = 464.0f;
-    f_8C0DF798(g_8C12EEBC, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+    draw_cell(g_8C12EEBC, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     if (cr->b7 != 1) {
         if (info[0].b2) {
             x = 152.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[info[0].b2 + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[info[0].b2 + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
             x = 164.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EEC4, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_cell_credit_digits, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
             x = 176.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[info[0].b1 + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[info[0].b1 + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
         } else if (!info[0].b0) {
             x = 152.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[info[0].b2 + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[info[0].b2 + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
             x = 164.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EEC4, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_cell_credit_digits, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
             x = 176.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[info[0].b1 + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[info[0].b1 + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
         }
         if (info[1].b2) {
             x = 552.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[info[1].b2 + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[info[1].b2 + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
             x = 564.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EEC4, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_cell_credit_digits, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
             x = 576.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[info[1].b1 + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[info[1].b1 + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
         } else if (!info[1].b0) {
             x = 552.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[info[1].b2 + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[info[1].b2 + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
             x = 564.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EEC4, g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_cell_credit_digits, g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
             x = 576.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[info[1].b1 + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[info[1].b1 + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
         }
     }
     tens = info[0].b0 / 10;
@@ -678,18 +682,18 @@ void f_8C0D5CE4(SX_CREDIT *cr)
     if (tens) {
         x = 116.0f;
         y = 464.0f;
-        f_8C0DF798(g_8C12EDCC[tens + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+        draw_cell(g_font_cells[tens + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     }
     if (cr->b7 != 1) {
         if (info[0].b0) {
             x = 128.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[ones + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[ones + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
         }
     } else {
         x = 128.0f;
         y = 464.0f;
-        f_8C0DF798(g_8C12EDCC[ones + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+        draw_cell(g_font_cells[ones + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     }
     tens = info[1].b0 / 10;
     ones = info[1].b0 % 10;
@@ -697,39 +701,39 @@ void f_8C0D5CE4(SX_CREDIT *cr)
         if (tens) {
             x = 516.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[tens + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[tens + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
         }
         if (info[1].b0) {
             x = 528.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[ones + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[ones + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
         }
     } else {
         if (tens) {
             x = 564.0f;
             y = 464.0f;
-            f_8C0DF798(g_8C12EDCC[tens + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+            draw_cell(g_font_cells[tens + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
         }
         x = 576.0f;
         y = 464.0f;
-        f_8C0DF798(g_8C12EDCC[ones + 32], g_8C35BE94, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
+        draw_cell(g_font_cells[ones + 32], g_fixed_font, x, y, 0, 1, 17.0f, 512.0f, -1, 0);
     }
 }
 
 /* two that do nothing */
-void f_8C0D64C8(long a)
+void credit_nothing1(long a)
 {
 }
 
-void f_8C0D64D2(void)
+void credit_nothing2(void)
 {
 }
 
 /* a coin error: back to the attract mode, unless already there */
-void f_8C0D64D6(void)
+void coin_error(void)
 {
-    if (g_8C27CB64 != 6) {
-        f_8C07A134(f_8C09525C);
+    if (g_scene_number != 6) {
+        scene_go(coin_error_start);
     }
 }
 

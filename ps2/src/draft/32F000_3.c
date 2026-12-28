@@ -3,26 +3,26 @@
 
 #include "game/types.h"
 
-extern s32 D_01DDE7E8;
-extern u8 D_01DDE810;
-extern u8 D_01DDE818;
+extern s32 g_menu_fade;
+extern u8 g_menu_flags;
+extern u8 g_menu_step;
 
-extern void func_00155CA0(void);
-extern void func_00302EA0(s32, s32, s32, s32, s32, s32, s32, s32, s32, u8, s32, u8);
-extern void func_0032FE70(void);
+extern void task_end(void);
+extern void menu_quad_add(s32, s32, s32, s32, s32, s32, s32, s32, s32, u8, s32, u8);
+extern void menu_curtain_task(void);
 
 /* 0x32FE70 */
-void func_0032FE70(void) {
-    if (D_01DDE818 == 0) {
-        func_00155CA0();
+void menu_curtain_task(void) {
+    if (g_menu_step == 0) {
+        task_end();
         return;
     }
-    D_01DDE7E8 += 2;
-    if (D_01DDE7E8 > 30) {
-        D_01DDE7E8 = 30;
-        func_00155CA0();
-        D_01DDE810 |= 8;
+    g_menu_fade += 2;
+    if (g_menu_fade > 30) {
+        g_menu_fade = 30;
+        task_end();
+        g_menu_flags |= 8;
     }
-    func_00302EA0(0, -0x10, -1, 0x280, D_01DDE7E8 * 8, 0, 0, 0x10, 0x10, 0xFF, 0, 0);
-    func_00302EA0(0, 0x1D0 - D_01DDE7E8 * 8, -1, 0x280, D_01DDE7E8 * 8, 0, 0, 0x10, 0x10, 0xFF, 0, 0);
+    menu_quad_add(0, -0x10, -1, 0x280, g_menu_fade * 8, 0, 0, 0x10, 0x10, 0xFF, 0, 0);
+    menu_quad_add(0, 0x1D0 - g_menu_fade * 8, -1, 0x280, g_menu_fade * 8, 0, 0, 0x10, 0x10, 0xFF, 0, 0);
 }

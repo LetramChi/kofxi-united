@@ -10,23 +10,23 @@ typedef union {
 } QW_20C040;
 
 extern QW_20C040 D_700000C0[];
-extern s32 D_009BE688;
-extern u16 D_01D11DB0;
+extern s32 g_dma_gif;
+extern u16 g_full_picture_tiles;
 
-extern void func_00102810(s32, void *);
-extern void func_0010CEE0(s32);
-extern void func_00307610(void);
-extern void func_00307630(void);
+extern void sceDmaSend(s32, void *);
+extern void ps2_FlushCache(s32);
+extern void full_picture_begin(void);
+extern void full_picture_send(void);
 
 /* 0x307630 */
-void func_00307630(void) {
+void full_picture_send(void) {
     D_700000C0[0].q = 0;
-    D_700000C0[0].w[0] = (D_01D11DB0 * 12) + 0x10000000;
-    D_700000C0[(D_01D11DB0 * 12) + 1].q = 0;
-    D_700000C0[(D_01D11DB0 * 12) + 1].w[0] = 0x70000000;
-    func_0010CEE0(0);
-    func_00102810(D_009BE688, D_700000C0);
+    D_700000C0[0].w[0] = (g_full_picture_tiles * 12) + 0x10000000;
+    D_700000C0[(g_full_picture_tiles * 12) + 1].q = 0;
+    D_700000C0[(g_full_picture_tiles * 12) + 1].w[0] = 0x70000000;
+    ps2_FlushCache(0);
+    sceDmaSend(g_dma_gif, D_700000C0);
     while ((*((volatile s32 *)0x1000A000)) & 0x100) {
     }
-    func_00307610();
+    full_picture_begin();
 }

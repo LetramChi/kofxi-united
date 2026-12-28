@@ -9,11 +9,11 @@ typedef struct {
     u8 q;
 } E_3493B0;
 
-extern E_3493B0 D_009BECE0[];
-extern E_3493B0 D_009BEF90[];
-extern s16 D_01DFBE96;
-extern s32 D_01DE4378;
-extern s32 D_01DFBE80;
+extern E_3493B0 g_refused_list[];
+extern E_3493B0 g_friends_list[];
+extern s16 g_task_wait;
+extern s32 g_network_cursor;
+extern s32 g_task_shared;
 extern s8 D_003D6750[];
 extern s8 D_003D69B0[];
 extern s8 D_003D6A50[];
@@ -28,109 +28,109 @@ extern s8 D_003D6E50[];
 extern s8 D_003D6E90[];
 extern s8 D_003D6ED0[];
 
-extern s32 func_001A48C0(s32, s32);
-extern s32 func_002099E0(s8 *, s32);
+extern s32 network_message_picture_load(s32, s32);
+extern s32 network_draw_task_set(s8 *, s32);
 extern s32 task_set_next(s8 *);
-extern void func_0020A460(void);
-extern void func_0020A660(s32, s32);
-extern void func_0020DDA0(s32, s32, u16 *);
-extern void func_0020E310(void *, void *);
-extern void func_0020E370(s32, s32, s32, void *, void *);
-extern void func_0020E440(s32, s32, void *, void *);
-extern void func_0020E4E0(s32, s32, s32, void *, void *);
-extern void func_0020E910(s32, void *, void *);
-extern void func_00344000();
-extern void func_003493B0(void);
-extern void func_00349680(void);
-extern void func_00349950(void);
-extern void func_00349970();
-extern void func_00349D20(void);
-extern void func_00349D80();
+extern void menu_layer_lists_reset(void);
+extern void menu_text_transition_set(s32, s32);
+extern void glyphs_small_draw(s32, s32, u16 *);
+extern void layout_draw(void *, void *);
+extern void layout_draw_repeated(s32, s32, s32, void *, void *);
+extern void layout_draw_moved(s32, s32, void *, void *);
+extern void layout_item_draw_number_moved(s32, s32, s32, void *, void *);
+extern void menu_choices_draw(s32, void *, void *);
+extern void network_question_ask();
+extern void friends_list_draw(void);
+extern void refused_list_draw(void);
+extern void friends_list_open(void);
+extern void friends_list_show();
+extern void friends_add_ask(void);
+extern void friends_add_answer();
 
 /* 0x3493B0 */
-void func_003493B0(void) {
+void friends_list_draw(void) {
     s32 i;
-    s32 k = D_01DE4378 % 20;
-    s32 pg = D_01DE4378 / 20;
-    func_0020A460();
-    func_0020E310(D_003D6750, D_003D69B0);
-    func_0020E910(k, D_003D6750, D_003D6BC0);
-    func_0020E370(10, 0, 24, D_003D6750, D_003D6AF0);
+    s32 k = g_network_cursor % 20;
+    s32 pg = g_network_cursor / 20;
+    menu_layer_lists_reset();
+    layout_draw(D_003D6750, D_003D69B0);
+    menu_choices_draw(k, D_003D6750, D_003D6BC0);
+    layout_draw_repeated(10, 0, 24, D_003D6750, D_003D6AF0);
     for (i = 0; i < 10; i++) {
-        if (D_009BEF90[i].n[0] != 0xFFFF) {
-            func_0020A660(3, 0);
-            func_0020DDA0(0x40, 0x78 + i * 24, D_009BEF90[i].n);
-            func_0020E4E0(D_009BEF90[i].on, 0, i * 24, D_003D6750, D_003D6D70);
-            func_0020E440(0, i * 24, D_003D6750, D_003D6DA0);
+        if (g_friends_list[i].n[0] != 0xFFFF) {
+            menu_text_transition_set(3, 0);
+            glyphs_small_draw(0x40, 0x78 + i * 24, g_friends_list[i].n);
+            layout_item_draw_number_moved(g_friends_list[i].on, 0, i * 24, D_003D6750, D_003D6D70);
+            layout_draw_moved(0, i * 24, D_003D6750, D_003D6DA0);
         }
     }
     for (i = 0; i < 10; i++) {
-        if (D_009BEF90[i + 10].n[0] != 0xFFFF) {
-            func_0020A660(4, 0);
-            func_0020DDA0(0x150, 0x78 + i * 24, D_009BEF90[i + 10].n);
-            func_0020E4E0(D_009BEF90[i + 10].on, 0, i * 24, D_003D6750, D_003D6DC0);
-            func_0020E440(0, i * 24, D_003D6750, D_003D6DF0);
+        if (g_friends_list[i + 10].n[0] != 0xFFFF) {
+            menu_text_transition_set(4, 0);
+            glyphs_small_draw(0x150, 0x78 + i * 24, g_friends_list[i + 10].n);
+            layout_item_draw_number_moved(g_friends_list[i + 10].on, 0, i * 24, D_003D6750, D_003D6DC0);
+            layout_draw_moved(0, i * 24, D_003D6750, D_003D6DF0);
         }
     }
-    if (D_01DE4378 >= 20) {
+    if (g_network_cursor >= 20) {
         if (k < 10) {
-            func_0020E440(0, k * 24, D_003D6750, D_003D6E10);
-            func_0020E4E0(pg - 1, 0, k * 24, D_003D6750, D_003D6E90);
+            layout_draw_moved(0, k * 24, D_003D6750, D_003D6E10);
+            layout_item_draw_number_moved(pg - 1, 0, k * 24, D_003D6750, D_003D6E90);
         } else {
-            func_0020E440(0, (k - 10) * 24, D_003D6750, D_003D6E50);
-            func_0020E4E0(pg - 1, 0, (k - 10) * 24, D_003D6750, D_003D6ED0);
+            layout_draw_moved(0, (k - 10) * 24, D_003D6750, D_003D6E50);
+            layout_item_draw_number_moved(pg - 1, 0, (k - 10) * 24, D_003D6750, D_003D6ED0);
         }
     }
 }
 
 /* 0x349680 */
-void func_00349680(void) {
+void refused_list_draw(void) {
     s32 i;
-    s32 k = D_01DE4378 % 20;
-    s32 pg = D_01DE4378 / 20;
-    func_0020A460();
-    func_0020E310(D_003D6750, D_003D6A50);
-    func_0020E910(k, D_003D6750, D_003D6BC0);
-    func_0020E370(10, 0, 24, D_003D6750, D_003D6AF0);
+    s32 k = g_network_cursor % 20;
+    s32 pg = g_network_cursor / 20;
+    menu_layer_lists_reset();
+    layout_draw(D_003D6750, D_003D6A50);
+    menu_choices_draw(k, D_003D6750, D_003D6BC0);
+    layout_draw_repeated(10, 0, 24, D_003D6750, D_003D6AF0);
     for (i = 0; i < 10; i++) {
-        if (D_009BECE0[i].n[0] != 0xFFFF) {
-            func_0020A660(3, 0);
-            func_0020DDA0(0x40, 0x78 + i * 24, D_009BECE0[i].n);
-            func_0020E4E0(D_009BECE0[i].on, 0, i * 24, D_003D6750, D_003D6D70);
-            func_0020E440(0, i * 24, D_003D6750, D_003D6DA0);
+        if (g_refused_list[i].n[0] != 0xFFFF) {
+            menu_text_transition_set(3, 0);
+            glyphs_small_draw(0x40, 0x78 + i * 24, g_refused_list[i].n);
+            layout_item_draw_number_moved(g_refused_list[i].on, 0, i * 24, D_003D6750, D_003D6D70);
+            layout_draw_moved(0, i * 24, D_003D6750, D_003D6DA0);
         }
     }
     for (i = 0; i < 10; i++) {
-        if (D_009BECE0[i + 10].n[0] != 0xFFFF) {
-            func_0020A660(4, 0);
-            func_0020DDA0(0x150, 0x78 + i * 24, D_009BECE0[i + 10].n);
-            func_0020E4E0(D_009BECE0[i + 10].on, 0, i * 24, D_003D6750, D_003D6DC0);
-            func_0020E440(0, i * 24, D_003D6750, D_003D6DF0);
+        if (g_refused_list[i + 10].n[0] != 0xFFFF) {
+            menu_text_transition_set(4, 0);
+            glyphs_small_draw(0x150, 0x78 + i * 24, g_refused_list[i + 10].n);
+            layout_item_draw_number_moved(g_refused_list[i + 10].on, 0, i * 24, D_003D6750, D_003D6DC0);
+            layout_draw_moved(0, i * 24, D_003D6750, D_003D6DF0);
         }
     }
-    if (D_01DE4378 >= 20) {
+    if (g_network_cursor >= 20) {
         if (k < 10) {
-            func_0020E440(0, k * 24, D_003D6750, D_003D6E10);
-            func_0020E4E0(pg - 1, 0, k * 24, D_003D6750, D_003D6E90);
+            layout_draw_moved(0, k * 24, D_003D6750, D_003D6E10);
+            layout_item_draw_number_moved(pg - 1, 0, k * 24, D_003D6750, D_003D6E90);
         } else {
-            func_0020E440(0, (k - 10) * 24, D_003D6750, D_003D6E50);
-            func_0020E4E0(pg - 1, 0, (k - 10) * 24, D_003D6750, D_003D6ED0);
+            layout_draw_moved(0, (k - 10) * 24, D_003D6750, D_003D6E50);
+            layout_item_draw_number_moved(pg - 1, 0, (k - 10) * 24, D_003D6750, D_003D6ED0);
         }
     }
 }
 
 /* 0x349950 */
-void func_00349950(void) {
-    D_01DE4378 = 0;
-    task_set_next((s8 *)func_00349970);
+void friends_list_open(void) {
+    g_network_cursor = 0;
+    task_set_next((s8 *)friends_list_show);
 }
 
 /* 0x349D20 */
-void func_00349D20(void) {
-    D_01DE4378 = D_01DFBE80;
-    D_01DFBE96 = (s16)D_01DFBE80;
-    func_001A48C0(0x1B, D_01DFBE80);
-    D_01DE4378 = 1;
-    func_002099E0((s8 *)func_00344000, 1);
-    task_set_next((s8 *)func_00349D80);
+void friends_add_ask(void) {
+    g_network_cursor = g_task_shared;
+    g_task_wait = (s16)g_task_shared;
+    network_message_picture_load(0x1B, g_task_shared);
+    g_network_cursor = 1;
+    network_draw_task_set((s8 *)network_question_ask, 1);
+    task_set_next((s8 *)friends_add_answer);
 }

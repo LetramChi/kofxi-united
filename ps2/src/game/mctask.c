@@ -2,30 +2,30 @@
 
 #include "game/mcard.h"
 
-extern void func_002FF050(void);
+extern void card_save_check_space(void);
 
-void func_002FEC50(void);
-void func_002FEC70(void);
-void func_002FEE10(void);
-void func_002FEEE0(void);
-void func_002FEF50(void);
+void card_save_ask(void);
+void card_save_check(void);
+void card_format_start(void);
+void card_format(void);
+void card_save_overwrite_ask(void);
 
 /* 0x2FEC10 */
-void func_002FEC10(void) {
-    func_001A4610(2);
-    D_009E9728 = 1;
-    func_002FD030();
-    func_002FDFA0(func_002FEC50);
+void card_save_start(void) {
+    screen_memory_layout(2);
+    g_soft_reset_off = 1;
+    card_buffer_set();
+    card_blank_then(card_save_ask);
 }
 
 /* 0x2FEC50: asks again (message 0x14) whether to save */
-void func_002FEC50(void) {
-    func_002FE270(0x14, TASK(func_002FEC70), 0);
+void card_save_ask(void) {
+    card_ask_yes_first(0x14, TASK(card_save_check), 0);
 }
 
 /* 0x2FEC70: builds the save and checks the card in slot 1: a PS2 card that is formatted goes on to 0x2FEF50; one not
  * formatted after 5 tries asks to format it (0x2FEE10); a card changed since the last check asks again */
-void func_002FEC70(void) {
+void card_save_check(void) {
     int type;
     int format;
     int result;
@@ -37,13 +37,13 @@ void func_002FEC70(void) {
         sceMcSync(0, 0, &result);
         if (type != 2) {
             D_01CB0C20 = 1;
-            card_wait_button(9, TASK(func_002FEC50));
+            card_wait_button(9, TASK(card_save_ask));
             return;
         }
         switch (result) {
         case -1:
             if (D_01CB0C20) {
-                func_002FE270(0x20, TASK(func_002FEC70), 0);
+                card_ask_yes_first(0x20, TASK(card_save_check), 0);
                 return;
             }
             D_01CB0C20 = 1;
@@ -52,26 +52,26 @@ void func_002FEC70(void) {
                 if (++tries < 5) {
                     continue;
                 }
-                func_002FE270(2, TASK(func_002FEE10), TASK(func_002FEC50));
+                card_ask_yes_first(2, TASK(card_format_start), TASK(card_save_ask));
                 return;
             }
-            task_set_next(func_002FEF50);
+            task_set_next(card_save_overwrite_ask);
             return;
         case -2:
             if (type == 2) {
                 if (D_01CB0C20) {
-                    func_002FE270(0x20, TASK(func_002FEC70), 0);
+                    card_ask_yes_first(0x20, TASK(card_save_check), 0);
                 } else {
                     D_01CB0C20 = 1;
                     continue;
                 }
             } else {
-                card_wait_button(9, TASK(func_002FEC50));
+                card_wait_button(9, TASK(card_save_ask));
             }
             D_01CB0C20 = 1;
             return;
         default:
-            card_wait_button(9, TASK(func_002FEC50));
+            card_wait_button(9, TASK(card_save_ask));
             return;
         }
     }

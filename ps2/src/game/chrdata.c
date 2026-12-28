@@ -5,19 +5,19 @@
 
 float njRandom(void);         /* 0 to 1 */
 
-extern int D_009BD430[32];         /* the sizes of the files read */
+extern int g_file_slots[32];         /* the sizes of the files read */
 /* loader.c: the files read in the background */
-char func_00198080(unsigned char a, unsigned char b);
-void func_00198140(char *name, int *size, void *dst);
+char file_slots_status(unsigned char a, unsigned char b);
+void file_load(char *name, int *size, void *dst);
 /* sndmem.c */
-int f_8C09F448(char *name, int kind, int num);
-void f_8C09F4A8(char *name);
+int sound_bank_load(char *name, int kind, int num);
+void sound_multi_load(char *name);
 int sprintf(char *s, const char *fmt, ...);
 unsigned int strlen(const char *s);
 
-extern void *D_009BB840;            /* memstate.c: the damage tables */
-extern void *D_009BB848;
-extern void *D_009BB850;
+extern void *g_reaction_table;            /* memstate.c: the damage tables */
+extern void *g_reaction_scripts;
+extern void *g_throw_scripts;
 
 /* a fighter's data in memory */
 typedef struct {
@@ -60,12 +60,12 @@ typedef struct {
     char unk149[3];
 } CHRDATA;
 
-void *func_0018DDF0(unsigned short ch);
-void *func_0018DC20(unsigned short ch);
-void *func_0018DC70(void);
-void *func_0018DC60(void);
-void *func_0018DD60(unsigned short ch);
-char *func_0018E310(unsigned char a, unsigned char k);
+void *character_misc(unsigned short ch);
+void *cpu_own_table(unsigned short ch);
+void *cpu_odds(void);
+void *cpu_levels(void);
+void *character_commands(unsigned short ch);
+char *character_motion_block(unsigned char a, unsigned char k);
 
 /* an entry of 18 bytes of a fighter's table */
 typedef struct {
@@ -74,9 +74,9 @@ typedef struct {
     short w14;                  /* 14 */
     short w16;                  /* 16 */
 } ENT18;
-int func_00171AB0(unsigned int id);
-unsigned short func_00171B30(int p, int n);
-unsigned char func_0018A0E0(unsigned int id);
+int pad_of(unsigned int id);
+unsigned short pad_read(int p, int n);
+unsigned char rival_team_kind_of(unsigned int id);
 int rand(void);
 int gdFsGetDrvStat(void);
 int gdFsGetDirInfo(char *name, void *dir);
@@ -94,19 +94,19 @@ typedef struct {
     unsigned short w234;        /* 234: the character */
 } FTR;
 
-FTR *func_0018A010(unsigned int id);
-void *f_8C0CC090(int ch);
-void func_00198200(char *name, int *size, void *dst);
-void func_00197FF0(void);
-void func_00197F80(void);
+FTR *rival_of(unsigned int id);
+void *character_room(int ch);
+void file_load_into(char *name, int *size, void *dst);
+void file_slots_clear(void);
+void file_slots_close(void);
 void syFree(void *p);
 void *syRealloc(void *p, unsigned int size);
-void func_0018F420(void **p);
-void *f_8C0E9498(char *name, int a, int b);
-char func_00163DE0(void);
-void f_8C0BDDDA(unsigned short ch, unsigned char slot);
-void f_8C0BE100(unsigned short ch, unsigned char slot);
-void func_0018EC60(unsigned short ch, unsigned char slot);
+void free_and_clear(void **p);
+void *behind_read(char *name, int a, int b);
+char behind_is_done(void);
+void character_pictures_head(unsigned short ch, unsigned char slot);
+void character_pixels_make(unsigned short ch, unsigned char slot);
+void character_sections_find(unsigned short ch, unsigned char slot);
 /* Ninja's texture lists */
 typedef struct {
     void *filename;
@@ -126,15 +126,15 @@ typedef struct {
 void njSetTextureInfo(NJS_TEXINFO *info, void *tex, int type, int w, int h);
 void njSetTextureName(NJS_TEXNAME *name, void *addr, unsigned int gidx, unsigned int attr);
 
-extern unsigned char D_009BBCC0[128];   /* the slot of each fighter's data */
-extern unsigned char D_009BBC40[128];  /* the slot each fighter is being loaded to */
-void func_0018D4F0(CHRDATA *rec);          /* dbgtool.c: clear a slot */
+extern unsigned char g_character_slot[128];   /* the slot of each fighter's data */
+extern unsigned char g_character_load_slot[128];  /* the slot each fighter is being loaded to */
+void character_slot_clear(CHRDATA *rec);          /* dbgtool.c: clear a slot */
 
 /* the file's variables, in the order they have in RAM (8C35B158-8C35BD60) */
-void *D_009BBB70[32];                   /* the files read by func_0018F4B0 */
-CHRDATA D_009BBD50[19];
-unsigned char D_009BBD40;               /* the next free slot */
-void *D_009BBC30;                       /* the sound banks */
+void *g_loaded_files[32];                   /* the files read by file_list_load */
+CHRDATA g_characters[19];
+unsigned char g_character_slot_next;               /* the next free slot */
+void *g_sound_tables;                       /* the sound banks */
 void *D_009BBC34;
 void *D_009BBC38;
 void *D_009BBC3C;
@@ -142,45 +142,45 @@ void *D_009BBC20;
 void *D_009BBC24;
 void *D_009BBC28;
 void *D_009BBC2C;
-void *D_009BBC10;
-void *D_009BBC14;
-void *D_009BBC18;
-void *D_009BBC1C;
-void *D_009BBC00;                       /* the command list */
+void *g_demo_sounds1;
+void *g_demo_sounds2;
+void *g_demo_sounds3;
+void *g_demo_sounds4;
+void *g_motions;                       /* the command list */
 void *D_009BBBF8;                       /* the sequence's levels and rates */
 void *D_009BBBF0;
 
-extern unsigned char D_009E9780;
-extern unsigned char D_009CB240;
-extern unsigned char D_009CB241;
+extern unsigned char game_mode;
+extern unsigned char g_practice_control;
+extern unsigned char g_practice_dummy_action;
 extern unsigned char D_0092F35A;
 
 #ifdef NON_MATCHING
 /* 0x18D640, not matching yet */
-int func_0018D640(void)
+int common_data_load(void)
 {
     char buf[64];
     char c;
 
-    if (func_00198080(0, 4) == -1) {
+    if (file_slots_status(0, 4) == -1) {
         sprintf(buf, "dmg_divi.dsb");
-        func_00198140(buf, &D_009BD430[0], &D_009BB840);
+        file_load(buf, &g_file_slots[0], &g_reaction_table);
         sprintf(buf, "dmg_cmn.dmb");
-        func_00198140(buf, &D_009BD430[1], &D_009BB850);
+        file_load(buf, &g_file_slots[1], &g_throw_scripts);
         sprintf(buf, "dmg_sys.dmb");
-        func_00198140(buf, &D_009BD430[2], &D_009BB848);
+        file_load(buf, &g_file_slots[2], &g_reaction_scripts);
         sprintf(buf, "SequenceLevel.LVB");
-        func_00198140(buf, &D_009BD430[3], &D_009BBBF8);
+        file_load(buf, &g_file_slots[3], &D_009BBBF8);
         sprintf(buf, "SeqRate.SPB");
-        func_00198140(buf, &D_009BD430[4], &D_009BBBF0);
+        file_load(buf, &g_file_slots[4], &D_009BBBF0);
     }
-    c = func_00198080(0, 4);
+    c = file_slots_status(0, 4);
     if (c == -1 || c == -6) {
-        D_009BD430[0] = -1;
-        D_009BD430[1] = -1;
-        D_009BD430[2] = -1;
-        D_009BD430[3] = -1;
-        D_009BD430[4] = -1;
+        g_file_slots[0] = -1;
+        g_file_slots[1] = -1;
+        g_file_slots[2] = -1;
+        g_file_slots[3] = -1;
+        g_file_slots[4] = -1;
         return 1;
     }
     return 0;
@@ -189,16 +189,16 @@ int func_0018D640(void)
 
 #ifdef NON_MATCHING
 /* 0x18D6C0, not matching yet */
-int func_0018D6C0(void)
+int motions_load(void)
 {
     char buf[64];
     unsigned char c;
 
-    if (func_00198080(0, 0) == -1) {
+    if (file_slots_status(0, 0) == -1) {
     }
-    c = func_00198080(0, 0);
+    c = file_slots_status(0, 0);
     if (c == -1 || c == -6) {
-        D_009BD430[0] = -1;
+        g_file_slots[0] = -1;
         return 1;
     }
     return 0;
@@ -207,100 +207,100 @@ int func_0018D6C0(void)
 
 #ifdef NON_MATCHING
 /* 0x18D6F0, not matching yet */
-int func_0018D6F0(char *snd, char *obj, int mode)
+int sound_tables_load(char *snd, char *obj, int mode)
 {
     char buf[64];
     char c;
 
-    if (func_00198080(0, 3) == -1) {
+    if (file_slots_status(0, 3) == -1) {
         switch (mode) {
         case 0:
-            f_8C09F4A8("Port00_15.MLT");
+            sound_multi_load("Port00_15.MLT");
             if (snd && strlen(snd)) {
                 sprintf(buf, "%s.snb", snd);
-                func_00198140(buf, &D_009BD430[0], &D_009BBC30);
+                file_load(buf, &g_file_slots[0], &g_sound_tables);
             }
             if (obj && strlen(obj)) {
                 sprintf(buf, "%s.osb", obj);
-                f_8C09F448(buf, 0x42534F53, 0);
+                sound_bank_load(buf, 0x42534F53, 0);
                 sprintf(buf, "%s.snb", obj);
-                func_00198140(buf, &D_009BD430[1], &D_009BBC34);
+                file_load(buf, &g_file_slots[1], &D_009BBC34);
             }
             break;
         case 1:
             if (snd && strlen(snd)) {
                 sprintf(buf, "%s.snb", snd);
-                func_00198140(buf, &D_009BD430[0], &D_009BBC20);
+                file_load(buf, &g_file_slots[0], &D_009BBC20);
                 sprintf(buf, "%s.osb", snd);
-                func_00198140(buf, &D_009BD430[2], &D_009BBC28);
+                file_load(buf, &g_file_slots[2], &D_009BBC28);
             }
             if (obj && strlen(obj)) {
                 sprintf(buf, "%s.snb", obj);
-                func_00198140(buf, &D_009BD430[1], &D_009BBC24);
+                file_load(buf, &g_file_slots[1], &D_009BBC24);
                 sprintf(buf, "%s.osb", obj);
-                func_00198140(buf, &D_009BD430[3], &D_009BBC2C);
+                file_load(buf, &g_file_slots[3], &D_009BBC2C);
             }
             break;
         case 2:
             if (snd && strlen(snd)) {
                 sprintf(buf, "%s.snb", snd);
-                func_00198140(buf, &D_009BD430[0], &D_009BBC10);
+                file_load(buf, &g_file_slots[0], &g_demo_sounds1);
                 sprintf(buf, "%s.osb", snd);
-                func_00198140(buf, &D_009BD430[2], &D_009BBC18);
+                file_load(buf, &g_file_slots[2], &g_demo_sounds3);
             }
             if (obj && strlen(obj)) {
                 sprintf(buf, "%s.snb", obj);
-                func_00198140(buf, &D_009BD430[1], &D_009BBC14);
+                file_load(buf, &g_file_slots[1], &g_demo_sounds2);
                 sprintf(buf, "%s.osb", obj);
-                f_8C09F448(buf, 0x42534F53, 1);
+                sound_bank_load(buf, 0x42534F53, 1);
             }
             break;
         case 3:
             if (snd && strlen(snd)) {
                 sprintf(buf, "%s.snb", snd);
-                func_00198140(buf, &D_009BD430[0], &D_009BBC10);
+                file_load(buf, &g_file_slots[0], &g_demo_sounds1);
                 sprintf(buf, "%s.osb", snd);
-                func_00198140(buf, &D_009BD430[2], &D_009BBC18);
+                file_load(buf, &g_file_slots[2], &g_demo_sounds3);
             }
             if (obj && strlen(obj)) {
                 sprintf(buf, "%s.snb", obj);
-                func_00198140(buf, &D_009BD430[1], &D_009BBC14);
+                file_load(buf, &g_file_slots[1], &g_demo_sounds2);
                 sprintf(buf, "%s.osb", obj);
-                func_00198140(buf, &D_009BD430[3], &D_009BBC1C);
+                file_load(buf, &g_file_slots[3], &g_demo_sounds4);
             }
             break;
         }
     }
-    c = func_00198080(0, 3);
+    c = file_slots_status(0, 3);
     if (c == -1 || c == -6) {
-        D_009BD430[0] = -1;
-        D_009BD430[1] = -1;
-        D_009BD430[2] = -1;
-        D_009BD430[3] = -1;
+        g_file_slots[0] = -1;
+        g_file_slots[1] = -1;
+        g_file_slots[2] = -1;
+        g_file_slots[3] = -1;
         return 1;
     }
     return 0;
 }
 #endif
 
-void *func_0018D700(void)
+void *motions_table(void)
 {
-    return D_009BBC00;
+    return g_motions;
 }
 
-void *func_0018D710(void)
+void *common_sound_table(void)
 {
-    return D_009BBC30;
+    return g_sound_tables;
 }
 
-void *func_0018D720(void)
+void *common_effect_table(void)
 {
     return D_009BBC34;
 }
 
 #ifdef NON_MATCHING
 /* probably 0x351C80, not matching yet */
-void *f_8C0BC6A8(void)
+void *common_music_table(void)
 {
     return D_009BBC38;
 }
@@ -308,7 +308,7 @@ void *f_8C0BC6A8(void)
 
 #ifdef NON_MATCHING
 /* probably 0x351C80, not matching yet */
-void *f_8C0BC6B4(void)
+void *common_music_table2(void)
 {
     return D_009BBC3C;
 }
@@ -316,20 +316,20 @@ void *f_8C0BC6B4(void)
 
 #ifdef NON_MATCHING
 /* probably 0x351C80, not matching yet */
-void *f_8C0BC6C8(void)
+void *stage_table1(void)
 {
     return D_009BBC20;
 }
 #endif
 
-void *func_0018D730(void)
+void *stage_sound_table(void)
 {
     return D_009BBC24;
 }
 
 #ifdef NON_MATCHING
 /* probably 0x351C80, not matching yet */
-void *f_8C0BC6E8(void)
+void *stage_table3(void)
 {
     return D_009BBC28;
 }
@@ -337,7 +337,7 @@ void *f_8C0BC6E8(void)
 
 #ifdef NON_MATCHING
 /* probably 0x351C80, not matching yet */
-void *f_8C0BC6F4(void)
+void *stage_table4(void)
 {
     return D_009BBC2C;
 }
@@ -345,116 +345,116 @@ void *f_8C0BC6F4(void)
 
 #ifdef NON_MATCHING
 /* probably 0x351C80, not matching yet */
-void *f_8C0BC708(void)
+void *demo_sound_table1(void)
 {
-    return D_009BBC10;
+    return g_demo_sounds1;
 }
 #endif
 
 #ifdef NON_MATCHING
 /* probably 0x351C80, not matching yet */
-void *f_8C0BC714(void)
+void *demo_sound_table2(void)
 {
-    return D_009BBC14;
+    return g_demo_sounds2;
 }
 #endif
 
 #ifdef NON_MATCHING
 /* probably 0x351C80, not matching yet */
-void *f_8C0BC728(void)
+void *demo_sound_table3(void)
 {
-    return D_009BBC18;
+    return g_demo_sounds3;
 }
 #endif
 
 #ifdef NON_MATCHING
 /* probably 0x351C80, not matching yet */
-void *f_8C0BC734(void)
+void *demo_sound_table4(void)
 {
-    return D_009BBC1C;
+    return g_demo_sounds4;
 }
 #endif
 
-void *func_0018D740(unsigned short ch)
+void *character_table88(unsigned short ch)
 {
     unsigned char i;
 
-    i = D_009BBCC0[ch];
-    return D_009BBD50[i].p88;
+    i = g_character_slot[ch];
+    return g_characters[i].p88;
 }
 
-void *func_0018D780(unsigned short ch)
+void *character_parts(unsigned short ch)
 {
     unsigned char i;
 
-    i = D_009BBCC0[ch];
-    return D_009BBD50[i].p28;
+    i = g_character_slot[ch];
+    return g_characters[i].p28;
 }
 
-void *func_0018D7C0(unsigned short ch)
+void *character_motions(unsigned short ch)
 {
     unsigned char i;
 
-    i = D_009BBCC0[ch];
-    return D_009BBD50[i].p24;
+    i = g_character_slot[ch];
+    return g_characters[i].p24;
 }
 
-char *func_0018D800(unsigned short ch, unsigned char a)
+char *character_throws(unsigned short ch, unsigned char a)
 {
     unsigned char i;
     unsigned short *t;
     unsigned short o;
     char *r;
 
-    i = D_009BBCC0[ch];
-    t = D_009BBD50[i].p64;
+    i = g_character_slot[ch];
+    t = g_characters[i].p64;
     o = t[a];
     r = (char *)t;
     r += o;
     return r;
 }
 
-short func_0018D850(unsigned short ch, unsigned char n, unsigned char k)
+short throw_row_word1(unsigned short ch, unsigned char n, unsigned char k)
 {
     short *p;
 
-    p = (short *)func_0018D800(ch, n);
+    p = (short *)character_throws(ch, n);
     p += k * 3;
     return p[1];
 }
 
-void *func_0018D890(unsigned short ch, unsigned int flags)
+void *character_script_table(unsigned short ch, unsigned int flags)
 {
     unsigned char i;
 
-    i = D_009BBCC0[ch];
+    i = g_character_slot[ch];
     if (flags & 0x8300) {
-        return D_009BBD50[i].p40;
+        return g_characters[i].p40;
     }
     if (flags & 0x600C00) {
-        return D_009BBD50[i].p48;
+        return g_characters[i].p48;
     }
     if (flags & 0x1803000) {
-        return D_009BBD50[i].p56;
+        return g_characters[i].p56;
     }
     PORT_ONLY(return 0;)
 }
 
-char *func_0018D960(unsigned int flags, unsigned short ch, unsigned char k)
+char *character_script(unsigned int flags, unsigned short ch, unsigned char k)
 {
     unsigned char i;
     unsigned short *p;
     unsigned short v;
 
-    i = D_009BBCC0[ch];
+    i = g_character_slot[ch];
     if (flags & 0x8300) {
-        p = D_009BBD50[i].p44;
+        p = g_characters[i].p44;
     }
     if (flags & 0x600C00) {
-        p = D_009BBD50[i].p52;
+        p = g_characters[i].p52;
     }
     if (flags & 0x1803000) {
-        p = D_009BBD50[i].p60;
+        p = g_characters[i].p60;
     }
     if ((v = p[k]) == 0xFFFF) {
         v = p[0];
@@ -462,30 +462,30 @@ char *func_0018D960(unsigned int flags, unsigned short ch, unsigned char k)
     return (char *)p + v;
 }
 
-void *func_0018DA50(unsigned short ch)
+void *character_links(unsigned short ch)
 {
     unsigned char i;
 
-    i = D_009BBCC0[ch];
-    return D_009BBD50[i].p36;
+    i = g_character_slot[ch];
+    return g_characters[i].p36;
 }
 
-CHRDATA *func_0018DA90(unsigned short ch)
+CHRDATA *character_data(unsigned short ch)
 {
     unsigned char i;
 
-    i = D_009BBCC0[ch];
-    return &D_009BBD50[i];
+    i = g_character_slot[ch];
+    return &g_characters[i];
 }
 
-char *func_0018DAD0(unsigned int flags, unsigned short ch, unsigned char k)
+char *cpu_character_table(unsigned int flags, unsigned short ch, unsigned char k)
 {
     unsigned char i;
     unsigned short *p;
     unsigned short v;
 
-    i = D_009BBCC0[ch];
-    p = D_009BBD50[i].p92;
+    i = g_character_slot[ch];
+    p = g_characters[i].p92;
     if (p) {
         if ((v = p[k]) == 0xFFFF) {
             v = p[0];
@@ -495,18 +495,18 @@ char *func_0018DAD0(unsigned int flags, unsigned short ch, unsigned char k)
     return 0;
 }
 
-char *func_0018DB40(unsigned int flags, unsigned short ch, unsigned char k)
+char *character_voice_script(unsigned int flags, unsigned short ch, unsigned char k)
 {
     unsigned char i;
     unsigned short *p;
     unsigned short v;
 
-    i = D_009BBCC0[ch];
+    i = g_character_slot[ch];
     if (flags & 0x8300) {
-        p = D_009BBD50[i].p96;
+        p = g_characters[i].p96;
     }
     if (flags & 0x600C00) {
-        p = D_009BBD50[i].p100;
+        p = g_characters[i].p100;
     }
     if (flags & 0x1803000) {
         return 0;
@@ -520,31 +520,31 @@ char *func_0018DB40(unsigned int flags, unsigned short ch, unsigned char k)
     return 0;
 }
 
-void *func_0018DC20(unsigned short ch)
+void *cpu_own_table(unsigned short ch)
 {
     unsigned char i;
 
-    i = D_009BBCC0[ch];
-    return D_009BBD50[i].p104;
+    i = g_character_slot[ch];
+    return g_characters[i].p104;
 }
 
-void *func_0018DC60(void)
+void *cpu_levels(void)
 {
     return D_009BBBF8;
 }
 
-void *func_0018DC70(void)
+void *cpu_odds(void)
 {
     return D_009BBBF0;
 }
 
-char *func_0018DC80(unsigned int flags, unsigned short ch, unsigned char n, unsigned char k)
+char *cpu_character_block(unsigned int flags, unsigned short ch, unsigned char n, unsigned char k)
 {
     char *q;
     char *r;
     unsigned short v;
 
-    if ((q = func_0018DAD0(flags, ch, n)) != 0) {
+    if ((q = cpu_character_table(flags, ch, n)) != 0) {
         r = (char *)((unsigned short *)q + k);
         v = *(unsigned short *)r;
         r = q + v;
@@ -553,16 +553,16 @@ char *func_0018DC80(unsigned int flags, unsigned short ch, unsigned char n, unsi
     return 0;
 }
 
-char *func_0018DCC0(unsigned char a, unsigned char k)
+char *cpu_odds_block(unsigned char a, unsigned char k)
 {
     char *q;
     char *r;
     unsigned short v;
 
     if (a == 255) {
-        q = func_0018DC70();
+        q = cpu_odds();
     } else {
-        q = func_0018DC20(a);
+        q = cpu_own_table(a);
     }
     if (q) {
         r = (char *)((unsigned short *)q + k);
@@ -573,13 +573,13 @@ char *func_0018DCC0(unsigned char a, unsigned char k)
     return 0;
 }
 
-char *func_0018DD20(unsigned char k)
+char *cpu_level_block(unsigned char k)
 {
     char *q;
     char *r;
     unsigned short v;
 
-    if ((q = func_0018DC60()) != 0) {
+    if ((q = cpu_levels()) != 0) {
         r = (char *)((unsigned short *)q + k);
         v = *(unsigned short *)r;
         r = q + v;
@@ -588,21 +588,21 @@ char *func_0018DD20(unsigned char k)
     return 0;
 }
 
-void *func_0018DD60(unsigned short ch)
+void *character_commands(unsigned short ch)
 {
     unsigned char i;
 
-    i = D_009BBCC0[ch];
-    return D_009BBD50[i].p32;
+    i = g_character_slot[ch];
+    return g_characters[i].p32;
 }
 
-char *func_0018DDA0(unsigned char a, unsigned char k)
+char *character_command_block(unsigned char a, unsigned char k)
 {
     char *q;
     char *r;
     unsigned short v;
 
-    if ((q = func_0018DD60(a)) != 0) {
+    if ((q = character_commands(a)) != 0) {
         r = (char *)((unsigned short *)q + k);
         v = *(unsigned short *)r;
         r = q + v;
@@ -611,21 +611,21 @@ char *func_0018DDA0(unsigned char a, unsigned char k)
     return 0;
 }
 
-void *func_0018DDF0(unsigned short ch)
+void *character_misc(unsigned short ch)
 {
     unsigned char i;
 
-    i = D_009BBCC0[ch];
-    return D_009BBD50[i].p68;
+    i = g_character_slot[ch];
+    return g_characters[i].p68;
 }
 
-char *func_0018DE30(unsigned char a, unsigned char k)
+char *character_misc_block(unsigned char a, unsigned char k)
 {
     char *q;
     char *r;
     unsigned short v;
 
-    if ((q = func_0018DDF0(a)) != 0) {
+    if ((q = character_misc(a)) != 0) {
         r = (char *)((unsigned short *)q + k);
         v = *(unsigned short *)r;
         if (v != 0xFFFF) {
@@ -637,16 +637,16 @@ char *func_0018DE30(unsigned char a, unsigned char k)
     return 0;
 }
 
-short func_0018DED0(unsigned int flags, unsigned short ch, unsigned char k)
+short motion_attribute(unsigned int flags, unsigned short ch, unsigned char k)
 {
     unsigned short *p;
     short x;
     unsigned short v;
 
-    if ((p = (unsigned short *)func_0018DE30(ch, 1)) != 0) {
+    if ((p = (unsigned short *)character_misc_block(ch, 1)) != 0) {
         v = p[k];
-        if (D_009E9780 == 8) {
-            if (D_009CB240 == 0 && D_009CB241 == 11 || D_009CB240 == 2) {
+        if (game_mode == 8) {
+            if (g_practice_control == 0 && g_practice_dummy_action == 11 || g_practice_control == 2) {
                 return (short)(v & 255);
             }
             return (short)((v >> 8) & 255);
@@ -654,7 +654,7 @@ short func_0018DED0(unsigned int flags, unsigned short ch, unsigned char k)
         if (flags & 256) {
             return (short)((v >> 8) & 255);
         }
-        if (D_009E9780 == 7) {
+        if (game_mode == 7) {
             return (short)(v & 255);
         }
         if (D_0092F35A == 1) {
@@ -668,14 +668,14 @@ short func_0018DED0(unsigned int flags, unsigned short ch, unsigned char k)
     return 0;
 }
 
-short func_0018E020(unsigned short ch, unsigned short n, unsigned char k)
+short attack_value(unsigned short ch, unsigned short n, unsigned char k)
 {
     ENT18 *q;
     short *p;
     short v;
 
     v = 0;
-    if ((q = (ENT18 *)func_0018DE30(ch, 0)) != 0) {
+    if ((q = (ENT18 *)character_misc_block(ch, 0)) != 0) {
         q += n;
         switch (k) {
         case 0:
@@ -733,7 +733,7 @@ short func_0018E020(unsigned short ch, unsigned short n, unsigned char k)
     return v;
 }
 
-unsigned char func_0018E180(unsigned int flags, unsigned short ch, unsigned char k, unsigned short idx, unsigned char mode)
+unsigned char motion_byte(unsigned int flags, unsigned short ch, unsigned char k, unsigned short idx, unsigned char mode)
 {
     char *q;
     char *r;
@@ -744,7 +744,7 @@ unsigned char func_0018E180(unsigned int flags, unsigned short ch, unsigned char
     switch (mode) {
     case 0:
         if (flags & 0x8300) {
-            if ((q = func_0018E310(ch, 0)) != 0) {
+            if ((q = character_motion_block(ch, 0)) != 0) {
                 v = ((unsigned short *)q)[k];
                 if (v == 0xFFFF) {
                     v = *(unsigned short *)q;
@@ -753,7 +753,7 @@ unsigned char func_0018E180(unsigned int flags, unsigned short ch, unsigned char
                 return r[idx];
             }
         } else if (flags & 0x600C00) {
-            if ((q = func_0018E310(ch, 1)) != 0) {
+            if ((q = character_motion_block(ch, 1)) != 0) {
                 return q[idx];
             }
         } else {
@@ -762,7 +762,7 @@ unsigned char func_0018E180(unsigned int flags, unsigned short ch, unsigned char
         break;
     case 1:
         if (flags & 0x8300) {
-            if ((q = func_0018E310(ch, 2)) != 0) {
+            if ((q = character_motion_block(ch, 2)) != 0) {
                 v = ((unsigned short *)q)[k];
                 if (v == 0xFFFF) {
                     v = *(unsigned short *)q;
@@ -771,7 +771,7 @@ unsigned char func_0018E180(unsigned int flags, unsigned short ch, unsigned char
                 return r[idx];
             }
         } else if (flags & 0x600C00) {
-            if ((q = func_0018E310(ch, 3)) != 0) {
+            if ((q = character_motion_block(ch, 3)) != 0) {
                 return q[idx];
             }
         } else {
@@ -782,23 +782,23 @@ unsigned char func_0018E180(unsigned int flags, unsigned short ch, unsigned char
     return 0;
 }
 
-short func_0018E2E0(unsigned short ch)
+short character_misc_word(unsigned short ch)
 {
     short *p;
 
-    if ((p = (short *)func_0018DE30(ch, 11)) != 0) {
+    if ((p = (short *)character_misc_block(ch, 11)) != 0) {
         return *p;
     }
     return 0;
 }
 
-char *func_0018E310(unsigned char a, unsigned char k)
+char *character_motion_block(unsigned char a, unsigned char k)
 {
     char *q;
     char *r;
     unsigned short v;
 
-    if ((q = func_0018D740(a)) != 0) {
+    if ((q = character_table88(a)) != 0) {
         r = (char *)((unsigned short *)q + k);
         v = *(unsigned short *)r;
         r = q + v;
@@ -807,7 +807,7 @@ char *func_0018E310(unsigned char a, unsigned char k)
     return 0;
 }
 
-short *func_0018E360(unsigned short ch, unsigned char mode, unsigned char k)
+short *motion_triplet(unsigned short ch, unsigned char mode, unsigned char k)
 {
     int a;
     short *q;
@@ -815,12 +815,12 @@ short *func_0018E360(unsigned short ch, unsigned char mode, unsigned char k)
 
     switch (mode) {
     case 0:
-        if ((q = (short *)func_0018DE30(ch, 3)) != 0) {
+        if ((q = (short *)character_misc_block(ch, 3)) != 0) {
             return q + k * 3;
         }
         break;
     case 1:
-        if ((q = (short *)func_0018DE30(ch, 4)) != 0) {
+        if ((q = (short *)character_misc_block(ch, 4)) != 0) {
             return q + k * 3;
         }
         break;
@@ -828,7 +828,7 @@ short *func_0018E360(unsigned short ch, unsigned char mode, unsigned char k)
     return 0;
 }
 
-unsigned char func_0018E400(unsigned char mode, unsigned int id, unsigned short ch)
+unsigned char pose_from_buttons(unsigned char mode, unsigned int id, unsigned short ch)
 {
     int u44;
     unsigned short *q;
@@ -850,23 +850,23 @@ unsigned char func_0018E400(unsigned char mode, unsigned int id, unsigned short 
     unsigned char rnd;
 
     m = 0;
-    pad = func_00171AB0(id);
-    m = func_00171B30(pad, 1) & 3840;
+    pad = pad_of(id);
+    m = pad_read(pad, 1) & 3840;
     switch (mode) {
     case 0:
-        q = (unsigned short *)func_0018DE30(ch, 7);
+        q = (unsigned short *)character_misc_block(ch, 7);
         rnd = 0;
         break;
     case 1:
-        q = (unsigned short *)func_0018DE30(ch, 8);
+        q = (unsigned short *)character_misc_block(ch, 8);
         rnd = 0;
         break;
     case 2:
-        q = (unsigned short *)func_0018DE30(ch, 9);
+        q = (unsigned short *)character_misc_block(ch, 9);
         rnd = 1;
         break;
     case 3:
-        q = (unsigned short *)func_0018DE30(ch, 10);
+        q = (unsigned short *)character_misc_block(ch, 10);
         rnd = 0;
         break;
     }
@@ -883,14 +883,14 @@ unsigned char func_0018E400(unsigned char mode, unsigned int id, unsigned short 
                 ok = 1;
                 break;
             case 1:
-                sub = func_0018A0E0(id);
+                sub = rival_team_kind_of(id);
                 if ((e & 63) == sub) {
                     ok = 1;
                     break;
                 }
                 break;
             case 2:
-                f = func_0018A010(id);
+                f = rival_of(id);
                 if ((e & 63) == f->w234) {
                     ok = 1;
                     break;
@@ -941,7 +941,7 @@ unsigned char func_0018E400(unsigned char mode, unsigned int id, unsigned short 
 
 #ifdef NON_MATCHING
 /* 0x18E750, not matching yet */
-void *func_0018E750(char *name)
+void *file_read(char *name)
 {
     int dir[2];
     int u20;
@@ -968,64 +968,64 @@ void *func_0018E750(char *name)
 }
 #endif
 
-extern unsigned char func_0018E7A0(void);
-extern void func_0032D010(char *buf, int ch);
-extern void *func_0032C8B0(int bank, int n);
-extern void *func_0032D2A0(int ch);
-extern void func_0032D300(int ch);
-extern void *func_001A4E80(void *p);
-extern void *func_001A4B80(int size);
-int func_0018E810(unsigned short ch)
+extern unsigned char character_slot_free_find(void);
+extern void character_file_name(char *buf, int ch);
+extern void *file_part(int bank, int n);
+extern void *preloaded_find(int ch);
+extern void preloaded_forget(int ch);
+extern void *heap_block_size(void *p);
+extern void *syMalloc_as2(int size);
+int character_load(unsigned short ch)
 {
     void *p;
     char buf[64];
     CHRDATA *rec;
     unsigned char slot;
 
-    slot = func_0018E7A0();
-    if (D_009BBCC0[ch] == 255) {
-        D_009BBC40[ch] = slot;
-        rec = &D_009BBD50[slot];
+    slot = character_slot_free_find();
+    if (g_character_slot[ch] == 255) {
+        g_character_load_slot[ch] = slot;
+        rec = &g_characters[slot];
         switch (rec->b148) {
         case 0:
-            if ((signed char)func_00198080(0, 0) != -1) {
+            if ((signed char)file_slots_status(0, 0) != -1) {
                 return 0;
             }
-            D_009BBD50[slot].p120 = 0;
-            func_0032D010(buf, ch);
+            g_characters[slot].p120 = 0;
+            character_file_name(buf, ch);
             if (ch == 0x30) {
-                D_009BBD50[slot].p120 = func_0032C8B0(5, 12);
+                g_characters[slot].p120 = file_part(5, 12);
                 rec->b148 = 2;
             } else if (ch == 0x31) {
-                D_009BBD50[slot].p120 = func_0032C8B0(5, 13);
+                g_characters[slot].p120 = file_part(5, 13);
                 rec->b148 = 2;
             } else if (ch == 0x28) {
-                D_009BBD50[slot].p120 = func_0032C8B0(5, 11);
+                g_characters[slot].p120 = file_part(5, 11);
                 rec->b148 = 2;
             } else {
-                p = func_0032D2A0(ch);
+                p = preloaded_find(ch);
                 if (p) {
-                    D_009BBD50[slot].p120 = func_001A4E80(p);
-                    func_0032D300(ch);
+                    g_characters[slot].p120 = heap_block_size(p);
+                    preloaded_forget(ch);
                     rec->b148 = 2;
                 } else {
-                    D_009BBD50[slot].p120 = func_001A4B80(0x183800);
-                    func_00198200(buf, D_009BD430, &D_009BBD50[slot].p120);
+                    g_characters[slot].p120 = syMalloc_as2(0x183800);
+                    file_load_into(buf, g_file_slots, &g_characters[slot].p120);
                     rec->b148++;
                 }
             }
             break;
         case 1:
-            if ((signed char)func_00198080(0, 0) != -2) {
-                func_00197FF0();
+            if ((signed char)file_slots_status(0, 0) != -2) {
+                file_slots_clear();
                 rec->b148++;
             }
             break;
         case 2:
-            func_0018EC60(ch, slot);
-            D_009BBCC0[ch] = slot;
-            D_009BBD40++;
-            func_00197FF0();
+            character_sections_find(ch, slot);
+            g_character_slot[ch] = slot;
+            g_character_slot_next++;
+            file_slots_clear();
             return 1;
         }
         return 0;
@@ -1037,7 +1037,7 @@ int func_0018E810(unsigned short ch)
 void port_character(int ch, void *motions);      /* port/src/arcade_data.c */
 #endif
 
-void func_0018EC60(unsigned short ch, unsigned char slot)
+void character_sections_find(unsigned short ch, unsigned char slot)
 {
     unsigned int i;
     unsigned short *hdr;
@@ -1047,10 +1047,10 @@ void func_0018EC60(unsigned short ch, unsigned char slot)
     unsigned int type;
     unsigned int off;
 
-    D_009BBD50[slot].l8 = 1280;
-    D_009BBD50[slot].p20 = (char *)D_009BBD50[slot].p120;
-    D_009BBD50[slot].p120 = 0;
-    base = D_009BBD50[slot].p20;
+    g_characters[slot].l8 = 1280;
+    g_characters[slot].p20 = (char *)g_characters[slot].p120;
+    g_characters[slot].p120 = 0;
+    base = g_characters[slot].p20;
     n = *(unsigned int *)base;
     for (i = 0; i < n; i++) {
         e = ((unsigned int *)base + i)[1];
@@ -1058,86 +1058,86 @@ void func_0018EC60(unsigned short ch, unsigned char slot)
         off = e & 0xFFFFFF;
         switch (type) {
         case 0:
-            D_009BBD50[slot].p36 = (void *)(base + off);
+            g_characters[slot].p36 = (void *)(base + off);
             break;
         case 1:
-            D_009BBD50[slot].p32 = (void *)(base + off);
+            g_characters[slot].p32 = (void *)(base + off);
             break;
         case 2:
-            D_009BBD50[slot].p64 = (void *)(base + off);
+            g_characters[slot].p64 = (void *)(base + off);
             break;
         case 3:
-            D_009BBD50[slot].p68 = (void *)(base + off);
+            g_characters[slot].p68 = (void *)(base + off);
             break;
         case 4:
-            D_009BBD50[slot].p40 = (void *)(base + off);
+            g_characters[slot].p40 = (void *)(base + off);
             break;
         case 5:
-            D_009BBD50[slot].p44 = (void *)(base + off);
+            g_characters[slot].p44 = (void *)(base + off);
             break;
         case 6:
-            D_009BBD50[slot].p48 = (void *)(base + off);
+            g_characters[slot].p48 = (void *)(base + off);
             break;
         case 7:
-            D_009BBD50[slot].p52 = (void *)(base + off);
+            g_characters[slot].p52 = (void *)(base + off);
             break;
         case 8:
-            D_009BBD50[slot].p56 = (void *)(base + off);
+            g_characters[slot].p56 = (void *)(base + off);
             break;
         case 9:
-            D_009BBD50[slot].p60 = (void *)(base + off);
+            g_characters[slot].p60 = (void *)(base + off);
             break;
         case 10:
-            D_009BBD50[slot].p24 = (void *)(base + off);
+            g_characters[slot].p24 = (void *)(base + off);
             break;
         case 11:
-            D_009BBD50[slot].p28 = (void *)(base + off);
+            g_characters[slot].p28 = (void *)(base + off);
             break;
         case 12:
             hdr = (unsigned short *)(base + off);
-            D_009BBD50[slot].w108 = hdr[0];
-            D_009BBD50[slot].w110 = hdr[1];
-            D_009BBD50[slot].w112 = hdr[2];
-            D_009BBD50[slot].w114 = hdr[3];
-            D_009BBD50[slot].l12 = hdr[4];
-            D_009BBD50[slot].l16 = hdr[5];
-            D_009BBD50[slot].w116 = hdr[6];
+            g_characters[slot].w108 = hdr[0];
+            g_characters[slot].w110 = hdr[1];
+            g_characters[slot].w112 = hdr[2];
+            g_characters[slot].w114 = hdr[3];
+            g_characters[slot].l12 = hdr[4];
+            g_characters[slot].l16 = hdr[5];
+            g_characters[slot].w116 = hdr[6];
             break;
         case 22:
-            D_009BBD50[slot].l4 = D_009BBD50[slot].w108;
-            D_009BBD50[slot].l4 = D_009BBD50[slot].w110;
-            D_009BBD50[slot].p0 = base + off;
+            g_characters[slot].l4 = g_characters[slot].w108;
+            g_characters[slot].l4 = g_characters[slot].w110;
+            g_characters[slot].p0 = base + off;
             break;
         case 13:
-            D_009BBD50[slot].p80 = (void *)(base + off);
+            g_characters[slot].p80 = (void *)(base + off);
             break;
         case 14:
-            D_009BBD50[slot].p72 = (void *)(base + off);
+            g_characters[slot].p72 = (void *)(base + off);
             break;
         case 15:
-            D_009BBD50[slot].p84 = (void *)(base + off);
+            g_characters[slot].p84 = (void *)(base + off);
             break;
         case 16:
-            D_009BBD50[slot].p76 = (void *)(base + off);
+            g_characters[slot].p76 = (void *)(base + off);
             break;
         case 17:
-            D_009BBD50[slot].p88 = (void *)(base + off);
+            g_characters[slot].p88 = (void *)(base + off);
             break;
         case 18:
-            D_009BBD50[slot].p92 = (void *)(base + off);
+            g_characters[slot].p92 = (void *)(base + off);
             break;
         case 19:
-            D_009BBD50[slot].p96 = (void *)(base + off);
+            g_characters[slot].p96 = (void *)(base + off);
             break;
         case 20:
-            D_009BBD50[slot].p100 = (void *)(base + off);
+            g_characters[slot].p100 = (void *)(base + off);
             break;
         }
     }
-    PORT_ONLY(port_character(ch, D_009BBD50[slot].p24);)
+    PORT_ONLY(port_character(ch, g_characters[slot].p24);)
 }
 
-void func_0018EFC0(unsigned short ch, NJS_TEXLIST *list, NJS_TEXNAME *name, NJS_TEXINFO *info, int gidx)
+void character_textures_make(unsigned short ch, NJS_TEXLIST *list, NJS_TEXNAME *name, NJS_TEXINFO *info, int gidx)
 {
     unsigned char slot;
     int i;
@@ -1145,89 +1145,89 @@ void func_0018EFC0(unsigned short ch, NJS_TEXLIST *list, NJS_TEXNAME *name, NJS_
     int k;
     char *p;
 
-    slot = D_009BBCC0[ch];
-    D_009BBD50[slot].w110 = D_009BBD50[slot].w110 / 16;
-    D_009BBD50[slot].w112 = D_009BBD50[slot].w112 / 16;
-    D_009BBD50[slot].w114 = D_009BBD50[slot].w114 * 16;
-    D_009BBD50[slot].l16 = D_009BBD50[slot].l16 * 16;
+    slot = g_character_slot[ch];
+    g_characters[slot].w110 = g_characters[slot].w110 / 16;
+    g_characters[slot].w112 = g_characters[slot].w112 / 16;
+    g_characters[slot].w114 = g_characters[slot].w114 * 16;
+    g_characters[slot].l16 = g_characters[slot].l16 * 16;
     k = 0;
-    for (i = 0; i < D_009BBD50[slot].w108; i++) {
-        p = D_009BBD50[slot].p0 + D_009BBD50[slot].w110 * 16 * i * 32;
-        for (j = 0; j < D_009BBD50[slot].w110; j++) {
-            if (D_009BBD50[slot].w112 <= D_009BBD50[slot].w110 * i + j) {
+    for (i = 0; i < g_characters[slot].w108; i++) {
+        p = g_characters[slot].p0 + g_characters[slot].w110 * 16 * i * 32;
+        for (j = 0; j < g_characters[slot].w110; j++) {
+            if (g_characters[slot].w112 <= g_characters[slot].w110 * i + j) {
                 break;
             }
-            njSetTextureInfo(info, p, 1280, D_009BBD50[slot].l12, D_009BBD50[slot].l16);
+            njSetTextureInfo(info, p, 1280, g_characters[slot].l12, g_characters[slot].l16);
             njSetTextureName(name, info, gidx + k, 0x40800000);
-            p += D_009BBD50[slot].w114;
+            p += g_characters[slot].w114;
             info++;
             name++;
             k++;
         }
     }
-    list->nbTexture = D_009BBD50[slot].w112;
+    list->nbTexture = g_characters[slot].w112;
 }
 
-void func_0018F1F0(unsigned short ch)
+void character_free(unsigned short ch)
 {
     unsigned char slot;
     char u4[16];
     CHRDATA *rec;
 
-    slot = D_009BBC40[ch];
+    slot = g_character_load_slot[ch];
     if (slot != 255) {
-        rec = &D_009BBD50[slot];
+        rec = &g_characters[slot];
         if (rec->p20) {
-            func_0018F420((void **)&rec->p20);
+            free_and_clear((void **)&rec->p20);
         }
         if (rec->p120) {
-            func_0018F420((void **)&rec->p120);
+            free_and_clear((void **)&rec->p120);
         }
-        func_0018D4F0(rec);
-        D_009BBCC0[ch] = 255;
-        D_009BBC40[ch] = 255;
+        character_slot_clear(rec);
+        g_character_slot[ch] = 255;
+        g_character_load_slot[ch] = 255;
     }
 }
 
-void func_0018F2B0(unsigned short mode)
+void sound_tables_free(unsigned short mode)
 {
     switch (mode) {
     case 0:
-        func_0018F420(&D_009BBC30);
-        func_0018F420(&D_009BBC34);
-        func_0018F420(&D_009BBC38);
-        func_0018F420(&D_009BBC3C);
+        free_and_clear(&g_sound_tables);
+        free_and_clear(&D_009BBC34);
+        free_and_clear(&D_009BBC38);
+        free_and_clear(&D_009BBC3C);
         break;
     case 1:
-        func_0018F420(&D_009BBC20);
-        func_0018F420(&D_009BBC24);
-        func_0018F420(&D_009BBC28);
-        func_0018F420(&D_009BBC2C);
+        free_and_clear(&D_009BBC20);
+        free_and_clear(&D_009BBC24);
+        free_and_clear(&D_009BBC28);
+        free_and_clear(&D_009BBC2C);
         break;
     case 2:
-        func_0018F420(&D_009BBC10);
-        func_0018F420(&D_009BBC14);
-        func_0018F420(&D_009BBC18);
-        func_0018F420(&D_009BBC1C);
+        free_and_clear(&g_demo_sounds1);
+        free_and_clear(&g_demo_sounds2);
+        free_and_clear(&g_demo_sounds3);
+        free_and_clear(&g_demo_sounds4);
         break;
     case 3:
-        func_0018F420(&D_009BBC10);
-        func_0018F420(&D_009BBC14);
-        func_0018F420(&D_009BBC18);
-        func_0018F420(&D_009BBC1C);
+        free_and_clear(&g_demo_sounds1);
+        free_and_clear(&g_demo_sounds2);
+        free_and_clear(&g_demo_sounds3);
+        free_and_clear(&g_demo_sounds4);
         break;
     }
-    func_00197F80();
+    file_slots_close();
 }
 
 #ifdef NON_MATCHING
 /* 0x32D1D0, not matching yet */
-void func_0032D1D0(void)
+void hud_files_free(void)
 {
 }
 #endif
 
-void func_0018F420(void **p)
+void free_and_clear(void **p)
 {
     if (*p) {
         syFree(*p);
@@ -1235,33 +1235,33 @@ void func_0018F420(void **p)
     }
 }
 
-int func_0018F460(void)
+int file_list_clear(void)
 {
     int i;
 
     for (i = 0; i < 32; i++) {
-        D_009BBB70[i] = 0;
+        g_loaded_files[i] = 0;
     }
     return 0;
 }
 
-int func_0018F4B0(char **list, int n)
+int file_list_load(char **list, int n)
 {
     int i;
     char **q;
     char c;
 
-    if (func_00198080(0, n - 1) == -1) {
+    if (file_slots_status(0, n - 1) == -1) {
         q = list;
         for (i = 0; i < n; i++) {
-            func_00198140(*q, &D_009BD430[i], &D_009BBB70[i]);
+            file_load(*q, &g_file_slots[i], &g_loaded_files[i]);
             q++;
         }
     }
-    c = func_00198080(0, n - 1);
+    c = file_slots_status(0, n - 1);
     if (c == -1 || c == -6) {
-        func_00197F80();
-        func_00197FF0();
+        file_slots_close();
+        file_slots_clear();
         return 1;
     }
     if (c < -2) {
@@ -1270,11 +1270,11 @@ int func_0018F4B0(char **list, int n)
     return 0;
 }
 
-void func_0018F5A0(void)
+void file_list_free(void)
 {
     int i;
 
     for (i = 0; i < 32; i++) {
-        func_0018F420(&D_009BBB70[i]);
+        free_and_clear(&g_loaded_files[i]);
     }
 }

@@ -19,30 +19,30 @@ typedef struct {
 
 extern T_13B460 teams[];
 
-extern u8 func_0013B010(s32, s32);
-extern u8 func_0033DE90(void);
-extern void func_00321410(M_13B460 *, s32);
-extern void func_0033DDA0(void);
-extern void func_0033DF10(s32, s32);
-extern void func_0033DFC0(s32);
+extern u8 color_not_taken(s32, s32);
+extern u8 random_character_take(void);
+extern void member_files_load_now(M_13B460 *, s32);
+extern void random_characters_available(void);
+extern void random_member_repeats_mark(s32, s32);
+extern void random_team_for_side(s32);
 
 /* 0x33DFC0 */
-void func_0033DFC0(s32 side) {
+void random_team_for_side(s32 side) {
     T_13B460 *t = (u8)side & 1 ? &teams[1] : &teams[0];
     u8 at = (u8)side & 1 ? 3 : 0;
     s32 i;
-    func_0033DF10(side, 0);
-    func_0033DF10(side, 1);
-    func_0033DF10(side, 2);
-    func_0033DDA0();
+    random_member_repeats_mark(side, 0);
+    random_member_repeats_mark(side, 1);
+    random_member_repeats_mark(side, 2);
+    random_characters_available();
     for (i = 0; i < 3; i++) {
-        u8 c = func_0033DE90();
-        u8 k = func_0013B010(c, 0x100);
+        u8 c = random_character_take();
+        u8 k = color_not_taken(c, 0x100);
         t->m[i].d = c;
         t->m[i].chr = c;
         t->m[i].e[0] = k;
         t->m[i].c[0] = k;
         t->m[i].e[1] = k;
-        func_00321410(&t->m[i], at + i);
+        member_files_load_now(&t->m[i], at + i);
     }
 }

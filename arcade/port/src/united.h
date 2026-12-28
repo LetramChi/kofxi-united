@@ -4,6 +4,7 @@
  * with these two names to be seen from outside and nothing else. Alone, the program is as it always was. */
 #ifndef PORT_UNITED_H
 #define PORT_UNITED_H
+#include "line.h"
 
 typedef struct {
     void *place;                        /* Windows' WINDOWPLACEMENT, of the window to be in the place of; 0: there is none. It has the last one after */
@@ -12,6 +13,12 @@ typedef struct {
     int (*find)(const char *name, unsigned long *sector, unsigned long *size);          /* the PS2 disc's files, as "DATA/PLA/0000.UNI". 0: not there */
     int (*read)(unsigned long sector, unsigned long n, void *to);                       /* its sectors */
     int (*save)(const char *file);      /* the options, written in that file, go to kofxi.ini, which is of both */
+    NETLINE *net;                          /* a match online: the line of the room, with the other player at the other end; 0: there is none */
+    const char *name;                   /* the player's */
+    int set;                            /* options.set */
+    char said[160];                     /* why it ended, or did not begin; "": the players chose to */
+    const char *replay;                 /* a fight that is kept, to be seen: then the player goes back. 0: there is none */
+    int only_ready;                     /* it only gets its files, if they are not there */
     int people;                         /* the PS2 version's files are there */
 } UNITED;
 

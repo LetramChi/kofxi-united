@@ -23,10 +23,10 @@ typedef struct {
 
 extern T_13B460 teams[];
 
-extern u8 func_0018BA10(s32, S9_18BA10 *);
+extern u8 team_has_three_of(s32, S9_18BA10 *);
 
 /* 0x18BA10 */
-u8 func_0018BA10(s32 n, S9_18BA10 *s) {
+u8 team_has_three_of(s32 n, S9_18BA10 *s) {
     M_13B460 *m;
     u8 *l;
     u8 i;

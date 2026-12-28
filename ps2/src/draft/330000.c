@@ -83,29 +83,29 @@ extern s8 D_00404648[];
 extern u8 D_003D1A38[];
 extern u8 D_003D1A48[];
 extern u8 D_003D1A50[][6];
-extern u8 D_009E95C0;
-extern u8 D_009E9738;
-extern u8 D_01DDE810;
+extern u8 g_command_play_mode;
+extern u8 g_paused;
+extern u8 g_menu_flags;
 extern u8 game_mode;
 
-extern K_32FF70 *func_00155B50(void (*)(void), s8 *, s32, s32, s32);
-extern s32 func_00155CA0();
-extern s32 func_001A3210(void);
-extern s32 func_00302D60();
-extern s32 func_00302DB0();
-extern s32 func_00330180(W_330180 *);
-extern void func_00302AE0(R_330D40 *, s32, s32);
-extern void func_00302BA0(R_330D40 *, s32, s32, s32);
-extern void func_00302EA0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_00330010(void (*f)(void), s8, s8, s16, s16, s32);
-extern void func_003300B0(W_3300B0 *);
-extern void func_00330220(void *);
-extern void func_00330350(void);
-extern void func_00330D40(K_3303D0 *);
+extern K_32FF70 *task_start(void (*)(void), s8 *, s32, s32, s32);
+extern s32 task_end();
+extern s32 pad_missing(void);
+extern s32 pause_shade_draw();
+extern s32 pause_shade_draw_2();
+extern s32 menu_item_leave_step(W_330180 *);
+extern void menu_part_draw(R_330D40 *, s32, s32);
+extern void menu_part_draw_alpha(R_330D40 *, s32, s32, s32);
+extern void menu_quad_add(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void menu_item_slide_in_last(void (*f)(void), s8, s8, s16, s16, s32);
+extern void menu_item_slide_step(W_3300B0 *);
+extern void menu_item_move(void *);
+extern void pause_shade_task(void);
+extern void main_menu_item_task(K_3303D0 *);
 
 /* 0x330010 */
-void func_00330010(void (*f)(void), s8 a, s8 b, s16 x, s16 y, s32 to) {
-    W_32FF70 *w = func_00155B50(f, D_00404648, 0, 0x34, 0)->w;
+void menu_item_slide_in_last(void (*f)(void), s8 a, s8 b, s16 x, s16 y, s32 to) {
+    W_32FF70 *w = task_start(f, D_00404648, 0, 0x34, 0)->w;
     w->c = a;
     w->a = b;
     w->x = x;
@@ -117,14 +117,14 @@ void func_00330010(void (*f)(void), s8 a, s8 b, s16 x, s16 y, s32 to) {
 }
 
 /* 0x3300B0 */
-void func_003300B0(W_3300B0 *w) {
+void menu_item_slide_step(W_3300B0 *w) {
     if (w->way == 0) {
         w->x += (s16)w->v;
         if (w->x >= w->to) {
             w->x = w->to;
             w->st += 1;
             if (w->last) {
-                D_01DDE810 |= 2;
+                g_menu_flags |= 2;
             }
         }
     } else {
@@ -133,25 +133,25 @@ void func_003300B0(W_3300B0 *w) {
             w->x = w->to;
             w->st += 1;
             if (w->last) {
-                D_01DDE810 |= 2;
+                g_menu_flags |= 2;
             }
         }
     }
 }
 
 /* 0x330180 */
-s32 func_00330180(W_330180 *w) {
+s32 menu_item_leave_step(W_330180 *w) {
     if (w->way == 0) {
         w->x -= 0x30;
         if (w->x < -0x11F) {
             w->x = -0x120;
-            D_01DDE810 |= 2;
+            g_menu_flags |= 2;
             return 1;
         }
     } else {
         w->x += 0x30;
         if (w->x > 0x280) {
-            D_01DDE810 |= 2;
+            g_menu_flags |= 2;
             w->x = 0x280;
             return 1;
         }
@@ -160,84 +160,94 @@ s32 func_00330180(W_330180 *w) {
 }
 
 /* 0x330350 */
-void func_00330350(void) {
-    if (D_009E9738 == 0) {
-        func_00155CA0();
+void pause_shade_task(void) {
+    if (g_paused == 0) {
+        task_end();
     }
     if (game_mode == 8) {
-        if (D_009E95C0 == 9) {
-            func_00302DB0();
+        if (g_command_play_mode == 9) {
+            pause_shade_draw_2();
             return;
         }
-        func_00302D60();
+        pause_shade_draw();
         return;
     }
-    func_00302DB0();
+    pause_shade_draw_2();
 }
 
 #ifdef KOFXI_PORT
-extern int port_arcade_here;
+extern int port_arcade_here, port_exit_here, port_replays_here;
+extern int port_exit_asks(void);
+extern void port_exit_draw(void);
 extern void port_menu_name(int, int, int);
-/* the names of the two the port changes; the others, the game's */
-#define NAME(id, x, y) ((id) == 6 || (id) == 9 ? port_menu_name((id) == 9, x, y) : func_00302AE0(&D_003D18F0[D_003D1A38[id]], x, y))
-#define CHOSEN(id) (port_arcade_here ? (id) == 9 : (id) == D_003D1A50[main_menu_column][main_menu_row])
+/* the names of the three the port changes; the others, the game's */
+#define NAME(id, x, y) ((id) == 6 || (id) > 8 ? port_menu_name(id, x, y) : menu_part_draw(&D_003D18F0[D_003D1A38[id]], x, y))
+#define CHOSEN(id) (port_arcade_here ? (id) == 9 : port_exit_here ? (id) == 10 : port_replays_here ? (id) == 11 : (id) == D_003D1A50[main_menu_column][main_menu_row])
 #define ROW_CHOSEN !port_arcade_here &&
 #else
-#define NAME(id, x, y) func_00302AE0(&D_003D18F0[D_003D1A38[id]], x, y)
+#define NAME(id, x, y) menu_part_draw(&D_003D18F0[D_003D1A38[id]], x, y)
 #define CHOSEN(id) ((id) == D_003D1A50[main_menu_column][main_menu_row])
 #define ROW_CHOSEN
 #endif
 
 /* 0x330D40 */
-void func_00330D40(K_3303D0 *t) {
+void main_menu_item_task(K_3303D0 *t) {
     u32 x2;
     W_3303D0 *w;
     R_330D40 *r;
     s32 y2;
-    s32 n = (func_001A3210()) ? ((u8)11) : ((u8)9);
+    s32 n = (pad_missing()) ? ((u8)11) : ((u8)9);
     s32 x3;
     R_330D40 *rn;
     s32 y;
     s32 x;
-    func_00330220(t);
+    menu_item_move(t);
     w = t->w;
+#ifdef KOFXI_PORT
+    if (port_exit_asks()) {     /* EXIT GAME's question, in the place of the list */
+        if (w->id == 9) {
+            port_exit_draw();
+        }
+        return;
+    }
+#endif
     x = w->x;
     y = w->y;
     if (w->id < 3) {
-        func_00302BA0(&D_003D1980, x, y, 0xA0);
+        menu_part_draw_alpha(&D_003D1980, x, y, 0xA0);
         y2 = y - 16;
         x2 = x + 0x20;
         r = (R_330D40 *)(&D_003D198C);
-        func_00302EA0(x2, y2, -0x57CD, 0xD0, 0x20, r->x, r->y, r->w, r->h, 0xA0, 0, 1);
-        func_00302BA0(&D_003D1998, x + 0xF0, y, 0xA0);
-        func_00302AE0(&D_003D18F0[D_003D1A38[w->id]], x, y);
+        menu_quad_add(x2, y2, -0x57CD, 0xD0, 0x20, r->x, r->y, r->w, r->h, 0xA0, 0, 1);
+        menu_part_draw_alpha(&D_003D1998, x + 0xF0, y, 0xA0);
+        menu_part_draw(&D_003D18F0[D_003D1A38[w->id]], x, y);
         x3 = x + 0x100;
         rn = &D_003D18F0[n];
-        func_00302AE0(rn, x3, y);
+        menu_part_draw(rn, x3, y);
         if (ROW_CHOSEN (main_menu_row < 3) && (main_menu_row == w->id)) {
             if (main_menu_column == 0) {
-                func_00302AE0(&D_003D19EC, x, y);
+                menu_part_draw(&D_003D19EC, x, y);
                 r = (R_330D40 *)(&D_003D19F8);
-                func_00302EA0(x2, y2, -0x57CD, 0xC0, 0x20, r->x, r->y, r->w, r->h, 0xFF, 0, 1);
-                func_00302AE0(&D_003D1A04, x + 0xE0, y);
-                func_00302AE0(&D_003D18F0[D_003D1A38[w->id]], x, y);
-                func_00302AE0(rn, x3, y);
+                menu_quad_add(x2, y2, -0x57CD, 0xC0, 0x20, r->x, r->y, r->w, r->h, 0xFF, 0, 1);
+                menu_part_draw(&D_003D1A04, x + 0xE0, y);
+                menu_part_draw(&D_003D18F0[D_003D1A38[w->id]], x, y);
+                menu_part_draw(rn, x3, y);
             } else {
-                func_00302AE0(&D_003D18F0[D_003D1A48[w->id]], x, y);
-                func_00302AE0(&D_003D1968, x3, y);
+                menu_part_draw(&D_003D18F0[D_003D1A48[w->id]], x, y);
+                menu_part_draw(&D_003D1968, x3, y);
             }
         }
     } else if (CHOSEN(w->id)) {
-        func_00302AE0(&D_003D19EC, x, y);
+        menu_part_draw(&D_003D19EC, x, y);
         r = (R_330D40 *)(&D_003D19F8);
-        func_00302EA0(x + 0x20, y - 16, -0x57CD, 0xC0, 0x20, r->x, r->y, r->w, r->h, 0xFF, 0, 1);
-        func_00302AE0(&D_003D1A04, x + 0xE0, y);
+        menu_quad_add(x + 0x20, y - 16, -0x57CD, 0xC0, 0x20, r->x, r->y, r->w, r->h, 0xFF, 0, 1);
+        menu_part_draw(&D_003D1A04, x + 0xE0, y);
         NAME(w->id, x, y);
     } else {
-        func_00302BA0(&D_003D19A4, x, y, 0xA0);
+        menu_part_draw_alpha(&D_003D19A4, x, y, 0xA0);
         r = (R_330D40 *)(&D_003D19B0);
-        func_00302EA0(x + 0x20, y - 16, -0x57CD, 0xC0, 0x20, r->x, r->y, r->w, r->h, 0xA0, 0, 1);
-        func_00302BA0(&D_003D19BC, x + 0xE0, y, 0xA0);
+        menu_quad_add(x + 0x20, y - 16, -0x57CD, 0xC0, 0x20, r->x, r->y, r->w, r->h, 0xA0, 0, 1);
+        menu_part_draw_alpha(&D_003D19BC, x + 0xE0, y, 0xA0);
         NAME(w->id, x, y);
     }
 }

@@ -28,13 +28,13 @@ extern u16 pads;
 extern u8 D_009BEA10;
 extern u8 D_009BEA14;
 
-extern s32 func_001A2CA0(void);
-extern s32 func_001A2D00(void);
-extern void func_001A21D0(void);
-extern void func_001A2E80(void);
+extern s32 soft_reset_buttons(void);
+extern s32 progressive_buttons(void);
+extern void pads_poll(void);
+extern void vibration_clear(void);
 
 /* 0x1A2CA0 */
-s32 func_001A2CA0(void) {
+s32 soft_reset_buttons(void) {
     if (((s16)(pads & 0xF09) ^ 0xF09) == 0) {
         return 1;
     }
@@ -45,19 +45,19 @@ s32 func_001A2CA0(void) {
 }
 
 /* 0x1A2D00 */
-s32 func_001A2D00(void) {
+s32 progressive_buttons(void) {
     s32 temp_v1;
 
-    func_001A21D0();
+    pads_poll();
     if (D_009BEA10 == 3) {
-        func_001A21D0();
+        pads_poll();
         if (((s16)(pads & 0x5000) ^ 0x5000) == 0) {
             progressive_asked = 1;
             return 0;
         }
     }
     if (D_009BEA14 == 3) {
-        func_001A21D0();
+        pads_poll();
         if (((s16)(D_009BEA2C & 0x5000) ^ 0x5000) == 0) {
             progressive_asked = 1;
             return 0;
@@ -77,7 +77,7 @@ s32 func_001A2D00(void) {
 }
 
 /* 0x1A2E80 */
-void func_001A2E80(void) {
+void vibration_clear(void) {
     u8 i, n;
     for (i = 0; i < 2; i++) {
         for (n = 0; n < 4; n++) {

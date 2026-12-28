@@ -10,19 +10,20 @@
 #include "pads.h"
 #include "options.h"
 #include "over.h"
+#include "netplay.h"
 #include "menu.h"
 #include "training.h"
 #include "dummy.h"
 #include "place.h"
 #include "about.h"
 #include "point.h"
+#include "practice.h"
 
 /* the left column. page: of the table of options, or one of these */
 enum { RESUME = -1, HELP = -2, ARCADE = -3, RESTART = -4, QUIT = -5, NETPLAY = -6 };
 static const struct { const char *name; int page; const char *help; const char *really; } list[] = {
     { "RESUME", RESUME, "BACK TO THE GAME" },
-    { "TRAINING", TRAINING, "WHAT IS SEEN OF THE FIGHT, LIFE, GAUGES AND CLOCK" },
-    { "DUMMY", DUMMY, "WHAT THE OTHER ONE DOES, AND ITS RECORDINGS" },
+    { "TRAINING", TRAINING, "WHAT IS SEEN OF THE FIGHT. THE DUMMY, LIFE AND GAUGES ARE IN PRACTICE" },
     { "GAME", GAME, "CHARACTERS, MATCHES AND THE BUTTONS OF THE MENUS" },
     { "NETPLAY", NETPLAY, "NOT READY YET" },
     { "CONTROLS", CONTROLS, "THE KEYBOARD, THE GAMEPADS AND THEIR BUTTONS" },
@@ -48,6 +49,7 @@ enum { CHOOSE_ONE, BUTTONS_PAGE };        /* the pages of the controls */
 #define GAP 5                           /* before the factory settings */
 
 static int open, item, line, right;     /* right: the cursor is among the options */
+static int high(int n) { return n > 17 ? 10 : ROW; }     /* of a row on the right: the page of the buttons has 19 */
 static int sure;                        /* RESTART, QUIT or the factory settings: it was pressed once */
 static int last_item, last_line;        /* where the options were left */
 static int reading;                     /* a page of text, HOTKEYS or ABOUT */
@@ -76,7 +78,7 @@ void menu_notice(const char *what, const char *value)
 }
 
 /* the rows on the right: of the table, or less than 0. BIND - d: the key and the button of DO_ d. TITLE - i: the title of option i */
-enum { PLAYER = -1, FACTORY = -2, QUICK = -3, TRY = -5, HOTKEYS = -7, ABOUT = -8, DEVICE = -11, CHANGE = -12, LAYOUT = -14, GAUGES = -10, BIND = -50, TITLE = -100 };
+enum { PLAYER = -1, FACTORY = -2, QUICK = -3, TRY = -5, HOTKEYS = -7, ABOUT = -8, DEVICE = -11, CHANGE = -12, LAYOUT = -14, BIND = -50, TITLE = -100 };
 #define IS_BIND(r) ((r) <= BIND && (r) > TITLE)
 
 static int is_device(const OPTION *o) { return o->value == &options.device[0] || o->value == &options.device[1]; }
@@ -86,7 +88,6 @@ static int mine(const OPTION *o)
     int page = list[item].page;
 
     if (!o->label) return 0;
-    if (page == TRAINING) return o->page == TRAINING || o->page == PRACTICE;
     if (page == VIDEO) return o->page == VIDEO || o->page == SOUND;
     if (page != CONTROLS) return o->page == page;
     if (under_controls == CHOOSE_ONE) return o->page == CONTROLS || is_device(o);
@@ -115,32 +116,16 @@ static int rows(int *row)
     }
     for (i = 0; i < options_count; i++) if (mine(&option_table[i]) && !is_device(&option_table[i])) {
         const int *v = option_table[i].value;
-        if (v == &options.skill || v == &options.guard_gauge) continue;
         if (option_table[i].title) row[n++] = TITLE - i;
-        row[n++] = v == &options.power ? GAUGES : i;
+        row[n++] = i;
     }
     row[n++] = FACTORY;
     return n;
 }
 
-/* the three gauges in one row; the file has them apart */
-static const OPTION *gauge(void)
-{
-    int i;
-
-    for (i = 0; option_table[i].value != &options.power; i++) {}
-    return &option_table[i];
-}
-static int gauges_mixed(void) { return options.power != options.skill || options.power != options.guard_gauge; }
-
 /* why an option does nothing now; 0: it does */
 static const char *idle(const OPTION *o)
 {
-    const int *of_dummy[] = { &options.dummy_guard, &options.throws, &options.ukemi, &options.dummy_counter, &options.tape,
-                              &options.record_delay, &options.plays, &options.dummy_reversal };
-    unsigned i;
-
-    if (!options.dummy) for (i = 0; i < sizeof of_dummy / sizeof of_dummy[0]; i++) if (o->value == of_dummy[i]) return "ONLY WITH THE DUMMY ON";
     if (o->value == &options.swap && training_people() == 1) return "ONLY WITH TWO PLAYERS";
     return 0;
 }
@@ -150,7 +135,7 @@ static void read_it(LAYER *l)
 {
     static const char *const keys[][2] = {
         { "F1", "THIS MENU" }, { "F4", "FRAME METER" }, { "F5", "TRAINING POINT: KEEPS THIS MOMENT" }, { "F8", "TRAINING POINT: BACK TO IT" },
-        { "F6", "DUMMY: RECORDS, AND ENDS IT" }, { "F7", "HITBOXES" }, { "F9", "DUMMY: PLAYS THE SLOT, AND STOPS" },
+        { "F6", "IN PRACTICE: RECORDS, AND ENDS IT" }, { "F7", "HITBOXES" }, { "F9", "IN PRACTICE: PLAYS, AND STOPS" },
         { "F10", "PAUSE, WITHOUT THE MENU" }, { "F11", "FULL SCREEN. ALT + ENTER TOO" }, { "F12", "ONE FRAME, AND PAUSE" },
         { "BACKSPACE", "START POSITIONS. HOLDING LEFT OR" }, { "", "RIGHT: THAT CORNER" }, { "ENTER", "START TOO, IF NOBODY USES IT" }, { 0, 0 } };
     int y = TOP;
@@ -183,22 +168,23 @@ static void disc(LAYER *l, int x, int y, int r, unsigned long c)
     }
 }
 
-/* the panel of player p: the lever, and the buttons as its layout has them. r: of a button; how: 2 hot, 1 done, 0 nothing, for each */
-static void panel(LAYER *l, int p, int x, int y, int r, int dx, int dy, const int *how, const char (*under_it)[16])
+/* the panel of player p: the lever, and square, cross, triangle, circle and R1 in their places. fight: with what each does in the fight, as KEY
+ * SETTING has it. r: of a button; how: 2 hot, 1 done, 0 nothing, for each */
+static void panel(LAYER *l, int p, int x, int y, int r, int dx, int dy, const int *how, const char (*under_it)[16], int fight)
 {
-    typedef struct { int x, y; char name[2]; } PLACE;
-    static const PLACE layouts[2][5] = {
-        { { 0, 0, "A" }, { 0, 1, "B" }, { 1, 0, "C" }, { 1, 1, "D" }, { 2, 0, "E" } },       /* the arcade's */
-        { { 0, 0, "A" }, { 1, 0, "B" }, { 0, 1, "C" }, { 1, 1, "D" }, { 2, 0, "E" } } };
-    const PLACE *at = layouts[!!options.layout[p]];
+    static const struct { int x, y; char name[3]; } at[5] = { { 0, 0, "SQ" }, { 0, 1, "X" }, { 1, 0, "TR" }, { 1, 1, "O" }, { 2, 0, "R1" } };
+    static const char does[13][2] = { "-", "A", "B", "C", "D", "-", "E", "-", "-", "-", "-", "-", "-" };
+    const u8 *setting = (const u8 *)0x9CB250 + 9 * p;
     int k, step = 2 * r + 6, big = r > 15 ? 2 : 1;
 
     disc(l, x + r + 6, y + r + 8, r + 6, 0xFF2A2C34UL);
     disc(l, x + r + 6 + dx * r / 2, y + r + 8 + dy * r / 2, r / 2, dx || dy ? C_ORANGE : C_GREY);
     for (k = 0; k < 5; k++) {
+        const char *name;
         int cx = x + 3 * r + 18 + at[k].x * step + r, cy = y + r + at[k].y * (step + (under_it ? 12 : 0));
         disc(l, cx, cy, r, how[k] == 2 ? C_ORANGE : how[k] ? 0xFF3FA05AUL : 0xFF2A2C34UL);
-        over_write(l, cx - 3 * big + 1, cy - 4 * big + 1, big, at[k].name, how[k] ? 0xFF101010UL : C_GREY);
+        name = !fight ? at[k].name : setting[k] < 13 ? does[setting[k]] : "-";
+        over_write(l, cx - 3 * big * (int)strlen(name) + 1, cy - 4 * big + 1, big, name, how[k] ? 0xFF101010UL : C_GREY);
         if (under_it) over_write(l, cx - 3 * (int)strlen(under_it[k]), cy + r + 4, 1, under_it[k], C_WHITE);
     }
 }
@@ -234,7 +220,7 @@ static void try_them(LAYER *l)
         device_name(i, s, sizeof s);
         over_write(l, x, y + 20, 1, s, C_GREY);
         y += 38;
-        panel(l, i, x, y, 12, !!(b & 0x20) - !!(b & 0x80), !!(b & 0x40) - !!(b & 0x10), how, 0);
+        panel(l, i, x, y, 12, !!(b & 0x20) - !!(b & 0x80), !!(b & 0x40) - !!(b & 0x10), how, 0, 1);
         y += 66;
         small(l, x, y, "START", b & 8 ? 2 : 0);
         small(l, x + 46, y, "SELECT", b & 1 ? 2 : 0);
@@ -254,7 +240,7 @@ static void try_them(LAYER *l)
 }
 
 /* the buttons one after another, on the same panel */
-static const char *const moves[] = { "UP", "DOWN", "LEFT", "RIGHT", "A: LIGHT PUNCH", "B: LIGHT KICK", "C: STRONG PUNCH", "D: STRONG KICK", "E: SPECIAL ATTACK", "START", "SELECT", "L1", "L2", "R2",
+static const char *const moves[] = { "UP", "DOWN", "LEFT", "RIGHT", "SQUARE", "CROSS", "TRIANGLE", "CIRCLE", "R1", "START", "SELECT", "L1", "L2", "R2",
                                      "TRAINING POINT", "DUMMY RECORDING", "START POSITIONS" };
 
 static void quick_remap(LAYER *l)
@@ -272,7 +258,7 @@ static void quick_remap(LAYER *l)
         over_write(l, LEFT + 2, TOP + 16, 2, s, C_GOLD);
     }
     for (k = 0; k < MAPPED; k++) how[k] = k < mapping - 1 ? 1 : k == mapping - 1 ? 2 : 0;
-    panel(l, player, LEFT + 14, TOP + 46, 22, 0, 0, how, (const char (*)[16])mapped);
+    panel(l, player, LEFT + 14, TOP + 46, 22, 0, 0, how, (const char (*)[16])mapped, 0);
     small(l, LEFT + 14, TOP + 170, "START", how[5]);
     over_write(l, LEFT + 60, TOP + 173, 1, mapped[5], C_WHITE);
     small(l, LEFT + 134, TOP + 170, "SELECT", how[6]);
@@ -301,9 +287,9 @@ static void menu(LAYER *l)
         over_write(l, 13, y, 1, name, here ? right ? C_ORANGE : 0xFF101010UL : C_GREY);
     }
     if (reading) read_it(l);
-    if (trying) { try_them(l); help = "THE LEVER AND THE BUTTONS, AS THE GAME GETS THEM"; }
+    if (trying) { try_them(l); help = "THE LEVER AND THE BUTTONS, AS THE FIGHT GETS THEM"; }
     if (mapping) quick_remap(l);
-    for (i = 0, y = TOP; i < n && !trying && !reading && !mapping; i++, y += ROW) {
+    for (i = 0, y = TOP; i < n && !trying && !reading && !mapping; i++, y += high(n)) {
         int here = right && i == line;
         const OPTION *o = row[i] >= 0 ? &option_table[row[i]] : 0;
         unsigned long c = here ? C_WHITE : C_GREY;
@@ -316,16 +302,15 @@ static void menu(LAYER *l)
         }
         if (row[i] == FACTORY) y += GAP;
         if (here) {
-            over_box(l, LEFT - 4, y - 3, W - LEFT - 4, ROW, 0xFF3A2A18UL);
-            over_box(l, LEFT - 4, y - 3, 2, ROW, C_ORANGE);
+            over_box(l, LEFT - 4, y - (high(n) - 6) / 2, W - LEFT - 4, high(n), 0xFF3A2A18UL);
+            over_box(l, LEFT - 4, y - (high(n) - 6) / 2, 2, high(n), C_ORANGE);
         }
         s[0] = 0;
         if (o) options_say(o, s, sizeof s);
         if (o && idle(o)) { strcpy(s, "-----"); if (!here) c = C_DIM; }
         if (row[i] == PLAYER) strcpy(s, player ? "2" : "1");
         if (row[i] == DEVICE) { device_name(player, s, sizeof s); s[17] = 0; }
-        if (row[i] == LAYOUT) strcpy(s, options.layout[player] ? "TYPE B" : "TYPE A");
-        if (row[i] == GAUGES) { if (gauges_mixed()) strcpy(s, "EACH ITS OWN"); else options_say(gauge(), s, sizeof s); }
+        if (row[i] == LAYOUT) { static const char *const types[] = { "TYPE A", "TYPE B", "CUSTOM" }; strcpy(s, types[port_buttons_type(player)]); }
         if (o && o->kind == 'P' && *o->value) {
             const char *name = pads_button(options.device[player] - 1, *o->value, 0);
             if (name) strcpy(s, name);
@@ -354,7 +339,7 @@ static void menu(LAYER *l)
         } else {
             over_write(l, LEFT + 2, y, 1, o ? o->label : row[i] == PLAYER ? "PLAYER" : row[i] == DEVICE ? "DEVICE" : row[i] == LAYOUT ? "BUTTON LAYOUT" : row[i] == CHANGE ? "CHANGE BUTTONS..." : 
                        row[i] == TRY ? "TEST CONTROLLER" : row[i] == QUICK ? "QUICK REMAP" : 
-                       row[i] == GAUGES ? "GAUGES" : row[i] == HOTKEYS ? "HOTKEYS" : row[i] == ABOUT ? "ABOUT" : here && sure ? "REALLY RESET THIS PAGE?" : "RESET THIS PAGE", c);
+                       row[i] == HOTKEYS ? "HOTKEYS" : row[i] == ABOUT ? "ABOUT" : here && sure ? "REALLY RESET THIS PAGE?" : "RESET THIS PAGE", c);
             if (here && waiting) over_write(l, VALUE, y, 1, "PRESS A BUTTON", C_GOLD);
             else over_write(l, VALUE, y, 1, s, c);
             if (here && s[0] && !(o && (o->kind || idle(o)))) {
@@ -363,10 +348,10 @@ static void menu(LAYER *l)
             }
         }
         if (!here) continue;
-        help = o ? o->help : row[i] == FACTORY ? (sure ? "ENTER AGAIN TO DO IT" : list[item].page == CONTROLS && !under_controls ? "BOTH PLAYERS, AS IT CAME. NOT THE BUTTONS: THEY HAVE THEIR OWN" : "EVERYTHING HERE, AS IT CAME") : row[i] == QUICK ? "PRESS THE BUTTONS IN ORDER: A TO E, START AND SELECT" :
-               row[i] == TRY ? "SEE WHAT EACH ONE SENDS TO THE GAME" : row[i] == HOTKEYS ? "WHAT EACH KEY DOES" : row[i] == ABOUT ? "WHO MADE THIS" : row[i] == PLAYER ? "WHOSE CONTROLS ARE HERE" : row[i] == LAYOUT ? "HOW ITS PANEL IS DRAWN. A: A C E / B D, OFFICIAL. B: A B E / C D" : row[i] == DEVICE ? (!options.device[player] ? "ONLY THE KEYBOARD" : pads_name(options.device[player] - 1) ? "THE KEYBOARD WORKS TOO" : "IT IS NOT PLUGGED IN. THE KEYBOARD WORKS TOO") :
+        help = o ? o->help : row[i] == FACTORY ? (sure ? "ENTER AGAIN TO DO IT" : list[item].page == CONTROLS && !under_controls ? "BOTH PLAYERS, AS IT CAME. NOT THE BUTTONS: THEY HAVE THEIR OWN" : "EVERYTHING HERE, AS IT CAME") : row[i] == QUICK ? "PRESS THE BUTTONS IN ORDER: SQUARE, CROSS, TRIANGLE, CIRCLE, R1..." :
+               row[i] == TRY ? "SEE WHAT EACH ONE SENDS TO THE GAME" : row[i] == HOTKEYS ? "WHAT EACH KEY DOES" : row[i] == ABOUT ? "WHO MADE THIS" : row[i] == PLAYER ? "WHOSE CONTROLS ARE HERE" : row[i] == LAYOUT ? port_buttons_type(player) == 2 ? "AS IT IS IN KEY SETTING. LEFT OR RIGHT: TYPE A OR B" : "KEY SETTING, FOR THE FIGHT. A: A C E OVER B D. B: A B E OVER C D" : row[i] == DEVICE ? (!options.device[player] ? "ONLY THE KEYBOARD" : pads_name(options.device[player] - 1) ? "THE KEYBOARD WORKS TOO" : "IT IS NOT PLUGGED IN. THE KEYBOARD WORKS TOO") :
                row[i] == CHANGE ? "EACH KEY AND EACH BUTTON OF THIS PLAYER" : 
-               row[i] == GAUGES ? "SUPERS, SHIFTS AND GUARD. RECOVERS: SPENT, AND BACK AFTER THE COMBO" :
+               
                IS_BIND(row[i]) ? BIND - row[i] > DO_R2 ? "OF THE GAMEPAD, FOR TRAINING. THE KEYS ARE ALWAYS THOSE" : "A KEY OR A BUTTON OF ITS GAMEPAD: EACH GOES TO ITS PLACE" : "";
         if (row[i] == PLAYER && under_controls && pads_name(options.device[player] - 1)) help = pads_name(options.device[player] - 1);
         if (o && o->value == &options.renderer) {
@@ -491,9 +476,8 @@ static void change(int row, int by, int ok)
 
     if (row == PLAYER && (by || ok)) player = !player;
     else if (row == DEVICE && (by || ok)) options.device[player] = (options.device[player] + (by < 0 ? 4 : 1)) % 5;
-    else if (row == LAYOUT && (by || ok)) options.layout[player] = !options.layout[player];
+    else if (row == LAYOUT && (by || ok)) { int type = port_buttons_type(player); port_buttons_set(player, type == 2 ? by < 0 : !type); }
     else if (row == CHANGE && ok) { under_controls = BUTTONS_PAGE; line = 0; }
-    else if (row == GAUGES && (by || ok)) options.skill = options.guard_gauge = options.power = (options.power + (by < 0 ? 6 : 1)) % 7;
     else if (IS_BIND(row)) waiting = ok;
     else if (row == TRY && ok) { trying = 1; leaving = 0; }
     else if ((row == HOTKEYS || row == ABOUT) && ok) reading = row;
@@ -501,7 +485,7 @@ static void change(int row, int by, int ok)
         if (!sure) { sure = 1; return; }
         sure = 0;
         for (i = 0; i < options_count; i++) if (mine(&option_table[i])) *option_table[i].value = option_table[i].def;
-        if (list[item].page == CONTROLS && under_controls == CHOOSE_ONE) options.layout[0] = options.layout[1] = 0;
+        if (list[item].page == CONTROLS && under_controls == CHOOSE_ONE) port_buttons_set(0, 0), port_buttons_set(1, 0);
         changed();
     } else if (row == QUICK && ok) {
         mapping = 1;
@@ -517,10 +501,10 @@ static int under(int x, int y, int side, const int *row, int n)
     int i, at;
 
     if (side ? x < LEFT - 4 || x >= W - 8 : x < 7 || x >= LEFT - 14) return -1;
-    for (i = 0, at = TOP; i < n; i++, at += ROW) {
+    for (i = 0, at = TOP; i < n; i++, at += side ? high(n) : ROW) {
         if (!side && gap_before(i)) at += 7;
         if (side && (row[i] == FACTORY)) at += GAP;
-        if (y >= at - 3 && y < at - 3 + ROW) return side && row[i] <= TITLE ? -1 : i;
+        if (y >= at - 3 && y < at - 3 + (side ? high(n) : ROW)) return side && row[i] <= TITLE ? -1 : i;
     }
     return -1;
 }
@@ -544,7 +528,7 @@ static int alone(int key)
     }
     if (key == KEY_BACKSPACE) place_ask();
     if (key == KEY_F6 || key == KEY_F9) {
-        if (!options.dummy) menu_notice("THE DUMMY", "OFF. F1, DUMMY");
+        if (!practice_dummy()) menu_notice("THE DUMMY", "ONLY IN PRACTICE");
         else if (key == KEY_F6) dummy_record();
         else dummy_play();
     }
@@ -558,6 +542,26 @@ static int alone(int key)
     if (!step) return 1;
     step = 0;
     return 0;
+}
+
+/* the port's pages in the game's main menu (netplay.c) go with the game's own buttons: PAD_A is here what the game takes as yes, circle or CONFIRM BUTTON's cross, wherever it is on
+ * each gamepad, and PAD_B the other one */
+static unsigned long as_the_game(unsigned long fresh)
+{
+    unsigned long to = 0, p;
+    int i, k;
+
+    for (i = 0; i < 4; i++) if ((p = fresh & window_pad(i))) {
+        const int *b;
+        k = options.device[1] == i + 1 && options.device[0] != i + 1;
+        b = options.pad[k];
+        to |= p & (PAD_UP | PAD_DOWN | PAD_LEFT | PAD_RIGHT);
+        if (p & b[options.confirm ? DO_B : DO_D]) to |= PAD_A;
+        if (p & b[options.confirm ? DO_D : DO_B]) to |= PAD_B;
+        if (p & b[DO_START]) to |= PAD_START;
+        if (p & b[DO_SELECT]) to |= PAD_BACK;
+    }
+    return to | (fresh & (PAD_UP | PAD_DOWN | PAD_LEFT | PAD_RIGHT));           /* a direction that repeats */
 }
 
 int menu_frame(void)
@@ -580,6 +584,10 @@ int menu_frame(void)
     held = pads;
     toggle = key == KEY_F1 || (options.menu_button == BY_GUIDE && now & PAD_GUIDE);
     if (!open) {
+        if (netplay_on() && !toggle) {
+            netplay_input(key, as_the_game(now), m.moved || m.left ? m.x : -1, m.y, m.left, m.right);
+            return 0;
+        }
         if (toggle || (key == KEY_ESC && options.menu_esc) ||
             (options.menu_button == BY_BOTH && now & (PAD_START | PAD_BACK) && pads & PAD_START && pads & PAD_BACK)) {
             open_it(1);
@@ -684,7 +692,7 @@ int menu_frame(void)
             line = at;
             if (line != last_line) sure = 0;
             if (m.left) {               /* to the left of the value it goes back */
-                if (row[at] >= 0 ? !option_table[row[at]].kind : row[at] == PLAYER || row[at] == GAUGES || row[at] == DEVICE || row[at] == LAYOUT) { if (x < VALUE && x >= VALUE - 14) less = 1; else more = 1; }
+                if (row[at] >= 0 ? !option_table[row[at]].kind : row[at] == PLAYER || row[at] == DEVICE || row[at] == LAYOUT) { if (x < VALUE && x >= VALUE - 14) less = 1; else more = 1; }
                 else ok = 1;
             }
         }
@@ -706,7 +714,7 @@ int menu_frame(void)
     if (back || less) sure = 0;
     last_item = item;
     last_line = line;
-    if (back || (less && (o ? o->kind : row[line] != PLAYER && row[line] != GAUGES && row[line] != DEVICE && row[line] != LAYOUT))) {
+    if (back || (less && (o ? o->kind : row[line] != PLAYER && row[line] != DEVICE && row[line] != LAYOUT))) {
         if (under_controls) {
             under_controls = CHOOSE_ONE;
             n = rows(row);

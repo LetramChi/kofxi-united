@@ -3,32 +3,32 @@
 
 #include "game/types.h"
 
-extern u8 D_009BBCC0[];
+extern u8 g_character_slot[];
 
-extern s32 func_0018E750(s32);
-extern s32 func_001A3DB0(s32, s32);
-extern s32 func_001A4370();
+extern s32 file_read(s32);
+extern s32 disc_file_read(s32, s32);
+extern s32 disc_file_place();
 extern s32 syMalloc(s32);
-extern u8 func_0018E7A0(void);
+extern u8 character_slot_free_find(void);
 
 /* 0x18E750 */
-s32 func_0018E750(s32 arg0) {
+s32 file_read(s32 arg0) {
     s32 temp_v0;
 
-    temp_v0 = syMalloc(func_001A4370());
-    func_001A3DB0(arg0, temp_v0);
+    temp_v0 = syMalloc(disc_file_place());
+    disc_file_read(arg0, temp_v0);
     return temp_v0;
 }
 
 /* 0x18E7A0 */
-u8 func_0018E7A0(void) {
+u8 character_slot_free_find(void) {
     u8 n;
     s32 i;
     s32 ok;
     for (n = 0; n < 32; n++) {
         u8 *p;
         ok = 1;
-        p = D_009BBCC0;
+        p = g_character_slot;
         for (i = 0; i < 128; i++) {
             if (*p++ == n) {
                 ok = 0;

@@ -55,184 +55,184 @@ typedef struct {
 } T_3543F0;
 typedef struct {
     s8 a[0x1C];
-    s32 v1C;
+    s32 vy;
     s8 b[0xBC];
-    s32 vDC;
+    s32 id;
     s8 c[0x128];
-    s32 v208;
+    s32 cpu_script;
     s8 d[8];
-    s32 v214;
+    s32 cpu_new;
     s8 e[0x10];
-    s16 v228;
+    s16 cpu_since;
     s8 f[0x12];
-    s32 v23C;
+    s32 cpu_reacted;
     s8 g[12];
-    s16 v24C;
+    s16 cpu_move;
     s8 h[0x246];
-    s32 v494;
+    s32 flags2;
 } O_3543F0;
 
-extern M_3543F0 D_01DFBED0;
+extern M_3543F0 g_challenge;
 extern T_3543F0 teams[];
-extern s16 D_009BDA60;
-extern s32 D_009BDA70;
+extern s16 g_round_timer;
+extern s32 g_frame_count;
 extern u16 D_003D9910[][2];
 extern u16 D_003D9930[][2];
 extern u16 D_003D9950[][2];
-extern u8 D_009E9720;
+extern u8 g_player_side;
 extern u8 game_mode;
 
-extern s32 func_0013E7F0(O_3543F0 *, s32);
-extern s32 func_00143620(O_3543F0 *, s32);
-extern s32 func_00171AB0(s32);
-extern s32 func_003543F0(O_3543F0 *);
+extern s32 cpu_change_possible(O_3543F0 *, s32);
+extern s32 cpu_fighters_would_cross(O_3543F0 *, s32);
+extern s32 pad_of(s32);
+extern s32 challenge_rival_frame(O_3543F0 *);
 extern s32 rand(void);
-extern u8 func_0018A9F0(O_3543F0 *, s32);
-extern void func_0013C3F0(O_3543F0 *);
-extern void func_00140740(s32, O_3543F0 *);
-extern void func_0016A220(s32, s32, s32, s32);
-extern void func_00337CB0(s32, O_3543F0 *);
+extern u8 change_when_hit_allowed(O_3543F0 *, s32);
+extern void cpu_guard_always(O_3543F0 *);
+extern void cpu_step_normal(s32, O_3543F0 *);
+extern void motion_feed(s32, s32, s32, s32);
+extern void practice_dummy_repeat_attack(s32, O_3543F0 *);
 
 /* 0x3543F0 */
-s32 func_003543F0(O_3543F0 *o) {
+s32 challenge_rival_frame(O_3543F0 *o) {
     s32 p;
     s32 k;
     if (game_mode != 7) {
         return 1;
     }
-    p = func_00171AB0(o->vDC);
-    switch (D_01DFBED0.EE8) {
+    p = pad_of(o->id);
+    switch (g_challenge.EE8) {
     case 1:
         return 0;
     case 2:
-        if (!(o->v23C & 1)) {
-            if (o->v1C < 0) {
-                o->v23C |= 1;
-                func_0016A220(p, 0, 0x300, 1);
+        if (!(o->cpu_reacted & 1)) {
+            if (o->vy < 0) {
+                o->cpu_reacted |= 1;
+                motion_feed(p, 0, 0x300, 1);
             }
         }
-        o->v208 = 0;
-        if ((D_009BDA70 & 3) == 0) {
-            o->v23C &= ~1;
+        o->cpu_script = 0;
+        if ((g_frame_count & 3) == 0) {
+            o->cpu_reacted &= ~1;
         }
         return 0;
     case 3:
-        if (func_00143620(o, 0x28)) {
-            if ((D_009BDA70 & 0x7F) && rand() % 16 == 0) {
-                o->v23C |= 0x20000;
-                o->v24C = 0;
-                o->v228 = 0;
-                func_0016A220(p, 0, 0, 1);
+        if (cpu_fighters_would_cross(o, 0x28)) {
+            if ((g_frame_count & 0x7F) && rand() % 16 == 0) {
+                o->cpu_reacted |= 0x20000;
+                o->cpu_move = 0;
+                o->cpu_since = 0;
+                motion_feed(p, 0, 0, 1);
                 if ((s32)(2.0 * rand() / 2147483648.0)) {
-                    func_0016A220(p, 4, 0x400, 1);
+                    motion_feed(p, 4, 0x400, 1);
                 } else {
-                    func_0016A220(p, 4, 0x800, 1);
+                    motion_feed(p, 4, 0x800, 1);
                 }
             }
         }
         return 0;
     case 4:
-        if ((D_009BDA70 & 0x1F) && rand() % 16 == 0) {
-            func_0016A220(p, 0, 0x100, 1);
-            o->v214 = 1;
-            func_00337CB0(10, o);
+        if ((g_frame_count & 0x1F) && rand() % 16 == 0) {
+            motion_feed(p, 0, 0x100, 1);
+            o->cpu_new = 1;
+            practice_dummy_repeat_attack(10, o);
             switch ((s32)(4.0 * rand() / 2147483648.0)) {
             case 0:
-                func_0016A220(p, 0, 0x100, 1);
+                motion_feed(p, 0, 0x100, 1);
                 break;
             case 1:
-                func_0016A220(p, 0, 0x400, 1);
+                motion_feed(p, 0, 0x400, 1);
                 break;
             case 2:
-                func_0016A220(p, 0, 0x200, 1);
+                motion_feed(p, 0, 0x200, 1);
                 break;
             case 3:
-                func_0016A220(p, 0, 0x800, 1);
+                motion_feed(p, 0, 0x800, 1);
                 break;
             }
             return 0;
         }
         break;
     case 5:
-        func_0013C3F0(o);
-        o->v208 = 0;
+        cpu_guard_always(o);
+        o->cpu_script = 0;
         return 0;
     case 6:
-        func_0013C3F0(o);
-        if (!(D_01DFBED0.EE4 & 0x40000)) {
-            if (o->v494 & 0x400) {
-                o->v214 = 1;
-                func_00140740(8, o);
+        cpu_guard_always(o);
+        if (!(g_challenge.EE4 & 0x40000)) {
+            if (o->flags2 & 0x400) {
+                o->cpu_new = 1;
+                cpu_step_normal(8, o);
             }
-            o->v208 = 0;
-        } else if (!(o->v494 & 0x400)) {
-            D_01DFBED0.EE4 &= ~0x40000;
+            o->cpu_script = 0;
+        } else if (!(o->flags2 & 0x400)) {
+            g_challenge.EE4 &= ~0x40000;
         }
         return 0;
     case 8:
-        if (D_009BDA70 & 0x1F) {
-            func_0016A220(p, 8, 0, 1);
+        if (g_frame_count & 0x1F) {
+            motion_feed(p, 8, 0, 1);
             return 0;
         }
-        if (teams[D_009E9720 ^ 1].p == 0 && teams[D_009E9720 ^ 1].q == 0) {
+        if (teams[g_player_side ^ 1].p == 0 && teams[g_player_side ^ 1].q == 0) {
             k = (s32)(6.0 * rand() / 2147483648.0);
-            func_0016A220(p, D_003D9910[k][0], D_003D9910[k][1], 1);
+            motion_feed(p, D_003D9910[k][0], D_003D9910[k][1], 1);
         }
         return 0;
     case 9:
-        if (D_009BDA70 & 0x3F) {
-            if (teams[D_009E9720 ^ 1].p == 0 && teams[D_009E9720 ^ 1].q == 0 && D_009BDA60 > 1) {
-                func_0016A220(p, 0x36, 0x1000, 1);
+        if (g_frame_count & 0x3F) {
+            if (teams[g_player_side ^ 1].p == 0 && teams[g_player_side ^ 1].q == 0 && g_round_timer > 1) {
+                motion_feed(p, 0x36, 0x1000, 1);
             }
         }
         return 0;
     case 13:
-        if (D_009BDA70 & 0x7F) {
-            func_0016A220(p, 0x26, 0x1000, 1);
+        if (g_frame_count & 0x7F) {
+            motion_feed(p, 0x26, 0x1000, 1);
         }
         return 0;
     case 11:
         return 0;
     case 12:
-        if (D_009BDA70 & 0x1F) {
+        if (g_frame_count & 0x1F) {
             return 0;
         }
         if ((s32)(2.0 * rand() / 2147483648.0)) {
             k = (s32)(8.0 * rand() / 2147483648.0);
-            func_0016A220(p, D_003D9930[k][0], D_003D9930[k][1], 1);
+            motion_feed(p, D_003D9930[k][0], D_003D9930[k][1], 1);
         } else {
             k = (s32)(2.0 * rand() / 2147483648.0);
-            func_0016A220(p, D_003D9950[k][0], D_003D9950[k][1], 1);
+            motion_feed(p, D_003D9950[k][0], D_003D9950[k][1], 1);
         }
         return 0;
     case 7:
-        if (o->v494 & 1) {
-            if (D_009BDA70 & 1) {
-                if (func_0018A9F0(o, 0) == 0xFF) {
+        if (o->flags2 & 1) {
+            if (g_frame_count & 1) {
+                if (change_when_hit_allowed(o, 0) == 0xFF) {
                     return 0;
                 }
-                if (func_0013E7F0(o, 0)) {
-                    o->v214 = 1;
-                    func_00140740(9, o);
+                if (cpu_change_possible(o, 0)) {
+                    o->cpu_new = 1;
+                    cpu_step_normal(9, o);
                 }
             } else {
-                if (func_0018A9F0(o, 1) == 0xFF) {
+                if (change_when_hit_allowed(o, 1) == 0xFF) {
                     return 0;
                 }
-                if (func_0013E7F0(o, 1)) {
-                    o->v214 = 1;
-                    func_00140740(10, o);
+                if (cpu_change_possible(o, 1)) {
+                    o->cpu_new = 1;
+                    cpu_step_normal(10, o);
                 }
             }
         }
         return 0;
     case 10:
-        if (D_01DFBED0.EF4 > 0) {
-            func_0016A220(p, 8, 0, 1);
-            D_01DFBED0.EF4--;
+        if (g_challenge.EF4 > 0) {
+            motion_feed(p, 8, 0, 1);
+            g_challenge.EF4--;
             return 0;
         }
-        D_01DFBED0.EE8 = 0;
+        g_challenge.EE8 = 0;
         break;
     }
     return 1;

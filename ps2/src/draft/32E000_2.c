@@ -10,17 +10,17 @@ typedef struct {
 } K_32E360;
 
 extern K_32E360 D_01DDE510;
-extern s32 D_009BE688;
+extern s32 g_dma_gif;
 extern s32 D_01DDE500[];
 extern s32 D_01DDE5E0[];
-extern volatile u8 D_009CB280;
+extern volatile u8 g_options_display;
 
-extern void func_00102810(s32, void *);
-extern void func_0010CEE0(s32);
-extern void func_0032E360(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
+extern void sceDmaSend(s32, void *);
+extern void ps2_FlushCache(s32);
+extern void cell_quad_colored(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
 
 /* 0x32E360 */
-void func_0032E360(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v1, u32 r, u32 g, u32 b, u32 a) {
+void cell_quad_colored(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v1, u32 r, u32 g, u32 b, u32 a) {
     K_32E360 *k = (K_32E360 *)(s32)&D_01DDE510;
     r += 8;
     g += 8;
@@ -50,7 +50,7 @@ void func_0032E360(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v
     k->v[1][3] = a;
     k->v[2][0] = x0 * 16 + 0x6C00;
     k->v[2][1] =
-        D_009CB280 ? (((s32)((u32)(y0 * 16) + 0x7000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y0 * 16 + 0x7000;
+        g_options_display ? (((s32)((u32)(y0 * 16) + 0x7000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y0 * 16 + 0x7000;
     k->v[2][2] = -0x57CD;
     k->v[2][3] = 0;
     k->v[3][0] = u1;
@@ -63,15 +63,15 @@ void func_0032E360(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v
     k->v[4][3] = a;
     k->v[5][0] = x1 * 16 + 0x6C00;
     k->v[5][1] =
-        D_009CB280 ? (((s32)((u32)(y1 * 16) + 0x7000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y1 * 16 + 0x7000;
+        g_options_display ? (((s32)((u32)(y1 * 16) + 0x7000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y1 * 16 + 0x7000;
     k->v[5][2] = -0x57CD;
     k->v[5][3] = 0;
     *(s128_1A0F90 *)D_01DDE500 = 0;
     D_01DDE500[0] = 0x1000000D;
     *(s128_1A0F90 *)D_01DDE5E0 = 0;
     D_01DDE5E0[0] = 0x70000000;
-    func_0010CEE0(0);
-    func_00102810(D_009BE688, D_01DDE500);
+    ps2_FlushCache(0);
+    sceDmaSend(g_dma_gif, D_01DDE500);
     while (*(volatile s32 *)0x1000A000 & 0x100)
         ;
 }

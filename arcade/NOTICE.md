@@ -61,10 +61,21 @@ by Olivier Galibert and Andreas Naive, under this license:
 
 `kofxi.exe` includes the run-time of MinGW-w64 and GCC, under their own licenses.
 
-The letters of the port's event mode (`port/src/letters.c`) are made from Anton, copyright 2020 The Anton Project
-Authors, under the SIL Open Font License 1.1: `port/res/Anton-OFL.txt`. So are HD TEXT's (`../port/src/anton.h`), and with them those of
+The letters of what the port writes over the game (`../port/src/words.h`) are made from Archivo Black and from Anton, copyright 2020 The Anton Project
+Authors, under the SIL Open Font License 1.1: `port/res/Anton-OFL.txt`. So are the HD texts' (`../port/src/anton.h`), and with them those of
 Archivo Black (`../port/src/archivo.h`), copyright 2017 The Archivo Black Project Authors
-(https://github.com/Omnibus-Type/ArchivoBlack), under the same license: `port/res/ArchivoBlack-OFL.txt`.
+(https://github.com/Omnibus-Type/ArchivoBlack), under the same license: `port/res/ArchivoBlack-OFL.txt`. The phrases', the challenges' and the titles' (`../port/src/phrases.h`, `challenges.h`, `titles.h`) are
+made from Archivo, copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo), under the same license:
+`port/res/Archivo-OFL.txt`.
+
+The large faces of the select screen are made on each player's PC with a small neural network, realesr-animevideov3 of Real-ESRGAN
+(https://github.com/xinntao/Real-ESRGAN), copyright 2021 Xintao Wang, under the BSD 3-Clause license:
+`port/res/Real-ESRGAN-LICENSE.txt`. Its numbers are `../port/src/enlarge.net`; the program that runs it is this repository's.
+
+The rollback's reckoning is GekkoNet's (https://github.com/HeatXD/GekkoNet), under the BSD 2-Clause license: `../port/gekkonet/LICENSE`. It is changed in one place,
+that says so. With it goes zpp_bits (https://github.com/eyalz800/zpp_bits), copyright 2021 Eyal Z, under the MIT license: `../port/gekkonet/zpp/LICENSE`.
+
+The keys and the ciphering of the match by internet are Monocypher's (https://monocypher.org), by Loup Vaillant, under the BSD 2-Clause license or CC-0: `../port/monocypher/LICENCE.md`.
 
 `kofxi.exe` may include SDL 3 (https://libsdl.org), copyright Sam Lantinga, under the zlib license. It is not in this
 repository: `make -C port sdl` gets it.

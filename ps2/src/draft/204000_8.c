@@ -9,15 +9,15 @@ typedef struct {
     u8 b;
 } G_204F50;
 
-extern G_204F50 *D_01C09BF8;
+extern G_204F50 *g_colorset;
 
-extern void func_00203960(u8 *, u8 *, u8 *, s32, s32);
-extern void func_00204D20(u8, u8, u8);
-extern void func_00204F50(void);
+extern void colorset_color_get(u8 *, u8 *, u8 *, s32, s32);
+extern void colorset_rgb_sliders_draw(u8, u8, u8);
+extern void colorset_color_sliders_draw(void);
 
 /* 0x204F50 */
-void func_00204F50(void) {
+void colorset_color_sliders_draw(void) {
     u8 x, y, z;
-    func_00203960(&x, &y, &z, D_01C09BF8->b, D_01C09BF8->a + 1);
-    func_00204D20(x, y, z);
+    colorset_color_get(&x, &y, &z, g_colorset->b, g_colorset->a + 1);
+    colorset_rgb_sliders_draw(x, y, z);
 }

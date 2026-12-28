@@ -1,11 +1,12 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
+from root import ROOT
 import re,rabbitizer
-d=open('/home/claude/kofxi-ps2/build/SLPS_256.60','rb').read()
+d=open(ROOT+'/build/SLPS_256.60','rb').read()
 W=lambda a:int.from_bytes(d[a-0xFFF00:a-0xFFF00+4],'little')
 R=[(0x12E830,0x1A5908),(0x1A7B70,0x1A7EB8),(0x203C50,0x20ED00),(0x2FD030,0x3583B8)]
-us=[l.split() for l in open('/home/claude/kofxi-ps2/config/units.txt') if l.strip() and l[0]!='#']
+us=[l.split() for l in open(ROOT+'/config/units.txt') if l.strip() and l[0]!='#']
 unit=lambda a:next((u[0].split('/')[-1] for u in us if int(u[1],16)<=a<int(u[2],16)),'-')
-starts=sorted({int(m,16) for m in re.findall(r'^glabel func_([0-9A-F]{8})',open('/home/claude/kofxi-ps2/build/asm/100.s').read(),re.M)})
+starts=sorted({int(m,16) for m in re.findall(r'^glabel func_([0-9A-F]{8})',open(ROOT+'/build/asm/100.s').read(),re.M)})
 import bisect
 fn=lambda a:starts[bisect.bisect_right(starts,a)-1]
 S=lambda x:x-0x10000 if x&0x8000 else x

@@ -3,56 +3,56 @@
 
 #include "game/types.h"
 
-extern s32 D_0092EF60;
+extern s32 g_stage_file;
 extern s32 D_0092EF68;
 extern s32 D_0092EF70;
 extern s32 D_0092EF78;
 extern s32 D_0092EF80;
 extern s32 D_0092EF88;
-extern s32 D_0092EF90[4];
-extern s8 D_0035E7B8[];
+extern s32 g_effect_files[4];
+extern s8 g_stage_textures[];
 extern s8 D_0035E7C0[];
-extern s8 D_0092F340;
-extern void *D_01D31E50;
+extern s8 g_stage_loaded;
+extern void *g_scene3d_file;
 
-extern s32 func_00153640();
-extern s32 func_001537D0();
-extern void func_00153830(void);
-extern void func_00153870(void);
-extern void func_0018F2B0(s32);
-extern void func_00309730(void);
-extern void func_0032C8E0(s32);
+extern s32 stage_picture_file_load();
+extern s32 stage_3d_file_load();
+extern void stage_load(void);
+extern void stage_free(void);
+extern void sound_tables_free(s32);
+extern void scene3d_free(void);
+extern void file_slot_free(s32);
 extern void njReleaseTexture(void *);
 extern void syFree(void *);
 
 /* 0x153830 */
-void func_00153830(void) {
-    if (D_0092F340 < 9) {
-        func_00153640();
+void stage_load(void) {
+    if (g_stage_loaded < 9) {
+        stage_picture_file_load();
         return;
     }
-    func_001537D0();
+    stage_3d_file_load();
 }
 
 /* 0x153870 */
-void func_00153870(void) {
+void stage_free(void) {
     s32 i;
-    func_0032C8E0(4);
-    for (i = 0; i < ((sizeof(D_0092EF90)) / 4); i++) {
-        D_0092EF90[i] = 0;
+    file_slot_free(4);
+    for (i = 0; i < ((sizeof(g_effect_files)) / 4); i++) {
+        g_effect_files[i] = 0;
     }
     D_0092EF68 = 0;
-    D_0092EF60 = 0;
+    g_stage_file = 0;
     D_0092EF70 = 0;
     D_0092EF88 = 0;
     D_0092EF80 = 0;
     D_0092EF78 = 0;
-    func_0018F2B0(2);
-    njReleaseTexture(D_0035E7B8);
+    sound_tables_free(2);
+    njReleaseTexture(g_stage_textures);
     njReleaseTexture(D_0035E7C0);
-    if (D_01D31E50) {
-        syFree(D_01D31E50);
+    if (g_scene3d_file) {
+        syFree(g_scene3d_file);
     }
-    D_01D31E50 = 0;
-    func_00309730();
+    g_scene3d_file = 0;
+    scene3d_free();
 }

@@ -38,7 +38,7 @@ def with_rows(b, n):
 
 
 def unpack(b):
-    """the game's compression (f_8C0EBEEC)"""
+    """the game's compression (unpack_lz)"""
     left, = struct.unpack_from('<i', b)
     size, out, p = left, bytearray(), 4
     while left > 0:

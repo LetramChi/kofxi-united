@@ -31,89 +31,89 @@ typedef struct {
     s8 r[1];
 } Y_34BC30;
 
-extern J_34B300 D_01DEDDC0;
-extern Z_34BDE0 *D_003D4070;
-extern s16 D_01DFBE90;
+extern J_34B300 g_lobby_packet;
+extern Z_34BDE0 *g_world_ranking;
+extern s16 g_task_count;
 extern s32 D_003D4520;
-extern s32 D_01DE4378;
+extern s32 g_network_cursor;
 extern s8 D_003D4420[];
-extern s8 D_009E9550[];
+extern s8 g_own_name[];
 
-extern s32 func_0034BAA0(s8 **);
+extern s32 text_number_next(s8 **);
 extern s32 strcmp(s8 *, s8 *);
 extern s8 *strcpy(s8 *, s8 *);
-extern u16 func_001A3420(s32, s32, s32);
-extern u8 func_00342AF0(u8, u8, u16);
+extern u16 pads_pressed(s32, s32, s32);
+extern u8 menu_cursor_up_down_wrap(u8, u8, u16);
 extern void *memcpy(void *, void *, u32);
-extern void func_0014E3F0(s32, s32);
-extern void func_0020D6C0(s8 *, s8 *);
-extern void func_0020D790(s32, s8 *, s8 *);
-extern void func_0020D850(s8 *, s32);
-extern void func_00343580(void (*)(void));
-extern void func_003487C0(void);
-extern void func_0034B300(void);
-extern void func_0034B420(void);
-extern void func_0034BB50(s8 *, s8 **);
-extern void func_0034BDE0(s32, Y_34BC30 *);
-extern void func_0034C240(void);
-extern void func_0034C870(void);
-extern void func_0034CB30(void);
-extern void func_0034E010(void);
+extern void sound_play(s32, s32);
+extern void glyphs_from_sjis(s8 *, s8 *);
+extern void glyphs_from_ascii_part(s32, s8 *, s8 *);
+extern void glyphs_from_number(s8 *, s32);
+extern void network_slide_out_then(void (*)(void));
+extern void lobby_areas_ask(void);
+extern void lobby_room_server_set(void);
+extern void world_ranking_menu(void);
+extern void text_field_next(s8 *, s8 **);
+extern void world_ranking_wins_read(s32, Y_34BC30 *);
+extern void world_ranking_open(void);
+extern void character_ranking_open(void);
+extern void own_ranking_ask(void);
+extern void room_server_connect(void);
 extern void task_set_next(void (*)(void));
 
 /* 0x34B300 */
-void func_0034B300(void) {
-    J_34B300 *j = (J_34B300 *)(s32)&D_01DEDDC0;
+void lobby_room_server_set(void) {
+    J_34B300 *j = (J_34B300 *)(s32)&g_lobby_packet;
     strcpy(D_003D4420, j->n);
     D_003D4520 = j->v;
-    task_set_next(func_0034E010);
+    task_set_next(room_server_connect);
 }
 
 /* 0x34B420 */
-void func_0034B420(void) {
-    u16 k = func_001A3420(3, 2, 0);
-    D_01DFBE90 = D_01DE4378 = func_00342AF0(4, D_01DE4378, k);
+void world_ranking_menu(void) {
+    u16 k = pads_pressed(3, 2, 0);
+    g_task_count = g_network_cursor = menu_cursor_up_down_wrap(4, g_network_cursor, k);
     if (k & 0x2000) {
-        func_0014E3F0(0x126, 0);
-        switch (D_01DE4378) {
+        sound_play(0x126, 0);
+        switch (g_network_cursor) {
         case 0:
         case 1:
-            func_00343580(func_0034C240);
+            network_slide_out_then(world_ranking_open);
             break;
         case 2:
-            func_00343580(func_0034C870);
+            network_slide_out_then(character_ranking_open);
             break;
         case 3:
-            func_00343580(func_0034CB30);
+            network_slide_out_then(own_ranking_ask);
             break;
         }
     }
     if (k & 0x4000) {
-        func_0014E3F0(0x13E, 0);
-        func_00343580(func_003487C0);
+        sound_play(0x13E, 0);
+        network_slide_out_then(lobby_areas_ask);
     }
 }
 
 /* 0x34BDE0 */
-void func_0034BDE0(s32 k, Y_34BC30 *y) {
+void world_ranking_wins_read(s32 k, Y_34BC30 *y) {
     s8 *p;
-    memcpy(D_003D4070[k].a, y->a, 0x20);
-    memcpy(D_003D4070[k].n, y->n, 0x20);
-    if (strcmp(D_003D4070[k].n, D_009E9550) == 0) {
-        D_003D4070[k].me = 1;
+    memcpy(g_world_ranking[k].a, y->a, 0x20);
+    memcpy(g_world_ranking[k].n, y->n, 0x20);
+    if (strcmp(g_world_ranking[k].n, g_own_name) == 0) {
+        g_world_ranking[k].me = 1;
     } else {
-        D_003D4070[k].me = 0;
+        g_world_ranking[k].me = 0;
     }
-    D_003D4070[k].id = y->id;
+    g_world_ranking[k].id = y->id;
     p = y->r;
-    func_0034BB50(D_003D4070[k].t6, &p);
+    text_field_next(g_world_ranking[k].t6, &p);
     p++;
-    D_003D4070[k].g = func_0034BAA0(&p);
+    g_world_ranking[k].g = text_number_next(&p);
     p++;
-    D_003D4070[k].h = func_0034BAA0(&p);
-    func_0020D850(D_003D4070[k].t2, D_003D4070[k].id);
-    func_0020D6C0(D_003D4070[k].t1, D_003D4070[k].n);
-    func_0020D850(D_003D4070[k].t4, D_003D4070[k].g);
-    func_0020D850(D_003D4070[k].t5, D_003D4070[k].h);
-    func_0020D790(3, D_003D4070[k].t3, D_003D4070[k].t6);
+    g_world_ranking[k].h = text_number_next(&p);
+    glyphs_from_number(g_world_ranking[k].t2, g_world_ranking[k].id);
+    glyphs_from_sjis(g_world_ranking[k].t1, g_world_ranking[k].n);
+    glyphs_from_number(g_world_ranking[k].t4, g_world_ranking[k].g);
+    glyphs_from_number(g_world_ranking[k].t5, g_world_ranking[k].h);
+    glyphs_from_ascii_part(3, g_world_ranking[k].t3, g_world_ranking[k].t6);
 }

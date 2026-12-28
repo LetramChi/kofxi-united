@@ -13,7 +13,6 @@ typedef struct {
     int boxes, meter, speed, socd, dead_zone, time_stop, dummy, dummy_guard, tape, plays, dummy_reversal, dummy_counter, ukemi, throws, record_delay, life, life_of[2], guard_gauge, power, skill, no_stun, all_lead, same, ps2, stage;   /* training.c */
     int combo;                          /* what they take: 1 of the combos, 2 of every hit */
     int select_time, swap;              /* no time to choose; the players change sides */
-    int hd_text;                        /* hd.c */
     int resolution;                     /* of the picture the card draws: times 640 x 480; 0: as the window asks (gpu_times) */
     int renderer, card, present, filter;        /* gpu.h; auto, integrated or dedicated; vsync, mailbox or immediate;
                                                  * off, pixel (off, but for what the game asks to smooth) and those of show.src */
@@ -26,11 +25,11 @@ typedef struct {
     int demo_sound, play_time, how_to_play, difficulty, versus_limit, cont, cont_service, blood, flash, vs_mode;
     int board_music, board_effects;     /* the operator's volumes, 0 to 3: on the board's own page */
     int free_play;
-    int event, event_time, replays;           /* the event mode; tens of seconds to choose; the fights are kept */
+    int event, set, event_time, replays, net_replays;           /* the event mode; tens of seconds to choose; the fights are kept */
     int hidden, bosses;                 /* 1: they can be chosen from the start */
     int key[2][DO_COUNT];               /* the system's codes; 0: none */
     int pad[2][DO_COUNT];               /* PAD_* */
-    int layout[2];                      /* how the panel of each player is drawn: 0 A C E over B D, 1 A B E over C D */
+    int layout[2];                      /* 0 TYPE A: A C E over B D; 1 TYPE B: A B E over C D; 2 any other. Of both versions */
     int device[2];                      /* which gamepad: 0 none, 1 to 4 */
 } OPTIONS;
 extern OPTIONS options;
@@ -74,6 +73,10 @@ extern const int buttons_count;
 #define PAD_RT    0x20000
 
 void options_load(void);                /* kofxi.ini, or the defaults */
+int buttons_type(int player);           /* BUTTON LAYOUT: 0 TYPE A, 1 TYPE B, 2 CUSTOM */
+int buttons_place(int player, int shot);
+void buttons_set(int player, int type);
+void buttons_changed(int by_hand);      /* they may be another type now */
 void options_save(void);
 void options_progress(const char *what, int percent);  /* a screen of its own, before the game starts */
 void options_say(const OPTION *o, char *s, int size);   /* its value */
@@ -89,7 +92,9 @@ void board_apply(void);                 /* the game takes the board's settings a
 
 /* from event.c */
 void event_frame(void);                 /* after each frame */
-void event_draw(void);                  /* its screen, over the picture */
+void event_draw(void);                  /* what is behind its screen */
+void event_over(int gx, int gy, int gw, int gh);        /* its screen, and in a fight the set's score */
+int event_set(int won[2], int *number); /* to how many wins it is, or 0 */
 int event_shows(void);                  /* it is up */
 int event_looks(void);                  /* it needs the next frame drawn */
 

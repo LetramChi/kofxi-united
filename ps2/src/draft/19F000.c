@@ -5,48 +5,48 @@
 
 extern f32 D_009BD5A0[];
 extern s32 D_009BD588;
-extern s32 D_009E9478;
+extern s32 g_network_state;
 extern s32 D_01DFBEEC;
 extern s32 D_01DFBEF0;
-extern s8 D_009BD9F8;
-extern u16 D_009BDAB0;
+extern s8 g_stage_number;
+extern u16 scene_as2;
 extern u16 scene;
-extern u8 D_009BDB10;
+extern u8 sides_in_play;
 extern u8 D_009CB275[];
-extern u8 D_009E9720;
-extern u8 D_009E9780;
+extern u8 g_player_side;
+extern u8 game_mode_as2;
 extern u8 game_mode;
 
-extern f32 func_0011AB20(f32);
-extern f32 func_0011AD70(f32);
-extern f32 func_0019F1E0(void);
+extern f32 game_cosf(f32);
+extern f32 game_sinf(f32);
+extern f32 random_table_next(void);
 extern f32 njCos(s32);
 extern f32 njRandom(void);
 extern f32 njRoundOff(f32);
 extern f32 njRoundUp(f32);
 extern f32 njSin(s32);
 extern s32 func_0019F6C0(void);
-extern s32 func_0019F780(s32, s8);
-extern s32 func_0019FD20(s32, s32);
+extern s32 damage_by_mode_level(s32, s8);
+extern s32 damage_in_challenge(s32, s32);
 extern s32 rand(void);
 extern s32 sxCreditIsReady(void);
 extern s32 syTmrDiffCount(s32, s32);
 extern s32 syTmrGetCount(void);
 extern s32 syTmrMicroToCount(u32);
-extern s64 func_001215E8(s64, s64);
-extern s64 func_001A6A40(void);
+extern s64 game_udivdi3(s64, s64);
+extern s64 timer_bus_clock(void);
 extern s8 *memcpy(s8 *, s8 *, s32);
 extern s8 *memset(s8 *, s32, s32);
-extern u32 func_00342F70(s32);
+extern u32 network_level_handicap(s32);
 extern u32 syTmrCountToMicro(s32);
-extern void func_0019F180(void);
+extern void random_table_make(void);
 extern void func_0019F2A0(void);
 extern void func_0019F2C0(void);
 extern void func_0019F390(void);
 extern void func_0019F3E0(void);
 extern void func_0019F450(void);
 extern void func_0019F560(void);
-extern void func_0019F680(s8 *, s8 *, s32);
+extern void colors_copy(s8 *, s8 *, s32);
 extern void func_0019F6F0(void);
 extern void func_0019F700(void);
 extern void func_0019F710(void);
@@ -102,12 +102,12 @@ extern void syMemSet4(s8 *, s32, s32);
 
 /* 0x19F060 */
 f32 njCos(s32 a) {
-    return func_0011AB20(9.58685704972595e-05 * a);
+    return game_cosf(9.58685704972595e-05 * a);
 }
 
 /* 0x19F0C0 */
 f32 njSin(s32 a) {
-    return func_0011AD70(9.58685704972595e-05 * a);
+    return game_sinf(9.58685704972595e-05 * a);
 }
 
 /* 0x19F120 */
@@ -116,7 +116,7 @@ f32 njRandom(void) {
 }
 
 /* 0x19F180 */
-void func_0019F180(void) {
+void random_table_make(void) {
     s32 i;
     for (i = 0; i < 0x100; i++) {
         D_009BD5A0[i] = njRandom();
@@ -125,7 +125,7 @@ void func_0019F180(void) {
 }
 
 /* 0x19F1E0 */
-f32 func_0019F1E0(void) {
+f32 random_table_next(void) {
     if (D_009BD588 == 255) {
         D_009BD588 = 0;
     }
@@ -352,7 +352,7 @@ s32 syTmrDiffCount(s32 arg0, s32 arg1) {
 
 /* 0x19F600 */
 s32 syTmrGetCount(void) {
-    return (((u32)func_001215E8(func_001A6A40() * 1000000, 147456000)) * 100) >> 7;
+    return (((u32)game_udivdi3(timer_bus_clock() * 1000000, 147456000)) * 100) >> 7;
 }
 
 /* 0x19F660 */
@@ -361,7 +361,7 @@ s32 syTmrMicroToCount(u32 arg0) {
 }
 
 /* 0x19F680 */
-void func_0019F680(s8 *arg0, s8 *arg1, s32 arg2) {
+void colors_copy(s8 *arg0, s8 *arg1, s32 arg2) {
     memcpy(arg0, arg1, arg2 * 2);
 }
 
@@ -428,16 +428,16 @@ void func_0019F770(void) {
 }
 
 /* 0x19F780 */
-s32 func_0019F780(s32 n, s8 side) {
+s32 damage_by_mode_level(s32 n, s8 side) {
     s32 k;
     if (((s16)n) > 0) {
         return n;
     }
-    if ((D_009E9780 == 6) || (D_009E9780 == 14)) {
-        if (D_009BDB10 & (1 << side)) {
+    if ((game_mode_as2 == 6) || (game_mode_as2 == 14)) {
+        if (sides_in_play & (1 << side)) {
             return n;
         }
-        k = D_009BD9F8 / 16;
+        k = g_stage_number / 16;
         if (k > 3) {
             k = 3;
         }
@@ -476,14 +476,14 @@ s32 func_0019F780(s32 n, s8 side) {
         }
         return n;
     }
-    if (D_009E9780 == 7) {
-        if ((side == (D_009E9720 ^ 1)) && (D_01DFBEF0 > 0)) {
+    if (game_mode_as2 == 7) {
+        if ((side == (g_player_side ^ 1)) && (D_01DFBEF0 > 0)) {
             n = (s16)(n / ((s16)D_01DFBEF0));
         }
         return n;
     }
-    if (D_009E9780 == 13) {
-        switch (func_00342F70(side)) {
+    if (game_mode_as2 == 13) {
+        switch (network_level_handicap(side)) {
         case 0:
             n = (s16)(n * 2);
             break;
@@ -518,10 +518,10 @@ s32 func_0019F780(s32 n, s8 side) {
         }
         return n;
     }
-    if ((D_009E9478 & 0xFF000000) || (((u32)(D_009E9780 - 6)) < 3)) {
+    if ((g_network_state & 0xFF000000) || (((u32)(game_mode_as2 - 6)) < 3)) {
         return n;
     }
-    if ((D_009BDAB0 & 0xFF00) == 0x100) {
+    if ((scene_as2 & 0xFF00) == 0x100) {
         return n;
     }
     switch (D_009CB275[side]) {
@@ -561,14 +561,14 @@ s32 func_0019F780(s32 n, s8 side) {
 }
 
 /* 0x19FD20 */
-s32 func_0019FD20(s32 arg0, s32 arg1) {
+s32 damage_in_challenge(s32 arg0, s32 arg1) {
     if (((s16)arg0) < 0) {
         return arg0;
     }
     if (game_mode != 7) {
         return arg0;
     }
-    if (((arg1 & 0xC) >> 2) != D_009E9720) {
+    if (((arg1 & 0xC) >> 2) != g_player_side) {
         return arg0;
     }
     if ((scene & 0xFF00) == 0x100) {

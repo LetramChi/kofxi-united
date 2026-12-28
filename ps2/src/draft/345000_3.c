@@ -3,38 +3,38 @@
 
 #include "game/types.h"
 
-extern s32 D_01DE4378;
-extern s8 *D_01DFBE80;
+extern s32 g_network_cursor;
+extern s8 *g_task_shared;
 extern s8 *D_01DFBE84;
-extern u16 D_01DFBE90;
+extern u16 g_task_count;
 
-extern s32 func_00156350(s8 *, s8 *);
-extern s32 func_001A48C0(u16);
-extern s32 func_002099E0(s8 *, s32);
+extern s32 task_set_with_next(s8 *, s8 *);
+extern s32 network_message_picture_load(u16);
+extern s32 network_draw_task_set(s8 *, s32);
 extern s32 task_set_next(s8 *);
-extern void func_00343FF0();
-extern void func_00344000();
-extern void func_003445C0();
-extern void func_00344840();
-extern void func_00345790(void);
-extern void func_003457E0(void);
-extern void func_00345850();
-extern void func_00345970();
-extern void func_00345AE0();
+extern void network_message_ask();
+extern void network_question_ask();
+extern void network_button_then_next();
+extern void network_settings_question_start();
+extern void network_card_error_show(void);
+extern void network_format_ask(void);
+extern void network_format_answer();
+extern void network_format_start();
+extern void network_format_refused();
 
 /* 0x345790 */
-void func_00345790(void) {
-    func_001A48C0(D_01DFBE90);
-    func_002099E0((s8 *)func_00343FF0, 1);
-    func_00156350((s8 *)func_003445C0, (s8 *)func_00344840);
+void network_card_error_show(void) {
+    network_message_picture_load(g_task_count);
+    network_draw_task_set((s8 *)network_message_ask, 1);
+    task_set_with_next((s8 *)network_button_then_next, (s8 *)network_settings_question_start);
 }
 
 /* 0x3457E0 */
-void func_003457E0(void) {
-    func_001A48C0(D_01DFBE90);
-    func_002099E0((s8 *)func_00344000, 1);
-    D_01DE4378 = 1;
-    D_01DFBE80 = (s8 *)func_00345970;
-    D_01DFBE84 = (s8 *)func_00345AE0;
-    task_set_next((s8 *)func_00345850);
+void network_format_ask(void) {
+    network_message_picture_load(g_task_count);
+    network_draw_task_set((s8 *)network_question_ask, 1);
+    g_network_cursor = 1;
+    g_task_shared = (s8 *)network_format_start;
+    D_01DFBE84 = (s8 *)network_format_refused;
+    task_set_next((s8 *)network_format_answer);
 }

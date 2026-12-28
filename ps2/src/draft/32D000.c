@@ -3,7 +3,7 @@
 
 #include "game/types.h"
 
-extern s32 D_009E9708;
+extern s32 g_preloaded_files;
 extern s32 D_009E970C;
 extern s32 D_009E9710;
 extern s32 D_01DCF368;
@@ -12,37 +12,37 @@ extern s8 D_004045E8[];
 extern s8 D_004045F8[];
 extern s8 D_00404608[];
 extern s8 D_00404618[];
-extern s8 D_009BD430[];
+extern s8 g_file_slots[];
 extern s8 D_01DDE700[];
 extern u16 *D_01DA4780;
 extern u16 D_01DCF370;
 extern u32 D_01DCF398;
 extern u32 D_01DDE4C0[];
-extern u8 D_0092F35B;
-extern u8 D_009E9700;
+extern u8 g_game_settings;
+extern u8 g_preloaded_characters;
 extern u8 D_009E9701;
 extern u8 D_009E9702;
 
-extern s32 func_00197FF0();
-extern s32 func_001982C0(s8 *, s8 *, s32 *);
-extern s32 func_0032C890(s32, s32);
-extern s32 func_0032D0A0(void);
-extern s32 func_0032D3D0(void);
-extern s8 func_00198080(s32, s32);
-extern void func_00101150(s32, s32);
-extern void func_001014C8(void *, s16, s32, s32, s32, s32, s16, s16);
-extern void func_001017F0(void *, void *);
-extern void func_0010CEE0(s32);
-extern void func_0032C8E0(s32);
-extern void func_0032D010(s8 *, s64, s32, s64);
-extern void func_0032D1D0(void);
-extern void func_0032D1E0(void);
-extern void func_0032DC80(u16 *, u32);
+extern s32 file_slots_clear();
+extern s32 file_load_queue(s8 *, s8 *, s32 *);
+extern s32 file_slot_set(s32, s32);
+extern s32 hud_load(void);
+extern s32 preloaded_free_slot(void);
+extern s8 file_slots_status(s32, s32);
+extern void sceGsSyncPath(s32, s32);
+extern void sceGsSetDefLoadImage(void *, s16, s32, s32, s32, s32, s16, s16);
+extern void sceGsExecLoadImage(void *, void *);
+extern void ps2_FlushCache(s32);
+extern void file_slot_free(s32);
+extern void character_file_name(s8 *, s64, s32, s64);
+extern void hud_files_free(void);
+extern void preloaded_clear(void);
+extern void cell_palette_send(u16 *, u32);
 extern void sprintf(s8 *, s32, s64, s64);
 
 /* 0x32D010 */
-void func_0032D010(s8 *arg0, s64 arg1, s32 arg2, s64 arg3) {
-    if (D_0092F35B == 0) {
+void character_file_name(s8 *arg0, s64 arg1, s32 arg2, s64 arg3) {
+    if (g_game_settings == 0) {
         if (arg1 < 0x18) {
             sprintf(arg0, (s32)D_004045E8, arg1, arg3);
             return;
@@ -58,16 +58,16 @@ void func_0032D010(s8 *arg0, s64 arg1, s32 arg2, s64 arg3) {
 }
 
 /* 0x32D0A0 */
-s32 func_0032D0A0(void) {
+s32 hud_load(void) {
     switch (D_01DCF370) {
     case 0:
-        func_00197FF0();
-        func_001982C0(D_003D1820 + (D_0092F35B * 0x14), D_009BD430, &D_01DCF368);
+        file_slots_clear();
+        file_load_queue(D_003D1820 + (g_game_settings * 0x14), g_file_slots, &D_01DCF368);
         D_01DCF370 += 1;
 
     case 1:
-        if (func_00198080(0, 1) != -2) {
-            func_0032C890(5, D_01DCF368);
+        if (file_slots_status(0, 1) != -2) {
+            file_slot_set(5, D_01DCF368);
             return 1;
         }
     default:
@@ -76,14 +76,14 @@ s32 func_0032D0A0(void) {
 }
 
 /* 0x32D1D0 */
-void func_0032D1D0(void) {
-    func_0032C8E0(5);
+void hud_files_free(void) {
+    file_slot_free(5);
 }
 
 /* 0x32D1E0 */
-void func_0032D1E0(void) {
-    D_009E9700 = 0xFF;
-    D_009E9708 = 0;
+void preloaded_clear(void) {
+    g_preloaded_characters = 0xFF;
+    g_preloaded_files = 0;
     D_009E9701 = 0xFF;
     D_009E970C = 0;
     D_009E9702 = 0xFF;
@@ -91,12 +91,12 @@ void func_0032D1E0(void) {
 }
 
 /* 0x32D3D0 */
-s32 func_0032D3D0(void) {
+s32 preloaded_free_slot(void) {
     s32 var_v0;
     u8 *var_a1;
 
     var_v0 = 0;
-    var_a1 = &D_009E9700;
+    var_a1 = &g_preloaded_characters;
 loop_1:
     if (*var_a1 == 0xFF) {
         return var_v0;
@@ -111,7 +111,7 @@ loop_1:
 }
 
 /* 0x32DC80 */
-void func_0032DC80(u16 *p, u32 col) {
+void cell_palette_send(u16 *p, u32 col) {
     s32 cr;
     s32 cg;
     s32 cb;
@@ -150,10 +150,10 @@ void func_0032DC80(u16 *p, u32 col) {
         sb += b;
     }
     D_01DDE4C0[0] = (sb / 15) << 16 | (sg / 15) << 8 | (sr / 15);
-    func_001014C8(D_01DDE700, 0x3E80, 1, 0, 0, 0, 8, 2);
-    func_0010CEE0(0);
-    func_001017F0(D_01DDE700, D_01DDE4C0);
-    func_00101150(0, 0);
+    sceGsSetDefLoadImage(D_01DDE700, 0x3E80, 1, 0, 0, 0, 8, 2);
+    ps2_FlushCache(0);
+    sceGsExecLoadImage(D_01DDE700, D_01DDE4C0);
+    sceGsSyncPath(0, 0);
     D_01DA4780 = p;
     D_01DCF398 = col;
 }

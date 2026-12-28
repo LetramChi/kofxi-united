@@ -27,18 +27,18 @@ typedef struct {
 typedef struct ftr {
     short x;                    /* 0 */
     short y;                    /* 2 */
-    float f4;                   /* 4 */
+    float z;                    /* 4 */
     char b8;                    /* 8 */
     char unk9;
-    short w10;                  /* 10 */
-    short w12;                  /* 12 */
-    short w14;                  /* 14 */
-    char unk16[2];
-    short w18;                  /* 18 */
+    short last_x;               /* 10 */
+    short last_y;               /* 12 */
+    short motion_x;             /* 14 */
+    char motion_y[2];
+    short cam_x;                /* 18 */
     short w20;                  /* 20 */
     char unk22[2];
-    int l24;                   /* 24 */
-    int l28;                   /* 28 */
+    int vx;                    /* 24 */
+    int vy;                    /* 28 */
     int l32;                   /* 32 */
     char unk36[4];
     int l40;                   /* 40: where it holds who it carries */
@@ -46,21 +46,21 @@ typedef struct ftr {
     unsigned char b48;          /* 48 */
     unsigned char b49;          /* 49 */
     char unk50[10];
-    short w60;                  /* 60 */
-    short w62;                  /* 62 */
-    int l64;                   /* 64 */
-    int l68;                   /* 68 */
-    int l72;                   /* 72 */
-    int l76;                   /* 76 */
+    short base_x;               /* 60 */
+    short base_y;               /* 62 */
+    int push_x;                /* 64 */
+    int push_y;                /* 68 */
+    int frac_x;                /* 72 */
+    int frac_y;                /* 76 */
     union {
         int l;
         short w;
     } push;                     /* 80: how far it pushes */
     char unk84[56];
-    unsigned char b140;         /* 140 */
+    unsigned char flips;        /* 140 */
     char unk141[3];
-    float f144;                 /* 144 */
-    float f148;                 /* 148 */
+    float scale_x;              /* 144 */
+    float scale_y;              /* 148 */
     char unk152[4];
     int l156;                  /* 156 */
     int l160;                  /* 160 */
@@ -75,20 +75,20 @@ typedef struct ftr {
     char b216;                  /* 216 */
     char b217;                  /* 217 */
     char unk218[2];
-    unsigned int l220;         /* 220: its id */
+    unsigned int id;           /* 220: its id */
     char unk224[4];
     unsigned int l228;         /* 228 */
     char unk232[2];
-    unsigned short w234;        /* 234: its character */
-    short w236;        /* 236 */
-    char unk238[2];
-    short w240;                 /* 240: its action */
-    unsigned short w242;        /* 242: the action asked for */
-    char unk244[2];
-    unsigned char b246;         /* 246: a state asked for, 255 none */
-    char b247;         /* 247 */
+    unsigned short chr;         /* 234: its character */
+    short action;      /* 236 */
+    char last_action[2];
+    short new_action;           /* 240: its action */
+    unsigned short queued_action; /* 242: the action asked for */
+    char queued_action2[2];
+    unsigned char asked_state;  /* 246: a state asked for, 255 none */
+    char form;         /* 247 */
     char unk248[268];
-    unsigned char b516;         /* 516 */
+    unsigned char doing;        /* 516 */
     char unk517[99];
     char mot[8];                /* 616 */
     unsigned int l624;         /* 624 */
@@ -120,16 +120,16 @@ typedef struct ftr {
     unsigned char b862;         /* 862 */
     unsigned char b863;         /* 863 */
     int l864;                  /* 864 */
-    struct ftr *p868;           /* 868: who it throws */
-    unsigned char b872;         /* 872: the throw's row */
+    struct ftr *throws_who;     /* 868: who it throws */
+    unsigned char throw_row;    /* 872: the throw's row */
     unsigned char b873;         /* 873 */
     char unk874[2];
-    unsigned char b876;         /* 876: 2 while it is thrown */
+    unsigned char is_thrown;    /* 876: 2 while it is thrown */
     unsigned char b877;         /* 877 */
     unsigned char b878;         /* 878 */
-    unsigned char b879;         /* 879 */
+    unsigned char attack_row;   /* 879 */
     int l880;                  /* 880 */
-    struct ftr *p884;           /* 884: who throws it */
+    struct ftr *thrown_by;      /* 884: who throws it */
     unsigned char b888;         /* 888: its kind */
     unsigned char b889;         /* 889 */
     char unk890[2];
@@ -159,17 +159,17 @@ typedef struct ftr {
     char unk1222[37];
     unsigned char b1259;        /* 1259 */
     char unk1260[4];
-    unsigned char b1264;        /* 1264: 128 out of the round */
+    unsigned char round_flags;  /* 1264: 128 out of the round */
     char unk1265[27];
     short w1292;                /* 1292 */
     char unk1294[2];
     unsigned short *pc;         /* 1296: the script's next word */
     char b1300;                 /* 1300 */
     char unk1301[3];
-    struct ftr *p1304;          /* 1304: who hit it */
-    struct ftr *p1308;          /* 1308 */
+    struct ftr *hit_by;         /* 1304: who hit it */
+    struct ftr *opponent;       /* 1308 */
     HIT h;                      /* 1312: the hit it takes */
-    unsigned int l1328;        /* 1328 */
+    unsigned int throw_flags;  /* 1328 */
     unsigned short w1332;       /* 1332 */
     char unk1334[2];
     unsigned int l1336;        /* 1336 */
@@ -198,15 +198,15 @@ typedef struct ftr {
     struct {
         char unk0[28];
         TASK *t28;              /* 28 */
-    } *p1500;                   /* 1500 */
-    unsigned short w1504;       /* 1504 */
+    } *own_task;                /* 1500 */
+    unsigned short end_flags;   /* 1504 */
     unsigned short w1506;       /* 1506 */
-    unsigned char b1508;        /* 1508 */
+    unsigned char slot;         /* 1508 */
     char unk1509[7];
-    short w1516;                /* 1516 */
-    short w1518;                /* 1518 */
+    short offset_x;             /* 1516 */
+    short offset_y;             /* 1518 */
     char b1520;                 /* 1520 */
-    char b1521;                 /* 1521 */
+    char helper_slot;           /* 1521 */
     char unk1522[2];
     struct ftr *p1524;          /* 1524 */
     char x1528[4];              /* 1528 */
@@ -227,21 +227,21 @@ typedef struct {
 typedef struct {
     char unk0[5];
     unsigned char members;       /* 5 */
-    unsigned char b6;            /* 6 */
-    unsigned char b7;            /* 7 */
+    unsigned char won;           /* 6 */
+    unsigned char hits;          /* 7 */
     char unk8[4];
     unsigned int flags;          /* 12 */
     char unk10[2];
-    unsigned short w18;          /* 18 */
+    unsigned short script_flags; /* 18 */
     char unk14[20];
     unsigned char order[3];      /* 40 */
     char unk2B[57];
-    TASK *t84;                   /* 84 */ /* +0x64 here */
-    TASK *t88;                   /* 88 */ /* +0x68 here */
-    TASK *t92[3];                /* 92 */ /* +0x6C here */
+    TASK *floor_task;            /* 84 */ /* +0x64 here */
+    TASK *side_task;             /* 88 */ /* +0x68 here */
+    TASK *controls[3];           /* 92 */ /* +0x6C here */
     TASK *tasks[3];              /* 104 */ /* +0x78 here */
     char unk84[36];
-    TASK *t152[6];               /* 152 */ /* +0xA8 here */
+    TASK *helpers[6];            /* 152 */ /* +0xA8 here */
     TASK *t176[8];               /* 176: the partners' tasks */ /* +0xC0 here */
     char unkE0[32];
     TASK *t208[8];               /* 208 */ /* +0x100 here */
@@ -322,42 +322,42 @@ typedef struct {
 
 extern void (*D_00365CC0[4])(FTR *p);
 extern void (*D_00365CD0[4])(FTR *p);
-FTR *func_00189FE0(unsigned int id);
-void func_00194560(void);
-void func_00194950(void);
-void func_00197290(void);
+FTR *fighter_of(unsigned int id);
+void attack_boxes_frame(void);
+void body_boxes_frame(void);
+void pushes_frame(void);
 
 /* the file's variables, in the order they have in RAM (8C35A79C-8C35AB34) */
-HENTRY D_009BD1A0[64];
-unsigned short D_009BD198;
+HENTRY g_box_list[64];
+unsigned short g_box_list_count;
 /* the two fighters' centres and half sizes, as the overlap test sees them */
 short D_009BD190;
-FTR *D_009BD188;
-FTR *D_009BD180;
-FTR *D_009BD178_2;
-int D_009BD170;
+FTR *g_box_fighter1;
+FTR *g_box_fighter2;
+FTR *g_pair_fighter1_as2;
+int g_pair_id1;
 unsigned char D_009BD168;
-unsigned short D_009BD160;
-float D_009BD158;
-float D_009BD150;
-HBOX *D_009BD148;
-SXY *D_009BD140;                        /* where the fighter is */
-short D_009BD138;
-short D_009BD130;
+unsigned short g_pair_chr1;
+float g_pair_scale_x1;
+float g_pair_scale_y1;
+HBOX *g_pair_boxes1;
+SXY *g_pair_place1;                        /* where the fighter is */
+short g_pair_left1;
+short g_pair_top1;
 short D_009BD128;
 short D_009BD120;
-short D_009BD118;
-short D_009BD110;
+short g_pair_right1;
+short g_pair_bottom1;
 float D_009BD108;
 float D_009BD100;
-FTR *D_009BD0F8;
-int D_009BD0F0;
-unsigned char D_009BD0E8;
-short D_009BD0E0;
-float D_009BD0D8;
-float D_009BD0D0;
-HBOX *D_009BD0C8;
-SXY *D_009BD0C0;                        /* where the fighter is */
+FTR *g_pair_fighter2;
+int g_pair_id2;
+unsigned char g_pair_flips2;
+short g_pair_chr2;
+float g_pair_scale_x2;
+float g_pair_scale_y2;
+HBOX *g_pair_boxes2;
+SXY *g_pair_place2;                        /* where the fighter is */
 short D_009BD0B8;
 short D_009BD0B0;
 short D_009BD0A8;
@@ -366,46 +366,46 @@ short D_009BD098;
 short D_009BD090;
 float D_009BD088;
 float D_009BD080;
-unsigned char D_009BD078;
+unsigned char g_pair_guard_value;
 unsigned char D_009BD070;
 short D_009BCF50[12][12];
-extern TASK *D_009BDBC8[][146];     /* in the players' block: each member's task */
+extern TASK *g_team_member_tasks[][146];     /* in the players' block: each member's task */
 
-extern unsigned char D_009E9780;       /* the mode */
-extern unsigned int D_01DFBEE4;
-extern unsigned int D_01DFBEDC;
+extern unsigned char game_mode;       /* the mode */
+extern unsigned int g_challenge_rules;
+extern unsigned int g_challenge_events;
 
-extern unsigned char D_009E9720;       /* PRACTICE: the side of the dummy */
-FTR *func_0018A040(int side);
+extern unsigned char g_player_side;       /* PRACTICE: the side of the dummy */
+FTR *side_fighter(int side);
 
-extern unsigned char D_0092F35B;
-extern FTR *D_009BD178;
+extern unsigned char g_game_settings;
+extern FTR *g_pair_fighter1;
 
-void func_00193D60(void)
+void box_list_clear(void)
 {
     unsigned short i;
 
     for (i = 0; i < 64; i++) {
-        D_009BD1A0[i].p = 0;
-        D_009BD1A0[i].id = 0;
+        g_box_list[i].p = 0;
+        g_box_list[i].id = 0;
     }
-    D_009BD198 = 0;
+    g_box_list_count = 0;
 }
 
 /* puts a fighter in this frame's list */
-int func_00193DE0(FTR *p)
+int box_list_add(FTR *p)
 {
     HBOX *h;
     FTR *q;
 
-    q = func_00189FE0(p->l220);
-    if (!(q->b1264 & 128)) {
+    q = fighter_of(p->id);
+    if (!(q->round_flags & 128)) {
         h = (HBOX *)&p->x788[0];
         if (!(h->w144 & 128)) {
-            if (D_009BD198 < 64) {
-                D_009BD1A0[D_009BD198].p = p;
-                D_009BD1A0[D_009BD198].id = p->l220;
-                D_009BD198++;
+            if (g_box_list_count < 64) {
+                g_box_list[g_box_list_count].p = p;
+                g_box_list[g_box_list_count].id = p->id;
+                g_box_list_count++;
                 return 0;
             }
         }
@@ -413,18 +413,18 @@ int func_00193DE0(FTR *p)
     return -1;
 }
 
-void func_00193E80(HBOX *h)
+void box_hit_flag_clear(HBOX *h)
 {
     h->w144 &= ~1;
 }
 
-void func_00193E90(HBOX *h)
+void box_touch_flags_clear(HBOX *h)
 {
     h->w144 &= ~6;
 }
 
 /* clears a fighter's throw and its boxes' state */
-void func_00193EA0(FTR *p)
+void fighter_boxes_clear(FTR *p)
 {
     int i;
     int j;
@@ -433,8 +433,8 @@ void func_00193EA0(FTR *p)
     p->b863 = 0;
     p->b860 = 0;
     p->b877 = 0;
-    p->b879 = 0;
-    p->b876 = 0;
+    p->attack_row = 0;
+    p->is_thrown = 0;
     p->w892 = 0;
     p->w894 = 0;
     p->b896 = 0;
@@ -456,7 +456,7 @@ void func_00193EA0(FTR *p)
     p->b934 = 0;
 }
 
-void func_00193F30(FTR *p)
+void boxes_timers_frame(FTR *p)
 {
     HBOX *h;
     MOT *m;
@@ -472,7 +472,7 @@ void func_00193F30(FTR *p)
     h->w134--;
 }
 
-void func_00193F70(FTR *p)
+void box_timer_frame(FTR *p)
 {
     HBOX *h;
     MOT *m;
@@ -488,7 +488,7 @@ void func_00193F70(FTR *p)
     h->w136--;
 }
 
-void func_00193FB0(FTR *p)
+void box_state_frame(FTR *p)
 {
     unsigned short k;
     HBOX *h;
@@ -500,7 +500,7 @@ void func_00193FB0(FTR *p)
     }
 }
 
-void func_00194000(FTR *p)
+void box_state_keep(FTR *p)
 {
     HBOX *h;
     MOT *m;
@@ -509,7 +509,7 @@ void func_00194000(FTR *p)
     m = (MOT *)&p->mot[0];
 }
 
-void func_00194010(FTR *p)
+void box_state_new(FTR *p)
 {
     HBOX *h;
 
@@ -517,7 +517,7 @@ void func_00194010(FTR *p)
     h->w144 &= ~6;
 }
 
-void func_00194020(FTR *p)
+void box_state_done(FTR *p)
 {
     HBOX *h;
 
@@ -525,7 +525,7 @@ void func_00194020(FTR *p)
     h->w144 |= 4;
 }
 
-void func_00194030(FTR *p)
+void box_state_again(FTR *p)
 {
     HBOX *h;
 
@@ -534,7 +534,7 @@ void func_00194030(FTR *p)
     h->w144 &= ~2;
 }
 
-void func_00194050(FTR *p)
+void box_state2_frame(FTR *p)
 {
     unsigned short k;
     HBOX *h;
@@ -546,7 +546,7 @@ void func_00194050(FTR *p)
     }
 }
 
-void func_001940A0(FTR *p)
+void box_state2_keep(FTR *p)
 {
     HBOX *h;
     MOT *m;
@@ -555,7 +555,7 @@ void func_001940A0(FTR *p)
     m = (MOT *)&p->mot[0];
 }
 
-void func_001940B0(FTR *p)
+void box_state2_new(FTR *p)
 {
     HBOX *h;
 
@@ -563,7 +563,7 @@ void func_001940B0(FTR *p)
     h->w144 &= ~0x300;
 }
 
-void func_001940C0(FTR *p)
+void box_state2_done(FTR *p)
 {
     HBOX *h;
 
@@ -571,7 +571,7 @@ void func_001940C0(FTR *p)
     h->w144 |= 512;
 }
 
-void func_001940D0(FTR *p)
+void box_state2_again(FTR *p)
 {
     HBOX *h;
 
@@ -581,7 +581,7 @@ void func_001940D0(FTR *p)
 }
 
 /* the tests of who a box may touch */
-int func_00194120(FTR *a, FTR *b)
+int target_not_down(FTR *a, FTR *b)
 {
     if (((unsigned int)b->b852 < 2) && !(b->fl[2] & 24)) {
         return 1;
@@ -589,27 +589,27 @@ int func_00194120(FTR *a, FTR *b)
     return 0;
 }
 
-int func_00194160(FTR *a, FTR *b)
+int target_kind0(FTR *a, FTR *b)
 {
     int r;
 
     if (b->b852 == 0) {
-        r = func_00194120(a, b);
+        r = target_not_down(a, b);
     } else {
         r = 0;
     }
     return r;
 }
 
-int func_00194190(FTR *a, FTR *b)
+int target_kind1(FTR *a, FTR *b)
 {
     if (b->b852 == 1) {
-        return func_00194120(a, b);
+        return target_not_down(a, b);
     }
     return 0;
 }
 
-int func_001941C0(FTR *a, FTR *b)
+int target_kind2(FTR *a, FTR *b)
 {
     if (b->b852 == 2) {
         return 1;
@@ -617,12 +617,12 @@ int func_001941C0(FTR *a, FTR *b)
     return 0;
 }
 
-int func_001941D0(FTR *a, FTR *b)
+int target_any(FTR *a, FTR *b)
 {
     return 1;
 }
 
-int func_001941E0(FTR *a, FTR *b)
+int target_down(FTR *a, FTR *b)
 {
     if (b->fl[2] & 24) {
         return 1;
@@ -657,12 +657,12 @@ typedef struct {
 } HSIDE;
 
 extern int (*g_8C12C234[6])(FTR *a, FTR *b);
-char *func_0018D800(unsigned short chr, int a);
+char *character_throws(unsigned short chr, int a);
 
 /* box n of fighter a against fighter b: 1 when it touches, with the contact filled in */
 extern int (*D_00365CE0[6])(FTR *a, FTR *b);
 /* box n of fighter a against fighter b: 1 when it touches, with the contact filled in */
-int func_001941F0(FTR *a, FTR *b, CONTACT *c, unsigned char n)
+int box_touches(FTR *a, FTR *b, CONTACT *c, unsigned char n)
 {
     int k;
     unsigned char lvl; int o = n * 10;
@@ -670,7 +670,7 @@ int func_001941F0(FTR *a, FTR *b, CONTACT *c, unsigned char n)
     unsigned char u;
     FTR *q;
     lvl = ((FBOX *)(o + (int)a))->box[0].lvl;
-    if (!(b->l220 & 768)) {
+    if (!(b->id & 768)) {
         return 0;
     }
     if ((lvl == 0) || (lvl > 16)) {
@@ -679,7 +679,7 @@ int func_001941F0(FTR *a, FTR *b, CONTACT *c, unsigned char n)
     if ((lvl = lvl - 1) >= 16) {
         return 0;
     }
-    w1639 = func_0018D800(a->w234, 3)[lvl];
+    w1639 = character_throws(a->chr, 3)[lvl];
     u = (w1639 - 1) % 4;
     w1639 = (w1639 - 1) / 4;
     if (c->on && (u < c->pri)) {
@@ -695,21 +695,21 @@ int func_001941F0(FTR *a, FTR *b, CONTACT *c, unsigned char n)
     if (!D_00365CE0[w1639](a, b)) {
         return 0;
     }
-    if ((D_009E9780 == 7) && (!teams[D_009E9720].b7)) {
-        q = func_0018A040(D_009E9720);
+    if ((game_mode == 7) && (!teams[g_player_side].hits)) {
+        q = side_fighter(g_player_side);
         if ((q == a) && (q->fl2[1] & 128)) {
             return 0;
         }
     }
     c->on = 1;
     c->pri = u;
-    c->b36 = (b->l220 & 12) >> 2;
-    c->b37 = (b->l220 & 48) >> 4;
-    c->b38 = (a->l220 & 12) >> 2;
-    c->b39 = (a->l220 & 48) >> 4;
+    c->b36 = (b->id & 12) >> 2;
+    c->b37 = (b->id & 48) >> 4;
+    c->b38 = (a->id & 12) >> 2;
+    c->b39 = (a->id & 48) >> 4;
     u = ((FBOX *)&((unsigned char *)(n * 10))[(int)a])->box[0].b6;
     w1639 = ((FBOX *)&((unsigned char *)(n * 10))[(int)a])->box[0].b5;
-    if (a->b140 & 2) {
+    if (a->flips & 2) {
         w1639 |= 64;
     } else {
         w1639 &= 191;
@@ -718,7 +718,7 @@ int func_001941F0(FTR *a, FTR *b, CONTACT *c, unsigned char n)
     c->h20.b2 = w1639;
     c->h20.b1 = lvl;
     c->h20.b3 = u;
-    c->h20.l4 = D_009BD170;
+    c->h20.l4 = g_pair_id1;
     c->h20.p8 = a;
     c->h20.b12 = lvl;
     c->h20.b13 = w1639;
@@ -726,7 +726,7 @@ int func_001941F0(FTR *a, FTR *b, CONTACT *c, unsigned char n)
     c->h4.b2 = w1639;
     c->h4.b1 = lvl;
     c->h4.b3 = u;
-    c->h4.l4 = D_009BD0F0;
+    c->h4.l4 = g_pair_id2;
     c->h4.p8 = b;
     c->h4.b12 = lvl;
     c->h4.b13 = w1639;
@@ -734,7 +734,7 @@ int func_001941F0(FTR *a, FTR *b, CONTACT *c, unsigned char n)
 }
 
 /* two contacts between the same fighters: the stronger one stays */
-int func_001944E0(CONTACT *a, CONTACT *b, CONTACT *c)
+int contacts_keep_stronger(CONTACT *a, CONTACT *b, CONTACT *c)
 {
     if (a->b36 == b->b38 && a->b37 == b->b39) {
         if (a->pri > b->pri) {
@@ -755,13 +755,13 @@ int func_001944E0(CONTACT *a, CONTACT *b, CONTACT *c)
     return 0;
 }
 
-short func_00196AE0(BOX *a, BOX *b, short n);
+short boxes_overlap(BOX *a, BOX *b, short n);
 
-int func_001941F0(FTR *a, FTR *b, CONTACT *c, unsigned char n);
+int box_touches(FTR *a, FTR *b, CONTACT *c, unsigned char n);
 
 /* the frame's box tests: every fighter's attack boxes against the others', then the
  * contacts kept are handed to the two fighters */
-void func_00194560(void)
+void attack_boxes_frame(void)
 {
     int i;
     int j;
@@ -783,35 +783,35 @@ void func_00194560(void)
             c[i][j].b39 = 0;
         }
     }
-    for (i = 0; i < D_009BD198; i++) {
-        b = D_009BD1A0[i].p;
-        s1 = (b->l220 & 12) >> 2;
-        m1 = (b->l220 & 48) >> 4;
-        D_009BD0C8 = (HBOX *)b->x788;
+    for (i = 0; i < g_box_list_count; i++) {
+        b = g_box_list[i].p;
+        s1 = (b->id & 12) >> 2;
+        m1 = (b->id & 48) >> 4;
+        g_pair_boxes2 = (HBOX *)b->x788;
     l1:                         /* labels: SHC forgets what its registers hold */
-        D_009BD0C0 = (SXY *)&b->x;
-        D_009BD0E8 = b->b140;
-        D_009BD0D8 = b->f144;
-        D_009BD0D0 = b->f148;
-        for (j = 0; j < D_009BD198; j++) {
-            a = D_009BD1A0[j].p;
-            s2 = (a->l220 & 12) >> 2;
+        g_pair_place2 = (SXY *)&b->x;
+        g_pair_flips2 = b->flips;
+        g_pair_scale_x2 = b->scale_x;
+        g_pair_scale_y2 = b->scale_y;
+        for (j = 0; j < g_box_list_count; j++) {
+            a = g_box_list[j].p;
+            s2 = (a->id & 12) >> 2;
             if (s2 != s1) {
-                m2 = (a->l220 & 48) >> 4;
-                D_009BD148 = (HBOX *)a->x788;
+                m2 = (a->id & 48) >> 4;
+                g_pair_boxes1 = (HBOX *)a->x788;
             l2:
-                D_009BD140 = (SXY *)&a->x;
-                D_009BD168 = a->b140;
-                D_009BD158 = a->f144;
-                D_009BD150 = a->f148;
-                if (D_009BD148->b139 & D_009BD148->b138 & 16) {
-                    if (!func_00196AE0(&((BOX *)&a->x788[0])[4], (BOX *)&b->x788[60], D_009BD0C8->w136)) {
-                        func_001941F0(a, b, &c[s1][m1], 4);
+                g_pair_place1 = (SXY *)&a->x;
+                D_009BD168 = a->flips;
+                g_pair_scale_x1 = a->scale_x;
+                g_pair_scale_y1 = a->scale_y;
+                if (g_pair_boxes1->b139 & g_pair_boxes1->b138 & 16) {
+                    if (!boxes_overlap(&((BOX *)&a->x788[0])[4], (BOX *)&b->x788[60], g_pair_boxes2->w136)) {
+                        box_touches(a, b, &c[s1][m1], 4);
                     }
                 }
-                if (D_009BD148->b139 & D_009BD148->b138 & 32) {
-                    if (!func_00196AE0(&((BOX *)&a->x788[0])[5], (BOX *)&b->x788[60], D_009BD0C8->w136)) {
-                        func_001941F0(a, b, &c[s1][m1], 5);
+                if (g_pair_boxes1->b139 & g_pair_boxes1->b138 & 32) {
+                    if (!boxes_overlap(&((BOX *)&a->x788[0])[5], (BOX *)&b->x788[60], g_pair_boxes2->w136)) {
+                        box_touches(a, b, &c[s1][m1], 5);
                     }
                 }
             }
@@ -822,7 +822,7 @@ void func_00194560(void)
             if (c[i][j].on) {
                 cc = &c[c[i][j].b38][c[i][j].b39];
                 if (cc->on) {
-                    if (func_001944E0(&c[i][j], cc, &c[cc->b38][cc->b39])) {
+                    if (contacts_keep_stronger(&c[i][j], cc, &c[cc->b38][cc->b39])) {
                         break;
                     }
                 }
@@ -830,12 +830,12 @@ void func_00194560(void)
                 b = teams[c[i][j].b38].tasks[c[i][j].b39]->work;
                 pa = &c[i][j].h4;
                 pb = &c[i][j].h20;
-                a->b876 = pb->b0;
+                a->is_thrown = pb->b0;
                 a->b877 = pb->b1;
                 a->b878 = pb->b2;
-                a->b879 = pb->b3;
+                a->attack_row = pb->b3;
                 a->l880 = pb->l4;
-                a->p884 = b;
+                a->thrown_by = b;
                 a->b888 = pb->b12;
                 a->b889 = pb->b13;
                 b->b860 = pa->b0;
@@ -843,29 +843,29 @@ void func_00194560(void)
                 b->b862 = pa->b2;
                 b->b863 = pa->b3;
                 b->l864 = pa->l4;
-                b->p868 = a;
-                b->b872 = pa->b12;
+                b->throws_who = a;
+                b->throw_row = pa->b12;
                 b->b873 = pa->b13;
-                D_009BD198 = 0;
+                g_box_list_count = 0;
             }
         }
     }
 }
 
-extern int (*D_00365D00[])(unsigned char a, unsigned char b, unsigned char c);
+extern int (*g_box_pairs_first[])(unsigned char a, unsigned char b, unsigned char c);
 extern unsigned char box_class_table[256];
-short func_001970F0(void);
-short func_00197190(void);
-short func_001970D0(void);
-short func_00196410(BOX *a, BOX *b);
-void func_00197BD0(void);
-short func_00194AE0(void);
-short func_00194C00(unsigned short i, unsigned short j);
-short func_00194CF0(unsigned char a, unsigned char b, unsigned char c);
-short func_00194E10(unsigned char a, unsigned char b, unsigned char c);
+short pair_set_first(void);
+short pair_set_second(void);
+short second_is_touching(void);
+short bodies_push(BOX *a, BOX *b);
+void body_contacts_swap(void);
+short body_boxes_pair(void);
+short box_against_box(unsigned short i, unsigned short j);
+short box_pair_first(unsigned char a, unsigned char b, unsigned char c);
+short box_pair_second(unsigned char a, unsigned char b, unsigned char c);
 
 /* the frame's body tests: every pair of fighters of different sides */
-void func_00194950(void)
+void body_boxes_frame(void)
 {
     short r1;
     short r2;
@@ -877,21 +877,21 @@ void func_00194950(void)
 
     i = 0;
     j = 0;
-    if (D_009BD198) {
-        for (n = D_009BD198; n > 0; n--) {
-            D_009BD178_2 = D_009BD1A0[i].p;
-            D_009BD170 = D_009BD1A0[i].id;
+    if (g_box_list_count) {
+        for (n = g_box_list_count; n > 0; n--) {
+            g_pair_fighter1_as2 = g_box_list[i].p;
+            g_pair_id1 = g_box_list[i].id;
             i++;
-            r1 = func_001970F0();
+            r1 = pair_set_first();
             if (r1 != -1) {
-                for (m = D_009BD198; m > 0; m--) {
-                    D_009BD0F8 = D_009BD1A0[j].p;
-                    D_009BD0F0 = D_009BD1A0[j].id;
+                for (m = g_box_list_count; m > 0; m--) {
+                    g_pair_fighter2 = g_box_list[j].p;
+                    g_pair_id2 = g_box_list[j].id;
                     j++;
-                    r2 = func_00197190();
+                    r2 = pair_set_second();
                     if (r2 != -1) {
-                        if ((D_009BD170 & 12) != (D_009BD0F0 & 12)) {
-                            r3 = func_00194AE0();
+                        if ((g_pair_id1 & 12) != (g_pair_id2 & 12)) {
+                            r3 = body_boxes_pair();
                             if (r3 == -1) {
                                 break;
                             }
@@ -901,13 +901,13 @@ void func_00194950(void)
                 j = 0;
             }
         }
-        D_009BD198 = 0;
+        g_box_list_count = 0;
     }
-    func_00197BD0();
+    body_contacts_swap();
 }
 
 /* the body boxes of the two fighters against each other */
-short func_00194AE0(void)
+short body_boxes_pair(void)
 {
     short r;
     short s;
@@ -916,18 +916,18 @@ short func_00194AE0(void)
     unsigned char k;
     unsigned char l;
 
-    k = D_009BD148->b139 & D_009BD148->b138;
-    l = D_009BD0C8->b139 & D_009BD0C8->b138;
+    k = g_pair_boxes1->b139 & g_pair_boxes1->b138;
+    l = g_pair_boxes2->b139 & g_pair_boxes2->b138;
     for (i = 0; i < 4; i++) {
         if (k & (1 << i)) {
-            if (D_009BD148->w144 & 3) {
+            if (g_pair_boxes1->w144 & 3) {
                 return -1;
             }
             for (j = 0; j < 4; j++) {
                 if (l & (1 << j)) {
-                    r = func_001970D0();
+                    r = second_is_touching();
                     if (r != -1) {
-                        s = func_00194C00(i, j);
+                        s = box_against_box(i, j);
                         if (s != -1) {
                         }
                     }
@@ -939,7 +939,7 @@ short func_00194AE0(void)
 }
 
 /* box i of the first fighter against box j of the second */
-short func_00194C00(unsigned short i, unsigned short j)
+short box_against_box(unsigned short i, unsigned short j)
 {
     short r;
     BOX *pa;
@@ -948,50 +948,50 @@ short func_00194C00(unsigned short i, unsigned short j)
     unsigned char t;
     unsigned char lb;
 
-    pa = &D_009BD148->box[i];
+    pa = &g_pair_boxes1->box[i];
     la = pa->lvl;
-    pb = &D_009BD0C8->box[j];
+    pb = &g_pair_boxes2->box[j];
     lb = pb->lvl;
     t = box_class_table[la];
-    r = func_00194CF0(t, la, pa->b6);
+    r = box_pair_first(t, la, pa->b6);
     if (r == -1) {
         return -1;
     }
-    r = func_00194E10(t, la, lb);
+    r = box_pair_second(t, la, lb);
     if (r == -1) {
         return -1;
     }
-    func_00196410(pa, pb);
+    bodies_push(pa, pb);
     return -1;
 }
 
-short func_00194CF0(unsigned char a, unsigned char b, unsigned char c)
+short box_pair_first(unsigned char a, unsigned char b, unsigned char c)
 {
     short r;
 
-    return r = D_00365D00[a](a, b, c);
+    return r = g_box_pairs_first[a](a, b, c);
 }
 
-extern int (*D_00365EA0[])(unsigned char a, unsigned char b, unsigned char c);
-unsigned char func_001970A0(unsigned char c);
+extern int (*g_box_pairs[])(unsigned char a, unsigned char b, unsigned char c);
+unsigned char guard_value_of(unsigned char c);
 
-int func_00194D30(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_none(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00194D40(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_guard_value(unsigned char a, unsigned char b, unsigned char c)
 {
-    D_009BD078 = func_001970A0(c);
+    g_pair_guard_value = guard_value_of(c);
     return 0;
 }
 
-int func_00194D70(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_zero(unsigned char a, unsigned char b, unsigned char c)
 {
     return 0;
 }
 
-int func_00194D80(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_by_throw(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char k;
     unsigned char v;
@@ -1000,90 +1000,90 @@ int func_00194D80(unsigned char a, unsigned char b, unsigned char c)
     char *tab;
 
     k = b - 112;
-    tab = func_0018D800(D_009BD160, 2);
+    tab = character_throws(g_pair_chr1, 2);
     v = tab[k];
     v = v + 128;
     idx = box_class_table[v];
-    r = D_00365D00[idx](idx, b, c);
+    r = g_box_pairs_first[idx](idx, b, c);
     return r;
 }
 
-short func_00194E10(unsigned char a, unsigned char b, unsigned char c)
+short box_pair_second(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned short idx;
     short r;
 
     idx = box_class_table[c];
-    r = D_00365EA0[idx](a, b, c);
+    r = g_box_pairs[idx](a, b, c);
     return r;
 }
 
-int func_00194E60(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_none2(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00194E70(unsigned char a, unsigned char b, unsigned char c)
-{
-    unsigned char v;
-
-    v = b;
-    v = v - 15;
-    if (v > 12 && !(D_009BD148->b140 & 16)) {
-        return 0;
-    }
-    return -1;
-}
-
-int func_00194EC0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_001(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
     v = b;
     v = v - 15;
-    if (v > 12 && !(D_009BD148->b140 & 8)) {
+    if (v > 12 && !(g_pair_boxes1->b140 & 16)) {
         return 0;
     }
     return -1;
 }
 
-int func_00194F10(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_002(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
     v = b;
     v = v - 15;
-    if (v > 12 && !(D_009BD148->b140 & 4)) {
+    if (v > 12 && !(g_pair_boxes1->b140 & 8)) {
         return 0;
     }
     return -1;
 }
 
-int func_00194F60(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_003(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
     v = b;
     v = v - 15;
-    if (v > 12 && !(D_009BD148->b140 & 2)) {
+    if (v > 12 && !(g_pair_boxes1->b140 & 4)) {
         return 0;
     }
     return -1;
 }
 
-int func_00194FB0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_004(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
     v = b;
     v = v - 15;
-    if (v > 12 && !(D_009BD148->b140 & 1)) {
+    if (v > 12 && !(g_pair_boxes1->b140 & 2)) {
         return 0;
     }
     return -1;
 }
 
-int func_00195000(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_005(unsigned char a, unsigned char b, unsigned char c)
+{
+    unsigned char v;
+
+    v = b;
+    v = v - 15;
+    if (v > 12 && !(g_pair_boxes1->b140 & 1)) {
+        return 0;
+    }
+    return -1;
+}
+
+int box_pair_007(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
@@ -1094,7 +1094,7 @@ int func_00195000(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195020(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_006(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
@@ -1106,7 +1106,7 @@ int func_00195020(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195040(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_009(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char k;
     unsigned char v;
@@ -1115,27 +1115,27 @@ int func_00195040(unsigned char a, unsigned char b, unsigned char c)
     char *tab;
 
     k = c - 112;
-    tab = func_0018D800(D_009BD0E0, 2);
+    tab = character_throws(g_pair_chr2, 2);
     v = tab[k];
     v = v + 128;
     idx = box_class_table[v];
-    r = D_00365EA0[idx](a, b, c);
+    r = g_box_pairs[idx](a, b, c);
     return r;
 }
 
-int func_001950E0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_011(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
     v = b;
     v = v - 15;
-    if (v < 13 && (D_009BD0F0 & 0x600C00)) {
+    if (v < 13 && (g_pair_id2 & 0x600C00)) {
         return 0;
     }
     return -1;
 }
 
-short func_00195130(unsigned char a, unsigned char b, unsigned char c)
+short box_pair_012(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
@@ -1147,7 +1147,7 @@ short func_00195130(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-short func_00195160(unsigned char a, unsigned char b, unsigned char c)
+short box_pair_014(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
@@ -1160,310 +1160,310 @@ short func_00195160(unsigned char a, unsigned char b, unsigned char c)
 }
 
 /* the pairs of kinds of boxes that never touch */
-int func_00195190(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_019(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001951A0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_020(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001951B0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_021(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001951C0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_022(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001951D0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_023(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001951E0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_024(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001951F0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_025(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195200(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_026(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195210(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_027(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195220(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_028(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195230(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_029(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195240(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_030(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195250(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_031(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195260(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_unused1(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195270(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_033(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195280(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_034(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195290(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_035(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001952A0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_036(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001952B0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_037(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001952C0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_038(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001952D0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_032(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001952E0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_040(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001952F0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_041(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195300(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_042(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195310(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_043(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195320(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_044(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195330(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_045(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195340(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_046(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195350(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_047(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195360(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_048(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195370(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_049(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195380(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_050(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195390(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_051(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001953A0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_052(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001953B0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_unused2(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001953C0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_054(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001953D0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_055(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001953E0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_056(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001953F0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_057(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195400(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_058(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195410(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_059(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195420(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_053(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195430(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_061(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195440(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_062(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195450(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_063(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195460(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_064(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195470(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_065(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195480(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_066(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195490(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_067(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001954A0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_068(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001954B0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_069(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001954C0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_070(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001954D0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_071(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001954E0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_072(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_001954F0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_073(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195500(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_unused3(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195510(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_075(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195520(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_076(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195530(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_077(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-int func_00195540(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_078(unsigned char a, unsigned char b, unsigned char c)
 {
     return -1;
 }
 
-unsigned char func_00164B90(int ch, unsigned char a, unsigned short b);
+unsigned char motion_state_flags(int ch, unsigned char a, unsigned short b);
 
 /* the kinds of boxes that touch only in some states */
-int func_00195550(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_082(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
@@ -1471,14 +1471,14 @@ int func_00195550(unsigned char a, unsigned char b, unsigned char c)
 
     ok = 0;
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(D_009BD188->fl[1] & 8192)) {
-            if (!(D_009BD148->b140 & 128)) {
-                k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        if (!(g_box_fighter1->fl[1] & 8192)) {
+            if (!(g_pair_boxes1->b140 & 128)) {
+                k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
                 switch (k & 240) {
                 case 32:
                     ok = 1;
@@ -1495,7 +1495,7 @@ int func_00195550(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195610(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_083(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
@@ -1503,14 +1503,14 @@ int func_00195610(unsigned char a, unsigned char b, unsigned char c)
 
     ok = 0;
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(D_009BD188->fl[1] & 8192)) {
-            if (D_009BD148->b140 & 128) {
-                k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        if (!(g_box_fighter1->fl[1] & 8192)) {
+            if (g_pair_boxes1->b140 & 128) {
+                k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
                 switch (k & 240) {
                 case 32:
                     ok = 1;
@@ -1527,7 +1527,7 @@ int func_00195610(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_001956D0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_084(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
@@ -1535,13 +1535,13 @@ int func_001956D0(unsigned char a, unsigned char b, unsigned char c)
 
     ok = 0;
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(D_009BD188->fl[1] & 8192)) {
-            k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        if (!(g_box_fighter1->fl[1] & 8192)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             switch (k & 240) {
             case 32:
                 ok = 1;
@@ -1557,7 +1557,7 @@ int func_001956D0(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195770(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_085(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
@@ -1565,16 +1565,16 @@ int func_00195770(unsigned char a, unsigned char b, unsigned char c)
 
     ok = 0;
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (D_009BD188->fl[1] & 8192) {
+        if (g_box_fighter1->fl[1] & 8192) {
             return 0;
         }
-        if (!(D_009BD148->b140 & 128)) {
-            k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        if (!(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             switch (k & 240) {
             case 48:
             case 64:
@@ -1593,7 +1593,7 @@ int func_00195770(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195860(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_086(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
@@ -1601,14 +1601,14 @@ int func_00195860(unsigned char a, unsigned char b, unsigned char c)
 
     ok = 0;
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(D_009BD188->fl[1] & 8192)) {
-            if (D_009BD148->b140 & 128) {
-                k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        if (!(g_box_fighter1->fl[1] & 8192)) {
+            if (g_pair_boxes1->b140 & 128) {
+                k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
                 switch (k & 240) {
                 case 48:
                 case 64:
@@ -1628,7 +1628,7 @@ int func_00195860(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195950(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_087(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
@@ -1636,15 +1636,15 @@ int func_00195950(unsigned char a, unsigned char b, unsigned char c)
 
     ok = 0;
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(D_009BD188->fl[1] & 8192)) {
+        if (!(g_box_fighter1->fl[1] & 8192)) {
             return 0;
         }
-        k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
         switch (k & 240) {
         case 48:
         case 64:
@@ -1662,12 +1662,12 @@ int func_00195950(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195A30(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_088(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
@@ -1677,19 +1677,19 @@ int func_00195A30(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195A70(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_089(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(D_009BD078 & 4) && !(D_009BD188->fl[1] & 8192) && !(D_009BD148->b140 & 128)) {
-            k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        if (!(g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192) && !(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 32) {
                 return 0;
@@ -1699,19 +1699,19 @@ int func_00195A70(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195B30(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_090(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(D_009BD078 & 4) && !(D_009BD188->fl[1] & 8192) && !(D_009BD148->b140 & 128)) {
-            k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        if (!(g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192) && !(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 32) {
                 return 0;
@@ -1721,19 +1721,19 @@ int func_00195B30(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195BF0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_091(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(D_009BD078 & 4) && !(D_009BD188->fl[1] & 8192)) {
-            k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        if (!(g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 32) {
                 return 0;
@@ -1743,23 +1743,23 @@ int func_00195BF0(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195CA0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_092(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(D_009BD078 & 4)) {
-            if (!(D_009BD188->fl[1] & 8192)) {
+        if (!(g_pair_guard_value & 4)) {
+            if (!(g_box_fighter1->fl[1] & 8192)) {
                 return 0;
             }
-            if (!(D_009BD148->b140 & 128)) {
-                k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+            if (!(g_pair_boxes1->b140 & 128)) {
+                k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
                 k = k & 240;
                 if (k & 112) {
                     return 0;
@@ -1770,19 +1770,19 @@ int func_00195CA0(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195D70(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_093(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(D_009BD078 & 4) && !(D_009BD188->fl[1] & 8192) && !(D_009BD148->b140 & 128)) {
-            k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        if (!(g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192) && !(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 112) {
                 return 0;
@@ -1792,22 +1792,22 @@ int func_00195D70(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195E30(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_094(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (!(D_009BD078 & 4)) {
-            if (!(D_009BD188->fl[1] & 8192)) {
+        if (!(g_pair_guard_value & 4)) {
+            if (!(g_box_fighter1->fl[1] & 8192)) {
                 return 0;
             }
-            k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 112) {
                 return 0;
@@ -1817,35 +1817,35 @@ int func_00195E30(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00195EE0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_095(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
-    if (v > 13 && !(D_009BD078 & 4)) {
+    if (v > 13 && !(g_pair_guard_value & 4)) {
         return 0;
     }
     return -1;
 }
 
-int func_00195F40(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_096(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if ((D_009BD078 & 4) && !(D_009BD188->fl[1] & 8192) && !(D_009BD148->b140 & 128)) {
-            k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        if ((g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192) && !(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 32) {
                 return 0;
@@ -1855,19 +1855,19 @@ int func_00195F40(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00196000(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_097(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if ((D_009BD078 & 4) && !(D_009BD188->fl[1] & 8192) && !(D_009BD148->b140 & 128)) {
-            k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        if ((g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192) && !(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 32) {
                 return 0;
@@ -1877,19 +1877,19 @@ int func_00196000(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_001960C0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_098(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if ((D_009BD078 & 4) && !(D_009BD188->fl[1] & 8192)) {
-            k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        if ((g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 32) {
                 return 0;
@@ -1899,23 +1899,23 @@ int func_001960C0(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00196170(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_099(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (D_009BD078 & 4) {
-            if (!(D_009BD188->fl[1] & 8192)) {
+        if (g_pair_guard_value & 4) {
+            if (!(g_box_fighter1->fl[1] & 8192)) {
                 return 0;
             }
-            if (!(D_009BD148->b140 & 128)) {
-                k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+            if (!(g_pair_boxes1->b140 & 128)) {
+                k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
                 k = k & 240;
                 if (k & 112) {
                     return 0;
@@ -1926,19 +1926,19 @@ int func_00196170(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00196240(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_100(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if ((D_009BD078 & 4) && !(D_009BD188->fl[1] & 8192) && !(D_009BD148->b140 & 128)) {
-            k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+        if ((g_pair_guard_value & 4) && !(g_box_fighter1->fl[1] & 8192) && !(g_pair_boxes1->b140 & 128)) {
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 112) {
                 return 0;
@@ -1948,22 +1948,22 @@ int func_00196240(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_00196300(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_101(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
     if (v > 13) {
-        if (D_009BD078 & 4) {
-            if (!(D_009BD188->fl[1] & 8192)) {
+        if (g_pair_guard_value & 4) {
+            if (!(g_box_fighter1->fl[1] & 8192)) {
                 return 0;
             }
-            k = func_00164B90(D_009BD188->w234, D_009BD188->b247, D_009BD188->w236);
+            k = motion_state_flags(g_box_fighter1->chr, g_box_fighter1->form, g_box_fighter1->action);
             k = k & 240;
             if (k & 112) {
                 return 0;
@@ -1973,29 +1973,29 @@ int func_00196300(unsigned char a, unsigned char b, unsigned char c)
     return -1;
 }
 
-int func_001963B0(unsigned char a, unsigned char b, unsigned char c)
+int box_pair_102(unsigned char a, unsigned char b, unsigned char c)
 {
     unsigned char v;
     unsigned char k;
 
     v = b;
-    if (D_009BD170 & 3072) {
+    if (g_pair_id1 & 3072) {
         return -1;
     }
     v = v - 15;
-    if (v > 13 && (D_009BD078 & 4)) {
+    if (v > 13 && (g_pair_guard_value & 4)) {
         return 0;
     }
     return -1;
 }
 
-extern short (*D_00366040[])(BOX *a, BOX *b);
-void func_001969B0(BOX *a, BOX *b);
-void func_00196F10(void);
-void func_00197070(HALF *p);
+extern short (*g_body_pairs[])(BOX *a, BOX *b);
+void bodies_touch(BOX *a, BOX *b);
+void bodies_meet_at(void);
+void guard_value_first(HALF *p);
 
 /* a body box of the first fighter against one of the second: who pushes whom */
-short func_00196410(BOX *a, BOX *b)
+short bodies_push(BOX *a, BOX *b)
 {
     short r1;
     short r2;
@@ -2005,8 +2005,8 @@ short func_00196410(BOX *a, BOX *b)
     unsigned short wb;
     HALF *p;
 
-    p = &D_009BD0C8->h88;
-    r1 = func_00196AE0(a, b, D_009BD0C8->w134);
+    p = &g_pair_boxes2->h88;
+    r1 = boxes_overlap(a, b, g_pair_boxes2->w134);
     if (r1 == -1) {
         return -1;
     }
@@ -2017,124 +2017,124 @@ short func_00196410(BOX *a, BOX *b)
     wa = wa - 15;
     wb = wb - 15;
     if (wa < 13 && wb < 13) {
-        r2 = D_00366040[wb](a, b);
+        r2 = g_body_pairs[wb](a, b);
         if (r2 < 0) {
             return -1;
         }
-        func_001969B0(a, b);
-        if (D_009BD170 & 0x600C00) {
-            if (!(D_009BD0F0 & 0x600C00) && D_009BD0C8->h88.b1 < 32) {
-                D_009BD0C8->h88.b0 = 0;
-                D_009BD0C8->h88.b1 = 0;
-                D_009BD0C8->h88.b3 = 0;
+        bodies_touch(a, b);
+        if (g_pair_id1 & 0x600C00) {
+            if (!(g_pair_id2 & 0x600C00) && g_pair_boxes2->h88.b1 < 32) {
+                g_pair_boxes2->h88.b0 = 0;
+                g_pair_boxes2->h88.b1 = 0;
+                g_pair_boxes2->h88.b3 = 0;
             }
             if (wa >= 9) {
-                if (D_009BD148->w144 & 4) {
-                    D_009BD148->w144 |= 2;
+                if (g_pair_boxes1->w144 & 4) {
+                    g_pair_boxes1->w144 |= 2;
                 }
             } else if (wb < 9) {
             }
         } else {
-            if (D_009BD148->w144 & 4) {
-                D_009BD148->w144 |= 2;
+            if (g_pair_boxes1->w144 & 4) {
+                g_pair_boxes1->w144 |= 2;
             }
         }
         return -1;
     }
-    if (D_009BD0F0 & 0x600C00) {
-        func_001969B0(a, b);
-        if (D_009BD148->w144 & 4) {
-            D_009BD148->w144 = D_009BD148->w144 | 2;
+    if (g_pair_id2 & 0x600C00) {
+        bodies_touch(a, b);
+        if (g_pair_boxes1->w144 & 4) {
+            g_pair_boxes1->w144 = g_pair_boxes1->w144 | 2;
         }
-        if (D_009BD0F0 & 768) {
-            func_00196F10();
-            func_00197070(p);
+        if (g_pair_id2 & 768) {
+            bodies_meet_at();
+            guard_value_first(p);
         }
         return -1;
     } else {
-        func_001969B0(a, b);
-        if (D_009BD148->w144 & 4) {
-            D_009BD148->w144 = D_009BD148->w144 | 2;
+        bodies_touch(a, b);
+        if (g_pair_boxes1->w144 & 4) {
+            g_pair_boxes1->w144 = g_pair_boxes1->w144 | 2;
         }
-        if (D_009BD0F0 & 768) {
-            func_00196F10();
-            func_00197070(p);
+        if (g_pair_id2 & 768) {
+            bodies_meet_at();
+            guard_value_first(p);
         }
         return -1;
     }
 }
 
 extern unsigned char D_00366078[8];
-int func_00196750(BOX *a, BOX *b);
-unsigned int func_00196860(BOX *a, BOX *b);
+int body_against_body(BOX *a, BOX *b);
+unsigned int body_against_wall(BOX *a, BOX *b);
 
-int func_00196680(BOX *a, BOX *b)
+int body_pair_00(BOX *a, BOX *b)
 {
-    return func_00196750(a, b);
+    return body_against_body(a, b);
 }
 
-int func_00196690(BOX *a, BOX *b)
+int body_pair_01(BOX *a, BOX *b)
 {
-    return func_00196750(a, b);
+    return body_against_body(a, b);
 }
 
-int func_001966A0(BOX *a, BOX *b)
+int body_pair_02(BOX *a, BOX *b)
 {
-    return func_00196750(a, b);
+    return body_against_body(a, b);
 }
 
-int func_001966B0(BOX *a, BOX *b)
+int body_pair_03(BOX *a, BOX *b)
 {
-    return func_00196750(a, b);
+    return body_against_body(a, b);
 }
 
-int func_001966C0(BOX *a, BOX *b)
+int body_pair_04(BOX *a, BOX *b)
 {
-    return func_00196750(a, b);
+    return body_against_body(a, b);
 }
 
-int func_001966D0(BOX *a, BOX *b)
+int body_pair_05(BOX *a, BOX *b)
 {
-    return func_00196750(a, b);
+    return body_against_body(a, b);
 }
 
-int func_001966E0(BOX *a, BOX *b)
+int body_pair_06(BOX *a, BOX *b)
 {
-    return func_00196750(a, b);
+    return body_against_body(a, b);
 }
 
-int func_001966F0(BOX *a, BOX *b)
+int body_pair_07(BOX *a, BOX *b)
 {
-    return func_00196750(a, b);
+    return body_against_body(a, b);
 }
 
-int func_00196700(BOX *a, BOX *b)
+int body_pair_08(BOX *a, BOX *b)
 {
-    return func_00196750(a, b);
+    return body_against_body(a, b);
 }
 
-int func_00196710(BOX *a, BOX *b)
+int wall_pair_09(BOX *a, BOX *b)
 {
-    return func_00196860(a, b);
+    return body_against_wall(a, b);
 }
 
-int func_00196720(BOX *a, BOX *b)
+int wall_pair_10(BOX *a, BOX *b)
 {
-    return func_00196860(a, b);
+    return body_against_wall(a, b);
 }
 
-int func_00196730(BOX *a, BOX *b)
+int wall_pair_11(BOX *a, BOX *b)
 {
-    return func_00196860(a, b);
+    return body_against_wall(a, b);
 }
 
-int func_00196740(BOX *a, BOX *b)
+int wall_pair_12(BOX *a, BOX *b)
 {
-    return func_00196860(a, b);
+    return body_against_wall(a, b);
 }
 
 /* body box against body box: the second may be pushed */
-int func_00196750(BOX *a, BOX *b)
+int body_against_body(BOX *a, BOX *b)
 {
     unsigned char la;
     unsigned short wa;
@@ -2150,7 +2150,7 @@ int func_00196750(BOX *a, BOX *b)
     if (wa > 8) {
         return -1;
     }
-    D_009BD188->fl[2] &= ~0x02000000;
+    g_box_fighter1->fl[2] &= ~0x02000000;
     wa = wa & 15;
     wb = wb & 15;
     if (D_00366078[wa] < D_00366078[wb]) {
@@ -2159,18 +2159,18 @@ int func_00196750(BOX *a, BOX *b)
     if (wa == 8 && wb == 8) {
         return -1;
     }
-    if (!(D_009BD170 & 0x600C00)) {
-        if (D_009BD0F0 & 0x600C00) {
-            D_009BD188->fl[2] |= 0x02000000;
+    if (!(g_pair_id1 & 0x600C00)) {
+        if (g_pair_id2 & 0x600C00) {
+            g_box_fighter1->fl[2] |= 0x02000000;
         }
-        if (!(D_009BD0F0 & 0x600C00)) {
+        if (!(g_pair_id2 & 0x600C00)) {
             return -1;
         }
     }
     return 0;
 }
 
-unsigned int func_00196860(BOX *a, BOX *b)
+unsigned int body_against_wall(BOX *a, BOX *b)
 {
     unsigned char la;
     unsigned short wa;
@@ -2187,19 +2187,19 @@ unsigned int func_00196860(BOX *a, BOX *b)
     if (wa > 3) {
         return -1;
     }
-    if (D_009BD0F0 & 0x108300) {
+    if (g_pair_id2 & 0x108300) {
         return -1;
     }
     if (D_00366078[wa] > wb) {
         return -1;
     }
-    if (D_009E9780 == 7) {
-        for (i = 0; i < (D_0092F35B == 1 ? 8 : 16); i++) {
-            if (!teams[D_009E9720 ^ 1].t176[i]) {
+    if (game_mode == 7) {
+        for (i = 0; i < (g_game_settings == 1 ? 8 : 16); i++) {
+            if (!teams[g_player_side ^ 1].t176[i]) {
                 break;
             }
-            if (D_009BD178 == teams[D_009E9720 ^ 1].t208[i]->work) {
-                D_01DFBEDC |= 0x10000;
+            if (g_pair_fighter1 == teams[g_player_side ^ 1].t208[i]->work) {
+                g_challenge_events |= 0x10000;
             }
         }
     }
@@ -2207,33 +2207,33 @@ unsigned int func_00196860(BOX *a, BOX *b)
 }
 
 /* two body boxes touch: each fighter keeps who it touched */
-void func_001969B0(BOX *a, BOX *b)
+void bodies_touch(BOX *a, BOX *b)
 {
     HALF *pa72;
     HALF *pa88;
     HALF *pb72;
     HALF *pb88;
 
-    if (D_009BD178_2->b140 & 2) {
+    if (g_pair_fighter1_as2->flips & 2) {
         a->b5 |= 64;
     } else {
         a->b5 &= 191;
     }
-    if (D_009BD0F8->b140 & 2) {
+    if (g_pair_fighter2->flips & 2) {
         b->b5 |= 64;
     } else {
         b->b5 &= 191;
     }
-    pa72 = &D_009BD148->h72;
-    pa88 = &D_009BD148->h88;
-    pb72 = &D_009BD0C8->h72;
-    pb88 = &D_009BD0C8->h88;
+    pa72 = &g_pair_boxes1->h72;
+    pa88 = &g_pair_boxes1->h88;
+    pb72 = &g_pair_boxes2->h72;
+    pb88 = &g_pair_boxes2->h88;
     pb88->b0 = 1;
     pb88->b1 = a->lvl;
     pb88->b2 = a->b5;
     pb88->b3 = a->b6;
-    pb88->l4 = D_009BD170;
-    pb88->p8 = D_009BD178_2;
+    pb88->l4 = g_pair_id1;
+    pb88->p8 = g_pair_fighter1_as2;
     pb88->b12 = b->lvl;
     pb88->b13 = b->b5;
     if (!(pa72->b0 & 1)) {
@@ -2241,16 +2241,16 @@ void func_001969B0(BOX *a, BOX *b)
         pa72->b1 = b->lvl;
         pa72->b2 = b->b5;
         pa72->b3 = b->b6;
-        pa72->l4 = D_009BD0F0;
-        pa72->p8 = D_009BD0F8;
+        pa72->l4 = g_pair_id2;
+        pa72->p8 = g_pair_fighter2;
         pa72->b12 = a->lvl;
         pa72->b13 = a->b5;
     }
-    D_009BD148->w144 = D_009BD148->w144 | 1;
+    g_pair_boxes1->w144 = g_pair_boxes1->w144 | 1;
 }
 
 /* do box a of the first fighter and box b of the second overlap? */
-short func_00196AE0(BOX *a, BOX *b, short n)
+short boxes_overlap(BOX *a, BOX *b, short n)
 {
     short dx;
     short sx;
@@ -2260,60 +2260,60 @@ short func_00196AE0(BOX *a, BOX *b, short n)
     if (n > 0) {
         return -1;
     }
-    D_009BD0B8 = D_009BD0C0->x;
+    D_009BD0B8 = g_pair_place2->x;
     D_009BD0A8 = b->x;
-    if (!(D_009BD0E8 & 2)) {
+    if (!(g_pair_flips2 & 2)) {
         D_009BD0A8 = -D_009BD0A8;
     }
-    D_009BD088 = D_009BD0A8 * D_009BD0D8;
+    D_009BD088 = D_009BD0A8 * g_pair_scale_x2;
     D_009BD0B8 = D_009BD0B8 + (short)D_009BD088;
-    D_009BD138 = D_009BD140->x;
+    g_pair_left1 = g_pair_place1->x;
     D_009BD128 = a->x;
     if (!(D_009BD168 & 2)) {
         D_009BD128 = -D_009BD128;
     }
-    D_009BD108 = D_009BD128 * D_009BD158;
-    D_009BD138 = D_009BD138 + (short)D_009BD108;
-    dx = game_fabsf(D_009BD0B8 - D_009BD138);
+    D_009BD108 = D_009BD128 * g_pair_scale_x1;
+    g_pair_left1 = g_pair_left1 + (short)D_009BD108;
+    dx = game_fabsf(D_009BD0B8 - g_pair_left1);
     if (dx < 0) {
         dx = -dx;
     }
     D_009BD098 = (unsigned char)b->w;
-    D_009BD088 = D_009BD098 * D_009BD0D8;
+    D_009BD088 = D_009BD098 * g_pair_scale_x2;
     D_009BD098 = D_009BD088;
-    D_009BD118 = a->w;
-    D_009BD108 = D_009BD118 * D_009BD158;
-    D_009BD118 = D_009BD108;
-    sx = D_009BD098 + D_009BD118;
+    g_pair_right1 = a->w;
+    D_009BD108 = g_pair_right1 * g_pair_scale_x1;
+    g_pair_right1 = D_009BD108;
+    sx = D_009BD098 + g_pair_right1;
     if (sx <= dx) {
         return -1;
     }
     D_009BD190 = sx - dx;
-    D_009BD0B0 = D_009BD0C0->y;
+    D_009BD0B0 = g_pair_place2->y;
     D_009BD0A0 = b->y;
-    if (!(D_009BD0E8 & 1)) {
+    if (!(g_pair_flips2 & 1)) {
         D_009BD0A0 = -D_009BD0A0;
     }
-    D_009BD080 = D_009BD0A0 * D_009BD0D0;
+    D_009BD080 = D_009BD0A0 * g_pair_scale_y2;
     D_009BD0B0 = D_009BD0B0 + (short)D_009BD080;
-    D_009BD130 = D_009BD140->y;
+    g_pair_top1 = g_pair_place1->y;
     D_009BD120 = a->y;
     if (!(D_009BD168 & 1)) {
         D_009BD120 = -D_009BD120;
     }
-    D_009BD100 = D_009BD120 * D_009BD150;
-    D_009BD130 = D_009BD130 + (short)D_009BD100;
-    dy = D_009BD0B0 - D_009BD130;
+    D_009BD100 = D_009BD120 * g_pair_scale_y1;
+    g_pair_top1 = g_pair_top1 + (short)D_009BD100;
+    dy = D_009BD0B0 - g_pair_top1;
     if (dy < 0) {
         dy = -dy;
     }
     D_009BD090 = b->h;
-    D_009BD080 = D_009BD090 * D_009BD0D0;
+    D_009BD080 = D_009BD090 * g_pair_scale_y2;
     D_009BD090 = D_009BD080;
-    D_009BD110 = a->h;
-    D_009BD100 = D_009BD110 * D_009BD150;
-    D_009BD110 = D_009BD100;
-    sy = D_009BD090 + D_009BD110;
+    g_pair_bottom1 = a->h;
+    D_009BD100 = g_pair_bottom1 * g_pair_scale_y1;
+    g_pair_bottom1 = D_009BD100;
+    sy = D_009BD090 + g_pair_bottom1;
     if (sy <= dy) {
         return -1;
     }
@@ -2321,7 +2321,7 @@ short func_00196AE0(BOX *a, BOX *b, short n)
 }
 
 /* where the two bodies meet: the middle of the overlap of the two boxes */
-void func_00196F10(void)
+void bodies_meet_at(void)
 {
     short l;
     short r;
@@ -2332,48 +2332,48 @@ void func_00196F10(void)
     short t2;
     short b2;
 
-    l = D_009BD138 - D_009BD118;
+    l = g_pair_left1 - g_pair_right1;
     if ((l2 = D_009BD0B8 - D_009BD098) > l) {
         l = l2;
     }
-    r = D_009BD138 + D_009BD118;
+    r = g_pair_left1 + g_pair_right1;
     if ((r2 = D_009BD0B8 + D_009BD098) < r) {
         r = r2;
     }
     l = (l + r) >> 1;
-    t = D_009BD130 - D_009BD110;
+    t = g_pair_top1 - g_pair_bottom1;
     if ((t2 = D_009BD0B0 - D_009BD090) > t) {
         t = t2;
     }
-    b = D_009BD130 + D_009BD110;
+    b = g_pair_top1 + g_pair_bottom1;
     if ((b2 = D_009BD0B0 + D_009BD090) < b) {
         b = b2;
     }
     t = (t + b) >> 1;
-    D_009BD0C8->b108 = D_009BD0E8;
-    D_009BD0C8->w104 = l;
-    D_009BD0C8->w106 = t;
-    D_009BD0C8->b109 = D_009BD078;
+    g_pair_boxes2->b108 = g_pair_flips2;
+    g_pair_boxes2->w104 = l;
+    g_pair_boxes2->w106 = t;
+    g_pair_boxes2->b109 = g_pair_guard_value;
 }
 
-char func_0018E020(unsigned short chr, unsigned char a, int b);
+char attack_value(unsigned short chr, unsigned char a, int b);
 
-void func_00197070(HALF *p)
+void guard_value_first(HALF *p)
 {
-    D_009BD070 = func_0018E020(D_009BD160, p->b3, 0);
+    D_009BD070 = attack_value(g_pair_chr1, p->b3, 0);
 }
 
-unsigned char func_001970A0(unsigned char c)
+unsigned char guard_value_of(unsigned char c)
 {
-    return func_0018E020(D_009BD160, (unsigned short)c, 0);
+    return attack_value(g_pair_chr1, (unsigned short)c, 0);
 }
 
 /* is the second fighter already touching a body? */
-short func_001970D0(void)
+short second_is_touching(void)
 {
     HALF *p;
 
-    p = &D_009BD0C8->h88;
+    p = &g_pair_boxes2->h88;
     if (p->b1) {
         return -1;
     }
@@ -2381,54 +2381,54 @@ short func_001970D0(void)
 }
 
 /* the first fighter of the pair: kept for the box tests; may its body touch? */
-short func_001970F0(void)
+short pair_set_first(void)
 {
     unsigned char m;
 
-    if (D_009BD170 & 0x708F00) {
-        D_009BD188 = D_009BD178_2;
-        D_009BD148 = (HBOX *)&D_009BD188->x788[0];
-        D_009BD140 = (SXY *)&D_009BD188->x;
-        D_009BD168 = D_009BD188->b140;
-        D_009BD158 = D_009BD188->f144;
-        D_009BD150 = D_009BD188->f148;
-        D_009BD160 = D_009BD188->w234;
-        m = D_009BD148->b139 & D_009BD148->b138;
+    if (g_pair_id1 & 0x708F00) {
+        g_box_fighter1 = g_pair_fighter1_as2;
+        g_pair_boxes1 = (HBOX *)&g_box_fighter1->x788[0];
+        g_pair_place1 = (SXY *)&g_box_fighter1->x;
+        D_009BD168 = g_box_fighter1->flips;
+        g_pair_scale_x1 = g_box_fighter1->scale_x;
+        g_pair_scale_y1 = g_box_fighter1->scale_y;
+        g_pair_chr1 = g_box_fighter1->chr;
+        m = g_pair_boxes1->b139 & g_pair_boxes1->b138;
         if (m & 15) {
             return 0;
         }
         return -1;
-    } else if (D_009BD170 & 0xF3000) {
+    } else if (g_pair_id1 & 0xF3000) {
         return -1;
     }
     return -1;
 }
 
 /* the second fighter of the pair: kept for the box tests; may its body touch? */
-short func_00197190(void)
+short pair_set_second(void)
 {
     unsigned char m;
 
-    if (D_009BD0F0 & 0x608F00) {
-        D_009BD180 = D_009BD0F8;
-        D_009BD0C8 = (HBOX *)&D_009BD180->x788[0];
-        D_009BD0C0 = (SXY *)&D_009BD180->x;
-        D_009BD0E8 = D_009BD180->b140;
-        D_009BD0D8 = D_009BD180->f144;
-        D_009BD0D0 = D_009BD180->f148;
-        D_009BD0E0 = D_009BD180->w234;
-        m = D_009BD0C8->b139 & D_009BD0C8->b138;
+    if (g_pair_id2 & 0x608F00) {
+        g_box_fighter2 = g_pair_fighter2;
+        g_pair_boxes2 = (HBOX *)&g_box_fighter2->x788[0];
+        g_pair_place2 = (SXY *)&g_box_fighter2->x;
+        g_pair_flips2 = g_box_fighter2->flips;
+        g_pair_scale_x2 = g_box_fighter2->scale_x;
+        g_pair_scale_y2 = g_box_fighter2->scale_y;
+        g_pair_chr2 = g_box_fighter2->chr;
+        m = g_pair_boxes2->b139 & g_pair_boxes2->b138;
         if (m & 15) {
             return 0;
         }
         return -1;
-    } else if (D_009BD0F0 & 0x1F3000) {
+    } else if (g_pair_id2 & 0x1F3000) {
         return -1;
     }
     return -1;
 }
 
-void func_00197230(void)
+void pushes_clear(void)
 {
     int i;
     int j;
@@ -2446,12 +2446,12 @@ typedef struct {
     char p1[0x248 - 0x84];
 } PTASK;
 
-void func_00197440(FTR *a, FTR *b, int i, int k);
-short func_00197620(FTR *a, FTR *b, short d);
-void func_001978B0(void);
+void push_pair(FTR *a, FTR *b, int i, int k);
+short push_way(FTR *a, FTR *b, short d);
+void pushes_at_edges(void);
 
 /* the frame's body tests: every fighter on the field against every other one */
-void func_00197290(void)
+void pushes_frame(void)
 {
     unsigned int i;
     int j;
@@ -2462,19 +2462,19 @@ void func_00197290(void)
     FTR *a;
     FTR *b;
 
-    func_00197230();
+    pushes_clear();
     for (i = 0; (int)i < 4; i++) {
         for (j = 0; j < 3; j++) {
             t1 = ((PTASK *)teams)[i].t[j];
             if (t1) {
                 a = t1->work;
                 if (!((unsigned short)a->w932 & 56)) {
-                    D_009BD148 = (HBOX *)&a->x788[0];
+                    g_pair_boxes1 = (HBOX *)&a->x788[0];
                 l1:                     /* a label: SHC forgets what its registers hold */
-                    D_009BD140 = (SXY *)&a->x;
-                    D_009BD168 = a->b140;
-                    D_009BD158 = a->f144;
-                    D_009BD150 = a->f148;
+                    g_pair_place1 = (SXY *)&a->x;
+                    D_009BD168 = a->flips;
+                    g_pair_scale_x1 = a->scale_x;
+                    g_pair_scale_y1 = a->scale_y;
                     for (k = 0; k < 4; k++) {
                         for (l = 0; l < 3; l++) {
                             t2 = ((PTASK *)teams)[k].t[l];
@@ -2482,13 +2482,13 @@ void func_00197290(void)
                                 b = t2->work;
                                 if (t1 != t2) {
                                     if (!((unsigned short)b->w932 & 56)) {
-                                        D_009BD0C8 = (HBOX *)&b->x788[0];
+                                        g_pair_boxes2 = (HBOX *)&b->x788[0];
                 l2:
-                                        D_009BD0C0 = (SXY *)&b->x;
-                                        D_009BD0E8 = b->b140;
-                                        D_009BD0D8 = b->f144;
-                                        D_009BD0D0 = b->f148;
-                                        func_00197440(a, b, i, k);
+                                        g_pair_place2 = (SXY *)&b->x;
+                                        g_pair_flips2 = b->flips;
+                                        g_pair_scale_x2 = b->scale_x;
+                                        g_pair_scale_y2 = b->scale_y;
+                                        push_pair(a, b, i, k);
                                     }
                                 }
                             }
@@ -2498,11 +2498,11 @@ void func_00197290(void)
             }
         }
     }
-    func_001978B0();
+    pushes_at_edges();
 }
 
 /* two fighters' bodies against each other: how far each is pushed back */
-void func_00197440(FTR *a, FTR *b, int i, int k)
+void push_pair(FTR *a, FTR *b, int i, int k)
 {
     short r;
     BOX *ba;
@@ -2515,29 +2515,29 @@ void func_00197440(FTR *a, FTR *b, int i, int k)
     int x;
     int y;
 
-    s1 = (a->l220 & 12) >> 2;
-    m1 = (a->l220 & 48) >> 4;
-    s2 = (b->l220 & 12) >> 2;
-    m2 = (b->l220 & 48) >> 4;
-    D_009BD140 = (SXY *)&a->x;
+    s1 = (a->id & 12) >> 2;
+    m1 = (a->id & 48) >> 4;
+    s2 = (b->id & 12) >> 2;
+    m2 = (b->id & 48) >> 4;
+    g_pair_place1 = (SXY *)&a->x;
     ba = &((BOX *)&a->x788[0])[6];
-    D_009BD158 = a->f144;
-    D_009BD150 = a->f148;
-    D_009BD0C0 = (SXY *)&b->x;
+    g_pair_scale_x1 = a->scale_x;
+    g_pair_scale_y1 = a->scale_y;
+    g_pair_place2 = (SXY *)&b->x;
     bb = &((BOX *)&b->x788[0])[6];
-    D_009BD0D8 = b->f144;
-    D_009BD0D0 = b->f148;
+    g_pair_scale_x2 = b->scale_x;
+    g_pair_scale_y2 = b->scale_y;
     if (a->w898[s2][m2]) {
         return;
     }
     if (b->w898[s1][m1]) {
         return;
     }
-    r = func_00196AE0(ba, bb, 0);
+    r = boxes_overlap(ba, bb, 0);
     if (r == -1) {
         return;
     }
-    push = func_00197620(a, b, game_fabsf(D_009BD190));
+    push = push_way(a, b, game_fabsf(D_009BD190));
     a->w898[s2][m2] = push / 2;
     b->w898[s1][m1] = -(push / 2);
     x = s1 * 4 + m1;
@@ -2551,13 +2551,13 @@ typedef struct {
     unsigned int left;
     unsigned int right;
 } ATEDGE;
-extern ATEDGE D_009B4528;
-extern short D_009BDB30_2;
-extern short D_009BDB32;
-void func_00197950(FTR *a, int i);
+extern ATEDGE g_at_edges;
+extern short g_view_left_as2;
+extern short g_view_right;
+void push_apply(FTR *a, int i);
 
 /* which way the push between two bodies goes, for the first one */
-short func_00197620(FTR *a, FTR *b, short d)
+short push_way(FTR *a, FTR *b, short d)
 {
     unsigned char fa;
     unsigned char fb;
@@ -2569,15 +2569,15 @@ short func_00197620(FTR *a, FTR *b, short d)
     unsigned int q;
 
     r = 0;
-    if (a->b140 & 2) {
-        xa = ((BOX *)&a->x788[0])[6].x * a->f144 + a->x;
+    if (a->flips & 2) {
+        xa = ((BOX *)&a->x788[0])[6].x * a->scale_x + a->x;
     } else {
-        xa = a->x - ((BOX *)&a->x788[0])[6].x * a->f144;
+        xa = a->x - ((BOX *)&a->x788[0])[6].x * a->scale_x;
     }
-    if (b->b140 & 2) {
-        xb = ((BOX *)&b->x788[0])[6].x * b->f144 + b->x;
+    if (b->flips & 2) {
+        xb = ((BOX *)&b->x788[0])[6].x * b->scale_x + b->x;
     } else {
-        xb = b->x - ((BOX *)&b->x788[0])[6].x * b->f144;
+        xb = b->x - ((BOX *)&b->x788[0])[6].x * b->scale_x;
     }
     if (xa < xb) {
         return -d;
@@ -2585,31 +2585,31 @@ short func_00197620(FTR *a, FTR *b, short d)
     if (xa > xb) {
         return d;
     }
-    fa = a->b140 & 2;
-    fb = b->b140 & 2;
+    fa = a->flips & 2;
+    fb = b->flips & 2;
     if (fa ^ fb) {
         if (fa & 2) {
             return -d;
         }
         return d;
     }
-    if (((a->l220 & 12) >> 2) == 0) {
+    if (((a->id & 12) >> 2) == 0) {
         p = a;
     } else {
         p = b;
     }
     dir = 2;
     r = d;
-    q = D_009B4528.right;
-    if (p->x < (D_009BDB32 - D_009BDB30_2) / 2) {
+    q = g_at_edges.right;
+    if (p->x < (g_view_right - g_view_left_as2) / 2) {
         dir = 0;
         r = -d;
-        q = D_009B4528.left;
+        q = g_at_edges.left;
     }
-    if ((p->b140 ^ dir) & 2) {
+    if ((p->flips ^ dir) & 2) {
         r = -r;
     }
-    if (((a->l220 & 12) >> 2) == ((q & 12) >> 2)) {
+    if (((a->id & 12) >> 2) == ((q & 12) >> 2)) {
         d = r;
     } else {
         d = -r;
@@ -2618,7 +2618,7 @@ short func_00197620(FTR *a, FTR *b, short d)
 }
 
 /* the frame's body tests against the stage's edges */
-void func_001978B0(void)
+void pushes_at_edges(void)
 {
     int i;
     int j;
@@ -2631,7 +2631,7 @@ void func_001978B0(void)
             if (t) {
                 a = t->work;
                 if (!((unsigned short)a->w932 & 56)) {
-                    func_00197950(a, i);
+                    push_apply(a, i);
                 }
             }
         }
@@ -2643,11 +2643,11 @@ typedef struct {
     short left;
     short right;
 } EDGES;
-extern EDGES D_009BDB1C;
+extern EDGES g_screen_limits_x;
 
 /* a fighter is pushed by the bodies it touches: by the strongest push, kept
  * on the field; if it is pushed both ways, the pushes go back to the others */
-void func_00197950(FTR *a, int i)
+void push_apply(FTR *a, int i)
 {
     int j;
     int k;
@@ -2665,8 +2665,8 @@ void func_00197950(FTR *a, int i)
     v = 0;
     mx = 0;
     fl = 0;
-    s = (a->l220 & 12) >> 2;
-    m = (a->l220 & 48) >> 4;
+    s = (a->id & 12) >> 2;
+    m = (a->id & 48) >> 4;
     if ((unsigned short)a->w932 & 64) {
         fl |= 3;
     } else {
@@ -2704,11 +2704,11 @@ void func_00197950(FTR *a, int i)
             a->x += (short)-mx;
         }
         ox = a->x;
-        if (a->x < D_009BDB1C.left) {
-            a->x = D_009BDB1C.left;
+        if (a->x < g_screen_limits_x.left) {
+            a->x = g_screen_limits_x.left;
         }
-        if (a->x > D_009BDB1C.right) {
-            a->x = D_009BDB1C.right;
+        if (a->x > g_screen_limits_x.right) {
+            a->x = g_screen_limits_x.right;
         }
         dx = a->x - ox;
         for (j = 0; j < 4; j++) {
@@ -2724,24 +2724,24 @@ void func_00197950(FTR *a, int i)
     }
 }
 
-TASK *func_00189FB0(int i)
+TASK *floor_task(int i)
 {
-    return teams[i].t84;
+    return teams[i].floor_task;
 }
 
-void f_8C0B5EC4(FTR *a, FTR *b, short l, short r);
+void keep_between(FTR *a, FTR *b, short l, short r);
 
-void func_00197BE0(void);
+void body_contacts_swap_all(void);
 
-void func_00197BD0(void)
+void body_contacts_swap(void)
 {
-    func_00197BE0();
+    body_contacts_swap_all();
 }
 
-short func_00197CF0(int i, int j);
-short func_00197E00(int i, int j);
+short body_contact_may_pass(int i, int j);
+short body_contact_swap(int i, int j);
 
-void func_00197BE0(void)
+void body_contacts_swap_all(void)
 {
     int i;
     int j;
@@ -2763,11 +2763,11 @@ void func_00197BE0(void)
     }
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            r1 = func_00197CF0(i, j);
+            r1 = body_contact_may_pass(i, j);
             if (!r1) {
-                r2 = func_00197E00(i, j);
-                if (D_009E9780 == 7 && (D_01DFBEE4 & 0x8000000)) {
-                    D_01DFBEDC |= 0x8000000;
+                r2 = body_contact_swap(i, j);
+                if (game_mode == 7 && (g_challenge_rules & 0x8000000)) {
+                    g_challenge_events |= 0x8000000;
                 }
             }
         }
@@ -2776,7 +2776,7 @@ void func_00197BE0(void)
 
 /* may the member's body push be passed on?  (both partners there, the push not
  * handled yet, and the move that touched allows it) */
-short func_00197CF0(int i, int j)
+short body_contact_may_pass(int i, int j)
 {
     unsigned char k;
     unsigned char v;
@@ -2792,9 +2792,9 @@ short func_00197CF0(int i, int j)
     HALF *h88;
     short ch;
 
-    t1 = teams[i].t88;
-    t2 = teams[i].t92[j];
-    t = D_009BDBC8[i][j];
+    t1 = teams[i].side_task;
+    t2 = teams[i].controls[j];
+    t = g_team_member_tasks[i][j];
     if (!t1 || !t2 || !t) {
         return -1;
     }
@@ -2809,8 +2809,8 @@ short func_00197CF0(int i, int j)
     if ((k = lvl + -112) > 15) {
         return -1;
     }
-    ch = h72->p8->w234;
-    q = func_0018D800(ch, 2);
+    ch = h72->p8->chr;
+    q = character_throws(ch, 2);
     v = q[k];
     v = v + 128;
     lvl = box_class_table[v];
@@ -2822,7 +2822,7 @@ short func_00197CF0(int i, int j)
 }
 
 /* the member and the partner it touched swap what each body contact kept */
-short func_00197E00(int i, int j)
+short body_contact_swap(int i, int j)
 {
     TASK *t;
     FTR *a;
@@ -2845,7 +2845,7 @@ short func_00197E00(int i, int j)
     short w;
     unsigned char c;
 
-    t = D_009BDBC8[i][j];
+    t = g_team_member_tasks[i][j];
     a = t->work;
     hb = (HBOX *)&a->x788[0];
     hb->b146 = 255;
@@ -2938,73 +2938,73 @@ unsigned char box_class_table[256] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 };
 void (*D_00365CC0[4])(FTR *p) = {
-    func_00194000, func_00194010, func_00194020, func_00194030
+    box_state_keep, box_state_new, box_state_done, box_state_again
 };
 void (*D_00365CD0[4])(FTR *p) = {
-    func_001940A0, func_001940B0, func_001940C0, func_001940D0
+    box_state2_keep, box_state2_new, box_state2_done, box_state2_again
 };
 extern int (*g_8C12C234[6])(FTR *a, FTR *b);
-int (*D_00365D00[103])(unsigned char a, unsigned char b, unsigned char c) = {
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D40, func_00194D80, func_00194D40, func_00194D70,
-    func_00194D70, func_00194D70, func_00194D70, func_00194D40,
-    func_00194D40, func_00194D40, func_00194D40, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30, func_00194D30,
-    func_00194D30, func_00194D30, func_00194D30
+int (*g_box_pairs_first[103])(unsigned char a, unsigned char b, unsigned char c) = {
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_guard_value, box_pair_by_throw, box_pair_guard_value, box_pair_zero,
+    box_pair_zero, box_pair_zero, box_pair_zero, box_pair_guard_value,
+    box_pair_guard_value, box_pair_guard_value, box_pair_guard_value, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none, box_pair_none,
+    box_pair_none, box_pair_none, box_pair_none
 };
-int (*D_00365EA0[103])(unsigned char a, unsigned char b, unsigned char c) = {
-    func_00194E60, func_00194E70, func_00194EC0, func_00194F10,
-    func_00194F60, func_00194FB0, func_00195020, func_00195000,
-    func_00194E60, func_00195040, func_00194E60, func_001950E0,
-    func_00195130, func_00195130, func_00195160, func_00194E60,
-    func_00194E60, func_00194E60, func_00194E60, func_00195190,
-    func_001951A0, func_001951B0, func_001951C0, func_001951D0,
-    func_001951E0, func_001951F0, func_00195200, func_00195210,
-    func_00195220, func_00195230, func_00195240, func_00195250,
-    func_001952C0, func_00195260, func_00195270, func_00195280,
-    func_00195290, func_001952A0, func_001952B0, func_001952C0,
-    func_001952D0, func_001952E0, func_001952F0, func_00195300,
-    func_00195310, func_00195320, func_00195330, func_00195340,
-    func_00195350, func_00195360, func_00195370, func_00195380,
-    func_00195390, func_00195400, func_001953A0, func_001953B0,
-    func_001953C0, func_001953D0, func_001953E0, func_001953F0,
-    func_00195400, func_00195410, func_00195420, func_00195430,
-    func_00195440, func_00195450, func_00195460, func_00195470,
-    func_00195480, func_00195490, func_001954A0, func_001954B0,
-    func_001954C0, func_001954D0, func_00195540, func_001954E0,
-    func_001954F0, func_00195500, func_00195510, func_00195520,
-    func_00195530, func_00195540, func_00195550, func_00195610,
-    func_001956D0, func_00195770, func_00195860, func_00195950,
-    func_00195A30, func_00195A70, func_00195B30, func_00195BF0,
-    func_00195CA0, func_00195D70, func_00195E30, func_00195EE0,
-    func_00195F40, func_00196000, func_001960C0, func_00196170,
-    func_00196240, func_00196300, func_001963B0
+int (*g_box_pairs[103])(unsigned char a, unsigned char b, unsigned char c) = {
+    box_pair_none2, box_pair_001, box_pair_002, box_pair_003,
+    box_pair_004, box_pair_005, box_pair_006, box_pair_007,
+    box_pair_none2, box_pair_009, box_pair_none2, box_pair_011,
+    box_pair_012, box_pair_012, box_pair_014, box_pair_none2,
+    box_pair_none2, box_pair_none2, box_pair_none2, box_pair_019,
+    box_pair_020, box_pair_021, box_pair_022, box_pair_023,
+    box_pair_024, box_pair_025, box_pair_026, box_pair_027,
+    box_pair_028, box_pair_029, box_pair_030, box_pair_031,
+    box_pair_038, box_pair_unused1, box_pair_033, box_pair_034,
+    box_pair_035, box_pair_036, box_pair_037, box_pair_038,
+    box_pair_032, box_pair_040, box_pair_041, box_pair_042,
+    box_pair_043, box_pair_044, box_pair_045, box_pair_046,
+    box_pair_047, box_pair_048, box_pair_049, box_pair_050,
+    box_pair_051, box_pair_058, box_pair_052, box_pair_unused2,
+    box_pair_054, box_pair_055, box_pair_056, box_pair_057,
+    box_pair_058, box_pair_059, box_pair_053, box_pair_061,
+    box_pair_062, box_pair_063, box_pair_064, box_pair_065,
+    box_pair_066, box_pair_067, box_pair_068, box_pair_069,
+    box_pair_070, box_pair_071, box_pair_078, box_pair_072,
+    box_pair_073, box_pair_unused3, box_pair_075, box_pair_076,
+    box_pair_077, box_pair_078, box_pair_082, box_pair_083,
+    box_pair_084, box_pair_085, box_pair_086, box_pair_087,
+    box_pair_088, box_pair_089, box_pair_090, box_pair_091,
+    box_pair_092, box_pair_093, box_pair_094, box_pair_095,
+    box_pair_096, box_pair_097, box_pair_098, box_pair_099,
+    box_pair_100, box_pair_101, box_pair_102
 };
-short (*D_00366040[13])(BOX *a, BOX *b) = {
-    func_00196680, func_00196690, func_001966A0, func_001966B0,
-    func_001966C0, func_001966D0, func_001966E0, func_001966F0,
-    func_00196700, func_00196710, func_00196720, func_00196730,
-    func_00196740
+short (*g_body_pairs[13])(BOX *a, BOX *b) = {
+    body_pair_00, body_pair_01, body_pair_02, body_pair_03,
+    body_pair_04, body_pair_05, body_pair_06, body_pair_07,
+    body_pair_08, wall_pair_09, wall_pair_10, wall_pair_11,
+    wall_pair_12
 };
 unsigned char D_00366078[8] = {
     0, 1, 2, 3, 0, 1, 2, 3

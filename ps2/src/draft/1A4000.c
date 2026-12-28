@@ -35,19 +35,19 @@ typedef struct {
 } H_1A4DB0;
 
 extern E_1A49D0 D_009EB900[];
-extern F_1A40D0 D_00366DE0[];
-extern N_1A4DB0 *D_009EB8F0;
+extern F_1A40D0 g_disc_files[];
+extern N_1A4DB0 *g_heap_first;
 extern s32 D_0036E100;
 extern s8 *D_009EB7C0;
-extern s8 *D_009EB7D8;
+extern s8 *g_message_picture;
 extern s8 *D_009EB7E0;
 extern s8 *D_009EB7E8;
 extern s8 *D_009EB7F0;
-extern s8 *D_01C09BF8;
+extern s8 *g_colorset;
 extern s8 *D_01C0A468;
 extern s8 *D_01C0A478;
-extern s8 *D_01C0A488;
-extern s8 *D_01C0A490;
+extern s8 *g_text_packet;
+extern s8 *g_tile_packet;
 extern s8 D_003E6870[];
 extern s8 D_003E6880[];
 extern s8 D_003E68A0[];
@@ -58,33 +58,33 @@ extern s8 D_01C0A210[];
 extern s8 D_01CCF500[];
 extern u8 D_003E6860[];
 
-extern E_1A49D0 *func_001A49D0(void);
-extern s32 func_0011C3A8(s32, s32, void *, M_1A3DB0 *);
-extern s32 func_0011C658(void);
-extern s32 func_001A3F30(s32, s32, s32);
-extern s32 func_001A40D0(s32, u8 *, s32);
-extern s32 func_001A43F0(u8 *, u8 *);
-extern s32 func_001A44B0(u8 *, u8 *, s32, u8 *);
+extern E_1A49D0 *heap_node_new(void);
+extern s32 sceCdRead(s32, s32, void *, M_1A3DB0 *);
+extern s32 sceCdGetError(void);
+extern s32 disc_file_read_unpack(s32, s32, s32);
+extern s32 disc_file_read_checked(s32, u8 *, s32);
+extern s32 unpack(u8 *, u8 *);
+extern s32 unpack_part(u8 *, u8 *, s32, u8 *);
 extern s32 sprintf(s8 *, s8 *, ...);
 extern s32 syMalloc(u32);
 extern u16 printf(s8 *, ...);
 extern u32 strcmp(s8 *, s8 *);
 extern void *memcpy(void *, void *, u32);
 extern void *memset(void *, s32, u32);
-extern void func_001014C8(void *, s16, s32, s32, s32, s32, s32, s32);
-extern void func_0011B970(s32);
-extern void func_0011C188(s32);
-extern void func_001A45A0(void);
-extern void func_001A4610(s32);
-extern void func_001A48A0(void);
-extern void func_001A4A10(s8 *, s8 *, u32);
-extern void func_0020A460(void);
-extern void func_002FD030(void);
+extern void sceGsSetDefLoadImage(void *, s16, s32, s32, s32, s32, s32, s32);
+extern void sceCdSync(s32);
+extern void sceCdDiskReady(s32);
+extern void menu_texture_packets_make(void);
+extern void screen_memory_layout(s32);
+extern void online_names_font_load(void);
+extern void heap_move_down(s8 *, s8 *, u32);
+extern void menu_layer_lists_reset(void);
+extern void card_buffer_set(void);
 extern void syCalloc(s32, s32);
 extern void syFree(s32);
 
 /* 0x1A40D0 */
-s32 func_001A40D0(s32 id, u8 *d, s32 n) {
+s32 disc_file_read_checked(s32 id, u8 *d, s32 n) {
     s8 nm[0x10C];
     s8 *p;
     s8 c;
@@ -102,7 +102,7 @@ s32 func_001A40D0(s32 id, u8 *d, s32 n) {
     m.c = 0;
     m.b = 1;
     for (w5465 = 0; w5465 < 920; w5465++) {
-        if (!strcmp(nm, D_00366DE0[w5465].n)) {
+        if (!strcmp(nm, g_disc_files[w5465].n)) {
             goto found;
         }
     }
@@ -111,18 +111,18 @@ s32 func_001A40D0(s32 id, u8 *d, s32 n) {
     return 0;
 found:
     printf(D_003E68A0);
-    e = (n + d) - (D_00366DE0[(s32)w5465].cnt * 2048);
+    e = (n + d) - (g_disc_files[(s32)w5465].cnt * 2048);
     do {
-        func_0011C188(0);
-        while (func_0011C3A8((u32)D_00366DE0[w5465].lsn, D_00366DE0[w5465].cnt, e, &m) == 0) {
+        sceCdDiskReady(0);
+        while (sceCdRead((u32)g_disc_files[w5465].lsn, g_disc_files[w5465].cnt, e, &m) == 0) {
         }
-        func_0011B970(0);
-    } while (func_0011C658());
-    return func_001A43F0(e + 4, d);
+        sceCdSync(0);
+    } while (sceCdGetError());
+    return unpack(e + 4, d);
 }
 
 /* 0x1A43F0 */
-s32 func_001A43F0(u8 *s, u8 *d) {
+s32 unpack(u8 *s, u8 *d) {
     s32 v = 0;
     u8 *q;
     u8 n;
@@ -159,7 +159,7 @@ s32 func_001A43F0(u8 *s, u8 *d) {
 }
 
 /* 0x1A44B0 */
-s32 func_001A44B0(u8 *s, u8 *d, s32 len, u8 *st) {
+s32 unpack_part(u8 *s, u8 *d, s32 len, u8 *st) {
     u8 n = *st;
     u8 *q;
     u8 *d0 = d;
@@ -203,46 +203,46 @@ s32 func_001A44B0(u8 *s, u8 *d, s32 len, u8 *st) {
 }
 
 /* 0x1A45A0 */
-void func_001A45A0(void) {
-    func_0020A460();
-    func_001014C8(D_01C0A210, 0x3480, 4, 0x13, 0, 0, 0x100, 0x200);
-    func_001014C8(D_01C0A090, 0x3E80, 1, 0, 0, 0, 16, 16);
+void menu_texture_packets_make(void) {
+    menu_layer_lists_reset();
+    sceGsSetDefLoadImage(D_01C0A210, 0x3480, 4, 0x13, 0, 0, 0x100, 0x200);
+    sceGsSetDefLoadImage(D_01C0A090, 0x3E80, 1, 0, 0, 0, 16, 16);
 }
 
 /* 0x1A4610 */
-void func_001A4610(s32 k) {
+void screen_memory_layout(s32 k) {
     D_0036E100 = k;
     switch (k) {
     case 0:
     case 2:
         D_009EB7E8 = D_0125F080;
-        D_009EB7D8 = D_009EB7E8 + 0x300000;
-        D_01C0A478 = D_009EB7D8 + 0x200000;
+        g_message_picture = D_009EB7E8 + 0x300000;
+        D_01C0A478 = g_message_picture + 0x200000;
         D_01C0A468 = D_01C0A478 + 0x80000;
-        D_01C0A488 = D_01C0A468 + 0x80000;
-        D_01C0A490 = D_01C0A488 + 0x100000;
-        D_009EB7C0 = D_01C0A490 + 0x100000;
-        func_002FD030();
+        g_text_packet = D_01C0A468 + 0x80000;
+        g_tile_packet = g_text_packet + 0x100000;
+        D_009EB7C0 = g_tile_packet + 0x100000;
+        card_buffer_set();
         break;
     case 1:
-        D_01C0A490 = D_0125F080;
-        D_01C0A488 = D_01C0A490 + 0xA0200;
-        D_01C09BF8 = D_01C0A488 + 0xA0200;
-        D_009EB7F0 = D_01C09BF8 + 0x10000;
+        g_tile_packet = D_0125F080;
+        g_text_packet = g_tile_packet + 0xA0200;
+        g_colorset = g_text_packet + 0xA0200;
+        D_009EB7F0 = g_colorset + 0x10000;
         D_009EB7E0 = D_009EB7F0 + 0x300000;
-        func_001A45A0();
-        memset(D_01C09BF8, 0, 0xE30);
+        menu_texture_packets_make();
+        memset(g_colorset, 0, 0xE30);
         break;
     }
 }
 
 /* 0x1A48A0 */
-void func_001A48A0(void) {
-    func_001A3F30((s32)D_003E6948, (s32)D_01CCF500, 0x42000);
+void online_names_font_load(void) {
+    disc_file_read_unpack((s32)D_003E6948, (s32)D_01CCF500, 0x42000);
 }
 
 /* 0x1A49D0 */
-E_1A49D0 *func_001A49D0(void) {
+E_1A49D0 *heap_node_new(void) {
     s32 i;
     E_1A49D0 *e = D_009EB900;
     for (i = 0; i < 400; i++, e++) {
@@ -254,7 +254,7 @@ E_1A49D0 *func_001A49D0(void) {
 }
 
 /* 0x1A4A10 */
-void func_001A4A10(s8 *d, s8 *s, u32 n) {
+void heap_move_down(s8 *d, s8 *s, u32 n) {
     u32 k, left;
     s8 *a, *b;
     if (d < s) {
@@ -288,7 +288,7 @@ void syCalloc(s32 arg0, s32 arg1) {
 /* 0x1A4DB0 */
 void syFree(s32 a) {
     N_1A4DB0 *p, *l, *r;
-    for (p = D_009EB8F0; p; p = p->next) {
+    for (p = g_heap_first; p; p = p->next) {
         if (p->ptr == a) {
             p->st = 1;
             l = p->prev;

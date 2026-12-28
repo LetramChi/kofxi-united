@@ -93,13 +93,13 @@ typedef struct {
     unsigned char b1;           /* 1: its alpha */
 } DSLOT;
 
-extern unsigned char D_009BAC60[];     /* each picture's flags: 32 ready, 128 wanted */
-extern DTEX D_009BAF70[];
-extern DSLOT D_009BB580[];
-extern unsigned char D_009BB570;       /* the slot of the screen's fade */
+extern unsigned char g_demo_picture_flags[];     /* each picture's flags: 32 ready, 128 wanted */
+extern DTEX g_demo_pictures[];
+extern DSLOT g_demo_slots[];
+extern unsigned char g_demo_fade_slot;       /* the slot of the screen's fade */
 
-DPIC *func_00177F10(unsigned short i);
-void func_0016A750(NJS_POINT3 *base, NJS_POINT3 *p, int *ang, NJS_POINT3 *out);
+DPIC *demo_picture_data(unsigned short i);
+void point_turn(NJS_POINT3 *base, NJS_POINT3 *p, int *ang, NJS_POINT3 *out);
 int njSetTexture(NJS_TEXLIST *tl);
 void njSetTextureNum(unsigned int n);
 void njDrawTextureEx(VTX *p, int n, int trans);
@@ -112,11 +112,11 @@ void njTranslate(float *m, float x, float y, float z);
 float cos(float x);
 float sin(float x);             /* the library's sin */
 
-void func_00314430(unsigned int col, float s, float x, float y, float z, float r, short n);
+void circle_add(unsigned int col, float s, float x, float y, float z, float r, short n);
 
 /* a picture; 0 until it has been loaded */
-extern void func_00312A30(DPIC *pic, unsigned int col, int x, int y, int flip, short w, short h, unsigned short sx, unsigned short sy, int ang, unsigned int cx, unsigned int cy, float z);
-int func_001789E0(DOBJ *w)
+extern void textured_sprite_add(DPIC *pic, unsigned int col, int x, int y, int flip, short w, short h, unsigned short sx, unsigned short sy, int ang, unsigned int cx, unsigned int cy, float z);
+int demo_picture_fade_draw(DOBJ *w)
 {
     unsigned int col = 0xFFFFFF;
     int x;
@@ -134,17 +134,17 @@ int func_001789E0(DOBJ *w)
     int idx;
 
     idx = (w->l28 >> 12) - 1;
-    D_009BAC60[idx] |= 128;
-    if (!(D_009BAC60[idx] & 32)) {
+    g_demo_picture_flags[idx] |= 128;
+    if (!(g_demo_picture_flags[idx] & 32)) {
         return 0;
     }
-    if (w->b25 < D_009BB570) {
-        if (D_009BB580[D_009BB570].b0) {
-            c = 255 - D_009BB580[D_009BB570].b1;
+    if (w->b25 < g_demo_fade_slot) {
+        if (g_demo_slots[g_demo_fade_slot].b0) {
+            c = 255 - g_demo_slots[g_demo_fade_slot].b1;
             col = c | (c << 16 | c << 8);
         }
     }
-    pic = func_00177F10(idx);
+    pic = demo_picture_data(idx);
     if (!pic) {
         return 1;
     }
@@ -175,14 +175,14 @@ int func_001789E0(DOBJ *w)
     if (*(unsigned char *)&w->b69) {
         flip |= 2;
     }
-    func_00312A30(pic, col, x, y, flip, ww, hh, sx, sy, w->l176, (unsigned int)cx, (unsigned int)cy, z);
+    textured_sprite_add(pic, col, x, y, flip, ww, hh, sx, sy, w->l176, (unsigned int)cx, (unsigned int)cy, z);
     return 1;
 }
 
 /* a box, of one colour or going from one to another */
-void func_00312B40(void *v, int n);
+void njDrawPolygon2DExSetData_as2(void *v, int n);
 /* a box, of one colour or going from one to another */
-void func_00178CF0(DOBJ *w)
+void demo_draw_box(DOBJ *w)
 {
     NJS_POLYGON_VTX vtx[4];
     GRAD *g;
@@ -214,7 +214,7 @@ void func_00178CF0(DOBJ *w)
     unsigned int alpha;
     float f = 1.0f;
 
-    if (D_009BB580[w->b25].b0 == 1 && w->b25 == D_009BB570 && w->b172 != 255) {
+    if (g_demo_slots[w->b25].b0 == 1 && w->b25 == g_demo_fade_slot && w->b172 != 255) {
         return;
     }
     g = &w->box;
@@ -246,9 +246,9 @@ void func_00178CF0(DOBJ *w)
     s = 1.0f - t;
     alpha = w->b172 << 24;
     col = alpha | (g->b8 << 16) | (g->b9 << 8) | g->b10;
-    if (w->b25 < D_009BB570) {
-        if (D_009BB580[D_009BB570].b0 == 1) {
-            f = (255 - D_009BB580[D_009BB570].b1) / 255.0f;
+    if (w->b25 < g_demo_fade_slot) {
+        if (g_demo_slots[g_demo_fade_slot].b0 == 1) {
+            f = (255 - g_demo_slots[g_demo_fade_slot].b1) / 255.0f;
             col = alpha | ((unsigned int)(g->b8 * f) << 16) | ((unsigned int)(g->b9 * f) << 8) | (unsigned int)(g->b10 * f);
         }
     }
@@ -258,8 +258,8 @@ void func_00178CF0(DOBJ *w)
     vtx[3].col = col;
     if (g->b0) {
         col2 = alpha | (g->b11 << 16) | (g->b12 << 8) | g->b13;
-        if (w->b25 < D_009BB570) {
-            if (D_009BB580[D_009BB570].b0 == 1) {
+        if (w->b25 < g_demo_fade_slot) {
+            if (g_demo_slots[g_demo_fade_slot].b0 == 1) {
                 col2 = alpha | ((unsigned int)(g->b11 * f) << 16) | ((unsigned int)(g->b12 * f) << 8) | (unsigned int)(g->b13 * f);
             }
         }
@@ -353,15 +353,15 @@ void func_00178CF0(DOBJ *w)
             p[i].y = vtx[i].y;
             p[i].z = z;
             out[i] = (NJS_POINT3 *)&vtx[i];
-            func_0016A750(&base, &p[i], ang, out[i]);
+            point_turn(&base, &p[i], ang, out[i]);
         }
     }
-    func_00312B40(vtx, 4);
+    njDrawPolygon2DExSetData_as2(vtx, 4);
 }
 
 /* a circle */
 /* a circle */
-void func_0017A260(DOBJ *w)
+void demo_draw_circle(DOBJ *w)
 {
     unsigned short r;
     unsigned int col;
@@ -374,7 +374,7 @@ void func_0017A260(DOBJ *w)
     col |= (w->b208[0] & 255) << 16;
     col |= (w->b208[1] & 255) << 8;
     col |= w->b208[2] & 255;
-    func_00314430(col, 1.0f, w->f36, w->f40, z, r, 56);
+    circle_add(col, 1.0f, w->f36, w->f40, z, r, 56);
 }
 
 /* a circle of n sides, its alpha times s, in fans of three */
@@ -388,27 +388,27 @@ typedef struct {
     int z;
     void (*draw)(void);
 } CIRCLE;
-extern int D_01DA29E0;
-extern CIRCLE D_01DA4DF0[];
-extern void func_003145A0(void);
-void func_00314430(unsigned int col, float s, float x, float y, float z, float r, short n)
+extern int g_draws_count;
+extern CIRCLE g_draws[];
+extern void circle_draw(void);
+void circle_add(unsigned int col, float s, float x, float y, float z, float r, short n)
 {
     CIRCLE *p;
 
     if (x + r >= 0.0f && x - r <= 640.0f && y + r >= 0.0f && y - r <= 480.0f) {
-        p = &D_01DA4DF0[D_01DA29E0++];
+        p = &g_draws[g_draws_count++];
         p->z = (unsigned int)(z * 1000.0f) + 0x80000000;
         p->col = (col & 0xFFFFFF) | ((unsigned int)(s * 255.0f) << 24);
         p->x = x;
         p->y = y;
         p->r = r;
         p->n = (short)n;
-        p->draw = func_003145A0;
+        p->draw = circle_draw;
     }
 }
 
 /* the whole screen in a colour */
-void func_0017A360(unsigned int col)
+void draw_full_screen(unsigned int col)
 {
     NJS_POLYGON_VTX v[4];
 
@@ -432,19 +432,19 @@ void func_0017A360(unsigned int col)
 }
 
 /* in white, so much of it */
-void func_0017A3D0(int alpha)
+void screen_fade_white(int alpha)
 {
     if (alpha > 255) {
         alpha = 255;
     }
-    func_0017A360((alpha << 24) | 0xFFFFFF);
+    draw_full_screen((alpha << 24) | 0xFFFFFF);
 }
 
 /* and in black */
-void func_0017A400(int alpha)
+void screen_fade_black(int alpha)
 {
     if (alpha > 255) {
         alpha = 255;
     }
-    func_0017A360(alpha << 24);
+    draw_full_screen(alpha << 24);
 }

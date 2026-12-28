@@ -6,139 +6,139 @@
 extern char D_00403298[];
 extern int D_009BD590;
 extern int D_01D11D40;
-extern int D_01DDE8E8;
-extern int D_01DDE8F0;
-extern unsigned char D_009E95C0;
+extern int g_question_answer;
+extern int g_pause_cursor;
+extern unsigned char g_command_play_mode;
 extern unsigned char D_009E95C8;
-extern unsigned char D_009E9730;
-extern unsigned char D_009E9738;
-extern unsigned char D_009E9748;
-extern unsigned char D_01DDE818;
+extern unsigned char g_pause_side;
+extern unsigned char g_paused;
+extern unsigned char g_practice_side;
+extern unsigned char g_menu_step;
 extern unsigned char D_01DFBEDB;
 extern unsigned char game_mode;
 extern unsigned char sides_in_play;
 extern unsigned short D_009BEA22;
 extern unsigned short D_009BEA2E;
 
-extern /* opens the menu of a paused game, the one that goes with the mode */ void func_003054D0(void);
-extern int func_001A3420(int, int, int);
-extern void func_0014D0E0(void);
-extern void func_00155B50(void (*)(void *), char *, int, int, int);
-extern void func_003059E0(void (*)(void *));
-extern void func_00305A00(void *);
-extern void func_00305DF0(void *);
-extern void func_003061F0(void *);
-extern void func_00306830(void *);
-extern void func_003070A0(void *);
-extern void func_00330330(void);
-extern void func_00337E70(void *);
-extern void func_00339930(int);
-extern void func_0033BA50(void *);
-extern void func_0033C510(void *);
+extern /* opens the menu of a paused game, the one that goes with the mode */ void pause_menu_open(void);
+extern int pads_pressed(int, int, int);
+extern void sounds_cut_but_menu(void);
+extern void task_start(void (*)(void *), char *, int, int, int);
+extern void pause_function_set(void (*)(void *));
+extern void pause_menu_versus(void *);
+extern void pause_menu_arcade(void *);
+extern void pause_menu_challenge(void *);
+extern void pause_menu_story(void *);
+extern void command_list_open(void *);
+extern void pause_shade_start(void);
+extern void pause_menu_practice(void *);
+extern void practice_setting_open(int);
+extern void command_play_countdown_task(void *);
+extern void command_edit_menu(void *);
 
 /* 0x3054D0 */
 /* opens the menu of a paused game, the one that goes with the mode */
-void func_003054D0(void) {
+void pause_menu_open(void) {
     if (game_mode != 8) {
-        func_0014D0E0();
+        sounds_cut_but_menu();
     }
-    if ((D_009BD590 == 0) && (!D_009E9738)) {
-        D_009E9738 = 1;
+    if ((D_009BD590 == 0) && (!g_paused)) {
+        g_paused = 1;
         if (game_mode == 8) {
             if (D_009E95C8) {
-                D_009E9738 = 0;
+                g_paused = 0;
             }
-            switch (D_009E95C0) {
+            switch (g_command_play_mode) {
             case 0:
-                if ((!func_001A3420(D_009E9748, 0, 8)) && D_01D11D40) {
-                    D_009E9738 = 0;
+                if ((!pads_pressed(g_practice_side, 0, 8)) && D_01D11D40) {
+                    g_paused = 0;
                 }
-                func_00339930(0);
-                func_003059E0(func_00337E70);
+                practice_setting_open(0);
+                pause_function_set(pause_menu_practice);
                 break;
             case 9:
-                func_003059E0(func_0033C510);
-                D_01DDE818 = 0;
+                pause_function_set(command_edit_menu);
+                g_menu_step = 0;
                 break;
             case 1:
-                func_0014D0E0();
-                D_009E9730 = 0;
-                func_003059E0(func_003070A0);
+                sounds_cut_but_menu();
+                g_pause_side = 0;
+                pause_function_set(command_list_open);
                 break;
             case 2:
-                func_0014D0E0();
-                D_009E9730 = 1;
-                func_003059E0(func_003070A0);
+                sounds_cut_but_menu();
+                g_pause_side = 1;
+                pause_function_set(command_list_open);
                 break;
             case 7:
-                D_009E9730 = 0;
-                D_01DDE8E8 = 0;
-                D_009E9738 = 0;
-                func_00155B50(func_0033BA50, D_00403298, 0, 0, 0);
+                g_pause_side = 0;
+                g_question_answer = 0;
+                g_paused = 0;
+                task_start(command_play_countdown_task, D_00403298, 0, 0, 0);
                 D_009BD590 = 1;
                 break;
             case 8:
-                D_009E9730 = 1;
-                D_01DDE8E8 = 0;
-                D_009E9738 = 0;
-                func_00155B50(func_0033BA50, D_00403298, 0, 0, 0);
+                g_pause_side = 1;
+                g_question_answer = 0;
+                g_paused = 0;
+                task_start(command_play_countdown_task, D_00403298, 0, 0, 0);
                 D_009BD590 = 1;
                 break;
             default:
-                func_00339930(0);
-                func_003059E0(func_00337E70);
+                practice_setting_open(0);
+                pause_function_set(pause_menu_practice);
                 break;
             }
         } else {
-            switch (D_009E95C0) {
+            switch (g_command_play_mode) {
             case 1:
-                D_009E9730 = 0;
-                func_003059E0(func_003070A0);
+                g_pause_side = 0;
+                pause_function_set(command_list_open);
                 return;
             case 2:
-                D_009E9730 = 1;
-                func_003059E0(func_003070A0);
+                g_pause_side = 1;
+                pause_function_set(command_list_open);
                 return;
             default:
-                D_009E9730 = 0;
+                g_pause_side = 0;
                 switch (game_mode) {
                 case 14:
                     if (D_009BEA2E == 8) {
-                        D_009E9730 = 1;
+                        g_pause_side = 1;
                     }
-                    func_003059E0(func_00305A00);
+                    pause_function_set(pause_menu_versus);
                     break;
                 case 1:
                 case 3:
                 case 5:
-                    if (func_001A3420(1, 0, 8)) {
-                        D_009E9730 = 1;
+                    if (pads_pressed(1, 0, 8)) {
+                        g_pause_side = 1;
                     }
-                    func_003059E0(func_00306830);
+                    pause_function_set(pause_menu_story);
                     break;
                 case 7:
                     if (D_01DFBEDB) {
-                        D_009E9738 = 0;
+                        g_paused = 0;
                         return;
                     }
-                    if (func_001A3420(1, 0, 8)) {
-                        D_009E9730 = 1;
+                    if (pads_pressed(1, 0, 8)) {
+                        g_pause_side = 1;
                     }
-                    func_003059E0(func_003061F0);
+                    pause_function_set(pause_menu_challenge);
                     break;
                 default:
-                    if (func_001A3420(1, 0, 8) && (sides_in_play & 2)) {
-                        D_009E9730 = 1;
+                    if (pads_pressed(1, 0, 8) && (sides_in_play & 2)) {
+                        g_pause_side = 1;
                     }
-                    func_003059E0(func_00305DF0);
+                    pause_function_set(pause_menu_arcade);
                     break;
                 }
                 break;
             }
-            D_01DDE8E8 = 0;
-            D_01DDE8F0 = 0;
-            D_01DDE818 = 0;
-            func_00330330();
+            g_question_answer = 0;
+            g_pause_cursor = 0;
+            g_menu_step = 0;
+            pause_shade_start();
         }
         D_009BEA22 &= ~8;
         D_009BEA2E &= ~8;

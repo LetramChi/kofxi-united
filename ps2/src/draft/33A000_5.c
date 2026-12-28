@@ -23,42 +23,42 @@ typedef struct {
 } X_33AE30;
 
 extern T_33AE30 teams[];
-extern X_33AE30 D_009E8AF0[];
+extern X_33AE30 g_command_plays[];
 extern s32 D_009BD590;
-extern s32 D_01D4D918;
+extern s32 g_round_flags;
 extern s8 D_009CB290[][49][1202];
-extern u32 D_009BDA70;
-extern u8 D_009BD9D0;
-extern u8 D_009CB240;
+extern u32 g_frame_count;
+extern u8 g_scene_ending;
+extern u8 g_practice_control;
 extern u8 D_009CB242;
-extern u8 D_009E95C0;
-extern u8 D_009E9730;
-extern u8 D_009E9738;
-extern u8 D_009E9748;
+extern u8 g_command_play_mode;
+extern u8 g_pause_side;
+extern u8 g_paused;
+extern u8 g_practice_side;
 extern u8 D_01DFBEDB;
 extern u8 game_mode;
 extern u8 sides_in_play;
 
-extern s8 func_001A3420(s32, s32, s16);
-extern void func_003054D0(void);
-extern void func_0033AE30(void);
-extern void func_0033B1A0(s32);
+extern s8 pads_pressed(s32, s32, s16);
+extern void pause_menu_open(void);
+extern void pause_check(void);
+extern void command_record_frame(s32);
 
 /* 0x33AE30 */
-void func_0033AE30(void) {
+void pause_check(void) {
     s8 n;
     switch (game_mode) {
     case 13:
         return;
     }
-    if (D_009E9738) {
+    if (g_paused) {
         return;
     }
-    if (D_009BD9D0 == 0xFF) {
+    if (g_scene_ending == 0xFF) {
         return;
     }
-    if (D_01D4D918 & 4) {
-        if (D_01D4D918 & 0x20180) {
+    if (g_round_flags & 4) {
+        if (g_round_flags & 0x20180) {
             return;
         }
         if (game_mode != 8) {
@@ -66,53 +66,53 @@ void func_0033AE30(void) {
                 return;
             }
             for (n = 0; n < 2; n++) {
-                if ((sides_in_play & (1 << n)) && func_001A3420(n, 0, 1)) {
-                    D_009E95C0 = (n) ? (2) : (1);
-                    func_003054D0();
+                if ((sides_in_play & (1 << n)) && pads_pressed(n, 0, 1)) {
+                    g_command_play_mode = (n) ? (2) : (1);
+                    pause_menu_open();
                     break;
                 }
             }
             return;
         } else if (game_mode == 8) {
-            switch (D_009CB240) {
+            switch (g_practice_control) {
             case 0:
-                if (func_001A3420(D_009E9748, 0, 1)) {
-                    func_0033B1A0(D_009E9748);
+                if (pads_pressed(g_practice_side, 0, 1)) {
+                    command_record_frame(g_practice_side);
                 }
                 break;
             case 1:
-                if (func_001A3420(0, 0, 1)) {
-                    if (D_009E95C0 == 9) {
-                        if (D_009E9730 == 0) {
-                            func_0033B1A0(0);
+                if (pads_pressed(0, 0, 1)) {
+                    if (g_command_play_mode == 9) {
+                        if (g_pause_side == 0) {
+                            command_record_frame(0);
                         }
                     } else {
-                        func_0033B1A0(0);
+                        command_record_frame(0);
                     }
                 }
-                if (func_001A3420(1, 0, 1)) {
-                    if (D_009E95C0 == 9) {
-                        if (D_009E9730 == 1) {
-                            func_0033B1A0(1);
+                if (pads_pressed(1, 0, 1)) {
+                    if (g_command_play_mode == 9) {
+                        if (g_pause_side == 1) {
+                            command_record_frame(1);
                         }
                     } else {
-                        func_0033B1A0(1);
+                        command_record_frame(1);
                     }
                 }
                 break;
             case 2:
                 break;
             }
-            if (D_009E95C0 == 9) {
+            if (g_command_play_mode == 9) {
                 return;
             }
-            if (D_009CB240) {
+            if (g_practice_control) {
                 return;
             }
             if (D_009CB242 != 7) {
                 return;
             }
-            if (D_009E9738) {
+            if (g_paused) {
                 return;
             }
             switch (D_009BD590) {
@@ -121,16 +121,16 @@ void func_0033AE30(void) {
             default:
                 return;
             }
-            if (D_009BDA70 & 0x7F) {
+            if (g_frame_count & 0x7F) {
                 return;
             }
-            n = D_009E9748 ^ 1;
-            if (D_009E8AF0[n].a) {
+            n = g_practice_side ^ 1;
+            if (g_command_plays[n].a) {
                 return;
             }
-            D_009E8AF0[n].a = 3;
-            D_009E8AF0[n].b = 0;
-            D_009E8AF0[n].c = D_009CB290[n][teams[n].m[teams[n].last].chr];
+            g_command_plays[n].a = 3;
+            g_command_plays[n].b = 0;
+            g_command_plays[n].c = D_009CB290[n][teams[n].m[teams[n].last].chr];
         }
     }
 }

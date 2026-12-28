@@ -118,9 +118,9 @@ the same game the memory is the same in Windows and Linux, but for unused leftov
 in ten seconds the log says where the game is.
 
 Some of its variables never get a value: the console took what the stack had. One of them is the button of the computer's commands
-(`func_0016A050`), so the same fight could go another way on another PC, or with another graphics card. The game's C is compiled with
+(`cpu_command_feed`), so the same fight could go another way on another PC, or with another graphics card. The game's C is compiled with
 `-ftrivial-auto-var-init=zero`: they are 0, always, which netplay will need. It goes over the ends of its tables too, and with
-`-fno-aggressive-loop-optimizations` the compiler does not take that for impossible. `func_0014D2F0` read 64 KB over its table for a
+`-fno-aggressive-loop-optimizations` the compiler does not take that for impossible. `stage_sound_is_own` read 64 KB over its table for a
 sound of the stage that is not there: on Windows the stack ends before. An effect that its bank does not have ends at once: with an
 error the game kept its place, one of 14, for ever.
 
@@ -170,11 +170,11 @@ brought here, and the other way round. A new option is a line of the table in op
 - The picture is the arcade's, dot by dot, but for what moves and the edges of the fighters. Compared with the arcade port in the same fights,
   in stages 0, 1, 3, 4 and 6. For that: 16-bit colours go from 0 to 255 (`wide15`; the console's end at 248); the fighters, their shadows and
   reflections are 16 lines lower than in the console, which cut 16 lines at the bottom; the snow knows of the camera; the last line of the ice.
-- `func_0019F230` (a number at random) gave 0 every time until 24 Dec 2026: a float declared as a whole number. `portcalls.py` now tells of these.
+- `random_number` (a number at random) gave 0 every time until 24 Dec 2026: a float declared as a whole number. `portcalls.py` now tells of these.
 - FILTER and V-SYNC are the arcade's (show_gl.c has its shaders/show.src). OFF also takes away the game's own smoothing of textures. The game's
   time is the program's, not the screen's: V-SYNC only avoids tearing, and is off by itself with a screen of less than 59 Hz.
 - NETPLAY is only its title.
-- Of the console: CONFIRM BUTTON (cross instead of circle in the menus and in the pause; not from the choice of the characters to the end of the fight, scenes 0x300 to 0x303, where they are the buttons B and D: `port_confirm`) and L1, L2
+- Of the console: CONFIRM BUTTON (cross, as it comes, or circle, as the console's, in the menus and in the pause; not from the choice of the characters to the end of the fight, scenes 0x300 to 0x303, where they are the buttons B and D: `port_confirm`) and L1, L2
   and R2. A to E are square, cross, triangle, circle and R1, as the game has them.
 - kofxi.ini has the arcade's groups and names. The settings of the first builds (`gpu`, `resolution = 1`...) are still understood.
 - Music is what the game plays straight from KOFXIBGM.AFS; the rest are effects, voices and the announcer's too.
@@ -196,6 +196,22 @@ and its team at 0x14C. The table was made by comparing both sources function by 
   files and the training. About 10 ms. 600 frames after going back, the memory and the picture are those of a game that never left
   (`--point 6000,7000`). What is asked of the PC's memory goes through `port_alloc`, so that it can go back too.
 - What the combos take is written with the port's letters; the arcade port uses the game's.
+- PRACTICE has three pages (`practice.c`, 27 Dec 2026): the game's own, with nothing changed but the tabs, and two of the port's, DUMMY and FIGHT. L1 and R1 go
+  from one to another, and so do left and right on GAME START. What they change are the options DUMMY and PRACTICE of the table, that were in F1 until 27 Dec 2026
+  and are not in either version's now, nor in its part of kofxi.ini (`of_practice` in options.c): they are off in any other fight, change places with the pages' values when PRACTICE begins
+  and ends, and are kept as `practice_...`. While GAME EXIT or CHARACTER SELECT ask YES or NO the page stays as it was (`port_practice_asking`). The dummy goes on doing ACTION; dummy.c only takes the controls to guard, roll, play a
+  recording or answer. GAME VERSION goes back to the character select, without HOW TO PLAY.
+- REPLAYS (27 Dec 2026), in the main menu under PRACTICE, on the row of EXIT GAME: a seventh row, as that one (`port_menu_move`: `port_replays_here` with the game's cursor at 5). It is a page of
+  `netplay.c` (LIST) that `watch.c` fills. The files are read by the common `port/src/replays.c`. To see one, `window_replay` gives it to the arcade version (`UNITED.replay`), that opens it instead of
+  its intro and comes back when it ends or is left; the reason, if it could not, is said in the list. SAVE is the arcade's `save_replays` and `save_online_replays`, written in kofxi.ini. F1 has no REPLAYS now;
+  only the arcade's program alone, that has no such menu, keeps it. The fights of this version are not recorded yet.
+- Who is stunned has 300 frames, that begin when it is up again (some 80 after the hit) and lose 4 more in each frame with something new pressed: `reaction_ending` (hitreact.c), the same in
+  both versions. STUN RECOVERY, of the page DUMMY: NORMAL 301 frames, FAST 149 (15 presses a second), INSTANT 1; measured. `port_practice_stun`.
+- The buttons of the console's game are A B C D E from bit 8 up, and the arcade board's A C E B D: `SAYS_A`... in each game.h. Until 27 Dec 2026 a recording played by
+  the computer's side here had B, C, D and E in each other's place, and the ukemi never came out.
+- The life that PRACTICE gives back is LIFE OF 1P and 2P: `practice_life_give_back` (player.c) and `practice_life_refill`.
+- With GAME VERSION: ARCADE the damage is the arcade's: the functions are the same (what each blow takes, the combo, the life left) and so are the tables of the 19 characters
+  compared in memory. The console also multiplies by the second value of section 1, that the arcade has there and does not read (0 in the cartridge): in `PLA` it is 100 %.
 - Tests: `--fast N` goes to frame N without showing it; after the last of `--keys`, the keyboard plays.
 
 ## The sides
@@ -207,7 +223,7 @@ until there are new ones.
 ## Floats that nobody takes
 
 On the console a function's float comes in a register and may be ignored. On a PC it comes in the x87's stack of eight: if the caller believes the
-function gives nothing, it stays there, and with the stack full every float is "not a number". `func_0014D700`, of the fades of the
+function gives nothing, it stays there, and with the stack full every float is "not a number". `sound_pan_set`, of the fades of the
 volume, did it in each frame of a fade. `x87_empty` (main.c) looks at it every frame, says so in the log and puts it right.
 
 ## What the game does differently here
@@ -219,13 +235,15 @@ All of it between `#ifdef KOFXI_PORT`, `PORT_ONLY` or in `port/src`: `make` stil
 - `unlock.c`: HIDDEN CHARACTERS and BOSS CHARACTERS (Shion and Magaki), as in the arcade port, GALLERY and CHALLENGES CLEARED, on by default. The
   main menu's green frame and "Complete" come with all four on, or once earned. The game asks `port_unlocked`, `port_gallery` and `port_challenges`
   instead of looking at what the player has earned, which is counted and saved as always and comes back with the options off.
-- SAME CHARACTERS: the game looked for a free colour among 4, and did not load the colours of a member equal to the first (`func_0012ED00`,
-  `func_0012EC30`: black fighters). Now among 12, and always loaded: six alike have six colours. The seven of the PS2
+- SAME CHARACTERS: the game looked for a free colour among 4, and did not load the colours of a member equal to the first (`member_palette_load_other`,
+  `member_palette_load`: black fighters). Now among 12, and always loaded: six alike have six colours. The seven of the PS2
   version have only six. OFF: nobody twice, but Kyo and EX Kyo are two characters and may be together; the console did not let them. The same in the arcade.
 - DAMAGE AND STUN (`signs.c`): with the letters of the game's own signs, as in the arcade port. The disc has the same picture with them as the
   cartridge, letter by letter in the same place, in tiles of 256 x 256. They are cut from it when a fight loads (`src/draft/18F000.c`).
-- HD TEXT (`hd.c`, F1, VIDEO; on by default): the signs of the fight (HIT COMBO, K.O., DOWN!!, WINNER, the time...) and
+- HD texts (`hd.c`; always, it is not an option since 26 Dec 2026: FILTER OFF shows the original's dots; 0.035 ms a frame in PRACTICE's menu): the signs of the fight (HIT COMBO, K.O., DOWN!!, WINNER, the time...) and
   the small letters (SCORE, PRESS START, CHALLENGER, STAGE, FREE PLAY...) without steps, from 1280 x 960 on.
+  So are what the lives, the power and the faces go in (`hud` in `hd.c`): circles and straight lines, measured on the game's sheet, the same in both
+  versions. The faces are the game's. In the PS2 version the ring of the face in play is in two pieces a dot apart: `card_hd` joins them.
   They are made when a fight loads, once, in a thread. Until then the game's own are
   drawn. `gs.c` knows the sheet's pieces by a sum of what they have (`signs_tile`), and the small letters' by which dots are white (`hd_letters`), and draws from the new picture with the same triangles. The arcade
   port has the same `hd.c`, of which it uses these two pictures; the others are of the main menu (names, titles, wheel, ring, the drawing behind and
@@ -238,7 +256,7 @@ All of it between `#ifdef KOFXI_PORT`, `PORT_ONLY` or in `port/src`: `make` stil
   The select screen and what comes after it (leader, order) are two more sheets, of 1024 x 1024 (HD_SELECT, HD_ORDER), nearly the same in both
   versions: circles, lines and the buttons' shapes are drawn (`drawn`, `lines`, `pad`), and the letters are made larger by how much ink each dot has
   (`inked`). The winner's screen (HD_WIN), what turns around the time (HD_TIME, HD_CLOCK) and SUPERCANCEL and DREAMCANCEL are made so too.
-  `signs_list` gets each screen's list of textures when the game says that they are in memory (`func_003036D0`).
+  `signs_list` gets each screen's list of textures when the game says that they are in memory (`texture_queue_add`).
   The rings that turn behind have some 48 sides: `gs.c` keeps their triangles and draws each side through more points (`round_draw`), 0.2 to 0.6 ms
   a frame, only in these menus.
   CONTINUE, GAME OVER, the ranking, NEXT STAGE, HOW TO PLAY and GAME OPTION's screens too. The letters of the menus are of an alphabet of our own, of lines and curves; only where each goes is in `hd.c`. The
@@ -249,23 +267,23 @@ All of it between `#ifdef KOFXI_PORT`, `PORT_ONLY` or in `port/src`: `make` stil
   Vans's letters differ, and what is not known is enlarged as before. The edge around is by the distance to the outline. The
 
   select screen's, ORDER SELECT's and the winner's are Anton's (`anton.h`), each put over the game's own. A sheet
-  is known when the game loads it (`signs_list`, from `func_003036D0`) or by a sum of its dots (`gs.c`, `menus`). They take 160 MB at
+  is known when the game loads it (`signs_list`, from `texture_queue_add`) or by a sum of its dots (`gs.c`, `menus`). They take 160 MB at
   the most: the one not used for longest goes.
 - The disc behind the menus is ten layers less than 1 of depth apart, and the console rounds each corner: with rounder triangles a layer
   went through another. `round_flat` (`gs.c`) puts them in the disc's plane, in the order they come.
-- CHARACTER SETTING (`func_00204890`) leaves the last number of a piece as the stack had it: 0 on the console, a black column here.
-- The main menu (`mainmenu.c`): NETWORK MATCH is NETPLAY, and over it there is ATOMISWAVE. Both sound and do nothing yet. Their names are made of the
+- CHARACTER SETTING (`colorset_name_plate_draw`) leaves the last number of a piece as the stack had it: 0 on the console, a black column here.
+- The main menu (`mainmenu.c`): NETWORK MATCH is NETPLAY, and over it there is ATOMISWAVE, the arcade version; NETPLAY does nothing yet. Under GAME OPTION, EXIT GAME, that asks first. Their names are made of the
   letters of the game's own picture. ATOMISWAVE is to the right of SINGLE PLAY's VS and over NETPLAY.
 - Yuri (`arcade_data.c`): 21 bytes of her motions as the arcade has them, with the arcade's rules only. Found first by ATG (Mad Gear); the 21
   are the cartridge's own, compared here. See below.
 - STAGE (GAME): every fight in the same one (`training_stage`, called from `stage.c`), but for the demo, the challenges and PRACTICE. Each version has
   its own list.
 - LEADER DESPERATION (TRAINING), in both versions: anybody may do the leader's move (`training_leads`). The game's own PRACTICE allows it with one value of its gauge
-  option (`D_009CB246` 3).
+  option (`g_practice_gauges` 3).
 
-- PRACTICE's COUNTER ON (`func_0033A9B0`) made every kind of hit below 5 a 4, where a real counter makes 1 -> 3 and 2 -> 4. The game's table of
-  reactions (`D_009BB840`) differs between 3 and 4 in 12 of its 80 levels: another reaction, mostly in the air. Seen first by ATG (Mad Gear); the
-  fix is ours. `func_0033AAA0`, of the throws, looks at the side of who throws, as it should: left as it is.
+- PRACTICE's COUNTER ON (`practice_counter_reaction`) made every kind of hit below 5 a 4, where a real counter makes 1 -> 3 and 2 -> 4. The game's table of
+  reactions (`g_reaction_table`) differs between 3 and 4 in 12 of its 80 levels: another reaction, mostly in the air. Seen first by ATG (Mad Gear); the
+  fix is ours. `practice_counter_throw`, of the throws, looks at the side of who throws, as it should: left as it is.
 
 ## The characters against the arcade's
 
@@ -289,7 +307,7 @@ Yuri's 227 to 242 are effects that the arcade has not, and no script asks for th
 
 ## 480 lines, as the arcade
 
-The game still thinks in 640 x 480, as on the arcade's board, but the console draws 448: with `D_009CB280` 0 (GRAPHIC SETTING, SCREEN TYPE A, as it
+The game still thinks in 640 x 480, as on the arcade's board, but the console draws 448: with `g_options_display` 0 (GRAPHIC SETTING, SCREEN TYPE A, as it
 comes) 16 lines above and 16 below are left out; with 1 (TYPE B) all are squeezed. Here nothing is left out. gs.c gives the game's two pictures and their
 depth a place of their own after the console's 4 MB (`placed`), of 480 lines, and moves all that is drawn 16 down (`ABOVE`); what wipes or
 tints the 448 from side to side does it with the 480. The game's code is not touched, and what comes out is its own full picture: the score, the
@@ -315,7 +333,7 @@ screen, from its opening; PS2 VERSION in its F1 menu comes back to the main menu
 
 - `make -C port WIN=1` with the arcade's folder beside `ps2` (or `ARCADE=folder`; `ARCADE=` without it) also makes that port with its own Makefile
   (`make -C port united`): one object with only two names to be seen, `atomiswave_run` and `window_gone`. 155 names are of both games, so
-  no other can be; the variables that `config/aliases.tsv` puts at a place of another have `aw_` in front. (One had not: `g_8C368980`, where each of
+  no other can be; the variables that `config/aliases.tsv` puts at a place of another have `aw_` in front. (One had not: `g_victory_first_texture`, where each of
   the winner's portraits begins, was the console's, and the portraits came out as pieces of the stage.) Without the copy the program is made with this version only.
 - `port/src/united.h`, there, is all they say to each other: where the window is, the disc's files, the options.
 - The arcade opens its window where this one is, and this one goes when that one has shown three frames. The same to come back. This game's memory
@@ -387,3 +405,16 @@ folder and keeps only the sectors that change, in `data/ps2/international.bin` (
 The log says how many of its parts came out with the patch's own checksum; only with all the files of the disc can they all be right.
 The files he adds go in the game's table of files, in the places of Sony's network programs. What he changes in the program's code is in the
 game's C, under `KOFXI_PORT`: `font.c` (the letters are kept), `select.c` and `howto.c`, `stage.c`, `dirtask.c` (phrases of three lines).
+
+## The skill list
+
+SELECT in PRACTICE, and COMMAND in the menus. The page is still the player's disc's (`DATA/SKILL.DAT`: numbers of signs), and `command_list_page_draw` gives it to `skills.c`, that makes
+a text of it, with the arrows, the buttons and the headings between < and >, and draws it over the game at the size of the window (OVER_SKILLS), three lines in each frame. In English and in
+Spanish its pieces are changed for those of `skill_words.h`, the longest one first; what is not there stays in Japanese, so a character without words is still whole. "During", "after" and "hits" are put with
+the move's name by `when()`. Its commands are never
+written by the port. The letters are Noto Sans JP's (`skill_font.h`, that `tools/skillfont.py` makes; which letter each of the 676 signs is, is in that tool).
+
+## What a page over the game costs
+
+The pages of NETPLAY, PRACTICE and the skill list are drawn once, when something of them changes, and not in each frame. What moves (the rows of NETPLAY, its EXIT) has a layer of its own
+size. `pen.c` keeps what it has written.

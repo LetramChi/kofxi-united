@@ -49,18 +49,18 @@ typedef struct {
 typedef struct ftr {
     short x;                    /* 0 */
     short y;                    /* 2 */
-    float f4;                   /* 4 */
+    float z;                    /* 4 */
     char b8;                    /* 8 */
     char unk9;
-    short w10;                  /* 10 */
-    short w12;                  /* 12 */
-    short w14;                  /* 14 */
-    char unk16[2];
-    short w18;                  /* 18 */
+    short last_x;               /* 10 */
+    short last_y;               /* 12 */
+    short motion_x;             /* 14 */
+    char motion_y[2];
+    short cam_x;                /* 18 */
     short w20;                  /* 20 */
     char unk22[2];
-    long l24;                   /* 24 */
-    long l28;                   /* 28 */
+    long vx;                    /* 24 */
+    long vy;                    /* 28 */
     long l32;                   /* 32 */
     char unk36[4];
     long l40;                   /* 40: where it holds who it carries */
@@ -68,21 +68,21 @@ typedef struct ftr {
     unsigned char b48;          /* 48 */
     unsigned char b49;          /* 49 */
     char unk50[10];
-    short w60;                  /* 60 */
-    short w62;                  /* 62 */
-    long l64;                   /* 64 */
-    long l68;                   /* 68 */
-    long l72;                   /* 72 */
-    long l76;                   /* 76 */
+    short base_x;               /* 60 */
+    short base_y;               /* 62 */
+    long push_x;                /* 64 */
+    long push_y;                /* 68 */
+    long frac_x;                /* 72 */
+    long frac_y;                /* 76 */
     union {
         long l;
         short w;
     } push;                     /* 80: how far it pushes */
     char unk84[56];
-    unsigned char b140;         /* 140 */
+    unsigned char flips;        /* 140 */
     char unk141[3];
-    float f144;                 /* 144 */
-    float f148;                 /* 148 */
+    float scale_x;              /* 144 */
+    float scale_y;              /* 148 */
     char unk152[4];
     long l156;                  /* 156 */
     long l160;                  /* 160 */
@@ -97,20 +97,20 @@ typedef struct ftr {
     char b216;                  /* 216 */
     char b217;                  /* 217 */
     char unk218[2];
-    unsigned long l220;         /* 220: its id */
+    unsigned long id;           /* 220: its id */
     char unk224[4];
     unsigned long l228;         /* 228 */
     char unk232[2];
-    unsigned short w234;        /* 234: its character */
-    unsigned short w236;        /* 236 */
-    char unk238[2];
-    short w240;                 /* 240: its action */
-    unsigned short w242;        /* 242: the action asked for */
-    char unk244[2];
-    unsigned char b246;         /* 246: a state asked for, 255 none */
-    unsigned char b247;         /* 247 */
+    unsigned short chr;         /* 234: its character */
+    unsigned short action;      /* 236 */
+    char last_action[2];
+    short new_action;           /* 240: its action */
+    unsigned short queued_action; /* 242: the action asked for */
+    char queued_action2[2];
+    unsigned char asked_state;  /* 246: a state asked for, 255 none */
+    unsigned char form;         /* 247 */
     char unk248[268];
-    unsigned char b516;         /* 516 */
+    unsigned char doing;        /* 516 */
     char unk517[97];
     short w614;                 /* 614 */
     MOT m;                      /* 616: the motion being played */
@@ -137,15 +137,15 @@ typedef struct ftr {
     char unk862;
     unsigned char b863;         /* 863 */
     long l864;                  /* 864 */
-    struct ftr *p868;           /* 868: who it throws */
-    unsigned char b872;         /* 872: the throw's row */
+    struct ftr *throws_who;     /* 868: who it throws */
+    unsigned char throw_row;    /* 872: the throw's row */
     char unk873[3];
-    unsigned char b876;         /* 876: 2 while it is thrown */
+    unsigned char is_thrown;    /* 876: 2 while it is thrown */
     unsigned char b877;         /* 877 */
     unsigned char b878;         /* 878 */
-    unsigned char b879;         /* 879 */
+    unsigned char attack_row;   /* 879 */
     long l880;                  /* 880 */
-    struct ftr *p884;           /* 884: who throws it */
+    struct ftr *thrown_by;      /* 884: who throws it */
     unsigned char b888;         /* 888: its kind */
     char unk889[3];
     short w892;                 /* 892 */
@@ -174,7 +174,7 @@ typedef struct ftr {
     unsigned char b1258;        /* 1258 */
     unsigned char b1259;        /* 1259 */
     char unk1260[4];
-    unsigned char b1264;        /* 1264: 128 out of the round */
+    unsigned char round_flags;  /* 1264: 128 out of the round */
     char b1265;                 /* 1265 */
     char b1266;                 /* 1266 */
     char b1267;                 /* 1267 */
@@ -186,10 +186,10 @@ typedef struct ftr {
     unsigned short *pc;         /* 1296: the script's next word */
     char b1300;                 /* 1300 */
     char unk1301[3];
-    struct ftr *p1304;          /* 1304: who hit it */
-    struct ftr *p1308;          /* 1308 */
+    struct ftr *hit_by;         /* 1304: who hit it */
+    struct ftr *opponent;       /* 1308 */
     HIT h;                      /* 1312: the hit it takes */
-    unsigned long l1328;        /* 1328 */
+    unsigned long throw_flags;  /* 1328 */
     unsigned short w1332;       /* 1332 */
     char unk1334[2];
     unsigned long l1336;        /* 1336 */
@@ -215,15 +215,15 @@ typedef struct ftr {
     char unk1437[7];
     unsigned long l1444;        /* 1444 */
     char unk1448[52];
-    TASK *p1500;                /* 1500: its own task */
-    unsigned short w1504;       /* 1504 */
+    TASK *own_task;             /* 1500: its own task */
+    unsigned short end_flags;   /* 1504 */
     unsigned short w1506;       /* 1506 */
-    unsigned char b1508;        /* 1508 */
+    unsigned char slot;         /* 1508 */
     char unk1509[7];
-    short w1516;                /* 1516 */
-    short w1518;                /* 1518 */
+    short offset_x;             /* 1516 */
+    short offset_y;             /* 1518 */
     char b1520;                 /* 1520 */
-    char b1521;                 /* 1521 */
+    char helper_slot;           /* 1521 */
     char unk1522[2];
     struct ftr *p1524;          /* 1524 */
     char x1528[4];              /* 1528 */
@@ -247,28 +247,28 @@ typedef struct {
 typedef struct {
     char unk0[5];
     unsigned char members;      /* 5 */
-    unsigned char b6;           /* 6 */
-    unsigned char b7;           /* 7 */
+    unsigned char won;          /* 6 */
+    unsigned char hits;         /* 7 */
     char unk8[4];
     unsigned long flags;        /* 12 */
     char unk16[2];
-    unsigned short w18;         /* 18 */
+    unsigned short script_flags; /* 18 */
     char unk20[20];
     unsigned char order[3];     /* 40 */
     char unk43[41];
-    TASK *t84;                  /* 84 */
-    TASK *t88;                  /* 88 */
-    TASK *t92[3];               /* 92 */
+    TASK *floor_task;           /* 84 */
+    TASK *side_task;            /* 88 */
+    TASK *controls[3];          /* 92 */
     TASK *tasks[3];             /* 104 */
     char unk116[36];
-    TASK *t152[6];              /* 152 */
-    TASK *t176[8];              /* 176: the partners' tasks */
-    TASK *t208[8];              /* 208 */
-    TASK *t240[3];              /* 240: the members' afterimage tasks */
+    TASK *helpers[6];           /* 152 */
+    TASK *bullet_controls[8];   /* 176: the partners' tasks */
+    TASK *bullets[8];           /* 208 */
+    TASK *afterimages[3];       /* 240: the members' afterimage tasks */
     MEMBER team[3];             /* 252 */
     char unk348[156];
 } PLAYER;
-extern PLAYER g_8C27CBA4[4];
+extern PLAYER g_teams[4];
 
 /* one place in the afterimage's history (12 bytes) */
 typedef struct {
@@ -299,12 +299,12 @@ typedef struct {
 
 /* the file's variables, in the order they have in RAM (8C35AB34-8C35AB44) */
 unsigned char g_8C35AB34;
-unsigned long g_8C35AB38[1];
-long g_8C35AB3C[1];
-unsigned long g_8C35AB40[1];
+unsigned long g_debug_bits[1];
+long g_debug_bits2[1];
+unsigned long g_character_switches[1];
 
 /* a member's afterimage, if it has one */
-AFT *f_8C0B6CEC(unsigned long id)
+AFT *afterimage_of(unsigned long id)
 {
     long s;
     long m;
@@ -312,23 +312,23 @@ AFT *f_8C0B6CEC(unsigned long id)
 
     s = (id & 12) >> 2;
     m = (id & 48) >> 4;
-    t = g_8C27CBA4[s].t240[m];
+    t = g_teams[s].afterimages[m];
     if (t) {
         return t->work;
     }
     return 0;
 }
 
-TASK *f_8C079918(long func, const char *name, long prio, long size, TASK *parent);
-void f_8C0B6E54(TASK *t);
+TASK *task_start(long func, const char *name, long prio, long size, TASK *parent);
+void afterimage_task(TASK *t);
 
 /* starts the afterimage task of a member */
-TASK *f_8C0B6D3C(TASK *parent, unsigned long id)
+TASK *afterimage_task_start(TASK *parent, unsigned long id)
 {
     TASK *t;
     AFT *w;
 
-    t = f_8C079918((long)f_8C0B6E54, "AFT CTRL", 53, 468, parent);
+    t = task_start((long)afterimage_task, "AFT CTRL", 53, 468, parent);
     w = t->work;
     w->id = id;
     w->kind = 0;
@@ -342,11 +342,11 @@ TASK *f_8C0B6D3C(TASK *parent, unsigned long id)
 }
 
 /* turns a member's afterimage on */
-long f_8C0B6DB0(unsigned long id, long w14, long kind, long w6, long period, long boxes)
+long afterimage_on(unsigned long id, long w14, long kind, long w6, long period, long boxes)
 {
     AFT *w;
 
-    if ((w = f_8C0B6CEC(id)) != 0) {
+    if ((w = afterimage_of(id)) != 0) {
         w->kind = kind;
         w->w6 = w6;
         w->timer = 1;
@@ -364,36 +364,36 @@ long f_8C0B6DB0(unsigned long id, long w14, long kind, long w6, long period, lon
 }
 
 /* turns it off */
-long f_8C0B6E26(unsigned long id)
+long afterimage_off(unsigned long id)
 {
     AFT *w;
 
-    if ((w = f_8C0B6CEC(id)) != 0) {
+    if ((w = afterimage_of(id)) != 0) {
         w->fl |= 1;
     }
     return 0;
 }
 
-extern short g_8C21797C;
-extern short g_8C21797E;
-FTR *f_8C0A3806(unsigned long id);
-void f_8C07961E(long id, short ch, FTR *o);
-void f_8C0823C0(MOT *m);
-float f_8C08D170(unsigned long id, unsigned char row);
-long f_8C093E18(unsigned long kind, long n, void *x, void *src);
-void f_8C0939DE();
-void f_8C0CF610(void *a, long b, long c);
-void f_8C0B18F4(FTR *p);
-void f_8C08DAAE(void *d, void *s);
-void f_8C084E28(long a, long b, long c, long d, void *e);
-void f_8C0B769E(TASK *t);
-void f_8C0B7790(TASK *t);
-void f_8C0B7888(TASK *t);
-void f_8C0B7978(TASK *t);
-void f_8C0B7CD4(TASK *t);
+extern short g_shake_x;
+extern short g_shake_y;
+FTR *fighter_of(unsigned long id);
+void fighter_init(long id, short ch, FTR *o);
+void anim_clear(MOT *m);
+float depth_next(unsigned long id, unsigned char row);
+long sprite_source_copy(unsigned long kind, long n, void *x, void *src);
+void sprite_source_color();
+void palette_request(void *a, long b, long c);
+void fighter_boxes_clear(FTR *p);
+void part_copy(void *d, void *s);
+void part_command(long a, long b, long c, long d, void *e);
+void afterimage_copy_fading(TASK *t);
+void afterimage_copy_flicker(TASK *t);
+void afterimage_copy_still(TASK *t);
+void afterimage_copy_steps(TASK *t);
+void afterimage_copy_replay(TASK *t);
 
 /* the afterimage task: keeps the fighter's places and, every so many frames, makes a copy */
-void f_8C0B6E54(TASK *task)
+void afterimage_task(TASK *task)
 {
     TASK *t = 0;
     AFT *w;
@@ -404,21 +404,21 @@ void f_8C0B6E54(TASK *task)
     short k;
 
     w = task->work;
-    p = f_8C0A3806(w->id);
+    p = fighter_of(w->id);
     if (p) {
         if (p->fl2[0] & 0x20000000) {
             w->fl &= 254;
         }
         for (i = 0; i < 37; i++) {
-            w->pos[i].x += g_8C21797C;
-            w->pos[i].y += g_8C21797E;
+            w->pos[i].x += g_shake_x;
+            w->pos[i].y += g_shake_y;
         }
         if (!(p->m.l8 & 12288)) {
             k = w->head;
             w->pos[k].x = p->x;
             w->pos[k].y = p->y;
             w->pos[k].w8 = p->m.w12;
-            w->pos[k].b10 = p->b140;
+            w->pos[k].b10 = p->flips;
             w->pos[k].l0 = p->m.l8;
             if (++k >= 37) {
                 k = 0;
@@ -431,42 +431,42 @@ void f_8C0B6E54(TASK *task)
                 if (!w->timer) {
                     switch (w->kind) {
                     case 0:
-                        t = f_8C079918((long)f_8C0B769E, "AFTER", 54, 1548, task);
+                        t = task_start((long)afterimage_copy_fading, "AFTER", 54, 1548, task);
                         break;
                     case 1:
-                        t = f_8C079918((long)f_8C0B7790, "AFTER", 54, 1548, task);
+                        t = task_start((long)afterimage_copy_flicker, "AFTER", 54, 1548, task);
                         break;
                     case 2:
-                        t = f_8C079918((long)f_8C0B7888, "AFTER", 54, 1548, task);
+                        t = task_start((long)afterimage_copy_still, "AFTER", 54, 1548, task);
                         break;
                     case 3:
-                        t = f_8C079918((long)f_8C0B7978, "AFTER", 54, 1548, task);
+                        t = task_start((long)afterimage_copy_steps, "AFTER", 54, 1548, task);
                         break;
                     case 4:
                         if (w->n < 2) {
-                            t = f_8C079918((long)f_8C0B7CD4, "AFTER", 54, 1548, task);
+                            t = task_start((long)afterimage_copy_replay, "AFTER", 54, 1548, task);
                         }
                         break;
                     }
                     if (t) {
                         w->n++;
                         c = t->work;
-                        c->p1500 = t;
-                        f_8C07961E(0x100000 | (p->l220 & 63), p->w234, c);
+                        c->own_task = t;
+                        fighter_init(0x100000 | (p->id & 63), p->chr, c);
                         m = &c->m;
-                        f_8C0823C0(m);
+                        anim_clear(m);
                         for (i = 0; i < 10; i++) {
                             m->x22[i] = p->m.x22[i];
                         }
-                        c->f144 = p->f144;
-                        c->f148 = p->f148;
-                        c->b140 = p->b140;
+                        c->scale_x = p->scale_x;
+                        c->scale_y = p->scale_y;
+                        c->flips = p->flips;
                         c->l228 = p->l228 & 63;
                         c->l228 |= 0x100000;
                         c->x = p->x;
                         c->y = p->y;
-                        c->l72 = 0;
-                        c->l76 = 0;
+                        c->frac_x = 0;
+                        c->frac_y = 0;
                         switch (w->kind) {
                         case 0:
                         case 1:
@@ -478,27 +478,27 @@ void f_8C0B6E54(TASK *task)
                             c->b8 = 1;
                             break;
                         }
-                        c->f4 = f_8C08D170(c->l220, c->b8);
-                        c->l64 = p->l64;
-                        c->l68 = p->l68;
-                        f_8C093E18(c->l220, c->w234, &c->l156, &p->l156);
-                        f_8C0939DE(&c->l156, -1, 0);
+                        c->z = depth_next(c->id, c->b8);
+                        c->push_x = p->push_x;
+                        c->push_y = p->push_y;
+                        sprite_source_copy(c->id, c->chr, &c->l156, &p->l156);
+                        sprite_source_color(&c->l156, -1, 0);
                         c->b664 = p->b664;
                         if (w->kind == 1) {
                             c->b664 += 4;
                         }
                         switch (w->w14) {
                         case 0:
-                            f_8C0CF610(&c->x652[0], 1, 0);
+                            palette_request(&c->x652[0], 1, 0);
                             break;
                         case 1:
-                            f_8C0CF610(&c->x652[0], 1, 1);
+                            palette_request(&c->x652[0], 1, 1);
                             break;
                         case 2:
-                            f_8C0CF610(&c->x652[0], 1, 30);
+                            palette_request(&c->x652[0], 1, 30);
                             break;
                         }
-                        f_8C0B18F4(c);
+                        fighter_boxes_clear(c);
                         if (w->fl & 2) {
                             for (i = 0; i < 4; i++) {
                                 ((BOX *)&c->x788[0])[i].lvl = ((BOX *)&p->x788[0])[i].lvl;
@@ -521,22 +521,22 @@ void f_8C0B6E54(TASK *task)
                         }
                         c->w614 = w->w6;
                         for (i = 0; i < 3; i++) {
-                            f_8C08DAAE(&c->x668[i], &p->x668[i]);
+                            part_copy(&c->x668[i], &p->x668[i]);
                             switch (w->kind) {
                             case 0:
-                                f_8C084E28(1, 0, 0, 0, &c->x668[i].x24[0]);
+                                part_command(1, 0, 0, 0, &c->x668[i].x24[0]);
                                 break;
                             case 1:
-                                f_8C084E28(2, 0, 0, 0, &c->x668[i].x24[0]);
+                                part_command(2, 0, 0, 0, &c->x668[i].x24[0]);
                                 break;
                             case 2:
-                                f_8C084E28(3, 0, 0, 0, &c->x668[i].x24[0]);
+                                part_command(3, 0, 0, 0, &c->x668[i].x24[0]);
                                 break;
                             case 3:
-                                f_8C084E28(9, 0xFFFF, 4096, 0, &c->x668[i].x24[0]);
+                                part_command(9, 0xFFFF, 4096, 0, &c->x668[i].x24[0]);
                                 break;
                             case 4:
-                                f_8C084E28(3, 0, 0, 0, &c->x668[i].x24[0]);
+                                part_command(3, 0, 0, 0, &c->x668[i].x24[0]);
                                 break;
                             }
                         }
@@ -552,90 +552,90 @@ void f_8C0B6E54(TASK *task)
     }
 }
 
-AFT *f_8C079830(TASK *t);               /* the parent task's work */
-void f_8C079A54(TASK *t);               /* end a task */
-void f_8C087CAA(FTR *c);
-void f_8C08D898(FTR *c);
-void f_8C0B1804(FTR *c);
+AFT *task_parent_work(TASK *t);               /* the parent task's work */
+void task_end(TASK *t);               /* end a task */
+void debug_follow_stage(FTR *c);
+void draw_list_add(FTR *c);
+void box_list_add(FTR *c);
 
 /* a copy that stays where it was made and fades */
-void f_8C0B769E(TASK *t)
+void afterimage_copy_fading(TASK *t)
 {
     long i;
     FTR *c;
     FTR *p;
     AFT *w;
 
-    w = f_8C079830(t);
+    w = task_parent_work(t);
     if (w->fl & 1) {
-        f_8C079A54(t);
+        task_end(t);
         return;
     }
     c = t->work;
     if (!c->w614) {
-        f_8C079A54(t);
+        task_end(t);
         return;
     }
-    p = f_8C0A3806(c->l220);
+    p = fighter_of(c->id);
     if (!(p->m.l8 & 12288)) {
         c->w614--;
-        c->f4 = c->f4 + -0.0010000001f;
+        c->z = c->z + -0.0010000001f;
     }
     c->x668[0].b18 = 0;
     c->x668[1].b18 = 0;
     c->x668[2].b18 = 0;
-    f_8C087CAA(c);
-    f_8C08D898(c);
+    debug_follow_stage(c);
+    draw_list_add(c);
     if (w->fl & 2) {
-        f_8C0B1804(c);
+        box_list_add(c);
     }
 }
 
 /* the same, drawn every other frame */
-void f_8C0B7790(TASK *t)
+void afterimage_copy_flicker(TASK *t)
 {
     FTR *c;
     FTR *p;
     AFT *w;
 
-    w = f_8C079830(t);
+    w = task_parent_work(t);
     if (w->fl & 1) {
-        f_8C079A54(t);
+        task_end(t);
         return;
     }
     c = t->work;
     if (!c->w614) {
-        f_8C079A54(t);
+        task_end(t);
         return;
     }
-    p = f_8C0A3806(c->l220);
+    p = fighter_of(c->id);
     if (!(p->m.l8 & 12288)) {
         c->w614--;
-        c->f4 = c->f4 + -0.0010000001f;
+        c->z = c->z + -0.0010000001f;
     }
     c->x668[0].b18 = 0;
     c->x668[1].b18 = 0;
     c->x668[2].b18 = 0;
-    f_8C087CAA(c);
+    debug_follow_stage(c);
     if (w->w12 & 1) {
-        f_8C08D898(c);
+        draw_list_add(c);
         if (w->fl & 2) {
-            f_8C0B1804(c);
+            box_list_add(c);
         }
     }
 }
 
 /* a copy that stays, without a body test */
-void f_8C0B7888(TASK *t)
+void afterimage_copy_still(TASK *t)
 {
     long i;
     FTR *c;
     FTR *p;
     AFT *w;
 
-    w = f_8C079830(t);
+    w = task_parent_work(t);
     if (w->fl & 1) {
-        f_8C079A54(t);
+        task_end(t);
         return;
     }
     c = t->work;
@@ -643,59 +643,59 @@ void f_8C0B7888(TASK *t)
     c->x668[1].b18 = 0;
     c->x668[2].b18 = 0;
     if (!c->w614) {
-        f_8C079A54(t);
+        task_end(t);
         return;
     }
-    p = f_8C0A3806(c->l220);
+    p = fighter_of(c->id);
     if (!(p->m.l8 & 12288)) {
         c->w614--;
-        c->f4 = c->f4 + -0.0010000001f;
+        c->z = c->z + -0.0010000001f;
     }
-    f_8C087CAA(c);
-    f_8C08D898(c);
+    debug_follow_stage(c);
+    draw_list_add(c);
     if (w->fl & 2) {
-        f_8C0B1804(c);
+        box_list_add(c);
     }
 }
 
 /* a copy that fades out a step each frame */
-void f_8C0B7978(TASK *t)
+void afterimage_copy_steps(TASK *t)
 {
     long i;
     FTR *c;
     FTR *p;
     AFT *w;
 
-    w = f_8C079830(t);
+    w = task_parent_work(t);
     if (w->fl & 1) {
-        f_8C079A54(t);
+        task_end(t);
         return;
     }
     c = t->work;
     if (!c->w614) {
-        f_8C079A54(t);
+        task_end(t);
         return;
     }
     c->x668[0].b18 = 0;
     c->x668[1].b18 = 0;
     c->x668[2].b18 = 0;
-    p = f_8C0A3806(c->l220);
+    p = fighter_of(c->id);
     if (!(p->m.l8 & 12288)) {
         c->w614--;
-        c->f4 = c->f4 + -0.0010000001f;
+        c->z = c->z + -0.0010000001f;
         for (i = 0; i < 3; i++) {
             c->x668[i].b28 -= 15;
         }
     }
-    f_8C087CAA(c);
-    f_8C08D898(c);
+    debug_follow_stage(c);
+    draw_list_add(c);
     if (w->fl & 2) {
-        f_8C0B1804(c);
+        box_list_add(c);
     }
 }
 
 /* how dark a fighter's shadow is at height y */
-unsigned char f_8C0B7A9C(short y)
+unsigned char shadow_alpha(short y)
 {
     long d;
     short a;
@@ -708,7 +708,7 @@ unsigned char f_8C0B7A9C(short y)
 }
 
 /* a fighter's shadow: a flattened copy on the floor */
-void f_8C0B7AF0(TASK *t)
+void shadow_task(TASK *t)
 {
     long i;
     long unused;
@@ -717,42 +717,42 @@ void f_8C0B7AF0(TASK *t)
     FTR *p;
 
     c = t->work;
-    p = f_8C0A3806(c->l220);
+    p = fighter_of(c->id);
     if (p) {
-        if (((c->l220 & 12) >> 2) == ((p->l220 & 12) >> 2) && !(p->fl[0] & 0x8000)) {
-            if (!(p->b1264 & 128)) {
-                f_8C07961E(c->l220, p->w234, c);
-                c->f144 = p->f144;
-                c->f148 = p->f148 * 0.125f;
-                c->b140 = p->b140;
-                c->b140 |= 61;
+        if (((c->id & 12) >> 2) == ((p->id & 12) >> 2) && !(p->fl[0] & 0x8000)) {
+            if (!(p->round_flags & 128)) {
+                fighter_init(c->id, p->chr, c);
+                c->scale_x = p->scale_x;
+                c->scale_y = p->scale_y * 0.125f;
+                c->flips = p->flips;
+                c->flips |= 61;
                 c->x = p->x;
                 c->y = 672;
-                c->l72 = 0;
-                c->l76 = 0;
-                f_8C0823C0(&c->m);
-                f_8C093E18(c->l220, c->w234, &c->l156, &p->l156);
-                f_8C0939DE(&c->l156, 0);
+                c->frac_x = 0;
+                c->frac_y = 0;
+                anim_clear(&c->m);
+                sprite_source_copy(c->id, c->chr, &c->l156, &p->l156);
+                sprite_source_color(&c->l156, 0);
                 c->b664 = p->b664;
-                a = f_8C0B7A9C(p->y);
+                a = shadow_alpha(p->y);
                 for (i = 0; i < 3; i++) {
-                    f_8C08DAAE(&c->x668[i], &p->x668[i]);
+                    part_copy(&c->x668[i], &p->x668[i]);
                     c->x668[i].b28 = a;
                 }
-                if (g_8C35AB38[1] & 0x1000000) {
-                    f_8C08D898(c);
+                if (g_debug_bits[1] & 0x1000000) {
+                    draw_list_add(c);
                 }
             }
         }
     }
 }
 
-void f_8C0825E4(short mot, MOT *m);
-void f_8C082616(FTR *c, TASK *t);
-void f_8C0B1AB4(FTR *c);
+void motion_set(short mot, MOT *m);
+void motion_frame(FTR *c, TASK *t);
+void box_state_frame(FTR *c);
 
 /* a copy that plays the fighter's last places again, one a frame */
-void f_8C0B7CD4(TASK *t)
+void afterimage_copy_replay(TASK *t)
 {
     long i;
     FTR *c;
@@ -760,23 +760,23 @@ void f_8C0B7CD4(TASK *t)
     AFT *w;
     short k;
 
-    w = f_8C079830(t);
+    w = task_parent_work(t);
     if (w->fl & 1) {
         w->n--;
-        f_8C079A54(t);
+        task_end(t);
         return;
     }
     c = t->work;
-    p = f_8C0A3806(c->l220);
+    p = fighter_of(c->id);
     c->m.l8 &= -12289;
     if (!(p->m.l8 & 12288)) {
         k = c->w1544;
         c->x = w->pos[k].x;
         c->y = w->pos[k].y;
-        c->b140 = w->pos[k].b10;
+        c->flips = w->pos[k].b10;
         c->m.l8 = w->pos[k].l0;
         if (c->m.w12 != w->pos[k].w8) {
-            f_8C0825E4(w->pos[k].w8, &c->m);
+            motion_set(w->pos[k].w8, &c->m);
         }
         if (++k >= 37) {
             k = 0;
@@ -785,23 +785,23 @@ void f_8C0B7CD4(TASK *t)
     } else {
         c->m.l8 |= 12288;
     }
-    f_8C082616(c, t);
+    motion_frame(c, t);
     for (i = 0; i < 3; i++) {
-        f_8C084E28(3, 0, 0, 0, &c->x668[i].x24[0]);
+        part_command(3, 0, 0, 0, &c->x668[i].x24[0]);
     }
-    f_8C087CAA(c);
-    f_8C08D898(c);
-    f_8C0B1AB4(c);
+    debug_follow_stage(c);
+    draw_list_add(c);
+    box_state_frame(c);
     if (w->fl & 2) {
-        f_8C0B1804(c);
+        box_list_add(c);
     }
 }
 
-unsigned char f_8C0E5FA0(unsigned char a);
-unsigned char f_8C0B6388(long ch, unsigned char a, short b);
+unsigned char attack_guard_kind(unsigned char a);
+unsigned char motion_state_flags(long ch, unsigned char a, short b);
 
 /* is b near enough for a's throw? */
-long f_8C0B7EC8(FTR *a, FTR *b)
+long throw_in_range(FTR *a, FTR *b)
 {
     unsigned char st;
     unsigned char kind;
@@ -812,8 +812,8 @@ long f_8C0B7EC8(FTR *a, FTR *b)
             if (a->fl[1] & 1) {
                 if (!(b->fl[0] & 24576)) {
                     d = fabsf(a->x - b->x);
-                    kind = f_8C0E5FA0(a->b516);
-                    st = f_8C0B6388(a->w234, a->b247, a->w236) & 240;
+                    kind = attack_guard_kind(a->doing);
+                    st = motion_state_flags(a->chr, a->form, a->action) & 240;
                     switch (kind) {
                     case 0:
                         switch (st) {
@@ -870,17 +870,17 @@ long f_8C0B7EC8(FTR *a, FTR *b)
 }
 
 /* is b near enough for the throw of one of side s's fighters (the members in play)? */
-long f_8C0B8096(FTR *b, long s)
+long throw_range_members(FTR *b, long s)
 {
     long i;
     TASK *t;
     FTR *a;
 
     for (i = 0; i < 3; i++) {
-        t = g_8C27CBA4[s].tasks[i];
+        t = g_teams[s].tasks[i];
         if (t) {
             a = t->work;
-            if (f_8C0B7EC8(a, b)) {
+            if (throw_in_range(a, b)) {
                 return 1;
             }
         }
@@ -889,17 +889,17 @@ long f_8C0B8096(FTR *b, long s)
 }
 
 /* is b near enough for the throw of one of side s's fighters (the members' helpers)? */
-long f_8C0B8104(FTR *b, long s)
+long throw_range_helpers(FTR *b, long s)
 {
     long i;
     TASK *t;
     FTR *a;
 
     for (i = 0; i < 6; i++) {
-        t = g_8C27CBA4[s].t152[i];
+        t = g_teams[s].helpers[i];
         if (t) {
             a = t->work;
-            if (f_8C0B7EC8(a, b)) {
+            if (throw_in_range(a, b)) {
                 return 1;
             }
         }
@@ -908,17 +908,17 @@ long f_8C0B8104(FTR *b, long s)
 }
 
 /* is b near enough for the throw of one of side s's fighters (the partners)? */
-long f_8C0B8174(FTR *b, long s)
+long throw_range_partners(FTR *b, long s)
 {
     long i;
     TASK *t;
     FTR *a;
 
     for (i = 0; i < 8; i++) {
-        t = g_8C27CBA4[s].t208[i];
+        t = g_teams[s].bullets[i];
         if (t) {
             a = t->work;
-            if (f_8C0B7EC8(a, b)) {
+            if (throw_in_range(a, b)) {
                 return 1;
             }
         }
@@ -927,24 +927,24 @@ long f_8C0B8174(FTR *b, long s)
 }
 
 /* is b near enough for any throw of side s? */
-long f_8C0B81E4(FTR *b, long s)
+long throw_range_any(FTR *b, long s)
 {
     long unused[5];
 
-    if (f_8C0B8096(b, s)) {
+    if (throw_range_members(b, s)) {
         return 1;
     }
-    if (f_8C0B8104(b, s)) {
+    if (throw_range_helpers(b, s)) {
         return 1;
     }
-    if (f_8C0B8174(b, s)) {
+    if (throw_range_partners(b, s)) {
         return 1;
     }
     return 0;
 }
 
 /* the highest priority among side s's fighters that may throw b (for all moves) */
-char f_8C0B8240(FTR *b, long s)
+char throw_priority(FTR *b, long s)
 {
     TASK *t;
     FTR *a;
@@ -954,7 +954,7 @@ char f_8C0B8240(FTR *b, long s)
 
     r = -1;
     for (i = 0; i < 3; i++) {
-        t = g_8C27CBA4[s].tasks[i];
+        t = g_teams[s].tasks[i];
         if (t) {
             a = t->work;
             if (!(a->fl2[1] & 2048)) {
@@ -970,7 +970,7 @@ char f_8C0B8240(FTR *b, long s)
         }
     }
     for (i = 0; i < 8; i++) {
-        t = g_8C27CBA4[s].t208[i];
+        t = g_teams[s].bullets[i];
         if (t) {
             a2 = t->work;
             if (!(a2->fl2[1] & 2048)) {
@@ -992,7 +992,7 @@ char f_8C0B8240(FTR *b, long s)
 }
 
 /* the highest priority among side s's fighters that may throw b (for the moves that ...) */
-char f_8C0B83A8(FTR *b, long s)
+char throw_priority2(FTR *b, long s)
 {
     TASK *t;
     FTR *a;
@@ -1002,7 +1002,7 @@ char f_8C0B83A8(FTR *b, long s)
 
     r = -1;
     for (i = 0; i < 3; i++) {
-        t = g_8C27CBA4[s].tasks[i];
+        t = g_teams[s].tasks[i];
         if (t) {
             a = t->work;
             if (!(a->fl2[1] & 2048)) {
@@ -1018,7 +1018,7 @@ char f_8C0B83A8(FTR *b, long s)
         }
     }
     for (i = 0; i < 8; i++) {
-        t = g_8C27CBA4[s].t208[i];
+        t = g_teams[s].bullets[i];
         if (t) {
             a2 = t->work;
             if (!(a2->fl2[1] & 2048)) {
@@ -1040,9 +1040,9 @@ char f_8C0B83A8(FTR *b, long s)
 }
 
 /* which way a fighter's action faces: 0-3, 4 standing, 5 other */
-long f_8C0B851E(FTR *a)
+long action_direction(FTR *a)
 {
-    switch (a->w236) {
+    switch (a->action) {
     case 39:
     case 43:
     case 47:
@@ -1077,16 +1077,16 @@ long f_8C0B851E(FTR *a)
     return 5;
 }
 
-void *f_8C07A3E2(unsigned long id);
-unsigned short f_8C07A47E(long p, long n);
-void f_8C0ABF18(FTR *a, long v);
-short f_8C083904(MOT *m);
-unsigned short f_8C0A42C8(unsigned long id);
-void f_8C06E3A8(FTR *a);
+void *pad_of(unsigned long id);
+unsigned short pad_read(long p, long n);
+void fighter_link(FTR *a, long v);
+short motion_is_over(MOT *m);
+unsigned short side_flags_of(unsigned long id);
+void action_start(FTR *a);
 
 /* the frame's automatic actions: each fighter standing, crouching or jumping next to the
  * other side picks its guard or its throw escape from the tables */
-void f_8C0B85CE(TASK *task)
+void automatic_actions_frame(TASK *task)
 {
     TASK *t;
     unsigned short act;
@@ -1127,15 +1127,15 @@ void f_8C0B85CE(TASK *task)
         for (o = 0; o < 2; o++) {
             if (s != o) {
                 for (i = 0; i < 3; i++) {
-                    t = g_8C27CBA4[s].tasks[i];
+                    t = g_teams[s].tasks[i];
                     if (t) {
                         a = t->work;
                         m = &a->m;
-                        pv = f_8C07A3E2(a->l220);
+                        pv = pad_of(a->id);
                         if (a->fl2[1] & 0x08000100) {
                             act = 0;
                         } else {
-                            act = (unsigned char)f_8C07A47E((long)pv, 1);
+                            act = (unsigned char)pad_read((long)pv, 1);
                         }
                         if (act == 6) {
                             mode = 2;
@@ -1144,18 +1144,18 @@ void f_8C0B85CE(TASK *task)
                         } else {
                             mode = 0;
                         }
-                        pri = f_8C0B8240(a, o);
-                        if ((face = f_8C0B851E(a)) == 4) {
-                            if (f_8C0B81E4(a, o)) {
+                        pri = throw_priority(a, o);
+                        if ((face = action_direction(a)) == 4) {
+                            if (throw_range_any(a, o)) {
                             if (mode == 1) {
-                                a->w240 = tc[pri][0];
+                                a->new_action = tc[pri][0];
                             } else if (mode == 2) {
-                                a->w240 = tc[pri][4];
+                                a->new_action = tc[pri][4];
                             }
                             }
                         } else if (face == 2) {
                             a->w1332 = 0;
-                            f_8C0ABF18(a, a->w1332);
+                            fighter_link(a, a->w1332);
                             a->b1268--;
                             if (a->b1268 < 0) {
                                 a->fl[2] &= 0xFFFF7FFF;
@@ -1178,94 +1178,94 @@ void f_8C0B85CE(TASK *task)
                             }
                             if (a->b1267 < 0) {
                             if (mode == 1) {
-                                a->w240 = tc[pri][1];
+                                a->new_action = tc[pri][1];
                             } else if (mode == 2) {
-                                a->w240 = tc[pri][5];
+                                a->new_action = tc[pri][5];
                             } else {
-                                a->w240 = tc[pri][1];
+                                a->new_action = tc[pri][1];
                             }
                             } else {
-                            if (mode == 1 && tc[pri][2] != a->w236) {
-                                a->w240 = tc[pri][2];
-                            } else if (mode == 2 && tc[pri][6] != a->w236) {
-                                a->w240 = tc[pri][6];
+                            if (mode == 1 && tc[pri][2] != a->action) {
+                                a->new_action = tc[pri][2];
+                            } else if (mode == 2 && tc[pri][6] != a->action) {
+                                a->new_action = tc[pri][6];
                             }
                             }
                         } else if (face == 0) {
-                            if (f_8C083904(m)) {
+                            if (motion_is_over(m)) {
                                 if (mode == 1) {
-                                    if (!f_8C0B81E4(a, o)) {
-                                        a->w240 = tc[pri][3];
+                                    if (!throw_range_any(a, o)) {
+                                        a->new_action = tc[pri][3];
                                     } else {
-                                        a->w240 = tc[pri][1];
+                                        a->new_action = tc[pri][1];
                                     }
                                 } else if (mode == 2) {
-                                    if (!f_8C0B81E4(a, o)) {
-                                        a->w240 = tc[pri][7];
+                                    if (!throw_range_any(a, o)) {
+                                        a->new_action = tc[pri][7];
                                     } else {
-                                        a->w240 = tc[pri][5];
+                                        a->new_action = tc[pri][5];
                                     }
                                 } else {
-                                    a->w240 = 0;
+                                    a->new_action = 0;
                                 }
                             } else {
-                            if (mode == 1 && tc[pri][0] != a->w236) {
-                                a->w240 = tc[pri][0];
-                            } else if (mode == 2 && tc[pri][4] != a->w236) {
-                                a->w240 = tc[pri][4];
+                            if (mode == 1 && tc[pri][0] != a->action) {
+                                a->new_action = tc[pri][0];
+                            } else if (mode == 2 && tc[pri][4] != a->action) {
+                                a->new_action = tc[pri][4];
                             } else if (mode == 0) {
-                                a->w240 = 0;
+                                a->new_action = 0;
                             }
                             }
                         } else if (face == 1) {
-                            if (!f_8C0B81E4(a, o)) {
-                            if (mode == 1 && tc[pri][3] != a->w236) {
-                                a->w240 = tc[pri][3];
-                            } else if (mode == 2 && tc[pri][7] != a->w236) {
-                                a->w240 = tc[pri][7];
+                            if (!throw_range_any(a, o)) {
+                            if (mode == 1 && tc[pri][3] != a->action) {
+                                a->new_action = tc[pri][3];
+                            } else if (mode == 2 && tc[pri][7] != a->action) {
+                                a->new_action = tc[pri][7];
                             } else if (mode == 0) {
-                                a->w240 = 0;
+                                a->new_action = 0;
                             }
                             } else {
-                            if (mode == 1 && tc[pri][1] != a->w236) {
-                                a->w240 = tc[pri][1];
-                            } else if (mode == 2 && tc[pri][5] != a->w236) {
-                                a->w240 = tc[pri][5];
+                            if (mode == 1 && tc[pri][1] != a->action) {
+                                a->new_action = tc[pri][1];
+                            } else if (mode == 2 && tc[pri][5] != a->action) {
+                                a->new_action = tc[pri][5];
                             } else if (mode == 0) {
-                                a->w240 = 0;
+                                a->new_action = 0;
                             }
                             }
                         } else if (face == 3) {
-                            if (f_8C083904(&a->m)) {
-                                if (f_8C0B81E4(a, o)) {
+                            if (motion_is_over(&a->m)) {
+                                if (throw_range_any(a, o)) {
                                 if (mode == 1) {
-                                    a->w240 = tc[pri][0];
+                                    a->new_action = tc[pri][0];
                                 } else if (mode == 2) {
-                                    a->w240 = tc[pri][4];
+                                    a->new_action = tc[pri][4];
                                 } else {
-                                    a->w240 = 0;
+                                    a->new_action = 0;
                                 }
                                 } else {
                                     if (mode == 1) {
-                                        a->w240 = tb[0][act & 15];
+                                        a->new_action = tb[0][act & 15];
                                     } else if (mode == 2) {
-                                        a->w240 = tb[1][act & 15];
+                                        a->new_action = tb[1][act & 15];
                                     } else {
-                                        a->w240 = 0;
+                                        a->new_action = 0;
                                     }
                                 }
-                            } else if (f_8C0B81E4(a, o)) {
-                                if (mode == 1 && tc[pri][3] != a->w236) {
-                                    a->w240 = tc[pri][0];
-                                } else if (mode == 2 && tc[pri][7] != a->w236) {
-                                    a->w240 = tc[pri][4];
+                            } else if (throw_range_any(a, o)) {
+                                if (mode == 1 && tc[pri][3] != a->action) {
+                                    a->new_action = tc[pri][0];
+                                } else if (mode == 2 && tc[pri][7] != a->action) {
+                                    a->new_action = tc[pri][4];
                                 }
                             }
                         }
-                        if ((unsigned short)a->w240 != 0xFFFF) {
-                            st = f_8C0A42C8(a->l220);
+                        if ((unsigned short)a->new_action != 0xFFFF) {
+                            st = side_flags_of(a->id);
                             if (!(st & 8224)) {
-                                f_8C06E3A8(a);
+                                action_start(a);
                             }
                         }
                     }
@@ -1275,12 +1275,12 @@ void f_8C0B85CE(TASK *task)
     }
 }
 
-unsigned char f_8C0A3644(unsigned long id);
-void f_8C0849C8(void *p, long n);
-void f_8C084038(long a, long b, long c, long d, FTR *p);
+unsigned char rival_side_of(unsigned long id);
+void shake_start(void *p, long n);
+void movement_command(long a, long b, long c, long d, FTR *p);
 
 /* a fighter caught by a throw it may escape: sets the escape up, gives the action */
-short f_8C0B8F4E(FTR *a)
+short throw_escape_begin(FTR *a)
 {
     short r = -1;
     unsigned char pri;
@@ -1309,8 +1309,8 @@ short f_8C0B8F4E(FTR *a)
         0, 1, 2, 2, 0, 1, 2, 2
     };
 
-    pri = f_8C0B83A8(a, f_8C0A3644(a->l220));
-    face = f_8C0B851E(a);
+    pri = throw_priority2(a, rival_side_of(a->id));
+    face = action_direction(a);
     if ((a->fl[2] & 5632) == 5632) {
         if (face == 0 || face == 1 || face == 2 || face == 3) {
             a->b1265 = 0;
@@ -1336,9 +1336,9 @@ short f_8C0B8F4E(FTR *a)
             } else {
                 a->b1267 = 19;
             }
-            f_8C0849C8(&a->x1528[0], tc[pri]);
-            f_8C084038(1, 6, tb[pri][0], tb[pri][1], a);
-            f_8C084038(2, 1, 0, 0, a);
+            shake_start(&a->x1528[0], tc[pri]);
+            movement_command(1, 6, tb[pri][0], tb[pri][1], a);
+            movement_command(2, 1, 0, 0, a);
         }
     }
     return r;

@@ -4,86 +4,86 @@
 #include "game/types.h"
 
 extern s32 D_01D21E28;
-extern s32 D_01D31E50;
+extern s32 g_scene3d_file;
 extern s32 D_01D31E58;
-extern s8 D_01D321A0[];
-extern s8 D_01D32DA0[];
+extern s8 g_scene3d_palette_packets[];
+extern s8 g_scene3d_texture_packets[];
 extern s8 D_01D339A0[];
-extern s8 D_01D33AA0[];
-extern s8 D_01D33B20[];
-extern s8 D_01D347A0[];
+extern s8 g_scene3d_palettes[];
+extern s8 g_scene3d_textures[];
+extern s8 g_scene3d_lists[];
 extern u32 D_01D31E68;
 
 extern /* n points of four floats times a matrix, seen in perspective (Sony's VU0 sample, in assembler) */
        /* clang-format off */
-asm void func_00309D70();
-extern s32 func_00101150(s32, s32);
-extern s32 func_001017F0(s8 *, s32);
-extern s32 func_0010CEE0(s32);
-extern s32 func_00307A90();
-extern s32 func_00307B90();
-extern s32 func_00307C60(s32 *);
-extern s32 func_00307F20(s32 *);
-extern s32 func_00307FC0(s32 *);
-extern s32 func_003080A0(s32 *);
-extern s32 func_003081C0(s32 *);
-extern s32 func_00308270(s32 *);
-extern s32 func_003083A0(s32 *);
-extern s32 func_00308480(s32 *);
-extern s32 func_00308520(s32 *);
-extern s32 func_003086D0();
-extern s32 func_003088A0();
-extern s32 func_00308980();
-extern s32 func_003089D0();
-extern s32 func_00308A20();
-extern s32 func_00308A80();
-extern s32 func_00308AD0();
-extern s32 func_00308B70();
-extern s32 func_003090F0(s32 *);
-extern s32 func_00309250();
-extern s32 func_0030AD50(s8 *);
-extern s32 func_0030AF70(s8 *);
-extern void func_00309630(void);
-extern void func_00309730(void);
-extern void func_00309770(s8 *);
+asm void scene3d_points_to_screen_float();
+extern s32 sceGsSyncPath(s32, s32);
+extern s32 sceGsExecLoadImage(s8 *, s32);
+extern s32 ps2_FlushCache(s32);
+extern s32 scene3d_lists_clear();
+extern s32 scene3d_scene_clear();
+extern s32 scene3d_objects_read(s32 *);
+extern s32 scene3d_materials_read(s32 *);
+extern s32 scene3d_skins_read(s32 *);
+extern s32 scene3d_motions_read(s32 *);
+extern s32 scene3d_uv_motions_read(s32 *);
+extern s32 scene3d_scrolled_textures_read(s32 *);
+extern s32 scene3d_color_motions_read(s32 *);
+extern s32 scene3d_events_read(s32 *);
+extern s32 scene3d_textures_read(s32 *);
+extern s32 scene3d_objects_materials_link();
+extern s32 scene3d_skins_link();
+extern s32 scene3d_motions_link();
+extern s32 scene3d_uv_motions_link();
+extern s32 scene3d_scrolled_textures_copy();
+extern s32 scene3d_color_motions_link();
+extern s32 scene3d_events_link();
+extern s32 scene3d_packets_make();
+extern s32 scene3d_scene_read(s32 *);
+extern s32 scene3d_textures_send();
+extern s32 scene3d_rest_matrices(s8 *);
+extern s32 scene3d_base_matrices(s8 *);
+extern void scene3d_build(void);
+extern void scene3d_free(void);
+extern void scene3d_texture_use(s8 *);
 
 /* 0x309630 */
-void func_00309630(void) {
+void scene3d_build(void) {
     s32 sp1C;
 
-    func_00307A90();
-    func_00307B90();
-    sp1C = D_01D31E50;
-    func_00307C60(&sp1C);
-    func_00307F20(&sp1C);
-    func_00307FC0(&sp1C);
-    func_003080A0(&sp1C);
-    func_003081C0(&sp1C);
-    func_00308270(&sp1C);
-    func_003083A0(&sp1C);
-    func_00308480(&sp1C);
-    func_003090F0(&sp1C);
-    func_00308520(&sp1C);
-    func_003086D0();
-    func_003088A0();
-    func_00308980();
-    func_003089D0();
-    func_00308A20();
-    func_00308A80();
-    func_00308AD0();
-    func_00309250();
-    func_00308B70();
-    func_0030AD50(D_01D347A0);
-    func_0030AF70(D_01D347A0);
+    scene3d_lists_clear();
+    scene3d_scene_clear();
+    sp1C = g_scene3d_file;
+    scene3d_objects_read(&sp1C);
+    scene3d_materials_read(&sp1C);
+    scene3d_skins_read(&sp1C);
+    scene3d_motions_read(&sp1C);
+    scene3d_uv_motions_read(&sp1C);
+    scene3d_scrolled_textures_read(&sp1C);
+    scene3d_color_motions_read(&sp1C);
+    scene3d_events_read(&sp1C);
+    scene3d_scene_read(&sp1C);
+    scene3d_textures_read(&sp1C);
+    scene3d_objects_materials_link();
+    scene3d_skins_link();
+    scene3d_motions_link();
+    scene3d_uv_motions_link();
+    scene3d_scrolled_textures_copy();
+    scene3d_color_motions_link();
+    scene3d_events_link();
+    scene3d_textures_send();
+    scene3d_packets_make();
+    scene3d_rest_matrices(g_scene3d_lists);
+    scene3d_base_matrices(g_scene3d_lists);
 }
 
 /* 0x309730 */
-void func_00309730(void) {
+void scene3d_free(void) {
     D_01D31E58 = 0;
 }
 
 /* 0x309770 */
-void func_00309770(s8 *arg0) {
+void scene3d_texture_use(s8 *arg0) {
     s32 *temp_s0;
     s32 temp_s0_2;
     s32 temp_s0_3;
@@ -95,17 +95,17 @@ void func_00309770(s8 *arg0) {
         temp_s1 = temp_s2 * 4;
         temp_s0 = D_01D339A0 + temp_s1;
         if (*temp_s0 != 0) {
-            func_0010CEE0(0);
+            ps2_FlushCache(0);
             temp_s0_3 = temp_s2 * 0x60;
-            func_001017F0(D_01D32DA0 + temp_s0_3, *temp_s0);
-            func_00101150(0, 0);
-            func_001017F0(D_01D321A0 + temp_s0_3, *(s32 *)(D_01D33AA0 + temp_s1));
+            sceGsExecLoadImage(g_scene3d_texture_packets + temp_s0_3, *temp_s0);
+            sceGsSyncPath(0, 0);
+            sceGsExecLoadImage(g_scene3d_palette_packets + temp_s0_3, *(s32 *)(g_scene3d_palettes + temp_s1));
         } else {
-            func_0010CEE0(0);
+            ps2_FlushCache(0);
             temp_s0_2 = temp_s2 * 0x60;
-            func_001017F0(D_01D32DA0 + temp_s0_2, *(s32 *)(D_01D33B20 + temp_s1));
-            func_00101150(0, 0);
-            func_001017F0(D_01D321A0 + temp_s0_2, *(s32 *)(D_01D33AA0 + temp_s1));
+            sceGsExecLoadImage(g_scene3d_texture_packets + temp_s0_2, *(s32 *)(g_scene3d_textures + temp_s1));
+            sceGsSyncPath(0, 0);
+            sceGsExecLoadImage(g_scene3d_palette_packets + temp_s0_2, *(s32 *)(g_scene3d_palettes + temp_s1));
         }
         D_01D31E68 = temp_s2;
         D_01D21E28 += 1;
@@ -115,7 +115,7 @@ void func_00309770(s8 *arg0) {
 /* 0x309D70 */
 /* n points of four floats times a matrix, seen in perspective (Sony's VU0 sample code, in assembler) */
 /* clang-format off */
-asm void func_00309D70(void) { .set noreorder
+asm void scene3d_points_to_screen_float(void) { .set noreorder
     lqc2 vf4, 0(a1)
     lqc2 vf5, 0x10(a1)
     lqc2 vf6, 0x20(a1)

@@ -4,6 +4,7 @@
 #define PORT_SYSTEM_H
 
 extern unsigned long port_frames;       /* frames shown so far */
+extern int port_nested;                 /* this one is of a wait in the middle of the game's work, and not of its main loop */
 extern int port_clock_step, port_same_seed;
 unsigned long sys_seed(void);           /* sys.c: where the random numbers are, */
 unsigned long sys_clock(void);          /* and the game's clock, in frames */

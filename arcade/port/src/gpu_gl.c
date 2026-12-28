@@ -244,11 +244,11 @@ static GLuint card_of(TEX *t)
         t->fresh = 0;
         glBindTexture(GL_TEXTURE_2D, c->t);
         if (indexed(t)) {
-            int i, n = t->w * t->h;
+            int i, h = t->rows ? t->rows : t->h, n = t->w * h;
             BYTE *b = malloc(n);
             if (!b) return 0;
             for (i = 0; i < n; i++) b[i] = t->pix[i];
-            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, t->w, t->h, GL_LUMINANCE, GL_UNSIGNED_BYTE, b);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, t->w, h, GL_LUMINANCE, GL_UNSIGNED_BYTE, b);
             free(b);
         } else {
             glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, t->w, t->h, GL_BGRA, GL_UNSIGNED_BYTE, t->pix);

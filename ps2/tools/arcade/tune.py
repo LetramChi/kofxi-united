@@ -1,7 +1,8 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
 """tunes an arcade file's C until more of its functions give the PS2's code: types first, then each function"""
+from root import ROOT
 import sys,os,re,glob,pickle,struct,subprocess,time,itertools,random
-sys.path[:0]=['/tmp/x','/home/claude/kofxi-ps2/tools']; os.chdir('/home/claude/kofxi-ps2')
+sys.path[:0]=['/tmp/x',ROOT+'/tools']; os.chdir(ROOT)
 import fmatch as F, port as PT, relayout as RL
 from rapidfuzz.distance import Levenshtein as L
 from concurrent.futures import ProcessPoolExecutor
@@ -46,7 +47,7 @@ def dist(a,ws):
     return max(1,L.distance(A,B))+ (0 if k!=len(t) else 0)
 def comp(src,tag):
     src=re.sub(r'#include <([^>]*)>',r'#include "\1"',src); p='/tmp/x/aw/_t_%s.c'%tag; open(p,'w').write(src); o='/tmp/x/_t_%s.o'%tag
-    r=subprocess.run(['setarch','x86_64','-R','-L','/home/claude/kofxi-ps2/tools/wibo','./mwccps2.exe','-c','-O4,p','-nostdinc','-sdatathreshold','0','-relax_pointers','-flag','divbyzerocheck','-i',os.path.relpath('/tmp/x/aw',fold),p,'-o',o],cwd=fold,capture_output=True,text=True)
+    r=subprocess.run(['setarch','x86_64','-R','-L',ROOT+'/tools/wibo','./mwccps2.exe','-c','-O4,p','-nostdinc','-sdatathreshold','0','-relax_pointers','-flag','divbyzerocheck','-i',os.path.relpath('/tmp/x/aw',fold),p,'-o',o],cwd=fold,capture_output=True,text=True)
     if r.returncode:
         global err; err=(r.stdout+r.stderr)[:700]
         return None

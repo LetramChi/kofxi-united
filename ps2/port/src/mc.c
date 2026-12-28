@@ -26,7 +26,7 @@ static int name(char *o, unsigned n, const char *s)     /* a name of the card as
 }
 static int done(int what, int r) { order = what, result = r; return 0; }
 
-int func_0011E200(void) { mkdir(ROOT, 0755); return 0; }                    /* sceMcInit */
+int sceMcInit(void) { mkdir(ROOT, 0755); return 0; }                    /* sceMcInit */
 int sceMcSync(int mode, int *cmd, int *r)
 {
     if (!order) return -1;

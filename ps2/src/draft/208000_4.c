@@ -3,35 +3,35 @@
 
 #include "game/types.h"
 
-extern s32 *D_01C09BF8;
+extern s32 *g_colorset;
 extern s8 D_003EF820[];
-extern u8 D_003998A0[];
-extern u8 D_01DDE818;
+extern u8 g_colorset_order[];
+extern u8 g_menu_step;
 
-extern s8 *func_00155B50(void (*)(void), s8 *, s32, s32, s32);
-extern void func_00203940(s32, s32, s32);
-extern void func_00203EA0(u8);
-extern void func_002041A0(void);
-extern void func_002064E0(void);
-extern void func_00206530(void);
-extern void func_002066A0(void);
-extern void func_00207C70(void);
-extern void func_00208660(s32);
-extern void func_00208770(void);
+extern s8 *task_start(void (*)(void), s8 *, s32, s32, s32);
+extern void colorset_fighter_place_set(s32, s32, s32);
+extern void colorset_character_load(u8);
+extern void colorset_open(void);
+extern void colorset_pause_task(void);
+extern void colorset_sliders_task(void);
+extern void colorset_texts_task(void);
+extern void colorset_panel_task(void);
+extern void colorset_tasks_start(s32);
+extern void colorset_row_choose(void);
 extern void task_set(void (*)(void));
 
 /* 0x208660 */
-void func_00208660(s32 t) {
-    func_002041A0();
-    func_00203940(0xB0, 0x186, 1);
-    func_00155B50(func_002066A0, D_003EF820, 0, 0, t);
-    func_00155B50(func_00207C70, D_003EF820, 0, 0, t);
-    func_00155B50(func_00206530, D_003EF820, 0, 0, t);
-    func_00155B50(func_002064E0, D_003EF820, 0, 0, t);
-    D_01DDE818 = 1;
-    if (*D_01C09BF8 > 0x2F) {
-        *D_01C09BF8 = 0;
+void colorset_tasks_start(s32 t) {
+    colorset_open();
+    colorset_fighter_place_set(0xB0, 0x186, 1);
+    task_start(colorset_texts_task, D_003EF820, 0, 0, t);
+    task_start(colorset_panel_task, D_003EF820, 0, 0, t);
+    task_start(colorset_sliders_task, D_003EF820, 0, 0, t);
+    task_start(colorset_pause_task, D_003EF820, 0, 0, t);
+    g_menu_step = 1;
+    if (*g_colorset > 0x2F) {
+        *g_colorset = 0;
     }
-    func_00203EA0(D_003998A0[*D_01C09BF8]);
-    task_set(func_00208770);
+    colorset_character_load(g_colorset_order[*g_colorset]);
+    task_set(colorset_row_choose);
 }

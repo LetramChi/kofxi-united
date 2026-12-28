@@ -27,41 +27,41 @@ typedef struct {
     s8 v[0x42];
 } Z_34CF90;
 
-extern J_34CF90 D_01DEDDC0;
-extern Z_34CF90 *D_003D4090;
-extern s32 D_01DDEAB8;
-extern s32 D_01DE4370;
+extern J_34CF90 g_lobby_packet;
+extern Z_34CF90 *g_history;
+extern s32 g_lobby_socket;
+extern s32 g_network_page;
 
 extern void *memcpy(void *, void *, u32);
 extern void *memset(void *, s32, u32);
-extern void func_0020D730(s8 *, s8 *);
-extern void func_0020FE58(s32, s32, void *, s32);
-extern void func_00347260(void (*)(void));
-extern void func_0034CF90(void);
-extern void func_0034D130(void);
+extern void glyphs_from_ascii(s8 *, s8 *);
+extern void lobby_packet_send(s32, s32, void *, s32);
+extern void lobby_reply_wait_then(void (*)(void));
+extern void history_received_1(void);
+extern void history_received_2(void);
 
 /* 0x34CF90 */
-void func_0034CF90(void) {
+void history_received_1(void) {
     PG_33F2C0 b;
     u16 i;
     s8 *p;
-    J_34CF90 *j = (J_34CF90 *)(s32)&D_01DEDDC0;
+    J_34CF90 *j = (J_34CF90 *)(s32)&g_lobby_packet;
     if (j->n) {
         for (i = 0; i < j->n; i++) {
-            D_003D4090[i].a = 0xFF;
+            g_history[i].a = 0xFF;
             p = j->it[i].n;
-            memcpy(D_003D4090[i].n, p, 16);
-            D_003D4090[i].n[15] = 0;
-            memcpy(D_003D4090[i].m, p + 0x1A, 16);
-            D_003D4090[i].m[15] = 0;
-            func_0020D730(D_003D4090[i].u, D_003D4090[i].n);
-            func_0020D730(D_003D4090[i].v, D_003D4090[i].m);
+            memcpy(g_history[i].n, p, 16);
+            g_history[i].n[15] = 0;
+            memcpy(g_history[i].m, p + 0x1A, 16);
+            g_history[i].m[15] = 0;
+            glyphs_from_ascii(g_history[i].u, g_history[i].n);
+            glyphs_from_ascii(g_history[i].v, g_history[i].m);
         }
     }
     memset(&b, 0, 12);
     b.a = 0;
-    b.b = D_01DE4370 * 20 + 11;
+    b.b = g_network_page * 20 + 11;
     b.c = 10;
-    func_0020FE58(D_01DDEAB8, 0x1410, &b, 12);
-    func_00347260(func_0034D130);
+    lobby_packet_send(g_lobby_socket, 0x1410, &b, 12);
+    lobby_reply_wait_then(history_received_2);
 }

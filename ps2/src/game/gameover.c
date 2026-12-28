@@ -20,8 +20,8 @@ typedef struct {
     unsigned int nbTexture;
 } NJS_TEXLIST;
 
-extern unsigned char D_009BD9D0;
-extern void *D_009BBB70[32];
+extern unsigned char g_scene_ending;
+extern void *g_loaded_files[32];
 
 /* this file's data: the movie's settings, the picture's file and texture list */
 unsigned int D_003D0E00[1] = {
@@ -121,158 +121,158 @@ char *D_003D1610[1] = { "OVER\\GO_000.LZ" };
 void *D_01DCF080[2];
 NJS_TEXNAME D_01DCF070[1];
 short D_01DCF068;                       /* its frames */
-unsigned char D_01DCF060;                        /* the screen is done */
-int D_01DCF058;                        /* the director's step */
+unsigned char g_game_over_done;                        /* the screen is done */
+int g_game_over_step;                        /* the director's step */
 
 NJS_TEXLIST D_003D1618 = { D_01DCF070, 1 };
 
-TASK *func_00155B50(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
-void func_00155DA0(void (*func)(TASK *t), TASK *t);
-void func_00155DC0(TASK *t);
-void func_00156340(void (*func)(TASK *t));
-void func_001A0530(int n);
-void func_001A0D40(void);
-void func_001A0CC0(void);
-void func_001558C0(void);
-void func_00155940(void);
-void func_0019D740(TASK *t);
-void *func_0018E750(char *name);
-void *func_001983B0(void *p);
-void func_0018F420(void **pp);
-void func_0018F460(void);
-short func_0018F4B0(char **p, int n);
-int func_003036A0(void);
-void func_003036D0(NJS_TEXLIST *tl);
-void func_00322030(void);
-void func_003221B0(void *a, int b, NJS_TEXLIST *tl, void *c, void *d, int e, int f);
-void func_00197FF0(void);
-void func_00322B60(void);
-void func_00322A70(void);
-void func_00323890(int n, int a, int b);
-int func_00323B40(int n, int a);
+TASK *task_start(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
+void object_set_function(void (*func)(TASK *t), TASK *t);
+void task_rewind(TASK *t);
+void task_after_current_set(void (*func)(TASK *t));
+void scene_number_set(int n);
+void players_give_records(void);
+void join_forbid(void);
+void screen_reset(void);
+void mode_reset(void);
+void scene_after_stage(TASK *t);
+void *file_read(char *name);
+void *unpack_lz(void *p);
+void free_and_clear(void **pp);
+void file_list_clear(void);
+short file_list_load(char **p, int n);
+int textures_are_loaded(void);
+void texture_queue_add(NJS_TEXLIST *tl);
+void movies_clear(void);
+void movie_add(void *a, int b, NJS_TEXLIST *tl, void *c, void *d, int e, int f);
+void file_slots_clear(void);
+void clips_reset(void);
+void movies_free(void);
+void clip_play(int n, int a, int b);
+int clip_is_over(int n, int a);
 void njSetTextureName(NJS_TEXNAME *name, void *addr, unsigned int index, unsigned int attr);
 void njReleaseTexture(NJS_TEXLIST *tl);
 
-void func_00328EB0(TASK *t);
-void func_00328F10(TASK *t);
-void func_00328F50(TASK *t);
-void func_003290F0(TASK *t);
-void func_003291A0(void);
+void game_over_wait(TASK *t);
+void game_over_end(TASK *t);
+void game_over_director(TASK *t);
+void game_over_play(TASK *t);
+void game_over_free(void);
 
 extern void *D_01DCF078[];
 
-void func_0014BC30(int n);
+void common_sounds_load(int n);
 
-/* the same, going on to func_0019D740 */
-void func_00328E10(TASK *t)
+/* the same, going on to scene_after_stage */
+void game_over_start_after_stage(TASK *t)
 {
     njSetBackColor(0, 0, 0);
-    func_001558C0();
-    func_001A0D40();
-    func_001A0530(774);
-    func_00155B50(func_00328F50, "GamDemoDirector", 9, 0, 0);
-    D_01DCF058 = 0;
-    D_01DCF060 = 0;
-    func_001A0CC0();
-    func_00156340(func_0019D740);
-    func_00155DA0(func_00328EB0, t);
+    screen_reset();
+    players_give_records();
+    scene_number_set(774);
+    task_start(game_over_director, "GamDemoDirector", 9, 0, 0);
+    g_game_over_step = 0;
+    g_game_over_done = 0;
+    join_forbid();
+    task_after_current_set(scene_after_stage);
+    object_set_function(game_over_wait, t);
 }
 
 /* waits for the screen to be done, counting its frames */
-void func_00328EB0(TASK *t)
+void game_over_wait(TASK *t)
 {
-    if (D_01DCF060) {
-        func_001A0CC0();
-        func_00155DA0(func_00328F10, t);
+    if (g_game_over_done) {
+        join_forbid();
+        object_set_function(game_over_end, t);
     }
     D_01DCF068++;
 }
 
-void func_00328F10(TASK *t)
+void game_over_end(TASK *t)
 {
-    D_009BD9D0 = 255;
-    func_00155940();
-    func_003291A0();
-    func_00155DC0(t);
+    g_scene_ending = 255;
+    mode_reset();
+    game_over_free();
+    task_rewind(t);
 }
 
 /* the director: loads the picture and the movie, then plays it */
-void func_00328F50(TASK *t)
+void game_over_director(TASK *t)
 {
     unsigned short i;
     void *p;
     char *names[1] = { "OVER\\GAMEOVER.MDP" };
 
-    switch (D_01DCF058) {
+    switch (g_game_over_step) {
     case 0:
         for (i = 0; i < 2; i++) {
             D_01DCF080[i] = 0;
         }
-        func_00322030();
-        D_01DCF058 = 16;
+        movies_clear();
+        g_game_over_step = 16;
     case 16:
-        p = func_0018E750(D_003D1610[0]);
-        D_01DCF080[0] = func_001983B0(p);
-        func_0018F420(&p);
-        D_01DCF058 = 32;
+        p = file_read(D_003D1610[0]);
+        D_01DCF080[0] = unpack_lz(p);
+        free_and_clear(&p);
+        g_game_over_step = 32;
         break;
     case 32:
         for (i = 0; i < 1; i++) {
             D_01DCF078[i] = D_01DCF080[i];
         }
-        D_01DCF058 = 33;
+        g_game_over_step = 33;
     case 33:
-        func_003036D0(&D_003D1618);
-        func_00197FF0();
-        func_0018F460();
-        D_01DCF058 = 34;
+        texture_queue_add(&D_003D1618);
+        file_slots_clear();
+        file_list_clear();
+        g_game_over_step = 34;
         break;
     case 34:
-        if (func_003036A0()) {
+        if (textures_are_loaded()) {
             for (i = 0; i < 1; i++) {
             }
-            D_01DCF058 = 48;
+            g_game_over_step = 48;
         }
         break;
     case 48:
-        if (func_0018F4B0(names, 1)) {
-            func_003221B0(D_009BBB70[0], 0, &D_003D1618, D_003D0E00, D_003D0E10, 0, 0);
-            D_01DCF058 = 0;
-            func_0018F460();
-            func_00155DA0(func_003290F0, t);
-            func_0014BC30(3);
+        if (file_list_load(names, 1)) {
+            movie_add(g_loaded_files[0], 0, &D_003D1618, D_003D0E00, D_003D0E10, 0, 0);
+            g_game_over_step = 0;
+            file_list_clear();
+            object_set_function(game_over_play, t);
+            common_sounds_load(3);
         }
         break;
     }
 }
 
 /* after the movie: the voice, then done */
-void func_003290F0(TASK *t)
+void game_over_play(TASK *t)
 {
     int u4;
     int u0;
 
-    switch (D_01DCF058) {
+    switch (g_game_over_step) {
     case 0:
         njSetBackColor(0xFFFFFF, 0xFFFFFF, 0xFFFFFF);
-        func_00322B60();
-        func_00323890(0, 1, 0);
-        D_01DCF058 = 1;
+        clips_reset();
+        clip_play(0, 1, 0);
+        g_game_over_step = 1;
         break;
     case 1:
-        if (func_00323B40(0, 0)) {
-            D_01DCF058 = 48;
+        if (clip_is_over(0, 0)) {
+            g_game_over_step = 48;
         }
         break;
     case 48:
-        D_01DCF060 = 1;
+        g_game_over_done = 1;
         break;
     }
 }
 
 /* frees the picture and the movie */
-void func_003291A0(void)
+void game_over_free(void)
 {
     njReleaseTexture(&D_003D1618);
-    func_00322A70();
+    movies_free();
 }

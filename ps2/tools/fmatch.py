@@ -17,18 +17,12 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import names  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ELF = os.path.join(ROOT, 'build', 'SLPS_256.60')
 DEFAULT_OPTS = '-O4,p -nostdinc -sdatathreshold 0 -relax_pointers -flag divbyzerocheck -DNON_MATCHING'
-
-
-def names():
-    out = {}
-    for line in open(os.path.join(ROOT, 'config', 'symbol_addrs.txt')):
-        m = re.match(r'\s*(\w+)\s*=\s*(0x[0-9A-Fa-f]+)\s*;', line)
-        if m:
-            out[m.group(1)] = int(m.group(2), 16)
-    return out
 
 
 def runner():
@@ -105,13 +99,11 @@ def main(argv):
     else:
         builds = builds.split(',')
     data = open(ELF, 'rb').read()
-    known = names()
     for build in builds:
         funcs = functions(compile_with(build, source, opts))
         results = []
         for name, ours in funcs.items():
-            m = re.match(r'func_([0-9A-Fa-f]{8})$', name)
-            address = int(m.group(1), 16) if m else known.get(name)
+            address = names.address(name)
             if address is None:
                 continue
             bad, theirs = compare(data, address, ours)

@@ -1,6 +1,7 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
+from root import ROOT
 import sys,os,glob,struct,collections,pickle,bisect
-sys.path[:0]=['/tmp/x','/home/claude/kofxi-ps2/tools']; os.chdir('/home/claude/kofxi-ps2')
+sys.path[:0]=['/tmp/x',ROOT+'/tools']; os.chdir(ROOT)
 import elf, fmatch as F
 data=open(F.ELF,'rb').read()
 SNK=[(0x12E830,0x1A5908),(0x1A7B70,0x1A7EB8),(0x203C50,0x20ED00),(0x2FD030,0x3583B8)]

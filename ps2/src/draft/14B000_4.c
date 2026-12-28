@@ -8,17 +8,17 @@ extern s8 D_003DCE00[];
 extern s8 D_003DCE20[];
 extern s8 D_003DCE38[];
 extern u16 D_0035E180[];
-extern u32 D_00415D08;
-extern u8 D_00415D40[];
-extern u8 D_0047B2C0[][286720];
+extern u32 g_afs_file;
+extern u8 g_side_voices[];
+extern u8 g_voice_banks[][286720];
 
 extern s16 printf(s8 *, ...);
-extern s32 func_0014AD20(u16, void *);
-extern s32 func_0014B730(u16, u8, u8);
-extern void func_0014ACB0(u16, void *);
+extern s32 afs_read_poll(u16, void *);
+extern s32 member_voice_in_play_poll(u16, u8, u8);
+extern void afs_read_start(u16, void *);
 
 /* 0x14B730 */
-s32 func_0014B730(u16 n, u8 ch, u8 k) {
+s32 member_voice_in_play_poll(u16 n, u8 ch, u8 k) {
     u8 w3658;
     n = n & 0x3F;
     if (n >= 48) {
@@ -33,15 +33,15 @@ s32 func_0014B730(u16 n, u8 ch, u8 k) {
         return 1;
     }
     w3658 = ch > 2;
-    if (D_00415D08 == 0) {
-        func_0014ACB0(D_0035E180[n], D_0047B2C0[w3658]);
+    if (g_afs_file == 0) {
+        afs_read_start(D_0035E180[n], g_voice_banks[w3658]);
         printf(D_003DCE20, k, n, D_00392090[n]);
         return 0;
     }
-    if (func_0014AD20(D_0035E180[n], D_0047B2C0[w3658]) == 0) {
+    if (afs_read_poll(D_0035E180[n], g_voice_banks[w3658]) == 0) {
         return 0;
     }
-    D_00415D40[w3658] = n;
+    g_side_voices[w3658] = n;
     printf(D_003DCE38);
     return 1;
 }

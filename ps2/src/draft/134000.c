@@ -5,33 +5,33 @@
 
 extern s8 D_003DC5A8;
 extern s8 D_003DC5D8[];
-extern s8 D_004158B8;
-extern s8 D_004158C0;
+extern s8 g_leader_select_over;
+extern s8 g_leader_select_step;
 extern u16 scene;
 extern u8 D_009CB286;
 extern u8 game_mode;
 
-extern s32 func_001347F0(void);
-extern s32 func_00134970();
-extern s32 func_00156340(s32);
-extern s32 func_00156390(s32);
-extern s8 *func_00155B50(s8 *, s8 *, s32, s32, s8 *);
-extern void func_00130800(void);
-extern void func_00134660(void);
-extern void func_00134850(s32, s32);
-extern void func_00134930();
-extern void func_001354A0();
-extern void func_0014D1F0(void);
-extern void func_001558C0(void);
-extern void func_00155A10(void);
-extern void func_00155DA0(s8 *, s8 *);
-extern void func_00197F80(void);
-extern void func_001A0530(u16);
-extern void func_001A0D40(s32, s32);
-extern void func_0030D750();
+extern s32 leader_select_not_needed(void);
+extern s32 cpu_leaders_and_order_pick();
+extern s32 task_after_current_set(s32);
+extern s32 scene_set_name(s32);
+extern s8 *task_start(s8 *, s8 *, s32, s32, s8 *);
+extern void select_timers_default(void);
+extern void leaders_by_hand(void);
+extern void leader_select_start(s32, s32);
+extern void leader_select_wait();
+extern void leader_select_load();
+extern void sounds_cut_all(void);
+extern void screen_reset(void);
+extern void tasks_clear(void);
+extern void object_set_function(s8 *, s8 *);
+extern void file_slots_close(void);
+extern void scene_number_set(u16);
+extern void players_give_records(s32, s32);
+extern void round_start();
 
 /* 0x1347F0 */
-s32 func_001347F0(void) {
+s32 leader_select_not_needed(void) {
     if (scene == 0x102) {
         return 0;
     }
@@ -45,24 +45,24 @@ s32 func_001347F0(void) {
 }
 
 /* 0x134850 */
-void func_00134850(s32 arg0, s32 arg1) {
-    func_001A0D40(arg0, arg1);
-    func_001558C0();
-    func_00155A10();
-    func_0014D1F0();
-    func_00197F80();
-    D_004158C0 = 0;
-    D_004158B8 = 0;
-    if (func_001347F0() != 0) {
-        func_00134970();
-        func_00155DA0((s8 *)func_0030D750, (s8 *)arg0);
+void leader_select_start(s32 arg0, s32 arg1) {
+    players_give_records(arg0, arg1);
+    screen_reset();
+    tasks_clear();
+    sounds_cut_all();
+    file_slots_close();
+    g_leader_select_step = 0;
+    g_leader_select_over = 0;
+    if (leader_select_not_needed() != 0) {
+        cpu_leaders_and_order_pick();
+        object_set_function((s8 *)round_start, (s8 *)arg0);
         return;
     }
-    func_00155B50((s8 *)func_001354A0, &D_003DC5A8, 9, 4, 0);
-    func_001A0530(0x302U);
-    func_00130800();
-    func_00134660();
-    func_00156390((s32)D_003DC5D8);
-    func_00156340((s32)func_0030D750);
-    func_00155DA0((s8 *)func_00134930, (s8 *)arg0);
+    task_start((s8 *)leader_select_load, &D_003DC5A8, 9, 4, 0);
+    scene_number_set(0x302U);
+    select_timers_default();
+    leaders_by_hand();
+    scene_set_name((s32)D_003DC5D8);
+    task_after_current_set((s32)round_start);
+    object_set_function((s8 *)leader_select_wait, (s8 *)arg0);
 }

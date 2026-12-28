@@ -9,48 +9,48 @@ typedef struct {
     s32 n;
 } G_2097A0;
 
-extern G_2097A0 *D_01C09BF8;
+extern G_2097A0 *g_colorset;
 extern s32 main_menu_column;
 extern s32 main_menu_row;
 extern s8 D_003EF820;
-extern s8 D_01DDE818;
-extern s8 D_01DDE820;
+extern s8 g_menu_step;
+extern s8 g_menu_which;
 
 extern s32 task_set(s32);
-extern s8 *func_00155B50(s8 *, s8 *, s32, s32, s8 *);
-extern void func_00155A10(void);
-extern void func_00209730(void);
-extern void func_002097A0(void);
-extern void func_00331180();
-extern void func_00331760();
+extern s8 *task_start(s8 *, s8 *, s32, s32, s8 *);
+extern void tasks_clear(void);
+extern void colorset_leave(void);
+extern void colorset_leave_wait(void);
+extern void menu_background_task();
+extern void option_menu();
 extern void task_set_next(s32);
 
 /* 0x209730 */
-void func_00209730(void) {
-    func_00155A10();
-    D_01DDE818 = 0;
+void colorset_leave(void) {
+    tasks_clear();
+    g_menu_step = 0;
     main_menu_row = 4;
     main_menu_column = 0;
-    D_01DDE820 = 1;
-    task_set((s32)func_00331760);
-    func_00155B50((s8 *)func_00331180, &D_003EF820, 0, 0x34, 0);
+    g_menu_which = 1;
+    task_set((s32)option_menu);
+    task_start((s8 *)menu_background_task, &D_003EF820, 0, 0x34, 0);
 }
 
 /* 0x2097A0 */
-void func_002097A0(void) {
-    switch (D_01C09BF8->on) {
+void colorset_leave_wait(void) {
+    switch (g_colorset->on) {
     case 0:
-        D_01C09BF8->n = 0;
-        D_01C09BF8->on = 1;
+        g_colorset->n = 0;
+        g_colorset->on = 1;
         break;
     case 1:
-        D_01C09BF8->n++;
-        if (D_01C09BF8->n > 16) {
-            func_00209730();
+        g_colorset->n++;
+        if (g_colorset->n > 16) {
+            colorset_leave();
         }
         break;
     default:
-        func_00209730();
+        colorset_leave();
         break;
     }
 }

@@ -22,7 +22,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-import cmatch
+import cmatch, names
 
 BASE = cmatch.BASE
 
@@ -79,11 +79,10 @@ def score_file(path, prog, awsdk):
     syms = sorted((off, n.lstrip("_")) for si, off, n in m.symbols if si == key)
     total = 0
     for n, (off, name) in enumerate(syms):
-        mm = re.fullmatch(r"f_([0-9A-Fa-f]{8})", name)
-        if not mm:
+        addr = names.address(name, "f")
+        if not addr:
             continue
         end = syms[n + 1][0] if n + 1 < len(syms) else len(data)
-        addr = int(mm.group(1), 16)
         ours = [None if (code.reloc[k] or code.reloc[k + 1]) else data[k:k + 2] for k in range(off, end - 1, 2)]
         rom = [prog[addr - BASE + k:addr - BASE + k + 2] for k in range(0, end - off, 2)]
         total += func_cost(code, data, off, end, addr, prog)
@@ -344,7 +343,7 @@ def main():
         end = min([o for o, n in syms if o > off] + [len(m.sections[key].data)])
         code = m.sections[key]
         ours = bytes(code.data[off:end])
-        addr = int(a.func[2:], 16)
+        addr = names.address(a.func)
         rom = prog[addr - BASE:addr - BASE + len(ours)]
         bad = [k for k in range(0, len(ours) - 1, 2) if ours[k:k + 2] != rom[k:k + 2]
                and not (code.reloc[off + k] or code.reloc[off + k + 1])]
@@ -372,8 +371,8 @@ def main():
                 syms = sorted((off, nm.lstrip("_")) for si, off, nm in m.symbols if si == key)
                 off = next(o_ for o_, nm in syms if nm == a.func)
                 end = len(code.data)
-                bad = func_cost(code, bytes(code.data), off, end, int(a.func[2:], 16), prog)
-                prev = re.search(r"\b(f_[0-9A-Fa-f]{8})\(", text[heads[k - 1]:h]).group(1) if k else "-"
+                bad = func_cost(code, bytes(code.data), off, end, names.address(a.func), prog)
+                prev = re.search(r"\b(\w+)\(", text[heads[k - 1]:h]).group(1) if k else "-"
                 print(f"   tras {prev:12s} {'bien' if not bad else f'{bad} palabras mal'}")
         finally:
             tmp.unlink(missing_ok=True)

@@ -23,47 +23,47 @@ typedef struct {
     u8 k68;
 } G_204FA0;
 
-extern G_204FA0 *D_01C09BF8;
+extern G_204FA0 *g_colorset;
 extern PIECE_204890 D_00399F80[];
-extern POS_204890 D_0039A160[];
+extern POS_204890 g_colorset_places[];
 
-extern void func_00203960(u8 *, u8 *, u8 *, s32, s32);
-extern void func_00204480(s32, s32, PIECE_204890 *);
-extern void func_00204FA0(s8);
+extern void colorset_color_get(u8 *, u8 *, u8 *, s32, s32);
+extern void colorset_sprite_draw(s32, s32, PIECE_204890 *);
+extern void colorset_hsv_sliders_draw(s8);
 
 /* 0x204FA0 */
-void func_00204FA0(s8 all) {
+void colorset_hsv_sliders_draw(s8 all) {
     u8 h;
     u8 m;
     u8 s;
-    func_00203960(&h, &m, &s, D_01C09BF8->k65, D_01C09BF8->k64 + 1);
+    colorset_color_get(&h, &m, &s, g_colorset->k65, g_colorset->k64 + 1);
     if (all) {
         {
-            POS_204890 *p = &D_0039A160[16];
-            func_00204480(p->x + (h * 4), p->y, D_00399F80);
+            POS_204890 *p = &g_colorset_places[16];
+            colorset_sprite_draw(p->x + (h * 4), p->y, D_00399F80);
         }
         {
-            POS_204890 *p = &D_0039A160[17];
-            func_00204480(p->x + (m * 4), p->y, D_00399F80);
+            POS_204890 *p = &g_colorset_places[17];
+            colorset_sprite_draw(p->x + (m * 4), p->y, D_00399F80);
         }
         {
-            POS_204890 *p = &D_0039A160[18];
-            func_00204480(p->x + (s * 4), p->y, D_00399F80);
+            POS_204890 *p = &g_colorset_places[18];
+            colorset_sprite_draw(p->x + (s * 4), p->y, D_00399F80);
         }
     }
     if (!all) {
-        switch (D_01C09BF8->k68) {
+        switch (g_colorset->k68) {
         case 0: {
-            POS_204890 *p = &D_0039A160[16];
-            func_00204480(p->x + (h * 4), p->y, D_00399F80);
+            POS_204890 *p = &g_colorset_places[16];
+            colorset_sprite_draw(p->x + (h * 4), p->y, D_00399F80);
         } break;
         case 1: {
-            POS_204890 *p = &D_0039A160[17];
-            func_00204480(p->x + (m * 4), p->y, D_00399F80);
+            POS_204890 *p = &g_colorset_places[17];
+            colorset_sprite_draw(p->x + (m * 4), p->y, D_00399F80);
         } break;
         case 2: {
-            POS_204890 *p = &D_0039A160[18];
-            func_00204480(p->x + (s * 4), p->y, D_00399F80);
+            POS_204890 *p = &g_colorset_places[18];
+            colorset_sprite_draw(p->x + (s * 4), p->y, D_00399F80);
         } break;
         }
     }

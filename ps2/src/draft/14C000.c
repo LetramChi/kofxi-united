@@ -31,52 +31,52 @@ typedef struct {
 } T_14CCB0;
 
 extern T_14CCB0 teams[];
-extern V_14CA70 D_00415DC0[];
+extern V_14CA70 g_sound_players[];
 extern s32 D_00415D90;
-extern s32 D_008FE4C0;
+extern s32 g_music_player;
 extern s8 D_0035E058;
 extern s8 D_0035E0B0[];
 extern s8 D_0035E350;
 extern s8 D_003DCF10[];
-extern s8 D_0092F340;
+extern s8 g_stage_loaded;
 extern u8 D_0035E068;
 extern u8 D_0035E380[];
 extern u8 D_00415D10;
-extern u8 D_009BDAF8;
+extern u8 g_sides_playing;
 extern u8 D_009BDC9D[][0x248];
-extern u8 D_009CB269;
-extern u8 D_009CB26A;
+extern u8 g_music_arranged;
+extern u8 g_music_volume;
 extern u8 sides_in_play;
 
-extern s32 func_0014B8A0(s32, s32);
-extern s32 func_0014BE50();
-extern s32 func_0014C130();
-extern s32 func_0014C760();
+extern s32 side_voice_read_poll(s32, s32);
+extern s32 team_voices_read_poll();
+extern s32 sound_settings_apply();
+extern s32 sound_players_frame();
 extern s32 func_001B3FA8();
 extern s32 printf(s8 *);
-extern u8 func_0014CCB0(void);
-extern void func_0014C0C0(u8);
-extern void func_0014C6E0(void);
-extern void func_0014CA70(u8);
-extern void func_0014CAF0(s64);
-extern void func_0014CB80(s32);
-extern void func_001BA088(s32, s32);
+extern u8 music_side_for_stage(void);
+extern void music_volume_set(u8);
+extern void sound_main_frame(void);
+extern void sound_player_clear(u8);
+extern void sound_test_music_play(s64);
+extern void music_play(s32);
+extern void ADXT_SetOutVol(s32, s32);
 
 /* 0x14C0C0 */
-void func_0014C0C0(u8 arg0) {
+void music_volume_set(u8 arg0) {
     D_0035E058 = arg0;
-    if ((D_009CB269 != 0) && (arg0 > 36)) {
-        D_00415D90 = *(s32 *)(D_0035E0B0 + ((D_009CB26A & 7) * 4));
+    if ((g_music_arranged != 0) && (arg0 > 36)) {
+        D_00415D90 = *(s32 *)(D_0035E0B0 + ((g_music_volume & 7) * 4));
     }
-    func_001BA088(D_008FE4C0, D_00415D90);
+    ADXT_SetOutVol(g_music_player, D_00415D90);
 }
 
 /* 0x14C6E0 */
-void func_0014C6E0(void) {
-    func_0014B8A0(0, 0);
-    func_0014BE50();
-    func_0014C130();
-    if ((func_0014C760() & 0xFF) != 0xE) {
+void sound_main_frame(void) {
+    side_voice_read_poll(0, 0);
+    team_voices_read_poll();
+    sound_settings_apply();
+    if ((sound_players_frame() & 0xFF) != 0xE) {
         printf(D_003DCF10);
     }
     if (D_00415D10 != 0) {
@@ -86,32 +86,32 @@ void func_0014C6E0(void) {
 }
 
 /* 0x14CA70 */
-void func_0014CA70(u8 i) {
-    D_00415DC0[i].on = 0;
-    D_00415DC0[i].a = 0;
-    D_00415DC0[i].b = 0;
-    D_00415DC0[i].c = 0;
-    D_00415DC0[i].e = 0;
-    D_00415DC0[i].d = 0;
+void sound_player_clear(u8 i) {
+    g_sound_players[i].on = 0;
+    g_sound_players[i].a = 0;
+    g_sound_players[i].b = 0;
+    g_sound_players[i].c = 0;
+    g_sound_players[i].e = 0;
+    g_sound_players[i].d = 0;
 }
 
 /* 0x14CAF0 */
-void func_0014CAF0(s64 arg0) {
+void sound_test_music_play(s64 arg0) {
     u8 temp_a0 = arg0 & 0x3F;
     D_0035E068 = temp_a0;
     temp_a0 = temp_a0[&D_0035E350];
-    func_0014CB80(temp_a0 | 0x400);
+    music_play(temp_a0 | 0x400);
 }
 
 /* 0x14CCB0 */
-u8 func_0014CCB0(void) {
+u8 music_side_for_stage(void) {
     s32 i;
     s32 side = 1;
     u8 a, b, c;
     u8 *p;
     if ((sides_in_play & 3) == 3) {
         for (i = 0; i < 4; i++) {
-            if (teams[i].on == 1 && D_009BDAF8 & 1 << i) {
+            if (teams[i].on == 1 && g_sides_playing & 1 << i) {
                 side = i;
                 break;
             }
@@ -128,7 +128,7 @@ u8 func_0014CCB0(void) {
     a = p[0];
     b = p[32];
     c = p[64];
-    if (D_0092F340 == 15 || D_0092F340 == 16) {
+    if (g_stage_loaded == 15 || g_stage_loaded == 16) {
         if (a == 0x12 || b == 0x12 || c == 0x12) {
             return 0x25;
         }

@@ -34,161 +34,161 @@ typedef struct {
     s8 what[8];
 } B_34CE40;
 
-extern R_348830 *D_003D4068;
-extern Z_34C750 *D_003D4080;
-extern s16 D_01DFBE92;
+extern R_348830 *g_lobby_areas;
+extern Z_34C750 *g_character_ranking;
+extern s16 g_task_count2;
 extern s16 D_01DFBE9A;
-extern s32 D_01DDEAB8;
-extern s32 D_01DE4370;
-extern s32 D_01DE4378;
-extern s32 D_01DEDD80;
+extern s32 g_lobby_socket;
+extern s32 g_network_page;
+extern s32 g_network_cursor;
+extern s32 g_lobby_id;
 extern s8 D_003D8A70[][20];
 extern s8 D_004050C0[];
 extern s8 D_00405200[];
 extern s8 D_01DEDDA0[];
-extern s8 D_01DEDDC0[];
-extern u16 D_01DFBE90;
+extern s8 g_lobby_packet[];
+extern u16 g_task_count;
 extern u16 D_01DFBE98;
 
-extern s32 func_0014E3F0(s32, s32);
-extern s32 func_002099E0(s8 *, s32);
-extern s32 func_00343080();
-extern s32 func_00343460(s8 *);
-extern s32 func_0034BAA0(s8 **);
-extern s32 func_0034BC30(s32, s8 *);
-extern s32 func_0034BDE0(s32, s8 *);
+extern s32 sound_play(s32, s32);
+extern s32 network_draw_task_set(s8 *, s32);
+extern s32 network_lists_clear();
+extern s32 network_slide_in_then(s8 *);
+extern s32 text_number_next(s8 **);
+extern s32 world_ranking_points_read(s32, s8 *);
+extern s32 world_ranking_wins_read(s32, s8 *);
 extern s32 task_set_next(s8 *);
 extern s8 *strcpy(s8 *, s8 *);
-extern u16 func_001A3420(u8, s32, s32);
+extern u16 pads_pressed(u8, s32, s32);
 extern void *memcpy(void *, void *, u32);
 extern void *memset(void *, s32, u32);
-extern void func_0020D730(s8 *, s8 *);
-extern void func_0020D790(s32, s8 *, s8 *);
-extern void func_0020D850(s8 *, s32);
-extern void func_0020FE58(s32, s32, void *, s32);
-extern void func_00343580(s32);
-extern void func_00347260(void (*)(void));
-extern void func_0034B3A0();
-extern void func_0034B530();
-extern void func_0034B6C0();
-extern void func_0034BB50(s8 *, s8 **);
-extern void func_0034C240(void);
-extern void func_0034C2C0();
-extern void func_0034C450(void);
-extern void func_0034C4E0();
-extern void func_0034C5D0();
-extern void func_0034C750(s32, Y_34C750 *);
-extern void func_0034C870(void);
-extern void func_0034C8C0();
-extern void func_0034CCC0(void);
-extern void func_0034CD10(void);
-extern void func_0034CDA0(void);
-extern void func_0034CE40(void);
-extern void func_0034CEC0(void);
-extern void func_0034CF10();
-extern void func_0034D390();
+extern void glyphs_from_ascii(s8 *, s8 *);
+extern void glyphs_from_ascii_part(s32, s8 *, s8 *);
+extern void glyphs_from_number(s8 *, s32);
+extern void lobby_packet_send(s32, s32, void *, s32);
+extern void network_slide_out_then(s32);
+extern void lobby_reply_wait_then(void (*)(void));
+extern void world_ranking_menu_back();
+extern void world_ranking_points_draw();
+extern void world_ranking_wins_draw();
+extern void text_field_next(s8 *, s8 **);
+extern void world_ranking_open(void);
+extern void world_ranking_ask();
+extern void world_ranking_received_2(void);
+extern void world_ranking_input();
+extern void character_ranking_draw();
+extern void character_ranking_read(s32, Y_34C750 *);
+extern void character_ranking_open(void);
+extern void character_ranking_ask();
+extern void own_ranking_input(void);
+extern void history_area_enter(void);
+extern void history_server_set(void);
+extern void history_enter_send(void);
+extern void history_open(void);
+extern void history_ask();
+extern void history_draw();
 
 /* 0x34C240 */
-void func_0034C240(void) {
+void world_ranking_open(void) {
     u16 temp_s0;
 
-    temp_s0 = D_01DFBE90;
-    D_01DFBE92 = 0;
+    temp_s0 = g_task_count;
+    g_task_count2 = 0;
     if (temp_s0 == 0) {
-        func_002099E0((s8 *)func_0034B530, 1);
+        network_draw_task_set((s8 *)world_ranking_points_draw, 1);
     } else {
-        func_002099E0((s8 *)func_0034B6C0, 1);
+        network_draw_task_set((s8 *)world_ranking_wins_draw, 1);
     }
-    func_00343080();
+    network_lists_clear();
     D_01DFBE98 = temp_s0;
     D_01DFBE9A = 0;
-    func_00343460((s8 *)func_0034C2C0);
+    network_slide_in_then((s8 *)world_ranking_ask);
 }
 
 /* 0x34C450 */
-void func_0034C450(void) {
+void world_ranking_received_2(void) {
     s8 *var_s0;
     s32 var_s1;
     s32 var_s1_2;
 
-    var_s0 = D_01DEDDC0;
-    if (D_01DFBE90 == 1) {
+    var_s0 = g_lobby_packet;
+    if (g_task_count == 1) {
         var_s1 = 0;
         do {
-            func_0034BDE0(var_s1 + 0xA, var_s0 + 0x10);
+            world_ranking_wins_read(var_s1 + 0xA, var_s0 + 0x10);
             var_s1 += 1;
             var_s0 += 0x74;
         } while (var_s1 < 0xA);
     } else {
         var_s1_2 = 0;
         do {
-            func_0034BC30(var_s1_2 + 0xA, var_s0 + 0x10);
+            world_ranking_points_read(var_s1_2 + 0xA, var_s0 + 0x10);
             var_s1_2 += 1;
             var_s0 += 0x74;
         } while (var_s1_2 < 0xA);
     }
-    task_set_next((s8 *)func_0034C4E0);
+    task_set_next((s8 *)world_ranking_input);
 }
 
 /* 0x34C750 */
-void func_0034C750(s32 k, Y_34C750 *y) {
+void character_ranking_read(s32 k, Y_34C750 *y) {
     s8 *p;
-    D_003D4080[k].on = y->id;
+    g_character_ranking[k].on = y->id;
     p = y->r;
-    D_003D4080[k].a = func_0034BAA0(&p) - 1;
-    func_0034BB50(D_003D4080[k].n, &p);
-    func_0034BB50(D_003D4080[k].m, &p);
-    func_0020D850(D_003D4080[k].t1, D_003D4080[k].on);
-    func_0020D730(D_003D4080[k].t2, D_003D8A70[D_003D4080[k].a]);
-    func_0020D790(2, D_003D4080[k].t3, D_003D4080[k].n);
-    func_0020D790(2, D_003D4080[k].t4, D_003D4080[k].m);
+    g_character_ranking[k].a = text_number_next(&p) - 1;
+    text_field_next(g_character_ranking[k].n, &p);
+    text_field_next(g_character_ranking[k].m, &p);
+    glyphs_from_number(g_character_ranking[k].t1, g_character_ranking[k].on);
+    glyphs_from_ascii(g_character_ranking[k].t2, D_003D8A70[g_character_ranking[k].a]);
+    glyphs_from_ascii_part(2, g_character_ranking[k].t3, g_character_ranking[k].n);
+    glyphs_from_ascii_part(2, g_character_ranking[k].t4, g_character_ranking[k].m);
 }
 
 /* 0x34C870 */
-void func_0034C870(void) {
-    D_01DFBE92 = 0;
-    func_002099E0((s8 *)func_0034C5D0, 1);
-    func_00343080();
+void character_ranking_open(void) {
+    g_task_count2 = 0;
+    network_draw_task_set((s8 *)character_ranking_draw, 1);
+    network_lists_clear();
     D_01DFBE9A = 0;
-    func_00343460((s8 *)func_0034C8C0);
+    network_slide_in_then((s8 *)character_ranking_ask);
 }
 
 /* 0x34CCC0 */
-void func_0034CCC0(void) {
-    if (func_001A3420(3U, 2, 0) & 0xFFFF & 0x4000) {
-        func_0014E3F0(0x13E, 0);
-        func_00343580((s32)func_0034B3A0);
+void own_ranking_input(void) {
+    if (pads_pressed(3U, 2, 0) & 0xFFFF & 0x4000) {
+        sound_play(0x13E, 0);
+        network_slide_out_then((s32)world_ranking_menu_back);
     }
 }
 
 /* 0x34CD10 */
-void func_0034CD10(void) {
+void history_area_enter(void) {
     B_348740 b;
     memset(&b, 0, 16);
-    b.a = D_003D4068[4].b;
+    b.a = g_lobby_areas[4].b;
     b.b = 4;
     strcpy(b.c, D_004050C0);
-    D_01DEDD80 = D_003D4068[4].b;
-    func_0020FE58(D_01DDEAB8, 0x3130, &b, 16);
-    func_00347260(func_0034CDA0);
+    g_lobby_id = g_lobby_areas[4].b;
+    lobby_packet_send(g_lobby_socket, 0x3130, &b, 16);
+    lobby_reply_wait_then(history_server_set);
 }
 
 /* 0x34CE40 */
-void func_0034CE40(void) {
+void history_enter_send(void) {
     B_34CE40 b;
     memset(&b, 0, 0x2C);
-    b.n = D_01DEDD80;
+    b.n = g_lobby_id;
     memcpy(b.name, D_01DEDDA0, 0x20);
     strcpy(b.what, D_00405200);
-    func_0020FE58(D_01DDEAB8, 0x1010, &b, 0x2C);
-    func_00347260(func_0034CEC0);
+    lobby_packet_send(g_lobby_socket, 0x1010, &b, 0x2C);
+    lobby_reply_wait_then(history_open);
 }
 
 /* 0x34CEC0 */
-void func_0034CEC0(void) {
-    func_00343080();
-    func_002099E0((s8 *)func_0034D390, 1);
-    D_01DE4370 = 0;
-    D_01DE4378 = 0;
-    func_00343460((s8 *)func_0034CF10);
+void history_open(void) {
+    network_lists_clear();
+    network_draw_task_set((s8 *)history_draw, 1);
+    g_network_page = 0;
+    g_network_cursor = 0;
+    network_slide_in_then((s8 *)history_ask);
 }

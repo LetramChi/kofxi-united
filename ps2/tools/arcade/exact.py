@@ -1,6 +1,7 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
+from root import ROOT
 import sys,os,glob,pickle,collections,struct
-sys.path.insert(0,'/home/claude/kofxi-ps2/tools'); os.chdir('/home/claude/kofxi-ps2')
+sys.path.insert(0,ROOT+'/tools'); os.chdir(ROOT)
 import fmatch as F
 data=open(F.ELF,'rb').read()
 out,ps=pickle.load(open('/tmp/x/pair.pkl','rb'))

@@ -3,23 +3,23 @@
 
 #include "game/types.h"
 
-extern s32 D_01C09BF8;
+extern s32 g_colorset;
 extern s8 D_00399C80[];
-extern s8 D_0039A160[];
+extern s8 g_colorset_places[];
 
-extern s32 func_00204480(u16, u16, s8 *);
-extern void func_00204490(void);
+extern s32 colorset_sprite_draw(u16, u16, s8 *);
+extern void colorset_buttons_draw(void);
 
 /* 0x204490 */
-void func_00204490(void) {
+void colorset_buttons_draw(void) {
     s32 var_s0;
     s8 *temp_a1;
 
     var_s0 = 0;
     do {
-        temp_a1 = D_0039A160 + ((var_s0 + 0x1E) * 4);
-        func_00204480(FIELD(temp_a1, u16, 0), FIELD(temp_a1, u16, 2),
-                      D_00399C80 + ((FIELD(D_01C09BF8 + var_s0, u8, 0x4F1) + 0x54) * 0xC));
+        temp_a1 = g_colorset_places + ((var_s0 + 0x1E) * 4);
+        colorset_sprite_draw(FIELD(temp_a1, u16, 0), FIELD(temp_a1, u16, 2),
+                      D_00399C80 + ((FIELD(g_colorset + var_s0, u8, 0x4F1) + 0x54) * 0xC));
         var_s0 += 1;
     } while (var_s0 < 8);
 }

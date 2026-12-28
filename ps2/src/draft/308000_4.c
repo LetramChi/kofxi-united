@@ -26,33 +26,33 @@ typedef struct N_308A80 {
 extern N_308980 *D_01D347AC;
 extern N_3089D0 *D_01D347B0;
 extern N_308A80 *D_01D347B8;
-extern s8 D_01D347A0[];
+extern s8 g_scene3d_lists[];
 
-extern void *func_003087C0(void *, O_308980 *);
-extern void func_00308980(void);
-extern void func_003089D0(void);
-extern void func_00308A80(void);
+extern void *scene3d_object_find(void *, O_308980 *);
+extern void scene3d_motions_link(void);
+extern void scene3d_uv_motions_link(void);
+extern void scene3d_color_motions_link(void);
 
 /* 0x308980 */
-void func_00308980(void) {
+void scene3d_motions_link(void) {
     N_308980 *n;
     for (n = D_01D347AC; n; n = n->next) {
-        n->o->r = func_003087C0(D_01D347A0, n->o);
+        n->o->r = scene3d_object_find(g_scene3d_lists, n->o);
     }
 }
 
 /* 0x3089D0 */
-void func_003089D0(void) {
+void scene3d_uv_motions_link(void) {
     N_3089D0 *n;
     for (n = D_01D347B0; n; n = n->next) {
-        n->o->r = func_003087C0(D_01D347A0, n->o);
+        n->o->r = scene3d_object_find(g_scene3d_lists, n->o);
     }
 }
 
 /* 0x308A80 */
-void func_00308A80(void) {
+void scene3d_color_motions_link(void) {
     N_308A80 *n;
     for (n = D_01D347B8; n; n = n->next) {
-        n->o->r = func_003087C0(D_01D347A0, n->o);
+        n->o->r = scene3d_object_find(g_scene3d_lists, n->o);
     }
 }

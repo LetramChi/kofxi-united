@@ -19,10 +19,10 @@ typedef struct {
     MEMBER m[3];                /* 148 */
     char unk244[260];
 } PSLOT;
-extern PSLOT g_8C27CC0C[2];
+extern PSLOT g_team_member_tasks[2];
 
-void f_8C0950EE();
-void f_8C08D528(unsigned long a, long b);
+void halt();
+void depth_set_row(unsigned long a, long b);
 
 /* the depth of each kind of thing, by row */
 float g_8C12AAE4[6][11] = {
@@ -35,14 +35,14 @@ float g_8C12AAE4[6][11] = {
 };
 
 /* the file's variables, in the order they have in RAM (8C217F2C-8C217FCC) */
-unsigned char g_8C217F2C[4][3];         /* each slot's row */
+unsigned char g_depth_rows[4][3];         /* each slot's row */
 unsigned char g_8C217F38[4][3];         /* each slot's row before it was raised */
 unsigned char g_8C217F44;               /* rows changed */
-unsigned char g_8C217F45[6][11][2];     /* how many depths handed out, by row, kind, side */
+unsigned char g_depth_counts[6][11][2];     /* how many depths handed out, by row, kind, side */
 unsigned char g_8C217FC9;
 
 /* clear the counts and put the six members in rows 0-5 */
-void f_8C08CF0C(void)
+void depths_reset(void)
 {
     long i;
     long j;
@@ -51,29 +51,29 @@ void f_8C08CF0C(void)
     for (i = 0; i < 6; i++) {
         for (j = 0; j < 11; j++) {
             for (k = 0; k < 2; k++) {
-                g_8C217F45[i][j][k] = 0;
+                g_depth_counts[i][j][k] = 0;
             }
         }
     }
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            g_8C217F2C[i][j] = 128;
+            g_depth_rows[i][j] = 128;
             g_8C217F38[i][j] = 128;
         }
     }
     k = 0;
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 3; j++) {
-            k = g_8C27CC0C[i].m[j].b16 * 2 + i;
-            g_8C217F2C[i][j] = k;
+            k = g_team_member_tasks[i].m[j].b16 * 2 + i;
+            g_depth_rows[i][j] = k;
             g_8C217F38[i][j] = k;
         }
     }
     k = 6;
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            if (g_8C217F2C[i][j] == 128) {
-                g_8C217F2C[i][j] = k;
+            if (g_depth_rows[i][j] == 128) {
+                g_depth_rows[i][j] = k;
                 g_8C217F38[i][j] = k++;
             }
         }
@@ -83,7 +83,7 @@ void f_8C08CF0C(void)
 }
 
 /* clear the counts for a new frame */
-void f_8C08D0F4(void)
+void depths_clear(void)
 {
     long i;
     long j;
@@ -92,7 +92,7 @@ void f_8C08D0F4(void)
     for (i = 0; i < 6; i++) {
         for (j = 0; j < 11; j++) {
             for (k = 0; k < 2; k++) {
-                g_8C217F45[i][j][k] = 0;
+                g_depth_counts[i][j][k] = 0;
             }
         }
     }
@@ -101,7 +101,7 @@ void f_8C08D0F4(void)
 }
 
 /* the next depth for kind b (bit 7: the far side) of slot a */
-float f_8C08D170(unsigned long a, unsigned char b)
+float depth_next(unsigned long a, unsigned char b)
 {
     unsigned char row;
     unsigned char kind;
@@ -116,9 +116,9 @@ float f_8C08D170(unsigned long a, unsigned char b)
     } else if (kind == 9) {
         row = 0;
     } else {
-        row = g_8C217F2C[(a & 12) >> 2][(a & 48) >> 4];
+        row = g_depth_rows[(a & 12) >> 2][(a & 48) >> 4];
     }
-    n = g_8C217F45[row][kind][side]++;
+    n = g_depth_counts[row][kind][side]++;
     if (side) {
         z = n * 0.00100000005f;
         z = g_8C12AAE4[row][kind] - z;
@@ -130,7 +130,7 @@ float f_8C08D170(unsigned long a, unsigned char b)
 }
 
 /* the same, for things that belong to a slot; anything else keeps its depth */
-float f_8C08D276(unsigned long a, unsigned char b, float z0)
+float depth_next_or(unsigned long a, unsigned char b, float z0)
 {
     unsigned char row;
     unsigned char kind;
@@ -162,9 +162,9 @@ float f_8C08D276(unsigned long a, unsigned char b, float z0)
         } else if (kind == 9) {
             row = 0;
         } else {
-            row = g_8C217F2C[(a & 12) >> 2][(a & 48) >> 4];
+            row = g_depth_rows[(a & 12) >> 2][(a & 48) >> 4];
         }
-        n = g_8C217F45[row][kind][side]++;
+        n = g_depth_counts[row][kind][side]++;
         if (side) {
             z = g_8C12AAE4[row][kind] - n * 0.00100000005f;
             return z;
@@ -177,14 +177,14 @@ float f_8C08D276(unsigned long a, unsigned char b, float z0)
         return z0;
         break;
     default:
-        f_8C0950EE();
+        halt();
         break;
     }
     PORT_ONLY(return z0;)
 }
 
 /* a depth in front of everything */
-float f_8C08D452(void)
+float depth_front(void)
 {
     float z;
 
@@ -192,22 +192,22 @@ float f_8C08D452(void)
 }
 
 /* raise slot a to the front row, or put it back */
-void f_8C08D490(unsigned long a, long b)
+void depth_to_front(unsigned long a, long b)
 {
     unsigned char n;
 
     if (b) {
-        n = g_8C217F2C[(a & 12) >> 2][(a & 48) >> 4];
+        n = g_depth_rows[(a & 12) >> 2][(a & 48) >> 4];
         g_8C217F38[(a & 12) >> 2][(a & 48) >> 4] = n;
-        f_8C08D528(a, n - 2);
+        depth_set_row(a, n - 2);
     } else {
-        f_8C08D528(a, n = g_8C217F38[(a & 12) >> 2][(a & 48) >> 4]);
+        depth_set_row(a, n = g_8C217F38[(a & 12) >> 2][(a & 48) >> 4]);
     }
     return;
 }
 
 /* move slot a to row b, shifting the rows between */
-void f_8C08D528(unsigned long a, long b)
+void depth_set_row(unsigned long a, long b)
 {
     long i;
     long j;
@@ -215,7 +215,7 @@ void f_8C08D528(unsigned long a, long b)
     unsigned char cur;
     unsigned char to;
 
-    cur = g_8C217F2C[(a & 12) >> 2][(a & 48) >> 4];
+    cur = g_depth_rows[(a & 12) >> 2][(a & 48) >> 4];
     to = b;
     if (b < 0) {
         to = 0;
@@ -223,16 +223,16 @@ void f_8C08D528(unsigned long a, long b)
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
             if (cur > to) {
-                if (g_8C217F2C[i][j] >= to && g_8C217F2C[i][j] < cur) {
-                    g_8C217F2C[i][j]++;
-                } else if (g_8C217F2C[i][j] == cur) {
-                    g_8C217F2C[i][j] = to;
+                if (g_depth_rows[i][j] >= to && g_depth_rows[i][j] < cur) {
+                    g_depth_rows[i][j]++;
+                } else if (g_depth_rows[i][j] == cur) {
+                    g_depth_rows[i][j] = to;
                 }
             } else if (cur < to) {
-                if (g_8C217F2C[i][j] <= to && g_8C217F2C[i][j] > cur) {
-                    g_8C217F2C[i][j]--;
-                } else if (g_8C217F2C[i][j] == cur) {
-                    g_8C217F2C[i][j] = to;
+                if (g_depth_rows[i][j] <= to && g_depth_rows[i][j] > cur) {
+                    g_depth_rows[i][j]--;
+                } else if (g_depth_rows[i][j] == cur) {
+                    g_depth_rows[i][j] = to;
                 }
             }
         }
@@ -241,18 +241,18 @@ void f_8C08D528(unsigned long a, long b)
     for (i = 0; i < 6; i++) {
         for (j = 0; j < 9; j++) {
             for (k = 0; k < 2; k++) {
-                g_8C217F45[i][j][k] = 0;
+                g_depth_counts[i][j][k] = 0;
             }
         }
     }
 }
 
-void f_8C08D71C(void)
+void depth_flag_clear(void)
 {
     g_8C217F44 = 0;
 }
 
-unsigned char f_8C08D726(void)
+unsigned char depth_flag(void)
 {
     return g_8C217F44;
 }

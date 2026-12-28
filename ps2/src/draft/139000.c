@@ -3,16 +3,16 @@
 
 #include "game/types.h"
 
-extern u8 D_00415D28;
-extern u8 D_01DCF360;
+extern u8 g_voice_read_step;
+extern u8 g_preload_step;
 
-extern s32 func_00155DA0(s8 *, s32);
-extern void func_00139560(s32);
-extern void func_001395B0();
+extern s32 object_set_function(s8 *, s32);
+extern void order_select_end_wait(s32);
+extern void order_select_end();
 
 /* 0x139560 */
-void func_00139560(s32 arg0) {
-    if ((D_00415D28 == 0) && (D_01DCF360 == 0xFF)) {
-        func_00155DA0((s8 *)func_001395B0, arg0);
+void order_select_end_wait(s32 arg0) {
+    if ((g_voice_read_step == 0) && (g_preload_step == 0xFF)) {
+        object_set_function((s8 *)order_select_end, arg0);
     }
 }

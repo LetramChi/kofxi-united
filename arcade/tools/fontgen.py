@@ -1,45 +1,36 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
-"""Las letras de la pantalla del EVENT MODE (port/src/letters.c), sacadas de un .ttf o .woff.
+"""port/src/words.h: the outlines of the letters that hd_write draws, for what the port writes over the game.
 
-Uso: fontgen.py Anton.woff > port/src/letters.c     (necesita Pillow, y fontTools para un .woff)
+Use: fontgen.py Anton-Regular.ttf ArchivoBlack-Regular.ttf > ../port/src/words.h     (it needs fontTools)
 """
-import io, sys
-from PIL import Image, ImageDraw, ImageFont
+import sys
+from fontTools.pens.basePen import decomposeQuadraticSegment
+from fontTools.pens.recordingPen import DecomposingRecordingPen
+from fontTools.ttLib import TTFont
 
-SIZES = [20, 44]                # puntos
-CHARS = "".join(map(chr, range(33, 96)))
-
-data = open(sys.argv[1], "rb").read()
-if data[:4] in (b"wOFF", b"wOF2"):
-    from fontTools.ttLib import TTFont
-    f = TTFont(io.BytesIO(data)); f.flavor = None
-    b = io.BytesIO(); f.save(b); data = b.getvalue()
-bits, glyphs, heights = [], [], []
-for s in SIZES:
-    font = ImageFont.truetype(io.BytesIO(data), s)
-    up, down = font.getmetrics()
-    top = min(font.getbbox(c)[1] for c in "HX0"); h = font.getbbox("H")[3] - top + s // 6
-    heights.append(h)
-    for c in CHARS:
-        w = round(font.getlength(c)); im = Image.new("L", (w + 2, h), 0)
-        ImageDraw.Draw(im).text((1, -top), c, 255, font=font)
-        glyphs.append((len(bits), w))
-        px = list(im.getdata())
-        bits += [px[i] >> 4 for i in range(len(px))]
-        if len(bits) & 1: bits.append(0)
-print("/* letters.c - made by tools/fontgen.py from Anton (SIL Open Font License, port/res/Anton-OFL.txt): the\n"
-      " * characters 33 to 95 in %d sizes, four bits a dot. */" % len(SIZES))
-print('#include "letters.h"\n')
-print("const unsigned char letters_height[%d] = { %s };" % (len(SIZES), ", ".join(map(str, heights))))
-print("const LETTER letters[%d][63] = {" % len(SIZES))
-for k in range(len(SIZES)):
-    g = glyphs[k * 63:k * 63 + 63]
-    print("  {")
-    for i in range(0, 63, 9): print("    " + " ".join("{%d,%d}," % x for x in g[i:i + 9]))
-    print("  },")
-print("};")
-by = [bits[i] << 4 | bits[i + 1] for i in range(0, len(bits), 2)]
-print("const unsigned char letters_dots[%d] = {" % len(by))
-for i in range(0, len(by), 40): print(",".join(map(str, by[i:i + 40])) + ",")
-print("};")
+print("/* Made by arcade/tools/fontgen.py from Anton (copyright 2020 The Anton Project Authors) and Archivo Black (copyright 2017 The Archivo Black\n"
+      " * Project Authors). This file is under the SIL Open Font License, Version 1.1: https://openfontlicense.org. The rest of the program is not.\n"
+      " * Each letter: how wide, with the room at its sides, in thousandths of the em, and its outline, as in anton.h. */")
+for name, file in zip(("ANTON", "ARCHIVO"), sys.argv[1:]):
+    f = TTFont(file)
+    k = 1000 / f["head"].unitsPerEm
+    glyphs, names = f.getGlyphSet(), f.getBestCmap()
+    print("enum { WORDS_%s_CAP = %d };" % (name, round(f["OS/2"].sCapHeight * k)))
+    print("static const char *const words_%s[128] = {" % name.lower())
+    for c in range(32, 127):
+        g = names.get(c)
+        if g is None: continue
+        pen = DecomposingRecordingPen(glyphs)
+        glyphs[g].draw(pen)
+        at = lambda p: "%d %d" % (round(p[0] * k), round(p[1] * k))
+        out, first, here = [str(round(glyphs[g].width * k))], None, None
+        for op, p in pen.value:
+            if op == "moveTo": first = here = p[0]; out.append("M" + at(p[0]))
+            elif op == "lineTo": here = p[0]; out.append("L" + at(p[0]))
+            elif op == "qCurveTo":
+                if p[-1] is None: raise SystemExit("%s: an outline without a corner" % g)
+                for a, b in decomposeQuadraticSegment(p): out.append("Q" + at(a) + " " + at(b)); here = b
+            elif op == "closePath" and here != first: out.append("L" + at(first))
+        print("    [%d] = \"%s\"," % (c, " ".join(out)))
+    print("};")

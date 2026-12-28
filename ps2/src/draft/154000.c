@@ -48,22 +48,22 @@ extern OP_1549B0 D_0092F358;
 extern char *D_0092EF78;
 extern char *D_0092EF80;
 extern char *D_0092EF88;
-extern char D_0035E7B8[];
+extern char g_stage_textures[];
 extern char D_0035E7C0[];
 extern char D_003DD118[];
 extern char D_003DD150[];
 extern int *D_0092EF58;
-extern int *D_01D31E50;
-extern int D_0092EF60;
+extern int *g_scene3d_file;
+extern int g_stage_file;
 extern int D_0092EF68;
 extern int D_009BDA20;
-extern signed char D_0092F340;
-extern u16 D_0092F348;
+extern signed char g_stage_loaded;
+extern u16 g_stage_flags;
 extern u8 D_0092F358_2;
 extern u8 D_0092F359_2;
-extern u8 D_0092F35E_2;
-extern u8 D_0092F35F_2;
-extern u8 D_0092F360_2;
+extern u8 g_setting_wins_limit_as2;
+extern u8 game_language_as3;
+extern u8 g_board_area_as2;
 extern u8 D_0092F361_2;
 extern u8 D_0092F362_2;
 extern u8 D_0092F363_2;
@@ -72,45 +72,45 @@ extern u8 D_009CB271;
 extern u8 D_009CB272;
 
 extern /* loads the stage n: the picture and its parts, or one of the three-dimensional ones from the ninth on */ void
-func_001543F0(signed char);
-extern int func_0032C8B0(int, int);
+stage_load_with_3d(signed char);
+extern int file_part(int, int);
 extern int sprintf(char *, const char *, ...);
-extern s32 func_0030D4F0();
-extern void func_00154190(void);
-extern void func_0018F2B0(int);
-extern void func_001A3DB0(char *, void *);
-extern void func_001A40D0(char *, void *, int);
-extern void func_00309710(void);
-extern void func_00309730(void);
-extern void func_00322180(void);
-extern void func_003225E0(void *, int, void *, int, int);
-extern void func_00322A70(void);
-extern void func_0032C890(int, void *);
-extern void func_00336D50(void);
+extern s32 scene3d_draw_ask();
+extern void stage_3d_draw_ask(void);
+extern void sound_tables_free(int);
+extern void disc_file_read(char *, void *);
+extern void disc_file_read_checked(char *, void *, int);
+extern void scene3d_load(void);
+extern void scene3d_free(void);
+extern void clip_entries_restore(void);
+extern void movie_add_with_tables(void *, int, void *, int, int);
+extern void movies_free(void);
+extern void file_slot_set(int, void *);
+extern void settings_defaults(void);
 extern void game_options_default(void);
 extern void njReleaseTexture(void *);
 extern void njSetBackColor(int, int, int);
 
 /* 0x154190 */
-void func_00154190(void) {
-    if (!(D_0092F348 & 2)) {
-        func_0030D4F0();
+void stage_3d_draw_ask(void) {
+    if (!(g_stage_flags & 2)) {
+        scene3d_draw_ask();
     }
 }
 
 /* 0x1543F0 */
 /* loads the stage n: the picture and its parts, or one of the three-dimensional ones from the ninth on */
-void func_001543F0(signed char n) {
+void stage_load_with_3d(signed char n) {
     char buf[64];
     int *p;
     unsigned int i;
     HEAD_1543F0 *h;
     unsigned int k;
-    func_00322A70();
+    movies_free();
     if (D_009BDA20) {
-        p = D_01D31E50;
-        D_01D31E50 = 0;
-        func_00309730();
+        p = g_scene3d_file;
+        g_scene3d_file = 0;
+        scene3d_free();
     } else {
         if (D_0092EF58) {
             p = D_0092EF58;
@@ -119,22 +119,22 @@ void func_001543F0(signed char n) {
             D_0092EF80 = 0;
             D_0092EF78 = 0;
         }
-        func_0018F2B0(2);
-        njReleaseTexture(D_0035E7B8);
+        sound_tables_free(2);
+        njReleaseTexture(g_stage_textures);
         njReleaseTexture(D_0035E7C0);
     }
-    D_0092F340 = n;
+    g_stage_loaded = n;
     if (n < 9) {
         sprintf(buf, D_003DD118, n);
         D_0092EF58 = p;
-        func_001A40D0(buf, p, 0x380000);
-        func_0032C890(4, D_0092EF58);
-        D_0092EF70 = (HEAD_1543F0 *)func_0032C8B0(4, 0);
-        D_0092EF68 = func_0032C8B0(4, 1);
-        if (D_0092F340 == 4) {
-            D_0092EF60 = func_0032C8B0(4, 2);
+        disc_file_read_checked(buf, p, 0x380000);
+        file_slot_set(4, D_0092EF58);
+        D_0092EF70 = (HEAD_1543F0 *)file_part(4, 0);
+        D_0092EF68 = file_part(4, 1);
+        if (g_stage_loaded == 4) {
+            g_stage_file = file_part(4, 2);
         } else {
-            D_0092EF60 = 0;
+            g_stage_file = 0;
         }
         h = D_0092EF70;
         k = h->n;
@@ -151,30 +151,30 @@ void func_001543F0(signed char n) {
                 D_0092EF78 = ((char *)h) + off;
                 break;
             case 3:
-                func_00322180();
-                func_003225E0(h, 3, D_0035E7B8, 1, 0x100);
+                clip_entries_restore();
+                movie_add_with_tables(h, 3, g_stage_textures, 1, 0x100);
                 break;
             }
         }
         D_009BDA20 = 0;
     } else {
         njSetBackColor(0, 0, 0);
-        sprintf(buf, D_003DD150, D_0092F340 - 8);
-        D_01D31E50 = p;
-        func_001A3DB0(buf, p);
-        func_00309710();
+        sprintf(buf, D_003DD150, g_stage_loaded - 8);
+        g_scene3d_file = p;
+        disc_file_read(buf, p);
+        scene3d_load();
         D_009BDA20 = 1;
     }
 }
 
 /* 0x1549B0 */
 void game_options_default(void) {
-    func_00336D50();
+    settings_defaults();
     D_0092F358_2 = D_009CB272;
     D_0092F359_2 = D_009CB271;
-    D_0092F35E_2 = 0;
-    D_0092F35F_2 = 0;
-    D_0092F360_2 = 0;
+    g_setting_wins_limit_as2 = 0;
+    game_language_as3 = 0;
+    g_board_area_as2 = 0;
     D_0092F361_2 = 0x7F;
     D_0092F362_2 = 3;
     D_0092F363_2 = 3;

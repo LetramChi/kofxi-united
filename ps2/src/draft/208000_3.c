@@ -33,69 +33,69 @@ typedef struct {
     u16 k[6];
 } K_1A21D0;
 
-extern G_206530 *D_01C09BF8;
+extern G_206530 *g_colorset;
 extern K_1A21D0 pads[];
-extern u8 D_009E9480;
+extern u8 g_active_pad;
 
-extern s32 func_00205960(s32, s32, s32);
-extern s32 func_00208220(void);
-extern s32 func_00342AF0(s32, s32, u16);
-extern s32 func_00342B80(s32, s32, u16);
+extern s32 colorset_cursor_to_character(s32, s32, s32);
+extern s32 pad_direction_number(void);
+extern s32 menu_cursor_up_down_wrap(s32, s32, u16);
+extern s32 menu_cursor_left_right_wrap(s32, s32, u16);
 extern void *memset(void *, s32, u32);
-extern void func_0014E3F0(s32, s32);
-extern void func_002083A0(void);
-extern void func_00208660(void);
-extern void func_002097A0(void);
+extern void sound_play(s32, s32);
+extern void colorset_character_choose(void);
+extern void colorset_tasks_start(void);
+extern void colorset_leave_wait(void);
 extern void task_set(void (*)(void));
 
 /* 0x2083A0 */
-void func_002083A0(void) {
+void colorset_character_choose(void) {
     s32 x, y, r;
-    u16 k = pads[D_009E9480].k[1];
+    u16 k = pads[g_active_pad].k[1];
     if (k & 0x2000) {
-        if (D_01C09BF8->a == 0xFF) {
-            func_0014E3F0(0x126, 0);
-            task_set(func_002097A0);
+        if (g_colorset->a == 0xFF) {
+            sound_play(0x126, 0);
+            task_set(colorset_leave_wait);
         } else {
-            D_01C09BF8->z38 = 0;
-            D_01C09BF8->z40 = 0;
-            func_0014E3F0(0x126, 0);
-            memset(&D_01C09BF8->x, 0, 20);
-            task_set(func_00208660);
+            g_colorset->z38 = 0;
+            g_colorset->z40 = 0;
+            sound_play(0x126, 0);
+            memset(&g_colorset->x, 0, 20);
+            task_set(colorset_tasks_start);
             return;
         }
     } else if (k & 0x4000) {
-        if (D_01C09BF8->two == 0) {
-            func_0014E3F0(0x13E, 0);
-            task_set(func_002097A0);
+        if (g_colorset->two == 0) {
+            sound_play(0x13E, 0);
+            task_set(colorset_leave_wait);
         }
     }
-    x = D_01C09BF8->x;
-    y = D_01C09BF8->y;
-    if (D_01C09BF8->a != 0xFF) {
-        D_01C09BF8->x = func_00342B80(8, x, pads[D_009E9480].k[3]);
+    x = g_colorset->x;
+    y = g_colorset->y;
+    if (g_colorset->a != 0xFF) {
+        g_colorset->x = menu_cursor_left_right_wrap(8, x, pads[g_active_pad].k[3]);
     }
-    D_01C09BF8->y = func_00342AF0(7, D_01C09BF8->y, pads[D_009E9480].k[3]);
-    r = func_00208220();
-    if (D_01C09BF8->y == 4 || D_01C09BF8->y == 5) {
-        if (D_01C09BF8->a == 0xFF) {
+    g_colorset->y = menu_cursor_up_down_wrap(7, g_colorset->y, pads[g_active_pad].k[3]);
+    r = pad_direction_number();
+    if (g_colorset->y == 4 || g_colorset->y == 5) {
+        if (g_colorset->a == 0xFF) {
             y = 5;
-            D_01C09BF8->x = 6;
-            D_01C09BF8->y = 5;
+            g_colorset->x = 6;
+            g_colorset->y = 5;
         }
-        r = func_00205960(x + y * 8, D_01C09BF8->x + D_01C09BF8->y * 8, r);
+        r = colorset_cursor_to_character(x + y * 8, g_colorset->x + g_colorset->y * 8, r);
         if (r == 0xFF) {
-            D_01C09BF8->x = 7;
-            D_01C09BF8->y = 6;
+            g_colorset->x = 7;
+            g_colorset->y = 6;
         } else {
-            D_01C09BF8->x = r % 8;
-            D_01C09BF8->y = r / 8;
+            g_colorset->x = r % 8;
+            g_colorset->y = r / 8;
         }
     }
-    if (D_01C09BF8->y == 6) {
-        D_01C09BF8->a = 0xFF;
-        D_01C09BF8->x = 7;
+    if (g_colorset->y == 6) {
+        g_colorset->a = 0xFF;
+        g_colorset->x = 7;
     } else {
-        D_01C09BF8->a = D_01C09BF8->x + D_01C09BF8->y * 8;
+        g_colorset->a = g_colorset->x + g_colorset->y * 8;
     }
 }

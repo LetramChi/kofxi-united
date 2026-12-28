@@ -15,12 +15,12 @@ typedef struct {
     unsigned char b1080;        /* 1080: its script's state; 64 runs this frame, 128 */
 } SOBJ2;
 
-extern unsigned int D_009B6DC0;    /* fighters in the list */
+extern unsigned int g_draw_list_count;    /* fighters in the list */
 extern SOBJ2 *player_table[128];      /* the fighters to draw this frame */
-void func_0018B4F0(SOBJ2 *o);
-void func_0018B5A0(SOBJ2 *o);
+void fighter_check_facing(SOBJ2 *o);
+void fighter_turn_to_rival(SOBJ2 *o);
 
-int func_0014A8F0(SFLAGS *f)
+int flags_apply(SFLAGS *f)
 {
     f->now |= f->set;
     f->set = 0;
@@ -29,16 +29,16 @@ int func_0014A8F0(SFLAGS *f)
     return 0;
 }
 
-void func_0014A930(void *unused)
+void fighters_turn_marked(void *unused)
 {
     unsigned int i;
     SOBJ2 *o;
 
-    for (i = 0; i < D_009B6DC0; i++) {
+    for (i = 0; i < g_draw_list_count; i++) {
         o = player_table[i];
         if (o->b1080 & 64) {
-            func_0018B4F0(o);
-            func_0018B5A0(o);
+            fighter_check_facing(o);
+            fighter_turn_to_rival(o);
         }
     }
     return;

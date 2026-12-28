@@ -47,7 +47,9 @@ Flycast use. Open `kofxi.exe`: if the zip is not next to it, it asks where it is
 | `tools`, `config` | the build, and the tools the decompilation was made with |
 | `docs` | [the program](docs/program.md), [matching SHC's code](docs/matching.md), [the port](docs/port.md) |
 
-Most names are ours: `f_8C0A2060` is the function at that address, until somebody gives it a better one.
+The names are ours, and say what the code does (`sound_play`, `fighter_turn`); `config/names.tsv` has where each function is. What is
+only told apart by its number in a table keeps it (`action_class_12`), and the variables still without a name are called by their address,
+`g_` and eight digits. For a better name: `tools/names.py --rename sound_play a_better_name`.
 
 ## What is missing
 

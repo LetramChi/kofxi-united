@@ -52,24 +52,24 @@ typedef struct {
 
 /* what this file reads of a fighter */
 typedef struct {
-    short w0;                   /* 0: x */
-    short w2;                   /* 2: y */
+    short x;                    /* 0: x */
+    short y;                    /* 2: y */
     char unk4[60];
-    int l64;                   /* 64: pushed in x */
-    int l68;                   /* 68: in y */
+    int push_x;                /* 64: pushed in x */
+    int push_y;                /* 68: in y */
     char unk72[68];
-    unsigned char b140;         /* 140: flips */
+    unsigned char flips;        /* 140: flips */
     char unk141[3];
-    float f144;                 /* 144: scale x */
-    float f148;                 /* 148: scale y */
+    float scale_x;              /* 144: scale x */
+    float scale_y;              /* 148: scale y */
     char unk152[68];
-    unsigned int l220;         /* 220: the player */
+    unsigned int id;           /* 220: the player */
     char unk224[10];
-    unsigned short w234;        /* 234: the character */
-    unsigned short w236;        /* 236 */
-    unsigned short w238;        /* 238 */
+    unsigned short chr;         /* 234: the character */
+    unsigned short action;      /* 236 */
+    unsigned short last_action; /* 238 */
     char unk240[276];
-    unsigned char b516;         /* 516 */
+    unsigned char doing;        /* 516 */
     char unk517[111];
     unsigned short w628;        /* 628: the action */
     char unk630[15];
@@ -122,32 +122,32 @@ typedef struct {
     unsigned char b25;
     char pad26[2];
 } QUEUED;
-extern int D_009BD430;
+extern int g_file_slots;
 
-void f_8C0B9538(int x, int y, WATCH *w, int n);
+void debug_print_names(int x, int y, WATCH *w, int n);
 void njPrintColor(unsigned int c);
 void njPrint(int loc, const char *fmt, ...);
-int func_00198080(int a, int b);
-void func_00198140(void *a, int *b, int *c);
+int file_slots_status(int a, int b);
+void file_load(void *a, int *b, int *c);
 void njSetPaletteMode(int m);
 void njSetPaletteData(int a, int n, int d);
-void func_0018F420(int *p);
-void func_00197FF0(void);
-int func_0019B760(void);
+void free_and_clear(int *p);
+void file_slots_clear(void);
+int fixed_font_load(void);
 void syMemSet(void *d, int v, int n);
 void syFree(void *p);
-unsigned char func_0020A3A0(void);
-void func_00302D10(void);
-void f_8C0BE982(short n);
+unsigned char texture_queue_run(void);
+void menu_screen_picture_draw(void);
+void character_pixels_free(short n);
 unsigned int njCalcTexture(int f);
 void njSetTexture(void *tl);
 void njSetTextureNum(unsigned int n);
 int nuLoadTextureReq(void *tl);
 void nuReLoadTextureNum(unsigned int n, int a, int b, int c);
 void njReLoadTexturePartNum(unsigned int n, int a, int b, int c);
-double func_001A04B0(void);
+double frame_time_ms(void);
 void njReadTexturePartNum(unsigned int n, int a, int b, int c);
-void func_001A0560();
+void halt();
 
 /* a part of a texture to read back */
 typedef struct {
@@ -222,10 +222,10 @@ void njExecuteFade();
 void njFadeEnable(void);
 void njFadeDisable(void);
 void njTextureFilterMode(int m);
-extern unsigned char D_009BD9C8;
-extern float D_009BD9C0;
-extern int D_009BDB30_2;
-extern int D_009BDB2C_2;
+extern unsigned char g_fade_flags;
+extern float g_fade_level;
+extern int g_view_left_as2;
+extern int g_view_top_as2;
 typedef struct { float x; float y; float z; } NJS_POINT3;
 typedef struct { float x; float y; } NJS_POINT2;
 void njDrawTexture3DHEx(CORNER *v, int n, int a);
@@ -237,10 +237,10 @@ void njDrawLine3DExSetStrip(NJS_POINT3 *p, int n);
 void njDrawLine2DExSetList();
 void njDrawLine2DExSetStrip();
 void njDrawPolygon3DEx(PVTX *v, int n, int a);
-void func_00314430();
-void func_00303A30(TEXUSER *p);
-void func_00303B20(TEXUSER *p);
-void func_00303D60(CORNER *v, int n, int a, int b);
+void circle_add();
+void draw_round_shape(TEXUSER *p);
+void draw_tiled_shape(TEXUSER *p);
+void draw_textured(CORNER *v, int n, int a, int b);
 #define njAbs(n) ((float)game_fabsf((float)(n)))
 typedef struct {
     TEXUSER *l0;
@@ -248,23 +248,23 @@ typedef struct {
     char pad6[2];
 } TEXENT;
 
-unsigned char D_01D11500 = 0;                /* draw with depth */
-extern int D_01D11508;
-int D_003663C0 = -1;               /* the second texture queue's place */
+unsigned char g_draw_with_depth = 0;                /* draw with depth */
+extern int g_debug_palette;
+int g_texture_queue_at = -1;               /* the second texture queue's place */
 
-extern unsigned int D_009BA208[];  /* drawing flags */
+extern unsigned int g_debug_bits[];  /* drawing flags */
 extern unsigned int g_8C12ABEC[];  /* the colour of each kind of box */
-float f_8C08D452(void);
-void func_003046E0(float w, unsigned int col, int a, float *pts, float z, int n);
-void func_00304290(float w, unsigned int col, int a, float *pts, float z, int n);
-void func_00304B30(PVTX *v, int n, int a);
+float depth_front(void);
+void draw_line_strip(float w, unsigned int col, int a, float *pts, float z, int n);
+void draw_lines(float w, unsigned int col, int a, float *pts, float z, int n);
+void draw_flat(PVTX *v, int n, int a);
 
 /* the file's variables, in the order they have in RAM (8C25B250-8C27CA80) */
-unsigned short D_01DE4310;
-TEXENT D_01D11540[256];
-unsigned short D_01D11530;
-unsigned short D_01D11528;              /* how many are queued */
-unsigned short D_01D11520;
+unsigned short g_texture_reads_count;
+TEXENT g_texture_users[256];
+unsigned short g_texture_users_count;
+unsigned short g_texture_queue_count;              /* how many are queued */
+unsigned short g_texture_queue2_count;
 QUEUED g_8C25BA5C[4096];
 PEND g_8C277A5C[1024];
 unsigned short D_01D11518;              /* how many were queued last frame */
@@ -272,24 +272,24 @@ unsigned short D_01D11510;
 QUEUED g_8C27CA60[1];                   /* the second queue */
 unsigned int g_8C27CA7C;               /* texture memory in use */
 
-void func_00312B40(void *v, int n);
+void njDrawPolygon2DExSetData(void *v, int n);
 
 #ifdef NON_MATCHING
 /* 0x303610, not matching yet */
-int func_00303610(void *a)
+int debug_palette_load(void *a)
 {
-    if (func_00198080(0, 0) == -1) {
-        func_00198140(a, &D_009BD430, &D_01D11508);
+    if (file_slots_status(0, 0) == -1) {
+        file_load(a, &g_file_slots, &g_debug_palette);
     }
-    if (func_00198080(0, 0) != -2) {
-        if (D_01D11508) {
+    if (file_slots_status(0, 0) != -2) {
+        if (g_debug_palette) {
             njSetPaletteMode(0);
-            njSetPaletteData(608, 160, D_01D11508);
-            func_0018F420(&D_01D11508);
-            func_00197FF0();
+            njSetPaletteData(608, 160, g_debug_palette);
+            free_and_clear(&g_debug_palette);
+            file_slots_clear();
             return 1;
         } else {
-            func_00197FF0();
+            file_slots_clear();
             return -1;
         }
     }
@@ -297,23 +297,23 @@ int func_00303610(void *a)
 }
 #endif
 
-void func_00303640(void)
+void texture_queue_mark(void)
 {
-    D_01D11518 = D_01D11528;
-    D_01D11510 = D_01D11520;
+    D_01D11518 = g_texture_queue_count;
+    D_01D11510 = g_texture_queue2_count;
 }
 
-int func_00303670(void)
+int fixed_font_load_ok(void)
 {
-    if (func_0019B760() < 0) {
+    if (fixed_font_load() < 0) {
         return -1;
     }
     return 0;
 }
 
-int func_003036A0(void)
+int textures_are_loaded(void)
 {
-    if (D_003663C0 == -1) {
+    if (g_texture_queue_at == -1) {
         return 1;
     }
     return 0;
@@ -322,14 +322,14 @@ int func_003036A0(void)
 #ifdef NON_MATCHING
 /* 0x3036C0, not matching yet */
 /* empty the queue */
-void func_003036C0(void)
+void texture_queue_clear(void)
 {
     char i;
     QUEUED *q;
 
-    D_01D11528 = 0;
-    D_01D11520 = 0;
-    D_003663C0 = -1;
+    g_texture_queue_count = 0;
+    g_texture_queue2_count = 0;
+    g_texture_queue_at = -1;
     for (i = 0; i < 4096; i++) {
         q = &g_8C25BA5C[i];
         q->w22 = 255;
@@ -340,11 +340,11 @@ void func_003036C0(void)
 #ifdef NON_MATCHING
 /* 0x3036D0, not matching yet */
 /* queue something of kind 0 */
-int func_003036D0(int a)
+int texture_queue_add(int a)
 {
     int n;
 
-    n = D_01D11528;
+    n = g_texture_queue_count;
     if (n == 4096) {
         return -1;
     }
@@ -355,7 +355,7 @@ int func_003036D0(int a)
     g_8C25BA5C[n].l12 = 0;
     g_8C25BA5C[n].l16 = 0;
     g_8C25BA5C[n].l8 = 0;
-    D_01D11528++;
+    g_texture_queue_count++;
     return 0;
 }
 #endif
@@ -364,7 +364,7 @@ int func_003036D0(int a)
 /* 0x20A3A0, not matching yet */
 /* do what is queued, loading textures while there is time left in the frame; returns 1 once
  * the queue is empty */
-unsigned char func_0020A3A0(void)
+unsigned char texture_queue_run(void)
 {
     int i;
     int j;
@@ -377,18 +377,18 @@ unsigned char func_0020A3A0(void)
     short w4;
     unsigned int mem;
 
-    n = D_01D11528;
-    if (D_003663C0 == -1) {
-        D_003663C0 = 0;
+    n = g_texture_queue_count;
+    if (g_texture_queue_at == -1) {
+        g_texture_queue_at = 0;
     }
-    for (i = D_003663C0; i < n; i++) {
+    for (i = g_texture_queue_at; i < n; i++) {
         done = 1;
         switch (kind = g_8C25BA5C[i].b24 & 15) {
         case 0:
             done = 0;
             mem = njCalcTexture(0);
             njSetTexture((void *)g_8C25BA5C[i].l0);
-            while ((t = func_001A04B0()) < 13) {
+            while ((t = frame_time_ms()) < 13) {
                 done = nuLoadTextureReq((void *)g_8C25BA5C[i].l0);
                 if (done == -1) {
                     done = nuLoadTextureReq((void *)g_8C25BA5C[i].l0);
@@ -427,35 +427,35 @@ unsigned char func_0020A3A0(void)
             }
         }
         if (g_8C25BA5C[i].b24 & 32) {
-            f_8C0BE982(g_8C25BA5C[i].w22);
+            character_pixels_free(g_8C25BA5C[i].w22);
         }
     }
     if (i >= n) {
-        D_003663C0 = -1;
-        D_01D11528 = 0;
+        g_texture_queue_at = -1;
+        g_texture_queue_count = 0;
         return 1;
     } else {
-        D_003663C0 = i;
+        g_texture_queue_at = i;
         return 0;
     }
 }
 #endif
 
-extern void func_00302EA0(int, int, int, int, int, int, int, int, int, int, int, int);
+extern void menu_quad_add(int, int, int, int, int, int, int, int, int, int, int, int);
 /* the same for the second queue, once the first is empty */
-void func_00302D10(void)
+void menu_screen_picture_draw(void)
 {
-    func_00302EA0(0, -0x10, -0x57C3, 0x280, 0x1E0, 0, 0, 0x280, 0x1E0, 0xFF, 0, 0x10);
+    menu_quad_add(0, -0x10, -0x57C3, 0x280, 0x1E0, 0, 0, 0x280, 0x1E0, 0xFF, 0, 0x10);
 }
 
 #ifdef NON_MATCHING
 /* 0x3036E0, not matching yet */
-void func_003036E0(void)
+void texture_reads_clear(void)
 {
     unsigned char i;
     PEND *p;
 
-    D_01DE4310 = 0;
+    g_texture_reads_count = 0;
     p = g_8C277A5C;
     for (i = 0; i < 1024; i++) {
         p->l0 = 0;
@@ -467,13 +467,13 @@ void func_003036E0(void)
 }
 #endif
 
-void func_00350D80(void)
+void texture_reads_forget(void)
 {
-    D_01DE4310 = 0;
+    g_texture_reads_count = 0;
 }
 
 /* set up where a sprite's pixels come from */
-void func_003036F0(SPRSRC *x)
+void sprite_source_clear(SPRSRC *x)
 {
     int i;
 
@@ -493,27 +493,27 @@ void func_003036F0(SPRSRC *x)
     }
 }
 
-void func_00303750(void)
+void texture_users_clear(void)
 {
     int i;
     TEXENT *p;
 
-    p = D_01D11540;
+    p = g_texture_users;
     for (i = 0; i < 256; i++) {
         p->l0 = 0;
         p->w4 = 0;
         p++;
     }
-    D_01D11530 = 0;
+    g_texture_users_count = 0;
 }
 
-int func_003037C0(TEXUSER *x, short b)
+int texture_user_add(TEXUSER *x, short b)
 {
-    if (D_01D11530 < 256) {
+    if (g_texture_users_count < 256) {
         if (x->l4->nbTexture > x->w128) {
-            D_01D11540[D_01D11530].l0 = x;
-            D_01D11540[D_01D11530].w4 = b;
-            D_01D11530++;
+            g_texture_users[g_texture_users_count].l0 = x;
+            g_texture_users[g_texture_users_count].w4 = b;
+            g_texture_users_count++;
             return 1;
         }
     }
@@ -521,7 +521,7 @@ int func_003037C0(TEXUSER *x, short b)
 }
 
 /* draw everything that was put down this frame */
-void func_00303830(void)
+void draw_frame(void)
 {
     int i;
     int j;
@@ -529,12 +529,12 @@ void func_00303830(void)
     PVTX pt[4];
     TEXUSER *p;
 
-    if (D_009BD9C8 & 2) {
-        njExecuteFade(D_009BD9C0);
+    if (g_fade_flags & 2) {
+        njExecuteFade(g_fade_level);
         njFadeEnable();
     }
-    for (i = 0; i < D_01D11530; i++) {
-        p = D_01D11540[i].l0;
+    for (i = 0; i < g_texture_users_count; i++) {
+        p = g_texture_users[i].l0;
         if (p == 0) {
             continue;
         }
@@ -547,7 +547,7 @@ void func_00303830(void)
             }
             njSetTexture(p->l4);
             njSetTextureNum(p->w128);
-            func_00303D60(p->v, 4, p->l124, 0);
+            draw_textured(p->v, 4, p->l124, 0);
             break;
         case 1:
             for (j = 0; j < 4; j++) {
@@ -556,34 +556,34 @@ void func_00303830(void)
                 pt[j].z = p->v[j].z;
                 pt[j].col = p->v[j].l20;
             }
-            func_00304B30(pt, 4, p->l124);
+            draw_flat(pt, 4, p->l124);
             break;
         case 2:
-            func_00303A30(p);
+            draw_round_shape(p);
             break;
         case 3:
-            func_00303B20(p);
+            draw_tiled_shape(p);
             break;
         }
     }
-    if (D_009BD9C8 & 2) {
+    if (g_fade_flags & 2) {
         njFadeDisable();
     }
 }
 
 /* a round one */
-void func_00303A30(TEXUSER *p)
+void draw_round_shape(TEXUSER *p)
 {
     float x;
     float y;
 
-    x = p->v[0].x - (float)(short)D_009BDB30_2;
-    y = p->v[0].y - (float)(short)D_009BDB2C_2;
-    func_00314430(p->v[0].l20, 1.0f, x, y, p->v[0].z, njAbs(p->v[0].x - p->v[2].x) / 2.0f, 56);
+    x = p->v[0].x - (float)(short)g_view_left_as2;
+    y = p->v[0].y - (float)(short)g_view_top_as2;
+    circle_add(p->v[0].l20, 1.0f, x, y, p->v[0].z, njAbs(p->v[0].x - p->v[2].x) / 2.0f, 56);
 }
 
 /* one made of tiles: the same four corners, moved along */
-void func_00303B20(TEXUSER *p)
+void draw_tiled_shape(TEXUSER *p)
 {
     int unused;
     CORNER v[4];
@@ -626,7 +626,7 @@ void func_00303B20(TEXUSER *p)
             p->v[3].x = v[3].x + (float)(w * col);
             p->v[3].y = v[3].y + (float)(h * row);
             p->v[3].z = v[3].z + z;
-            func_00303D60(p->v, 4, p->l124, 0);
+            draw_textured(p->v, 4, p->l124, 0);
             z += 9.99999975e-05f;
             tex++;
         }
@@ -637,7 +637,7 @@ void func_00303B20(TEXUSER *p)
 /* a textured shape, from the stage's coordinates to the screen's */
 extern void func_0019F450(CORNER *v, int n, int a);
 extern void func_0019F3E0(CORNER *v, int n, int a);
-void func_00303D60(CORNER *v, int n, int a, int b) {
+void draw_textured(CORNER *v, int n, int a, int b) {
     int cy;
     int cx;
     int i;
@@ -645,11 +645,11 @@ void func_00303D60(CORNER *v, int n, int a, int b) {
     CORNER *q;
 
     q = buf;
-    if (D_01D11500) {
+    if (g_draw_with_depth) {
         for (i = 0; i < n; i++) {
-cx = (short)D_009BDB30_2;
+cx = (short)g_view_left_as2;
 q->x = v->x - cx;
-cy = (short)D_009BDB2C_2;
+cy = (short)g_view_top_as2;
 q->y = 480.0f - (v->y - cy);
             q->z = v->z;
             q->u = v->u;
@@ -662,8 +662,8 @@ q->y = 480.0f - (v->y - cy);
         func_0019F450(buf, n, a);
     } else {
         for (i = 0; i < n; i++) {
-            q->x = v->x - (float)(short)D_009BDB30_2;
-            q->y = v->y - (float)(short)D_009BDB2C_2;
+            q->x = v->x - (float)(short)g_view_left_as2;
+            q->y = v->y - (float)(short)g_view_top_as2;
             q->z = v->z;
             q->u = v->u;
             q->v = v->v;
@@ -686,18 +686,18 @@ static int double_seen(double x)
 #endif
 
 /* loose lines */
-void func_00304290(float w, unsigned int col, int a, float *pts, float z, int n)
+void draw_lines(float w, unsigned int col, int a, float *pts, float z, int n)
 {
     NJS_POINT3 p3[16];
     NJS_POINT2 p2[16];
     NJS_POINT2 *p;
     int i;
     njDrawLineExStart(w, col, a);
-    if (D_01D11500) {
+    if (g_draw_with_depth) {
         p = (NJS_POINT2 *)pts;
         for (i = 0; i < n; i++) {
-            p3[i].x = p->x - ((float)((short)D_009BDB30_2));
-            p3[i].y = 480.0f - (p->y - ((float)((short)D_009BDB2C_2)));
+            p3[i].x = p->x - ((float)((short)g_view_left_as2));
+            p3[i].y = 480.0f - (p->y - ((float)((short)g_view_top_as2)));
             p3[i].z = z;
             p++;
         }
@@ -706,8 +706,8 @@ void func_00304290(float w, unsigned int col, int a, float *pts, float z, int n)
     } else {
         p = (NJS_POINT2 *)pts;
         for (i = 0; i < n; i++) {
-            p2[i].x = p->x - ((float)((short)D_009BDB30_2));
-            p2[i].y = p->y - ((float)((short)D_009BDB2C_2));
+            p2[i].x = p->x - ((float)((short)g_view_left_as2));
+            p2[i].y = p->y - ((float)((short)g_view_top_as2));
             p++;
         }
 
@@ -717,18 +717,18 @@ void func_00304290(float w, unsigned int col, int a, float *pts, float z, int n)
 }
 
 /* a line through all of them */
-void func_003046E0(float w, unsigned int col, int a, float *pts, float z, int n)
+void draw_line_strip(float w, unsigned int col, int a, float *pts, float z, int n)
 {
     NJS_POINT3 p3[16];
     NJS_POINT2 p2[16];
     NJS_POINT2 *p;
     int i;
     njDrawLineExStart(w, col, a);
-    if (D_01D11500) {
+    if (g_draw_with_depth) {
         p = (NJS_POINT2 *)pts;
         for (i = 0; i < n; i++) {
-            p3[i].x = p->x - ((float)((short)D_009BDB30_2));
-            p3[i].y = 480.0f - (p->y - ((float)((short)D_009BDB2C_2)));
+            p3[i].x = p->x - ((float)((short)g_view_left_as2));
+            p3[i].y = 480.0f - (p->y - ((float)((short)g_view_top_as2)));
             p3[i].z = z;
             p++;
         }
@@ -737,8 +737,8 @@ void func_003046E0(float w, unsigned int col, int a, float *pts, float z, int n)
     } else {
         p = (NJS_POINT2 *)pts;
         for (i = 0; i < n; i++) {
-            p2[i].x = p->x - ((float)((short)D_009BDB30_2));
-            p2[i].y = p->y - ((float)((short)D_009BDB2C_2));
+            p2[i].x = p->x - ((float)((short)g_view_left_as2));
+            p2[i].y = p->y - ((float)((short)g_view_top_as2));
             p++;
         }
 
@@ -748,17 +748,17 @@ void func_003046E0(float w, unsigned int col, int a, float *pts, float z, int n)
 }
 
 /* a flat shape */
-void func_00304B30(PVTX *v, int n, int a)
+void draw_flat(PVTX *v, int n, int a)
 {
     PVTX *p;
     PVTX buf[56];
     int i;
 
-    if (D_01D11500) {
+    if (g_draw_with_depth) {
         p = v;
         for (i = 0; i < n; i++) {
-            buf[i].x = p->x - (float)(short)D_009BDB30_2;
-            buf[i].y = 480.0f - (p->y - (float)(short)D_009BDB2C_2);
+            buf[i].x = p->x - (float)(short)g_view_left_as2;
+            buf[i].y = 480.0f - (p->y - (float)(short)g_view_top_as2);
             buf[i].z = p->z;
             buf[i].col = p->col;
             p++;
@@ -767,26 +767,26 @@ void func_00304B30(PVTX *v, int n, int a)
     } else {
         p = v;
         for (i = 0; i < n; i++) {
-            buf[i].x = p->x - (float)(short)D_009BDB30_2;
-            buf[i].y = p->y - (float)(short)D_009BDB2C_2;
+            buf[i].x = p->x - (float)(short)g_view_left_as2;
+            buf[i].y = p->y - (float)(short)g_view_top_as2;
             buf[i].z = p->z;
             buf[i].col = p->col;
             p++;
         }
-        func_00312B40(buf, n);
+        njDrawPolygon2DExSetData(buf, n);
     }
 }
 
-int func_00305010(SPRSRC *x, NJS_TEXLIST *tl, unsigned char **src)
+int sprite_source_set(SPRSRC *x, NJS_TEXLIST *tl, unsigned char **src)
 {
-    func_003036F0(x);
+    sprite_source_clear(x);
     x->l4 = tl;
     x->l0 = src;
     return 0;
 }
 
 /* one colour for its four corners */
-void func_00305060(SPRSRC *x, unsigned int col, unsigned int ocol)
+void sprite_source_color(SPRSRC *x, unsigned int col, unsigned int ocol)
 {
     int i;
 
@@ -796,9 +796,9 @@ void func_00305060(SPRSRC *x, unsigned int col, unsigned int ocol)
     }
 }
 
-unsigned char **func_0018DA90(short n);
-extern NJS_TEXLIST D_003636E8;
-extern NJS_TEXLIST D_003D0A18;
+unsigned char **character_data(short n);
+extern NJS_TEXLIST g_common_textures;
+extern NJS_TEXLIST g_effect_textures;
 #define SRC_CASES_A \
     case 0x100: case 0x200: case 0x400: case 0x800: case 0x1000: case 0x2000: case 0x8000: \
     case 0x200000: case 0x400000: case 0x800000: case 0x1000000: case 0x80000: case 0x100000
@@ -806,7 +806,7 @@ extern NJS_TEXLIST D_003D0A18;
     case 0x10000: case 0x20000: case 0x40000
 
 /* the same from another source, checking that it is one of that kind */
-int func_00305090(unsigned int kind, short n, SPRSRC *x, SPRSRC *src)
+int sprite_source_copy(unsigned int kind, short n, SPRSRC *x, SPRSRC *src)
 {
     int i;
     unsigned int k;
@@ -838,7 +838,7 @@ int func_00305090(unsigned int kind, short n, SPRSRC *x, SPRSRC *src)
         x->l8 = 0x2000;
         break;
     default:
-        func_001A0560();
+        halt();
         break;
     }
     x->l12 = src->l12;
@@ -853,37 +853,37 @@ int func_00305090(unsigned int kind, short n, SPRSRC *x, SPRSRC *src)
     x->b61 = src->b61;
     switch (k) {
     SRC_CASES_A:
-        if (x->l4 != &D_003636E8) {
-            func_001A0560();
+        if (x->l4 != &g_common_textures) {
+            halt();
         }
         break;
     SRC_CASES_B:
-        if (x->l4 != &D_003D0A18) {
-            func_001A0560();
+        if (x->l4 != &g_effect_textures) {
+            halt();
         }
         break;
     case 0x4000:
         break;
     default:
-        func_001A0560();
+        halt();
         break;
     }
     switch (k) {
     SRC_CASES_A:
-        r = func_0018DA90(n);
+        r = character_data(n);
         if (x->l0 != r) {
-            func_001A0560();
+            halt();
         }
         break;
     SRC_CASES_B:
         if (x->l0 != 0) {
-            func_001A0560();
+            halt();
         }
         break;
     case 0x4000:
         break;
     default:
-        func_001A0560();
+        halt();
         break;
     }
     x->l20 = 0xA5A5F00F;
@@ -913,4 +913,4 @@ typedef struct {
     int az;
     int filter;                /* 92 */
 } PIECE;
-void func_0016A750(NJS_POINT3 *c, NJS_POINT3 *p, int *ang, NJS_POINT3 *out);
+void point_turn(NJS_POINT3 *c, NJS_POINT3 *p, int *ang, NJS_POINT3 *out);

@@ -20,64 +20,64 @@ typedef struct {
     s32 e;
 } Q_303260_302280;
 
-extern Q_303260_302280 D_01CB0D00[];
+extern Q_303260_302280 g_menu_quads[];
 extern u32 D_01CB0C60;
-extern u32 D_01CB0C68;
+extern u32 g_menu_quads_count;
 
-extern void func_00301AC0(void);
-extern void func_003020A0(void);
-extern void func_003021D0(void);
-extern void func_00302280(Q_303260_302280 *);
-extern void func_00302330(s32);
-extern void func_00302410(Q_303260_302280 *);
-extern void func_00303170(Q_303260_302280 *, u32);
-extern void func_00303260(void);
+extern void menu_packet_begin(void);
+extern void menu_page_quads_send(void);
+extern void menu_font_page_send(void);
+extern void menu_own_page_send(Q_303260_302280 *);
+extern void menu_page_send(s32);
+extern void menu_quad_draw(Q_303260_302280 *);
+extern void menu_quads_sort(Q_303260_302280 *, u32);
+extern void menu_quads_draw(void);
 
 /* 0x303260 */
-void func_00303260(void) {
+void menu_quads_draw(void) {
     u32 i;
-    func_00303170(D_01CB0D00, D_01CB0C68);
+    menu_quads_sort(g_menu_quads, g_menu_quads_count);
     D_01CB0C60 = 0;
-    func_00301AC0();
-    for (i = 0; i < D_01CB0C68; i++) {
-        if (D_01CB0D00[i].b & 0x10) {
+    menu_packet_begin();
+    for (i = 0; i < g_menu_quads_count; i++) {
+        if (g_menu_quads[i].b & 0x10) {
             if (D_01CB0C60) {
-                func_003020A0();
-                func_00301AC0();
+                menu_page_quads_send();
+                menu_packet_begin();
                 D_01CB0C60 = 0;
             }
-            func_00302410(&D_01CB0D00[i]);
-            func_003021D0();
-            func_00301AC0();
-        } else if (D_01CB0D00[i].b & 0x20) {
+            menu_quad_draw(&g_menu_quads[i]);
+            menu_font_page_send();
+            menu_packet_begin();
+        } else if (g_menu_quads[i].b & 0x20) {
             if (D_01CB0C60) {
-                func_003020A0();
-                func_00301AC0();
+                menu_page_quads_send();
+                menu_packet_begin();
                 D_01CB0C60 = 0;
             }
-            func_00302410(&D_01CB0D00[i]);
-            func_00302280(&D_01CB0D00[i]);
-            func_00301AC0();
-        } else if (D_01CB0D00[i].b & 0x40) {
+            menu_quad_draw(&g_menu_quads[i]);
+            menu_own_page_send(&g_menu_quads[i]);
+            menu_packet_begin();
+        } else if (g_menu_quads[i].b & 0x40) {
             if (D_01CB0C60) {
-                func_003020A0();
-                func_00301AC0();
+                menu_page_quads_send();
+                menu_packet_begin();
                 D_01CB0C60 = 0;
             }
-            func_00302410(&D_01CB0D00[i]);
-            func_00302330(D_01CB0D00[i].b & 15);
-            func_00301AC0();
+            menu_quad_draw(&g_menu_quads[i]);
+            menu_page_send(g_menu_quads[i].b & 15);
+            menu_packet_begin();
         } else {
-            func_00302410(&D_01CB0D00[i]);
+            menu_quad_draw(&g_menu_quads[i]);
             D_01CB0C60++;
             if (D_01CB0C60 >= 0xB8) {
-                func_003020A0();
-                func_00301AC0();
+                menu_page_quads_send();
+                menu_packet_begin();
                 D_01CB0C60 = 0;
             }
         }
     }
     if (D_01CB0C60) {
-        func_003020A0();
+        menu_page_quads_send();
     }
 }

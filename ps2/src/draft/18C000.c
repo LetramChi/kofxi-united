@@ -5,9 +5,9 @@
 
 extern s8 D_009BDB88[];
 
-extern s16 func_0018CC20(s32, s32);
+extern s16 power_gauge_of(s32, s32);
 
 /* 0x18CC20 */
-s16 func_0018CC20(s32 arg0, s32 arg1) {
+s16 power_gauge_of(s32 arg0, s32 arg1) {
     return *(s16 *)((arg1 * 4) + (D_009BDB88 + (arg0 * 0x248)));
 }

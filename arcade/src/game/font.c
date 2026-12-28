@@ -166,44 +166,44 @@ long nuLoadTexture(NJS_TEXLIST *tl);
 unsigned long syTmrGetCount(void);
 unsigned long syTmrDiffCount(unsigned long a, unsigned long b);
 unsigned long syTmrCountToMicro(unsigned long c);
-void *f_8C0DDFFC(char *name);
-void f_8C0A9C54(void);
+void *picture_read(char *name);
+void file_slots_close(void);
 void nuLoadTextureReqStop(void);
 void syFree(void *p);
 void njReleaseTexture(NJS_TEXLIST *tl);
 void syMallocStat(long *total, long *largest);
-void f_8C079B32(void (*func)(TASK *t), TASK *t);
-void f_8C0C77EC(TASK *t);
-void f_8C0C7FD4(TASK *t, long i);
+void task_set(void (*func)(TASK *t), TASK *t);
+void message_window_task(TASK *t);
+void message_draw_character(TASK *t, long i);
 void njSetTextureNum(unsigned long n);
 void njTextureFilterMode(long mode);
 void njPushMatrixEx(void);
 void njPopMatrixEx(void);
-void f_8C079A54(TASK *t);
-TASK *f_8C079918(long func, const char *name, long prio, long size, TASK *parent);
+void task_end(TASK *t);
+TASK *task_start(long func, const char *name, long prio, long size, TASK *parent);
 void njSetTextureName(NJS_TEXNAME *texname, void *addr, unsigned long globalIndex, unsigned long attr);
-void f_8C0C854C(TASK *t);
-void f_8C0C85EC(TASK *t);
-void f_8C0C8658(TASK *t);
-void f_8C0C8758(long a);
-void f_8C0C9634(TASK *t);
-void f_8C0A9CB8(void);
-char f_8C0C9AB0(char *name, char kind);
-char f_8C0C9B82(NJS_TEXLIST *tl, char bank, long n, long a);
-void f_8C0C99F4(TASK *t);
-char *f_8C0C9EEC(unsigned char k);
-char f_8C0A9D9C(long a, long b);
-void f_8C0AA340(char *name, char *buf, void **out);
-long f_8C0ED4F4(void *src, void **dst, long n);
-long f_8C0C9C20(struct PVRH *h, NJS_TEXLIST *tl, char bank, long n, long a);
+void message_scroll_line(TASK *t);
+void message_scroll_wait(TASK *t);
+void message_scroll_end(TASK *t);
+void fixed_font_color(long a);
+void message_font_task(TASK *t);
+void file_slots_clear(void);
+char file_load_step(char *name, char kind);
+char message_font_textures(NJS_TEXLIST *tl, char bank, long n, long a);
+void messages_task(TASK *t);
+char *message_file_name(unsigned char k);
+char file_slots_status(long a, long b);
+void file_load(char *name, char *buf, void **out);
+long unpack_in_time(void *src, void **dst, long n);
+long message_font_make(struct PVRH *h, NJS_TEXLIST *tl, char bank, long n, long a);
 void *syMalloc(long size);
-void f_8C0DE6C2(struct PVRH *h, char bank, long a);
+void picture_palette(struct PVRH *h, char bank, long a);
 void njSetTextureInfo(void *info, void *tex, long attr, long w, long h);
 long nuLoadTextureReq(NJS_TEXLIST *tl);
-float f_8C095064(void);
+float frame_time_ms(void);
 long vsprintf(char *buf, const char *fmt, va_list ap);
-void f_8C0C8CA8(long x, long y, char c);
-void f_8C0C8F68(long x, long y, char c, float z);
+void fixed_font_character(long x, long y, char c);
+void fixed_font_character_depth(long x, long y, char c, float z);
 void njUnitMatrix(float *m);
 void njScale(float *m, float sx, float sy, float sz);
 void njCalcPoint(float *m, float *ps, float *pd);
@@ -215,42 +215,42 @@ void njDrawTexture2DExEnd(void);
 
 extern NJS_TEXNAME g_8C12EF44[1];
 extern NJS_TEXNAME g_8C12EF50[1];
-extern NJS_TEXLIST g_8C12EF5C;
+extern NJS_TEXLIST g_font_textures;
 extern NJS_PVPDATA g_8C12EF64;
-extern SETTINGS g_8C369E10;
-extern SCREEN g_8C369EA0;
-extern char g_8C12EDA4;
-extern void *g_8C12EDA0;
-extern char g_8C35A398[];
+extern SETTINGS g_game_settings;
+extern SCREEN g_screen;
+extern char g_messages_status;
+extern void *g_message_font_infos;
+extern char g_file_slots[];
 extern MESNAME g_8C12EDA8[];
-extern void *g_8C12ED94;
-extern void *g_8C12ED98;
-extern void *g_8C12ED9C;
+extern void *g_file_packed;
+extern void *g_file_unpacked;
+extern void *g_message_font_names;
 extern NJS_PVPDATA g_8C12EDC0;
 extern unsigned long g_8C12EF70[];
 extern float g_8C12EFA0[4];
 
 /* the file's variables, in the order they have in RAM (8C35BE7C-8C35C128) */
-FONT g_8C35BE7C;
-NJS_TEXLIST g_8C35BE94;
+FONT g_font;
+NJS_TEXLIST g_fixed_font;
 char g_8C35BE9C;
 long g_8C35BEA0;
 long g_8C35BEA4;
-float g_8C35BEA8;
-char g_8C35BEAC;
-char g_8C35BEAD;
-long g_8C35BEB0;
+float g_message_depth;
+char g_message_step;
+char g_message_font_step;
+long g_fixed_font_color;
 NJS_TEXNAME g_8C35BEB4;
 char g_8C35BEC0[32];
-NJS_TEXLIST g_8C35BEE0;
+NJS_TEXLIST g_message_font;
 unsigned char g_8C35BEE8[12];           /* nothing refers to it */
-void *g_8C35BEF4[4];
+void *g_message_font_files[4];
 char g_8C35BF04[32];
-unsigned long g_8C35BF24;
+unsigned long g_round_flags;
 char g_8C35BF28[512];
 
 /* loads the font: its palette into bank 96, its texture (Japanese or not) and its cut table */
-void f_8C0C7308(void)
+void font_load(void)
 {
     FONT *f;
     SETTINGS *s;
@@ -261,26 +261,26 @@ void f_8C0C7308(void)
     nuLoadPaletteFile("font.pvp", &g_8C12EF64);
     njSetPaletteMode(g_8C12EF64.mode);
     njSetPaletteData(96, g_8C12EF64.count, g_8C35BF04);
-    s = &g_8C369E10;
+    s = &g_game_settings;
     if (s->b4 == 0) {
-        g_8C12EF5C.textures = g_8C12EF44;
+        g_font_textures.textures = g_8C12EF44;
     } else {
-        g_8C12EF5C.textures = g_8C12EF50;
+        g_font_textures.textures = g_8C12EF50;
     }
-    g_8C12EF5C.nbTexture = 1;
+    g_font_textures.nbTexture = 1;
     t0 = syTmrGetCount();
     t1 = syTmrGetCount();
     t = syTmrDiffCount(t0, t1);
     t = syTmrCountToMicro(t);
     t = (float)t / 1000.0f;
-    nuLoadTexture(&g_8C12EF5C);
-    njSetTexture(&g_8C12EF5C);
+    nuLoadTexture(&g_font_textures);
+    njSetTexture(&g_font_textures);
     njSetPaletteBankNum(0, 6);
-    f = &g_8C35BE7C;
+    f = &g_font;
     if (!s->b4) {
-        f->cut = f_8C0DDFFC("fontcut24.bin");
+        f->cut = picture_read("fontcut24.bin");
     } else {
-        f->cut = f_8C0DDFFC("fontcut24s.bin");
+        f->cut = picture_read("fontcut24s.bin");
     }
     f->tbl = 0;
     f->f0 = 4.0f;
@@ -289,48 +289,48 @@ void f_8C0C7308(void)
 }
 
 /* frees what the font and the message files took */
-void f_8C0C7488(void)
+void fonts_free(void)
 {
     FONT *f;
     SCREEN *k;
 
-    k = &g_8C369EA0;
-    f_8C0A9C54();
+    k = &g_screen;
+    file_slots_close();
     nuLoadTextureReqStop();
-    f = &g_8C35BE7C;
+    f = &g_font;
     if (f->cut) {
         syFree(f->cut);
         f->cut = 0;
     }
-    if (g_8C35BEE0.textures) {
-        njReleaseTexture(&g_8C35BEE0);
-        syFree(g_8C35BEE0.textures);
-        g_8C35BEE0.textures = 0;
-        g_8C35BEE0.nbTexture = 0;
+    if (g_message_font.textures) {
+        njReleaseTexture(&g_message_font);
+        syFree(g_message_font.textures);
+        g_message_font.textures = 0;
+        g_message_font.nbTexture = 0;
     }
-    if (g_8C35BEF4[0]) {
-        syFree(g_8C35BEF4[0]);
-        g_8C35BEF4[0] = 0;
+    if (g_message_font_files[0]) {
+        syFree(g_message_font_files[0]);
+        g_message_font_files[0] = 0;
     }
-    if (g_8C12ED94) {
-        syFree(g_8C12ED94);
-        g_8C12ED94 = 0;
+    if (g_file_packed) {
+        syFree(g_file_packed);
+        g_file_packed = 0;
     }
-    if (g_8C12ED98) {
-        syFree(g_8C12ED98);
-        g_8C12ED98 = 0;
+    if (g_file_unpacked) {
+        syFree(g_file_unpacked);
+        g_file_unpacked = 0;
     }
-    if (g_8C12ED9C) {
-        syFree(g_8C12ED9C);
-        g_8C12ED9C = 0;
+    if (g_message_font_names) {
+        syFree(g_message_font_names);
+        g_message_font_names = 0;
     }
 }
 
-void f_8C0C7570(void)
+void font_free(void)
 {
     FONT *f;
 
-    f = &g_8C35BE7C;
+    f = &g_font;
     if (f->p20) {
         syFree(f->p20);
         f->p20 = 0;
@@ -338,7 +338,7 @@ void f_8C0C7570(void)
 }
 
 /* a message window starts */
-void f_8C0C75A0(TASK *t)
+void message_window_start(TASK *t)
 {
     MESSW *w;
     FONT *f;
@@ -365,21 +365,21 @@ void f_8C0C75A0(TASK *t)
     w->clip[1] = 0;
     w->clip[2] = 640;
     w->clip[3] = 480;
-    f = &g_8C35BE7C;
+    f = &g_font;
     c = f->cut;
     if (c->w4 != 24) {
         w->w30 >>= 1;
         w->w34 >>= 1;
     }
-    k = &g_8C369EA0;
+    k = &g_screen;
     k->l0 &= ~0x8000;
     k->l0 &= ~0x80000000;
     k->l0 &= ~0x80000000;
-    f_8C079B32(f_8C0C77EC, t);
+    task_set(message_window_task, t);
 }
 
 /* the same for another kind of window */
-void f_8C0C76CC(TASK *t)
+void message_scroll_start(TASK *t)
 {
     MESSW *w;
     FONT *f;
@@ -405,20 +405,20 @@ void f_8C0C76CC(TASK *t)
     if (w->l20 + w->l24) {
         w->w30 = 0;
     }
-    f = &g_8C35BE7C;
+    f = &g_font;
     c = f->cut;
     if (c->w4 != 24) {
         w->w30 >>= 1;
         w->w34 >>= 1;
     }
-    k = &g_8C369EA0;
+    k = &g_screen;
     k->l0 &= 0x7FFF7FFF;
     k->l0 &= ~0x80000000;
-    f_8C079B32(f_8C0C77EC, t);
+    task_set(message_window_task, t);
 }
 
 /* a message window each frame: reads its text up to the next pause, then draws it */
-void f_8C0C77EC(TASK *t)
+void message_window_task(TASK *t)
 {
     MESSW *w;
     GLYPH *ch;
@@ -437,8 +437,8 @@ void f_8C0C77EC(TASK *t)
     unsigned short n;
 
     w = t->work;
-    f = &g_8C35BE7C;
-    k = &g_8C369EA0;
+    f = &g_font;
+    k = &g_screen;
     if (k->l0 & 0x8000) {
         w->w32 = 0;
         w->w30 = 0;
@@ -625,12 +625,12 @@ void f_8C0C77EC(TASK *t)
     case 3:
         break;
     }
-    njSetTexture(&g_8C35BEE0);
+    njSetTexture(&g_message_font);
     njSetTextureNum(0);
     njTextureFilterMode(0);
     njPushMatrixEx();
     for (i = 0; i != w->l40; i++) {
-        f_8C0C7FD4(t, i);
+        message_draw_character(t, i);
     }
     njPopMatrixEx();
     gone = 0;
@@ -657,14 +657,14 @@ void f_8C0C77EC(TASK *t)
         }
     }
     if (gone) {
-        f_8C079A54(t);
+        task_end(t);
     }
     w->l12 += w->l20;
     w->l16 += w->l24;
 }
 
 /* draws the window's character i as a textured quad */
-void f_8C0C7FD4(TASK *t, long i)
+void message_draw_character(TASK *t, long i)
 {
     MESSW *w;
     GLYPH *ch;
@@ -679,35 +679,35 @@ void f_8C0C7FD4(TASK *t, long i)
     float jit;
 
     w = t->work;
-    f = &g_8C35BE7C;
+    f = &g_font;
     ch = &w->glyph[i];
     c = f->cut;
     c = c + ch->code;
     p = &v[0];
     p->x = 0.0f;
     p->y = 0.0f;
-    p->z = g_8C35BEA8;
+    p->z = g_message_depth;
     p->u = c->w0 / 1024.0f;
     p->v = c->w2 / 1024.0f;
     p->col = g_8C12EF70[ch->b6];
     p = &v[1];
     p->x = 0.0f;
     p->y = w->w48;
-    p->z = g_8C35BEA8;
+    p->z = g_message_depth;
     p->u = v[0].u;
     p->v = (c->w2 + w->w48) / 1024.0f;
     p->col = g_8C12EF70[ch->b6];
     p = &v[2];
     p->x = c->w4;
     p->y = 0.0f;
-    p->z = g_8C35BEA8;
+    p->z = g_message_depth;
     p->u = (c->w0 + c->w4) / 1024.0f;
     p->v = v[0].v;
     p->col = g_8C12EF70[ch->b6];
     p = &v[3];
     p->x = v[2].x;
     p->y = w->w48;
-    p->z = g_8C35BEA8;
+    p->z = g_message_depth;
     p->u = v[2].u;
     p->v = v[1].v;
     p->col = g_8C12EF70[ch->b6];
@@ -740,7 +740,7 @@ void f_8C0C7FD4(TASK *t, long i)
 
 /* opens a message window: kind 0 shows message msg at x, y; kind 1 scrolls the messages from
  * msg on at speed */
-TASK *f_8C0C83F4(char kind, long prio, short msg, short x, short y, long speed, TASK *parent)
+TASK *message_open(char kind, long prio, short msg, short x, short y, long speed, TASK *parent)
 {
     TASK *n;
     MESSW *w;
@@ -753,19 +753,19 @@ TASK *f_8C0C83F4(char kind, long prio, short msg, short x, short y, long speed, 
     unsigned long u;
     unsigned long off;
 
-    k = &g_8C369EA0;
+    k = &g_screen;
     k->l0 &= ~0x10000;
     switch (kind) {
     case 0:
     default:
-        n = f_8C079918((long)f_8C0C75A0, "", prio, 1596, parent);
+        n = task_start((long)message_window_start, "", prio, 1596, parent);
         w = n->work;
         w->w0 = x;
         w->w2 = y;
         w->w38 = msg;
         break;
     case 1:
-        n = f_8C079918((long)f_8C0C854C, "", prio, 20, parent);
+        n = task_start((long)message_scroll_line, "", prio, 20, parent);
         sc = n->work;
         sc->w6 = x;
         sc->w8 = y;
@@ -775,25 +775,25 @@ TASK *f_8C0C83F4(char kind, long prio, short msg, short x, short y, long speed, 
         sc->w16 = 0x180000 / u;
         sc->w18 = sc->w16;
         j = msg;
-        tbl = g_8C35BE7C.tbl;
+        tbl = g_font.tbl;
         a = tbl;
         b = tbl;
         off = a[j] >> 1;
-        g_8C35BE7C.tbl = (unsigned long *)((unsigned short *)b + (unsigned short)off);
+        g_font.tbl = (unsigned long *)((unsigned short *)b + (unsigned short)off);
         break;
     }
     return n;
 }
 
 /* a scrolling message shows its next line in a window of its own */
-void f_8C0C854C(TASK *t)
+void message_scroll_line(TASK *t)
 {
     MESSW *w;
     SCROLL *sc;
     TASK *n;
 
     sc = t->work;
-    n = f_8C079918((long)f_8C0C76CC, "MESS TASK SCR", 57, 1596, 0);
+    n = task_start((long)message_scroll_start, "MESS TASK SCR", 57, 1596, 0);
     w = n->work;
     w->w0 = sc->w6;
     w->w2 = sc->w8;
@@ -804,69 +804,69 @@ void f_8C0C854C(TASK *t)
     w->clip[2] = 640;
     w->clip[3] = 480;
     w->w38 = sc->w4;
-    f_8C079B32(f_8C0C85EC, t);
+    task_set(message_scroll_wait, t);
 }
 
-void f_8C0C85EC(TASK *t)
+void message_scroll_wait(TASK *t)
 {
     SCROLL *sc;
     SCREEN *k;
 
-    k = &g_8C369EA0;
+    k = &g_screen;
     sc = t->work;
     sc->w16--;
     if (sc->w16 <= 0) {
         sc->w4++;
         sc->w16 = sc->w18;
-        f_8C079B32(f_8C0C854C, t);
+        task_set(message_scroll_line, t);
     }
     if (k->l0 & 0x10000) {
-        f_8C079B32(f_8C0C8658, t);
+        task_set(message_scroll_end, t);
     }
 }
 
-void f_8C0C8658(TASK *t)
+void message_scroll_end(TASK *t)
 {
 }
 
 /* loads the fixed font (fix.pvr) */
-long f_8C0C8662(void)
+long fixed_font_load(void)
 {
     long r;
 
-    g_8C35BE94.textures = &g_8C35BEB4;
-    g_8C35BE94.nbTexture = 1;
+    g_fixed_font.textures = &g_8C35BEB4;
+    g_fixed_font.nbTexture = 1;
     njSetTextureName(&g_8C35BEB4, "fix.pvr", 0, 0x800000);
-    r = nuLoadTexture(&g_8C35BE94);
-    r |= njSetTexture(&g_8C35BE94);
+    r = nuLoadTexture(&g_fixed_font);
+    r |= njSetTexture(&g_fixed_font);
     njSetTextureNum(0);
     njSetPaletteBankNum(0, 0);
     return r;
 }
 
-long f_8C0C86E4(void)
+long fixed_font_palette(void)
 {
     long r;
 
     r = nuLoadPaletteFile("fix.pvp", &g_8C12EDC0);
     njSetPaletteMode(g_8C12EDC0.mode);
     njSetPaletteData(0, g_8C12EDC0.count, g_8C35BEC0);
-    f_8C0C8758(-1);
+    fixed_font_color(-1);
     return r;
 }
 
-void f_8C0C8748(void)
+void fixed_font_free(void)
 {
-    njReleaseTexture(&g_8C35BE94);
+    njReleaseTexture(&g_fixed_font);
 }
 
-void f_8C0C8758(long a)
+void fixed_font_color(long a)
 {
-    g_8C35BEB0 = a;
+    g_fixed_font_color = a;
 }
 
 /* prints with the fixed font, in cells of 16 dots: x and y are cells */
-long f_8C0C8774(long x, ...)
+long fixed_font_print(long x, ...)
 {
     va_list ap;
     char buf[128];
@@ -881,7 +881,7 @@ long f_8C0C8774(long x, ...)
     y = va_arg(ap, long);
     fmt = va_arg(ap, char *);
     len = vsprintf(buf, fmt, ap);
-    njSetTexture(&g_8C35BE94);
+    njSetTexture(&g_fixed_font);
     njSetTextureNum(0);
     njPushMatrixEx();
     njDrawTexture2DExStart(1);
@@ -890,7 +890,7 @@ long f_8C0C8774(long x, ...)
             y++;
             x = x0;
         } else {
-            f_8C0C8CA8(x * 16, y * 16, buf[i]);
+            fixed_font_character(x * 16, y * 16, buf[i]);
             x++;
         }
     }
@@ -900,7 +900,7 @@ long f_8C0C8774(long x, ...)
 }
 
 /* the same, scaled: x in cells, then s (the scale) and the step between characters */
-long f_8C0C88E4(long x, ...)
+long fixed_font_print_scaled(long x, ...)
 {
     va_list ap;
     char buf[128];
@@ -919,7 +919,7 @@ long f_8C0C88E4(long x, ...)
     adv = va_arg(ap, long);
     fmt = va_arg(ap, char *);
     len = vsprintf(buf, fmt, ap);
-    njSetTexture(&g_8C35BE94);
+    njSetTexture(&g_fixed_font);
     njSetTextureNum(0);
     x = x16;
     njPushMatrixEx();
@@ -929,7 +929,7 @@ long f_8C0C88E4(long x, ...)
             y++;
             x = x16;
         } else {
-            f_8C0C8F68(x, y * 16, buf[i], sc);
+            fixed_font_character_depth(x, y * 16, buf[i], sc);
             x += adv;
         }
     }
@@ -939,7 +939,7 @@ long f_8C0C88E4(long x, ...)
 }
 
 /* the same in dots: x and y on the screen, a new line 16 dots down */
-long f_8C0C8ACC(long x, ...)
+long fixed_font_print_at(long x, ...)
 {
     va_list ap;
     char buf[128];
@@ -958,7 +958,7 @@ long f_8C0C8ACC(long x, ...)
     adv = va_arg(ap, long);
     fmt = va_arg(ap, char *);
     len = vsprintf(buf, fmt, ap);
-    njSetTexture(&g_8C35BE94);
+    njSetTexture(&g_fixed_font);
     njSetTextureNum(0);
     x = x0;
     njPushMatrixEx();
@@ -968,7 +968,7 @@ long f_8C0C8ACC(long x, ...)
             y += 16;
             x = x0;
         } else {
-            f_8C0C8F68(x, y, buf[i], sc);
+            fixed_font_character_depth(x, y, buf[i], sc);
             x += adv;
         }
     }
@@ -978,7 +978,7 @@ long f_8C0C8ACC(long x, ...)
 }
 
 /* one character of the fixed font (16 by 16 dots, 16 to a row of fix.pvr) at x, y */
-void f_8C0C8CA8(long x, long y, char c)
+void fixed_font_character(long x, long y, char c)
 {
     long cu;
     long cv;
@@ -996,25 +996,25 @@ void f_8C0C8CA8(long x, long y, char c)
     v[0].z = 17.0f;
     v[0].u = cu / 512.0f;
     v[0].v = cv / 512.0f;
-    v[0].col = g_8C35BEB0;
+    v[0].col = g_fixed_font_color;
     v[1].x = x;
     v[1].y = y + 16;
     v[1].z = 17.0f;
     v[1].u = cu / 512.0f;
     v[1].v = (cv + 16) / 512.0f;
-    v[1].col = g_8C35BEB0;
+    v[1].col = g_fixed_font_color;
     v[2].x = x + 16;
     v[2].y = y;
     v[2].z = 17.0f;
     v[2].u = (cu + 16) / 512.0f;
     v[2].v = cv / 512.0f;
-    v[2].col = g_8C35BEB0;
+    v[2].col = g_fixed_font_color;
     v[3].x = x + 16;
     v[3].y = y + 16;
     v[3].z = 17.0f;
     v[3].u = (cu + 16) / 512.0f;
     v[3].v = (cv + 16) / 512.0f;
-    v[3].col = g_8C35BEB0;
+    v[3].col = g_fixed_font_color;
     for (i = 0; i < 4; i++) {
         in[0] = v[i].x;
         in[1] = v[i].y;
@@ -1030,7 +1030,7 @@ void f_8C0C8CA8(long x, long y, char c)
 }
 
 /* the same at depth z */
-void f_8C0C8F68(long x, long y, char c, float z)
+void fixed_font_character_depth(long x, long y, char c, float z)
 {
     long cu;
     long cv;
@@ -1048,25 +1048,25 @@ void f_8C0C8F68(long x, long y, char c, float z)
     v[0].z = z;
     v[0].u = cu / 512.0f;
     v[0].v = cv / 512.0f;
-    v[0].col = g_8C35BEB0;
+    v[0].col = g_fixed_font_color;
     v[1].x = x;
     v[1].y = y + 16;
     v[1].z = z;
     v[1].u = cu / 512.0f;
     v[1].v = (cv + 16) / 512.0f;
-    v[1].col = g_8C35BEB0;
+    v[1].col = g_fixed_font_color;
     v[2].x = x + 16;
     v[2].y = y;
     v[2].z = z;
     v[2].u = (cu + 16) / 512.0f;
     v[2].v = cv / 512.0f;
-    v[2].col = g_8C35BEB0;
+    v[2].col = g_fixed_font_color;
     v[3].x = x + 16;
     v[3].y = y + 16;
     v[3].z = z;
     v[3].u = (cu + 16) / 512.0f;
     v[3].v = (cv + 16) / 512.0f;
-    v[3].col = g_8C35BEB0;
+    v[3].col = g_fixed_font_color;
     for (i = 0; i < 4; i++) {
         in[0] = v[i].x;
         in[1] = v[i].y;
@@ -1082,7 +1082,7 @@ void f_8C0C8F68(long x, long y, char c, float z)
 }
 
 /* draws the part (u, v)-(w, h) of the message font's texture (ts dots wide) at x, y */
-void f_8C0C9230(long x, long y, long u, long v, long w, long h, long z, long ts)
+void message_font_draw_part(long x, long y, long u, long v, long w, long h, long z, long ts)
 {
     long u1;
     long u2;
@@ -1092,7 +1092,7 @@ void f_8C0C9230(long x, long y, long u, long v, long w, long h, long z, long ts)
     float in[3];
     float out[3];
 
-    njSetTexture(&g_8C35BEE0);
+    njSetTexture(&g_message_font);
     njSetTextureNum(0);
     njTextureFilterMode(0);
     njPushMatrixEx();
@@ -1101,25 +1101,25 @@ void f_8C0C9230(long x, long y, long u, long v, long w, long h, long z, long ts)
     q[0].z = z;
     q[0].u = (float)u / ts;
     q[0].v = (float)v / ts;
-    q[0].col = g_8C35BEB0;
+    q[0].col = g_fixed_font_color;
     q[1].x = x;
     q[1].y = y - v + h;
     q[1].z = z;
     q[1].u = (float)u / ts;
     q[1].v = (float)h / ts;
-    q[1].col = g_8C35BEB0;
+    q[1].col = g_fixed_font_color;
     q[2].x = x - u + w;
     q[2].y = y;
     q[2].z = z;
     q[2].u = (float)w / ts;
     q[2].v = (float)v / ts;
-    q[2].col = g_8C35BEB0;
+    q[2].col = g_fixed_font_color;
     q[3].x = x - u + w;
     q[3].y = y - v + h;
     q[3].z = z;
     q[3].u = (float)w / ts;
     q[3].v = (float)h / ts;
-    q[3].col = g_8C35BEB0;
+    q[3].col = g_fixed_font_color;
     for (i = 0; i < 4; i++) {
         in[0] = q[i].x;
         in[1] = q[i].y;
@@ -1138,30 +1138,30 @@ void f_8C0C9230(long x, long y, long u, long v, long w, long h, long z, long ts)
 }
 
 /* starts loading the message font */
-void f_8C0C9590(void)
+void message_font_load(void)
 {
     TASK *n;
     unsigned char *p;
     unsigned char i;
 
-    g_8C35BEA8 = 15.0f;
-    g_8C12EDA4 = 0;
+    g_message_depth = 15.0f;
+    g_messages_status = 0;
     for (i = 0; i < 4; i++) {
-        g_8C35BEF4[i] = 0;
+        g_message_font_files[i] = 0;
     }
-    n = f_8C079918((long)f_8C0C9634, "MES FONT LOAD", 4, 3, 0);
+    n = task_start((long)message_font_task, "MES FONT LOAD", 4, 3, 0);
     if (n) {
         p = n->work;
         p[1] = 0;
         p[0] = 0;
     } else {
-        g_8C12EDA4 = -1;
+        g_messages_status = -1;
     }
 }
 
 /* the task that loads the message font, a step each frame: the texture (font24.lz or
  * font24s.lz), then its cut table */
-void f_8C0C9634(TASK *t)
+void message_font_task(TASK *t)
 {
     LOADER *p;
     FONT *f;
@@ -1169,12 +1169,12 @@ void f_8C0C9634(TASK *t)
     SCREEN *k;
     long u[3];                  /* never used; the ROM's frame has them */
 
-    k = &g_8C369EA0;
+    k = &g_screen;
     p = t->work;
-    f = &g_8C35BE7C;
+    f = &g_font;
     switch (p->b1) {
     case 0:
-        s = &g_8C369E10;
+        s = &g_game_settings;
         if (s->b4 == 0) {
             p->b1 = 32;
         } else {
@@ -1182,121 +1182,121 @@ void f_8C0C9634(TASK *t)
         }
         break;
     case 32:
-        f_8C0A9CB8();
-        g_8C35BEAC = 0;
-        g_8C12ED94 = 0;
-        g_8C12ED98 = 0;
+        file_slots_clear();
+        g_message_step = 0;
+        g_file_packed = 0;
+        g_file_unpacked = 0;
         p->b1 = 33;
     case 33:
-        g_8C35BEAC = f_8C0C9AB0("font24.lz", 0);
-        if (g_8C35BEAC == 1) {
+        g_message_step = file_load_step("font24.lz", 0);
+        if (g_message_step == 1) {
             p->b1 = 34;
         }
         break;
     case 34:
-        f_8C0A9CB8();
-        g_8C35BEAD = 0;
-        g_8C12ED9C = 0;
-        g_8C12EDA0 = 0;
+        file_slots_clear();
+        g_message_font_step = 0;
+        g_message_font_names = 0;
+        g_message_font_infos = 0;
         g_8C35BE9C = 0;
         *(&p->b1) = 35;
     case 35:
-        g_8C35BEAD = f_8C0C9B82(&g_8C35BEE0, 6, 16, 0);
-        if (g_8C35BEAD == 1) {
-            g_8C35BEF4[0] = g_8C12ED98;
-            g_8C12ED98 = 0;
-            syFree(g_8C35BEF4[0]);
-            g_8C35BEF4[0] = 0;
-            njSetTexture(&g_8C35BEE0);
+        g_message_font_step = message_font_textures(&g_message_font, 6, 16, 0);
+        if (g_message_font_step == 1) {
+            g_message_font_files[0] = g_file_unpacked;
+            g_file_unpacked = 0;
+            syFree(g_message_font_files[0]);
+            g_message_font_files[0] = 0;
+            njSetTexture(&g_message_font);
             njSetPaletteBankNum(0, 6);
             p->b1 = 64;
         }
         break;
     case 48:
-        f_8C0A9CB8();
-        g_8C35BEAC = 0;
-        g_8C12ED94 = 0;
-        g_8C12ED98 = 0;
+        file_slots_clear();
+        g_message_step = 0;
+        g_file_packed = 0;
+        g_file_unpacked = 0;
         p->b1 = 49;
     case 49:
-        g_8C35BEAC = f_8C0C9AB0("font24s.lz", 0);
-        if (g_8C35BEAC == 1) {
+        g_message_step = file_load_step("font24s.lz", 0);
+        if (g_message_step == 1) {
             p->b1 = 50;
         }
         break;
     case 50:
-        f_8C0A9CB8();
-        g_8C35BEAD = 0;
-        g_8C12ED9C = 0;
-        g_8C12EDA0 = 0;
+        file_slots_clear();
+        g_message_font_step = 0;
+        g_message_font_names = 0;
+        g_message_font_infos = 0;
         g_8C35BE9C = 0;
         *(&p->b1) = 51;
     case 51:
-        g_8C35BEAD = f_8C0C9B82(&g_8C35BEE0, 6, 16, 0);
-        if (g_8C35BEAD == 1) {
-            g_8C35BEF4[0] = g_8C12ED98;
-            g_8C12ED98 = 0;
-            syFree(g_8C35BEF4[0]);
-            g_8C35BEF4[0] = 0;
-            njSetTexture(&g_8C35BEE0);
+        g_message_font_step = message_font_textures(&g_message_font, 6, 16, 0);
+        if (g_message_font_step == 1) {
+            g_message_font_files[0] = g_file_unpacked;
+            g_file_unpacked = 0;
+            syFree(g_message_font_files[0]);
+            g_message_font_files[0] = 0;
+            njSetTexture(&g_message_font);
             njSetPaletteBankNum(0, 6);
             p->b1 = 80;
         }
         break;
     case 64:
-        f_8C0A9CB8();
-        g_8C35BEAC = 0;
-        g_8C12ED94 = 0;
-        g_8C12ED98 = 0;
+        file_slots_clear();
+        g_message_step = 0;
+        g_file_packed = 0;
+        g_file_unpacked = 0;
         p->b1 = 65;
     case 65:
-        g_8C35BEAC = f_8C0C9AB0("fontcut24.bin", 1);
-        if (g_8C35BEAC == 1) {
-            f->cut = g_8C12ED94;
-            g_8C12ED94 = 0;
+        g_message_step = file_load_step("fontcut24.bin", 1);
+        if (g_message_step == 1) {
+            f->cut = g_file_packed;
+            g_file_packed = 0;
             f->f0 = 4.0f;
             f->b8 = 0;
             f->l4 = 1;
-            g_8C12EDA4 = 1;
-            f_8C079A54(t);
+            g_messages_status = 1;
+            task_end(t);
         }
         break;
     case 80:
-        f_8C0A9CB8();
-        g_8C35BEAC = 0;
-        g_8C12ED94 = 0;
-        g_8C12ED98 = 0;
+        file_slots_clear();
+        g_message_step = 0;
+        g_file_packed = 0;
+        g_file_unpacked = 0;
         p->b1 = 81;
     case 81:
-        g_8C35BEAC = f_8C0C9AB0("fontcut24s.bin", 1);
-        if (g_8C35BEAC == 1) {
-            f->cut = g_8C12ED94;
-            g_8C12ED94 = 0;
+        g_message_step = file_load_step("fontcut24s.bin", 1);
+        if (g_message_step == 1) {
+            f->cut = g_file_packed;
+            g_file_packed = 0;
             f->f0 = 4.0f;
             f->b8 = 0;
             f->l4 = 1;
-            g_8C12EDA4 = 1;
-            f_8C079A54(t);
+            g_messages_status = 1;
+            task_end(t);
         }
         break;
     }
 }
 
 /* starts loading message file k */
-void f_8C0C99A0(char k)
+void messages_load(char k)
 {
     long u0;
     LOADER *p;
     long u1;
 
-    g_8C12EDA4 = 0;
-    p = f_8C079918((long)f_8C0C99F4, "MES DATA LOAD", 4, 3, 0)->work;
+    g_messages_status = 0;
+    p = task_start((long)messages_task, "MES DATA LOAD", 4, 3, 0)->work;
     p->b1 = 0;
     p->b0 = 0;
     p->b2 = k;
 }
 
-void f_8C0C99F4(TASK *t)
+void messages_task(TASK *t)
 {
     LOADER *p;
     FONT *f;
@@ -1305,67 +1305,67 @@ void f_8C0C99F4(TASK *t)
     long u[2];
     char *name;
 
-    k = &g_8C369EA0;
+    k = &g_screen;
     p = t->work;
-    f = &g_8C35BE7C;
+    f = &g_font;
     switch (p->b1) {
     case 0:
-        f_8C0A9CB8();
-        g_8C35BEAC = 0;
-        g_8C12ED94 = 0;
-        g_8C12ED98 = 0;
+        file_slots_clear();
+        g_message_step = 0;
+        g_file_packed = 0;
+        g_file_unpacked = 0;
         p->b1 = 1;
     case 1:
-        name = f_8C0C9EEC(p->b2);
-        g_8C35BEAC = f_8C0C9AB0(name, 1);
-        if (g_8C35BEAC == 1) {
-            g_8C35BE7C.tbl = g_8C12ED94;
-            g_8C12ED94 = 0;
-            g_8C35BE7C.p20 = g_8C35BE7C.tbl;
-            g_8C12EDA4 = 1;
-            f_8C079A54(t);
+        name = message_file_name(p->b2);
+        g_message_step = file_load_step(name, 1);
+        if (g_message_step == 1) {
+            g_font.tbl = g_file_packed;
+            g_file_packed = 0;
+            g_font.p20 = g_font.tbl;
+            g_messages_status = 1;
+            task_end(t);
         }
     }
 }
 
 /* reads a file in steps: 1 once it is in (unpacked unless kind is 1) */
-char f_8C0C9AB0(char *name, char kind)
+char file_load_step(char *name, char kind)
 {
     char r;
     char x;
 
     x = 0;
-    r = f_8C0A9D9C(0, 0);
+    r = file_slots_status(0, 0);
     if (r == -1) {
-        g_8C12ED94 = 0;
-        g_8C12ED98 = 0;
-        f_8C0AA340(name, g_8C35A398, &g_8C12ED94);
+        g_file_packed = 0;
+        g_file_unpacked = 0;
+        file_load(name, g_file_slots, &g_file_packed);
     }
-    r = f_8C0A9D9C(0, 0);
+    r = file_slots_status(0, 0);
     if (r == -6) {
         if (kind == 0) {
-            if (f_8C0ED4F4(g_8C12ED94, &g_8C12ED98, 10000)) {
-                f_8C0A9CB8();
-                if (g_8C12ED94) {
-                    syFree(g_8C12ED94);
-                    g_8C12ED94 = 0;
+            if (unpack_in_time(g_file_packed, &g_file_unpacked, 10000)) {
+                file_slots_clear();
+                if (g_file_packed) {
+                    syFree(g_file_packed);
+                    g_file_packed = 0;
                 }
                 return 1;
             }
         } else {
-            f_8C0A9CB8();
+            file_slots_clear();
             return 1;
         }
     }
     return 0;
 }
 
-char f_8C0C9B82(NJS_TEXLIST *tl, char bank, long n, long a)
+char message_font_textures(NJS_TEXLIST *tl, char bank, long n, long a)
 {
     long u;
 
-    if (f_8C0A9D9C(0, 0) == -1) {
-        if (f_8C0C9C20((PVRH *)g_8C12ED98, tl, bank, n, a)) {
+    if (file_slots_status(0, 0) == -1) {
+        if (message_font_make((PVRH *)g_file_unpacked, tl, bank, n, a)) {
             return 1;
         }
     }
@@ -1373,11 +1373,11 @@ char f_8C0C9B82(NJS_TEXLIST *tl, char bank, long n, long a)
 }
 
 /* 0 while the messages load, 1 once they are in, -1 on an error */
-char f_8C0C9BE6(void)
+char messages_are_loaded(void)
 {
     char r;
 
-    switch (g_8C12EDA4) {
+    switch (g_messages_status) {
     case 0:
         r = 0;
         break;
@@ -1392,7 +1392,7 @@ char f_8C0C9BE6(void)
 
 /* makes the font's texture list from its file: one texture per tile, then asks for them to be
  * loaded; returns the texture names, or 0 */
-long f_8C0C9C20(PVRH *h, NJS_TEXLIST *tl, char bank, long n, long a)
+long message_font_make(PVRH *h, NJS_TEXLIST *tl, char bank, long n, long a)
 {
     unsigned long i;
     unsigned long size;
@@ -1403,15 +1403,15 @@ long f_8C0C9C20(PVRH *h, NJS_TEXLIST *tl, char bank, long n, long a)
 
     if (g_8C35BE9C == 0) {
         g_8C35BE9C = 1;
-        if (!g_8C12EDA0) {
-            g_8C12EDA0 = syMalloc(h->b20 * h->b21 * 12);
+        if (!g_message_font_infos) {
+            g_message_font_infos = syMalloc(h->b20 * h->b21 * 12);
         }
-        if (!g_8C12ED9C) {
-            g_8C12ED9C = syMalloc(h->b20 * h->b21 * 36);
+        if (!g_message_font_names) {
+            g_message_font_names = syMalloc(h->b20 * h->b21 * 36);
         }
-        if (g_8C12EDA0) {
-        f_8C0DE6C2(h, bank, 0);
-        tl->textures = g_8C12EDA0;
+        if (g_message_font_infos) {
+        picture_palette(h, bank, 0);
+        tl->textures = g_message_font_infos;
         tl->nbTexture = h->b20 * h->b21;
         if (h->w16 == h->w18) {
             attr = h->b24 | 256;
@@ -1434,8 +1434,8 @@ long f_8C0C9C20(PVRH *h, NJS_TEXLIST *tl, char bank, long n, long a)
         njSetTexture(tl);
         for (i = 0; i < tl->nbTexture; i++) {
             ptr = (char *)h + h->l12 + size * i;
-            njSetTextureInfo((char *)g_8C12ED9C + i * 36, ptr, attr, h->w16, h->w18);
-            njSetTextureName((NJS_TEXNAME *)g_8C12EDA0 + i, (char *)g_8C12ED9C + i * 36, (long)i + n + a, 0x40800000);
+            njSetTextureInfo((char *)g_message_font_names + i * 36, ptr, attr, h->w16, h->w18);
+            njSetTextureName((NJS_TEXNAME *)g_message_font_infos + i, (char *)g_message_font_names + i * 36, (long)i + n + a, 0x40800000);
             if (h->w22) {
             }
         }
@@ -1444,7 +1444,7 @@ long f_8C0C9C20(PVRH *h, NJS_TEXLIST *tl, char bank, long n, long a)
         }
     }
     r = 0;
-    while ((cnt = f_8C095064()) < 14) {
+    while ((cnt = frame_time_ms()) < 14) {
         r = nuLoadTextureReq(tl);
         if (r == -1) {
             r = nuLoadTextureReq(tl);
@@ -1455,21 +1455,21 @@ long f_8C0C9C20(PVRH *h, NJS_TEXLIST *tl, char bank, long n, long a)
     }
     if (!r) {
         return 0;
-    } else if (g_8C12ED9C) {
-        syFree(g_8C12ED9C);
-        g_8C12ED9C = 0;
+    } else if (g_message_font_names) {
+        syFree(g_message_font_names);
+        g_message_font_names = 0;
     }
-    return (long)g_8C12EDA0;
+    return (long)g_message_font_infos;
 }
 
 /* the name of message file k in the game's language */
-char *f_8C0C9EEC(unsigned char k)
+char *message_file_name(unsigned char k)
 {
     SETTINGS *s;
     char *r;
 
 l1:
-    s = &g_8C369E10;
+    s = &g_game_settings;
     switch (s->b4) {
     case 0:
         r = g_8C12EDA8[k].j;
@@ -1491,23 +1491,23 @@ l1:
     return r;
 }
 
-void f_8C0C9F94(float z)
+void message_font_depth(float z)
 {
-    g_8C35BEA8 = z;
+    g_message_depth = z;
 }
 
 /* the data */
-void *g_8C12ED94 = 0;
-void *g_8C12ED98 = 0;
-void *g_8C12ED9C = 0;
-void *g_8C12EDA0 = 0;
-char g_8C12EDA4 = 0;
+void *g_file_packed = 0;
+void *g_file_unpacked = 0;
+void *g_message_font_names = 0;
+void *g_message_font_infos = 0;
+char g_messages_status = 0;
 MESNAME g_8C12EDA8[] = {
     { "meswine.mes", "meswinj.mes", "meswins.mes" },
     { "ed_mes_e.mes", "ed_mes_j.mes", "ed_mes_s.mes" }
 };
 NJS_PVPDATA g_8C12EDC0 = { g_8C35BEC0, 0, 0, 0, 16 };
-SPRRECT g_8C12EDCC[47] = {
+SPRRECT g_font_cells[47] = {
     { 0, 64, 16, 16 }, { 16, 64, 16, 16 }, { 32, 64, 16, 16 }, { 0, 80, 16, 16 },
     { 16, 80, 16, 16 }, { 32, 80, 16, 16 }, { 48, 80, 16, 16 }, { 64, 80, 16, 16 },
     { 80, 80, 16, 16 }, { 96, 80, 16, 16 }, { 112, 80, 16, 16 }, { 0, 96, 96, 24 },
@@ -1523,7 +1523,7 @@ SPRRECT g_8C12EDCC[47] = {
 };
 NJS_TEXNAME g_8C12EF44[1] = { { "font24.pvr", 1, 16 } };
 NJS_TEXNAME g_8C12EF50[1] = { { "font24s.pvr", 1, 16 } };
-NJS_TEXLIST g_8C12EF5C = { g_8C12EF44, 1 };
+NJS_TEXLIST g_font_textures = { g_8C12EF44, 1 };
 NJS_PVPDATA g_8C12EF64 = { g_8C35BF04, 0, 0, 0, 0 };
 unsigned long g_8C12EF70[] = {
     0xFF000000, 0xFF0000FF, 0xFF00FF00, 0xFF00FFFF, 0xFFFF0000, 0xFFFF00FF, 0xFFFFFF00,

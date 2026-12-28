@@ -21,42 +21,42 @@ typedef struct {
 } K_3303D0;
 
 extern s32 D_01DDE7C0;
-extern s32 D_01DDE7C8;
-extern s32 D_01DDE7D0;
-extern s32 D_01DDE7E8;
-extern s32 D_01DDE808;
+extern s32 g_menu_items_in;
+extern s32 g_menu_frames;
+extern s32 g_menu_fade;
+extern s32 g_menu_cursor;
 extern s32 main_menu_column;
 extern s32 main_menu_row;
 extern s8 D_00404648[];
 extern s8 main_menu_modes[][6];
-extern u8 D_009E9720;
-extern u8 D_01DDE810;
-extern u8 D_01DDE818;
+extern u8 g_player_side;
+extern u8 g_menu_flags;
+extern u8 g_menu_step;
 extern u8 game_mode;
 
-extern K_3303D0 *func_00155B50(void (*)(void), s8 *, s32, s32, s32);
-extern s32 func_001A3210(void);
-extern s32 func_003369A0(s32, s32);
-extern s8 func_00336520(s8, s32);
-extern s8 func_003367C0(s8, s32);
-extern void func_0014CB80(s32);
-extern void func_0014CC60(void);
-extern void func_0014E3F0(s32, s32);
-extern void func_00153870(void);
-extern void func_001A1C70(void);
-extern void func_001A4B00(void);
-extern void func_0030D630(void);
-extern void func_0030D680(void);
-extern void func_0031F300(void);
-extern void func_0032C7D0(void);
-extern void func_0032FCD0(void);
-extern void func_0032FE70(void);
-extern void func_0032FF70(void (*)(void), s8, s8, s16, s32, s32);
-extern void func_00330010(void (*)(void), s8, s8, s16, s32, s32);
-extern void func_003302F0(void);
-extern void func_00330D40(void);
-extern void func_00331180(void);
-extern void func_00331460(s8);
+extern K_3303D0 *task_start(void (*)(void), s8 *, s32, s32, s32);
+extern s32 pad_missing(void);
+extern s32 menu_button_held(s32, s32);
+extern s8 menu_cursor_up_down(s8, s32);
+extern s8 menu_cursor_left_right(s8, s32);
+extern void music_play(s32);
+extern void music_stop(void);
+extern void sound_play(s32, s32);
+extern void stage_free(void);
+extern void game_variables_reset(void);
+extern void heap_reset(void);
+extern void scene3d_moving_show(void);
+extern void scene3d_moving_hide(void);
+extern void boot_game_start(void);
+extern void files_forget_all(void);
+extern void menu_screen_begin(void);
+extern void menu_curtain_task(void);
+extern void menu_item_slide_in(void (*)(void), s8, s8, s16, s32, s32);
+extern void menu_item_slide_in_last(void (*)(void), s8, s8, s16, s32, s32);
+extern void menu_state_clear(void);
+extern void main_menu_item_task(void);
+extern void menu_background_task(void);
+extern void main_menu_mode_start(s8);
 extern void task_main_menu(void);
 
 #ifdef KOFXI_PORT
@@ -64,135 +64,187 @@ extern void task_main_menu(void);
 extern int port_arcade_here;
 extern void window_arcade(void);
 extern void port_menu_move(int, s8 (*)(s8, s8), int);
+/* and EXIT GAME under GAME OPTION, that asks first */
+extern int port_exit_here;
+extern int port_replays_here;           /* and REPLAYS under PRACTICE */
+extern int port_exit_asks(void);
+extern void port_exit_ask(void);
+extern void port_exit_answer(void);
+extern void port_exit_no(void);
+extern void port_netplay_task(void);
+extern void port_menu_music(int);
+extern s8 g_menu_which;
+extern void task_set(void (*)(void));
 #endif
 
 /* 0x3303D0 */
 void task_main_menu(void) {
     W_3303D0 *w;
     s32 k;
-    switch (D_01DDE818) {
+#ifdef KOFXI_PORT
+    if (g_menu_step != 2) {
+        port_exit_no();
+    }
+#endif
+    switch (g_menu_step) {
     case 0:
-        func_0032FCD0();
-        D_01DDE808 = main_menu_modes[main_menu_column][main_menu_row];
+        menu_screen_begin();
+        g_menu_cursor = main_menu_modes[main_menu_column][main_menu_row];
         D_01DDE7C0 = 3;
-        w = func_00155B50(func_00331180, D_00404648, 0, 0x34, 0)->w;
-        w->v8 = D_01DDE808;
+        w = task_start(menu_background_task, D_00404648, 0, 0x34, 0)->w;
+        w->v8 = g_menu_cursor;
         w->v10 = 0x5A;
         w->vC = 1;
         w->v10 = 0;
         w->v14 = 0;
         w->v18 = 0;
-        func_0030D680();
-        D_01DDE818++;
-        func_0014CB80(15);
+        scene3d_moving_hide();
+        g_menu_step++;
+#ifdef KOFXI_PORT
+        port_menu_music(0);
+#else
+        music_play(15);
+#endif
         break;
     case 9:
-        func_0032FCD0();
-        D_01DDE808 = main_menu_modes[main_menu_column][main_menu_row];
+        menu_screen_begin();
+        g_menu_cursor = main_menu_modes[main_menu_column][main_menu_row];
         D_01DDE7C0 = 3;
-        func_0030D630();
-        D_01DDE818 = 1;
-        func_0014CB80(15);
+        scene3d_moving_show();
+        g_menu_step = 1;
+#ifdef KOFXI_PORT
+        port_menu_music(0);             /* if it has not been stopped, it goes on */
+#else
+        music_play(15);
+#endif
         break;
     case 1:
-        if ((D_01DDE7D0 & 3) == 0 && D_01DDE7C8 < 6) {
-            if (D_01DDE7C8 == 5) {
-                func_00330010(func_00330D40, 0, D_01DDE7C8, -0x120, D_01DDE7C8 * 32 + 0xC0, 0x20);
+        if ((g_menu_frames & 3) == 0 && g_menu_items_in < 6) {
+            if (g_menu_items_in == 5) {
+#ifdef KOFXI_PORT
+                menu_item_slide_in(main_menu_item_task, 0, 11, -0x120, 0x180, 0x20);
+#endif
+                menu_item_slide_in_last(main_menu_item_task, 0, g_menu_items_in, -0x120, g_menu_items_in * 32 + 0xC0, 0x20);
             } else {
-                func_0032FF70(func_00330D40, 0, D_01DDE7C8, -0x120, D_01DDE7C8 * 32 + 0xC0, 0x20);
+                menu_item_slide_in(main_menu_item_task, 0, g_menu_items_in, -0x120, g_menu_items_in * 32 + 0xC0, 0x20);
             }
-            D_01DDE7C8++;
+            g_menu_items_in++;
         }
-        if ((D_01DDE7D0 & 3) == 0) {
+        if ((g_menu_frames & 3) == 0) {
             D_01DDE7C0--;
 #ifdef KOFXI_PORT
+            if (D_01DDE7C0 == 2) {
+                menu_item_slide_in(main_menu_item_task, 1, 10, 0x280, 0x180, 0x160);
+            }
             if (D_01DDE7C0 == -1) {
-                func_0032FF70(func_00330D40, 1, 9, 0x280, 0x100, 0x160);
+                menu_item_slide_in(main_menu_item_task, 1, 9, 0x280, 0x100, 0x160);
             }
 #endif
             if (D_01DDE7C0 >= 0) {
-                func_0032FF70(func_00330D40, 1, D_01DDE7C0 + 6, 0x280, D_01DDE7C0 * 32 + 0x120, 0x160);
+                menu_item_slide_in(main_menu_item_task, 1, D_01DDE7C0 + 6, 0x280, D_01DDE7C0 * 32 + 0x120, 0x160);
             }
         }
-        if ((D_01DDE810 & 1) && (D_01DDE810 & 2)) {
-            D_01DDE818++;
+        if ((g_menu_flags & 1) && (g_menu_flags & 2)) {
+            g_menu_step++;
         }
-        D_01DDE7D0++;
+        g_menu_frames++;
         break;
     case 2:
 #ifdef KOFXI_PORT
+        if (port_exit_asks()) {
+            port_exit_answer();
+            break;
+        }
         k = main_menu_row;
-        main_menu_row = func_00336520(main_menu_row, 6);
-        port_menu_move(k, (s8 (*)(s8, s8))func_003367C0, func_001A3210());
-        D_01DDE808 = port_arcade_here ? 20 : main_menu_modes[main_menu_column][main_menu_row];
-        if (main_menu_row < 3 && func_001A3210() && !port_arcade_here) {
+        main_menu_row = menu_cursor_up_down(main_menu_row, 6);
+        port_menu_move(k, (s8 (*)(s8, s8))menu_cursor_left_right, pad_missing());
+        g_menu_cursor = port_arcade_here || port_exit_here || port_replays_here ? 20 : main_menu_modes[main_menu_column][main_menu_row];
+        if (main_menu_row < 3 && pad_missing() && !port_arcade_here) {
 #else
-        main_menu_row = func_00336520(main_menu_row, 6);
-        main_menu_column = func_003367C0(main_menu_column, 2);
-        D_01DDE808 = main_menu_modes[main_menu_column][main_menu_row];
-        if (main_menu_row < 3 && func_001A3210()) {
+        main_menu_row = menu_cursor_up_down(main_menu_row, 6);
+        main_menu_column = menu_cursor_left_right(main_menu_column, 2);
+        g_menu_cursor = main_menu_modes[main_menu_column][main_menu_row];
+        if (main_menu_row < 3 && pad_missing()) {
 #endif
             main_menu_column = 0;
-            D_01DDE808 = main_menu_modes[0][main_menu_row];
+            g_menu_cursor = main_menu_modes[0][main_menu_row];
         }
         k = 0;
-        if (func_003369A0(0x2000, 1)) {
+        if (menu_button_held(0x2000, 1)) {
             k = 1;
-        } else if (func_003369A0(0x2000, 2)) {
+        } else if (menu_button_held(0x2000, 2)) {
             k = 2;
-        } else if (func_003369A0(0x4000, 3)) {
-            D_01DDE818++;
-            func_0014E3F0(0x13E, 0);
-            func_00153870();
-            func_001A1C70();
-            func_001A4B00();
-            func_0032C7D0();
-            func_0031F300();
-            func_0014CC60();
+        } else if (menu_button_held(0x4000, 3)) {
+            g_menu_step++;
+            sound_play(0x13E, 0);
+            stage_free();
+            game_variables_reset();
+            heap_reset();
+            files_forget_all();
+            boot_game_start();
+            music_stop();
             break;
         }
         if (k == 0) {
             break;
         }
-        if ((D_01DDE808 == 1 || D_01DDE808 == 3 || D_01DDE808 == 5) && func_001A3210()) {
+        if ((g_menu_cursor == 1 || g_menu_cursor == 3 || g_menu_cursor == 5) && pad_missing()) {
             break;
         }
-        func_0014E3F0(0x126, 0);
+        sound_play(0x126, 0);
 #ifdef KOFXI_PORT
+        if (port_exit_here) {
+            port_exit_ask();
+            break;
+        }
         if (port_arcade_here) {
             window_arcade();
             break;
         }
-        if (D_01DDE808 == 12) {
-            break;      /* NETPLAY: nothing behind it yet */
+        if (port_replays_here) {
+            g_menu_cursor = 12;         /* it goes as NETPLAY does */
         }
+        if (g_menu_cursor == 12 || g_menu_cursor == 11 || g_menu_cursor == 7 || g_menu_cursor == 10) {
+            port_menu_music(1);         /* the menu's goes on in its screens */
+        } else
 #endif
-        func_0014CC60();
-        D_009E9720 = k - 1;
-        func_003302F0();
-        func_0030D630();
-        if (!(D_01DDE808 == 11 || D_01DDE808 == 7 || D_01DDE808 == 10)) {
-            func_00155B50(func_0032FE70, D_00404648, 0, 0, 0);
-            D_01DDE7E8 = 0;
-            D_01DDE818 = 4;
+        music_stop();
+        g_player_side = k - 1;
+        menu_state_clear();
+        scene3d_moving_show();
+#ifdef KOFXI_PORT
+        if (!(g_menu_cursor == 12 || g_menu_cursor == 11 || g_menu_cursor == 7 || g_menu_cursor == 10)) {
+#else
+        if (!(g_menu_cursor == 11 || g_menu_cursor == 7 || g_menu_cursor == 10)) {
+#endif
+            task_start(menu_curtain_task, D_00404648, 0, 0, 0);
+            g_menu_fade = 0;
+            g_menu_step = 4;
         } else {
-            D_01DDE818 = 5;
+            g_menu_step = 5;
         }
         break;
     case 4:
-        if (D_01DDE810 & 0xC) {
-            game_mode = D_01DDE808;
-            func_00331460(D_009E9720);
+        if (g_menu_flags & 0xC) {
+            game_mode = g_menu_cursor;
+            main_menu_mode_start(g_player_side);
             main_menu_row = 0;
             main_menu_column = 0;
-            D_01DDE818 = 10;
+            g_menu_step = 10;
         }
         break;
     case 5:
-        if ((D_01DDE810 & 1) && (D_01DDE810 & 2)) {
-            game_mode = D_01DDE808;
-            func_00331460(D_009E9720);
-            D_01DDE818 = 0;
+        if ((g_menu_flags & 1) && (g_menu_flags & 2)) {
+#ifdef KOFXI_PORT
+            if (g_menu_cursor == 12) {
+                task_set(port_netplay_task);
+                g_menu_which = 1;
+                break;
+            }
+#endif
+            game_mode = g_menu_cursor;
+            main_menu_mode_start(g_player_side);
+            g_menu_step = 0;
         }
         break;
     }

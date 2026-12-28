@@ -61,56 +61,56 @@ typedef struct {
     u8 g;
 } O_356E10;
 
-extern M_3543F0 D_01DFBED0;
+extern M_3543F0 g_challenge;
 extern T_3543F0 teams[];
 extern s16 D_01DFBF02;
 extern s16 D_01DFBF0A;
-extern s32 D_01D4D918;
+extern s32 g_round_flags;
 extern s32 D_01DFBEEC;
 extern s32 D_01DFBEF0;
-extern u16 D_009E9718;
+extern u16 g_unlocks_new;
 extern u16 save_unlock_mask;
-extern u8 D_009E9720;
-extern u8 D_01DFBED2;
+extern u8 g_player_side;
+extern u8 g_challenge_step;
 extern u8 D_01DFBF00;
 extern u8 D_01DFBF15;
 extern u8 D_01DFBF16;
 
-extern O_356E10 *func_0018A040(s32);
-extern s32 func_003114D0(void);
-extern s32 func_00357030(void);
-extern s32 func_00357390(void);
-extern s32 func_00357420(void);
-extern s32 func_003575D0(void);
-extern s32 func_00357DC0(void);
-extern void func_00357EC0(u16);
-extern void func_00357F00(void);
+extern O_356E10 *side_fighter(s32);
+extern s32 round_winner(void);
+extern s32 challenge_check_31(void);
+extern s32 challenge_check_33(void);
+extern s32 challenge_check_34(void);
+extern s32 challenge_check_35(void);
+extern s32 challenge_check_40(void);
+extern void unlock_ask(u16);
+extern void unlock_ask_all(void);
 
 /* 0x357030 */
-s32 func_00357030(void) {
+s32 challenge_check_31(void) {
     s32 k;
-    switch (D_01DFBED0.ED2) {
+    switch (g_challenge.ED2) {
     case 0:
-        D_01DFBED0.F00 = 1;
-        D_01DFBED0.F14 = 0x40;
-        D_01DFBED0.EE4 |= 0x1000000;
-        D_01DFBED0.EE8 |= 1;
-        k = D_009E9720;
-        D_01DFBED0.F0C[k ^ 1] = 0x38;
-        D_01DFBED0.F0C[k] = 0x21;
-        D_01DFBED0.ED2++;
+        g_challenge.F00 = 1;
+        g_challenge.F14 = 0x40;
+        g_challenge.EE4 |= 0x1000000;
+        g_challenge.EE8 |= 1;
+        k = g_player_side;
+        g_challenge.F0C[k ^ 1] = 0x38;
+        g_challenge.F0C[k] = 0x21;
+        g_challenge.ED2++;
         break;
     case 1:
-        if (func_0018A040(D_009E9720 ^ 1)->g & 0x80) {
+        if (side_fighter(g_player_side ^ 1)->g & 0x80) {
             return 1;
         }
-        k = teams[D_009E9720 ^ 1].cur;
-        if (teams[D_009E9720].k == 0) {
-            teams[D_009E9720 ^ 1].m[k].h = 0x38;
+        k = teams[g_player_side ^ 1].cur;
+        if (teams[g_player_side].k == 0) {
+            teams[g_player_side ^ 1].m[k].h = 0x38;
         }
-        teams[D_009E9720].x = 0x230;
-        teams[D_009E9720].y = 0xE0;
-        if (D_01D4D918 & 0x80 || D_01D4D918 & 0x40000) {
+        teams[g_player_side].x = 0x230;
+        teams[g_player_side].y = 0xE0;
+        if (g_round_flags & 0x80 || g_round_flags & 0x40000) {
             return 2;
         }
         break;
@@ -119,46 +119,46 @@ s32 func_00357030(void) {
 }
 
 /* 0x357390 */
-s32 func_00357390(void) {
-    switch (D_01DFBED2) {
+s32 challenge_check_33(void) {
+    switch (g_challenge_step) {
     case 0:
         D_01DFBF0A = -1;
-        D_01DFBED2++;
+        g_challenge_step++;
         break;
     }
-    if (D_01D4D918 & 0x80) {
-        return D_009E9720 == func_003114D0() ? 1 : 2;
+    if (g_round_flags & 0x80) {
+        return g_player_side == round_winner() ? 1 : 2;
     }
-    if (D_01D4D918 & 0x40000) {
+    if (g_round_flags & 0x40000) {
         return 2;
     }
     return 0;
 }
 
 /* 0x357420 */
-s32 func_00357420(void) {
+s32 challenge_check_34(void) {
     s32 k;
-    switch (D_01DFBED0.ED2) {
+    switch (g_challenge.ED2) {
     case 0:
-        D_01DFBED0.F00 = 1;
-        D_01DFBED0.EE8 |= 2;
-        D_01DFBED0.EE4 |= 0x1000000;
-        k = D_009E9720;
-        D_01DFBED0.F0C[k ^ 1] = 0x59;
-        D_01DFBED0.F0C[k] = 0x21;
-        D_01DFBED0.ED2++;
+        g_challenge.F00 = 1;
+        g_challenge.EE8 |= 2;
+        g_challenge.EE4 |= 0x1000000;
+        k = g_player_side;
+        g_challenge.F0C[k ^ 1] = 0x59;
+        g_challenge.F0C[k] = 0x21;
+        g_challenge.ED2++;
         break;
     case 1:
-        if (func_0018A040(D_009E9720 ^ 1)->g & 0x80) {
+        if (side_fighter(g_player_side ^ 1)->g & 0x80) {
             return 1;
         }
-        k = teams[D_009E9720 ^ 1].cur;
-        if (teams[D_009E9720].k == 0) {
-            teams[D_009E9720 ^ 1].m[k].h = 0x59;
+        k = teams[g_player_side ^ 1].cur;
+        if (teams[g_player_side].k == 0) {
+            teams[g_player_side ^ 1].m[k].h = 0x59;
         }
-        teams[D_009E9720].x = 0x230;
-        teams[D_009E9720].y = 0xE0;
-        if (D_01D4D918 & 0x80 || D_01D4D918 & 0x40000) {
+        teams[g_player_side].x = 0x230;
+        teams[g_player_side].y = 0xE0;
+        if (g_round_flags & 0x80 || g_round_flags & 0x40000) {
             return 2;
         }
         break;
@@ -167,49 +167,49 @@ s32 func_00357420(void) {
 }
 
 /* 0x3575D0 */
-s32 func_003575D0(void) {
-    switch (D_01DFBED2) {
+s32 challenge_check_35(void) {
+    switch (g_challenge_step) {
     case 0:
         D_01DFBF15 = 7;
         D_01DFBF16 = 7;
         D_01DFBF00 = 1;
         D_01DFBEEC = 3;
         D_01DFBEF0 = 3;
-        D_01DFBED2++;
+        g_challenge_step++;
         break;
     }
-    if (D_01D4D918 & 0x80) {
-        if (D_009E9720 == func_003114D0()) {
+    if (g_round_flags & 0x80) {
+        if (g_player_side == round_winner()) {
             D_01DFBF02 = 0x200;
             return 1;
         }
         return 2;
     }
-    if (D_01D4D918 & 0x40000) {
+    if (g_round_flags & 0x40000) {
         return 2;
     }
     return 0;
 }
 
 /* 0x357DC0 */
-s32 func_00357DC0(void) {
-    switch (D_01DFBED0.ED2) {
+s32 challenge_check_40(void) {
+    switch (g_challenge.ED2) {
     case 0:
-        D_01DFBED0.EE4 |= 0x800;
-        D_01DFBED0.EE4 |= 0x8000000;
-        D_01DFBED0.EE8 = 12;
-        D_01DFBED0.F0C[D_009E9720] = 0x38;
-        D_01DFBED0.ED2++;
+        g_challenge.EE4 |= 0x800;
+        g_challenge.EE4 |= 0x8000000;
+        g_challenge.EE8 = 12;
+        g_challenge.F0C[g_player_side] = 0x38;
+        g_challenge.ED2++;
         break;
     case 1:
-        if (D_01D4D918 & 0x80) {
-            if (D_009E9720 == func_003114D0()) {
-                D_01DFBED0.F02 = 0x400;
+        if (g_round_flags & 0x80) {
+            if (g_player_side == round_winner()) {
+                g_challenge.F02 = 0x400;
                 return 1;
             }
             return 2;
         }
-        if (D_01D4D918 & 0x40000) {
+        if (g_round_flags & 0x40000) {
             return 2;
         }
         break;
@@ -218,15 +218,15 @@ s32 func_00357DC0(void) {
 }
 
 /* 0x357EC0 */
-void func_00357EC0(u16 arg0) {
+void unlock_ask(u16 arg0) {
     if (!(save_unlock_mask & arg0)) {
-        D_009E9718 |= arg0;
+        g_unlocks_new |= arg0;
     }
 }
 
 /* 0x357F00 */
-void func_00357F00(void) {
+void unlock_ask_all(void) {
     u16 m = 0x3FFF;
     m ^= save_unlock_mask;
-    D_009E9718 |= m & 0x3FFF;
+    g_unlocks_new |= m & 0x3FFF;
 }

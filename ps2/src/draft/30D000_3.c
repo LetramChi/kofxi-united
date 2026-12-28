@@ -3,12 +3,12 @@
 
 #include "game/types.h"
 
-extern s32 func_0030D380(s8 *, s32, s32, u32);
-extern s32 func_0030D3D0(s8 *, s32, s32, u32);
-extern void func_0030D3F0(s8 *);
+extern s32 scene3d_object_hide(s8 *, s32, s32, u32);
+extern s32 scene3d_event_end(s8 *, s32, s32, u32);
+extern void scene3d_events_frame(s8 *);
 
 /* 0x30D3F0 */
-void func_0030D3F0(s8 *arg0) {
+void scene3d_events_frame(s8 *arg0) {
     s32 temp_a2;
     u32 temp_a0;
     u32 temp_a3;
@@ -28,9 +28,9 @@ void func_0030D3F0(s8 *arg0) {
                 if (temp_v1 >= temp_a3) {
                     temp_a2 = FIELD(temp_a0_2, s32, 0x28);
                     if (temp_a2 == 3) {
-                        func_0030D3D0(arg0, FIELD(temp_a0_2, s32, 0x20), temp_a2, temp_a3);
+                        scene3d_event_end(arg0, FIELD(temp_a0_2, s32, 0x20), temp_a2, temp_a3);
                     } else {
-                        func_0030D380(arg0, FIELD(temp_a0_2, s32, 0x20), temp_a2, temp_a3);
+                        scene3d_object_hide(arg0, FIELD(temp_a0_2, s32, 0x20), temp_a2, temp_a3);
                     }
                     FIELD(var_s0, u32, 0xC) = -1U;
                 }

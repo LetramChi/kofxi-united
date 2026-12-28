@@ -198,7 +198,7 @@ typedef struct {
     unsigned char b4;           /* 4: the frame */
 } CYCLE;
 
-extern long g_8C12B0A8;            /* the texture request under way, or -1 */
+extern long g_texture_request;            /* the texture request under way, or -1 */
 
 long gdFsOpen(char *name, void *dir);
 long gdFsClose(long fh);
@@ -233,16 +233,16 @@ void njUnitMatrix(float *m);
 void njScale(float *m, float sx, float sy, float sz);
 void njRotateZ(float *m, long ang);
 void njCalcPoint(float *m, NJS_POINT3 *ps, NJS_POINT3 *pd);
-TASK *f_8C079918(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
-void f_8C079A54(TASK *t);
-void f_8C079B32(void (*func)(TASK *t), TASK *t);
-float f_8C095064(void);
-void *f_8C0EBEEC(void *src);
+TASK *task_start(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
+void task_end(TASK *t);
+void task_set(void (*func)(TASK *t), TASK *t);
+float frame_time_ms(void);
+void *unpack_lz(void *src);
 
-void f_8C0DE220(TASK *t);
-void f_8C0DFC44(TASK *t);
-void f_8C0DFD88(TASK *t);
-void f_8C0DFF4C(TASK *t);
+void picture_read_task(TASK *t);
+void screen_fade_first(TASK *t);
+void screen_fade_task(TASK *t);
+void sliding_box_task(TASK *t);
 
 /* the corners' places in the texture: as they are, mirrored, upside down and both */
 UV g_8C131C28[16] = {
@@ -264,12 +264,12 @@ COLOR g_8C131D28[4] = {
 };
 
 /* the file's variables, in the order they have in RAM (8C369EA0-8C36A294) */
-SCREEN g_8C369EA0;
+SCREEN g_screen;
 unsigned long g_8C36A008[161];
 CYCLE g_8C36A28C;
 
 /* a whole file, read at once */
-void *f_8C0DDFFC(char *name)
+void *picture_read(char *name)
 {
     long fh;
     void *buf = 0;
@@ -290,22 +290,22 @@ void *f_8C0DDFFC(char *name)
 }
 
 /* and unpacked */
-void *f_8C0DE090(char *name)
+void *picture_read_unpacked(char *name)
 {
     void *src;
     void *r;
 
-    src = f_8C0DDFFC(name);
-    r = f_8C0EBEEC(src);
+    src = picture_read(name);
+    r = unpack_lz(src);
     syFree(src);
     return r;
 }
 
 /* a whole file, while the game goes on */
-void *f_8C0DE0CC(char *name)
+void *picture_read_behind(char *name)
 {
     READER *w;
-    SCREEN *k = &g_8C369EA0;
+    SCREEN *k = &g_screen;
     void *buf = 0;
     long size;
 
@@ -326,7 +326,7 @@ void *f_8C0DE0CC(char *name)
                 k->b356 |= 128;
                 gdFsSeek(k->l296, 0, 0);
                 gdFsReqRd32(k->l296, size * 2048, buf);
-                w = f_8C079918(f_8C0DE220, "", 1, 16, 0)->work;
+                w = task_start(picture_read_task, "", 1, 16, 0)->work;
                 w->b0 = 0;
                 w->name = name;
                 w->buf = buf;
@@ -336,10 +336,10 @@ void *f_8C0DE0CC(char *name)
     return buf;
 }
 
-void f_8C0DE220(TASK *t)
+void picture_read_task(TASK *t)
 {
     READER *w = t->work;
-    SCREEN *k = &g_8C369EA0;
+    SCREEN *k = &g_screen;
 
     switch (gdFsGetStat(k->l296)) {
     case 1:
@@ -347,7 +347,7 @@ void f_8C0DE220(TASK *t)
         k->l296 = 0;
         k->b356 |= 1;
         k->b356 &= 127;
-        f_8C079A54(t);
+        task_end(t);
         break;
     case 2:
         break;
@@ -359,7 +359,7 @@ void f_8C0DE220(TASK *t)
 }
 
 /* a picture in tiles, set of textures n of it */
-void f_8C0DE2AC(PVRH *h, PLACE *p, long set, long n, long holes)
+void draw_picture_tiles(PVRH *h, PLACE *p, long set, long n, long holes)
 {
     long k = 0;
     long base;
@@ -431,7 +431,7 @@ void f_8C0DE2AC(PVRH *h, PLACE *p, long set, long n, long holes)
 }
 
 /* a picture's palette into a bank */
-void f_8C0DE6C2(PVRH *h, unsigned char bank, short off)
+void picture_palette(PVRH *h, unsigned char bank, short off)
 {
     NJS_PVPDATA pal;
     NJS_PVPDATA *q = &pal;
@@ -448,7 +448,7 @@ void f_8C0DE6C2(PVRH *h, unsigned char bank, short off)
 }
 
 /* every tile's texture, now */
-NJS_TEXNAME *f_8C0DE74C(PVRH *h, NJS_TEXLIST *tl, unsigned char bank, long id, long n)
+NJS_TEXNAME *picture_textures_now(PVRH *h, NJS_TEXLIST *tl, unsigned char bank, long id, long n)
 {
     unsigned long i;
     unsigned long size;
@@ -459,7 +459,7 @@ NJS_TEXNAME *f_8C0DE74C(PVRH *h, NJS_TEXLIST *tl, unsigned char bank, long id, l
 
     names = syMalloc(h->b20 * h->b21 * 12);
     if (names) {
-        f_8C0DE6C2(h, bank, 0);
+        picture_palette(h, bank, 0);
         tl->textures = names;
         tl->nbTexture = h->b20 * h->b21;
         if (h->w16 == h->w18) {
@@ -495,7 +495,7 @@ NJS_TEXNAME *f_8C0DE74C(PVRH *h, NJS_TEXLIST *tl, unsigned char bank, long id, l
 }
 
 /* or as they fit in what is left of the frame; 0 until they are all in */
-NJS_TEXNAME *f_8C0DE954(PVRH *h, NJS_TEXLIST *tl, unsigned char bank, long id, long n)
+NJS_TEXNAME *picture_textures_in_time(PVRH *h, NJS_TEXLIST *tl, unsigned char bank, long id, long n)
 {
     unsigned long i;
     unsigned long size;
@@ -506,10 +506,10 @@ NJS_TEXNAME *f_8C0DE954(PVRH *h, NJS_TEXLIST *tl, unsigned char bank, long id, l
     unsigned long cnt;
     long r;
 
-    if (g_8C12B0A8 == -1) {
+    if (g_texture_request == -1) {
         names = syMalloc(h->b20 * h->b21 * 12);
         if (names) {
-            f_8C0DE6C2(h, bank, 0);
+            picture_palette(h, bank, 0);
             tl->textures = names;
             tl->nbTexture = h->b20 * h->b21;
             if (h->w16 == h->w18) {
@@ -539,14 +539,14 @@ NJS_TEXNAME *f_8C0DE954(PVRH *h, NJS_TEXLIST *tl, unsigned char bank, long id, l
                     njSetPaletteBankNum(i, bank);
                 }
             }
-            g_8C12B0A8 = 0;
+            g_texture_request = 0;
         } else {
             return 0;
         }
     }
-    if (g_8C12B0A8 != -1) {
+    if (g_texture_request != -1) {
         r = 0;
-        while ((cnt = f_8C095064()) < 14) {
+        while ((cnt = frame_time_ms()) < 14) {
             r = nuLoadTextureReq(tl);
             if (r == -1) {
                 r = nuLoadTextureReq(tl);
@@ -556,10 +556,10 @@ NJS_TEXNAME *f_8C0DE954(PVRH *h, NJS_TEXLIST *tl, unsigned char bank, long id, l
             }
         }
         if (!r) {
-            g_8C12B0A8 = 0;
+            g_texture_request = 0;
             return 0;
         } else {
-            g_8C12B0A8 = -1;
+            g_texture_request = -1;
             return names;
         }
     }
@@ -567,7 +567,7 @@ NJS_TEXNAME *f_8C0DE954(PVRH *h, NJS_TEXLIST *tl, unsigned char bank, long id, l
 }
 
 /* a sprite's corners, about its centre, and their places in the texture */
-void f_8C0DEC08(SPRITE *o)
+void spr_corners(SPRITE *o)
 {
     TEXTUREH_VTX *v;
     CELL *c;
@@ -610,7 +610,7 @@ void f_8C0DEC08(SPRITE *o)
 }
 
 /* a sprite from its table */
-void f_8C0DEE26(SPRITE *o, SPRDATA *d, CELL *cells)
+void spr_from_table(SPRITE *o, SPRDATA *d, CELL *cells)
 {
     o->l0 = d->w0 << 16;
     o->l4 = d->w2 << 16;
@@ -628,11 +628,11 @@ void f_8C0DEE26(SPRITE *o, SPRDATA *d, CELL *cells)
     o->l44 = 0;
     o->l24 = d->l20;
     o->cells = cells;
-    f_8C0DEC08(o);
+    spr_corners(o);
 }
 
 /* a sprite, turned, stretched and flipped */
-void f_8C0DEEE6(SPRITE *o, NJS_TEXLIST *tl)
+void spr_draw(SPRITE *o, NJS_TEXLIST *tl)
 {
     TEXTUREH_VTX vtx[4];
     TEXTUREH_VTX *v;
@@ -698,20 +698,20 @@ void f_8C0DEEE6(SPRITE *o, NJS_TEXLIST *tl)
     njDrawTexture2DHExEnd();
 }
 
-void f_8C0DF224(PORTION *p, unsigned char i, float x, float y);
-void f_8C0DF26E(PORTION *p, float w, float h);
+void portion_uv(PORTION *p, unsigned char i, float x, float y);
+void portion_size(PORTION *p, float w, float h);
 
 /* the whole of a cell */
-void f_8C0DF1DC(PORTION *p)
+void portion_whole(PORTION *p)
 {
-    f_8C0DF224(p, 0, 0.0f, 0.0f);
-    f_8C0DF224(p, 1, 0.0f, 0.0f);
-    f_8C0DF224(p, 2, 0.0f, 0.0f);
-    f_8C0DF224(p, 3, 0.0f, 0.0f);
-    f_8C0DF26E(p, 1.0f, 1.0f);
+    portion_uv(p, 0, 0.0f, 0.0f);
+    portion_uv(p, 1, 0.0f, 0.0f);
+    portion_uv(p, 2, 0.0f, 0.0f);
+    portion_uv(p, 3, 0.0f, 0.0f);
+    portion_size(p, 1.0f, 1.0f);
 }
 
-void f_8C0DF224(PORTION *p, unsigned char i, float x, float y)
+void portion_uv(PORTION *p, unsigned char i, float x, float y)
 {
     if (i < 4) {
         p->p[i].u = x;
@@ -719,14 +719,14 @@ void f_8C0DF224(PORTION *p, unsigned char i, float x, float y)
     }
 }
 
-void f_8C0DF26E(PORTION *p, float w, float h)
+void portion_size(PORTION *p, float w, float h)
 {
     p->p[4].u = w;
     p->p[4].v = h;
 }
 
 /* a cell of a texture, or the portion of it asked for */
-void f_8C0DF292(CELL *c, NJS_TEXLIST *tl, float x, float y, unsigned char flip, long trans, float z,
+void draw_cell_portion(CELL *c, NJS_TEXLIST *tl, float x, float y, unsigned char flip, long trans, float z,
                 float tw, float th, unsigned long col, unsigned long bcol, PORTION s)
 {
     TEXTUREH_VTX vtx[4];
@@ -793,32 +793,32 @@ void f_8C0DF292(CELL *c, NJS_TEXLIST *tl, float x, float y, unsigned char flip, 
     njDrawTexture2DHExEnd();
 }
 
-void f_8C0DF798(CELL *c, NJS_TEXLIST *tl, float x, float y, unsigned char flip, long trans, float z,
+void draw_cell(CELL *c, NJS_TEXLIST *tl, float x, float y, unsigned char flip, long trans, float z,
                 float size, unsigned long col, unsigned long bcol)
 {
     PORTION s;
 
-    f_8C0DF1DC(&s);
-    f_8C0DF292(c, tl, x, y, flip, trans, z, size, size, col, bcol, s);
+    portion_whole(&s);
+    draw_cell_portion(c, tl, x, y, flip, trans, z, size, size, col, bcol, s);
 }
 
-void f_8C0DF820(CELL *c, NJS_TEXLIST *tl, float x, float y, unsigned char flip, long trans, float z,
+void draw_cell_scaled(CELL *c, NJS_TEXLIST *tl, float x, float y, unsigned char flip, long trans, float z,
                 float tw, float th, unsigned long col, unsigned long bcol)
 {
     PORTION s;
 
-    f_8C0DF1DC(&s);
-    f_8C0DF292(c, tl, x, y, flip, trans, z, tw, th, col, bcol, s);
+    portion_whole(&s);
+    draw_cell_portion(c, tl, x, y, flip, trans, z, tw, th, col, bcol, s);
 }
 
 /* a sprite said all at once */
-void f_8C0DF8AC(short n, float z, long x, long y, short cx, float size, float sx, float sy, short cy,
+void spr_draw_now(short n, float z, long x, long y, short cx, float size, float sx, float sy, short cy,
                 unsigned long col, unsigned long bcol, long ang, char pad, char flip, short trans,
                 long unk, NJS_TEXLIST *tl)
 {
     SPRITE spr;
     SPRITE *o;
-    SCREEN *k = &g_8C369EA0;
+    SCREEN *k = &g_screen;
 
     o = &spr;
     o->z = z;
@@ -837,12 +837,12 @@ void f_8C0DF8AC(short n, float z, long x, long y, short cx, float size, float sx
     o->l40 = col;
     o->l44 = bcol;
     o->cells = k->cells;
-    f_8C0DEC08(o);
-    f_8C0DEEE6(o, tl);
+    spr_corners(o);
+    spr_draw(o, tl);
 }
 
 /* a 16.16 a step nearer to where it goes; 1 when it is there */
-long f_8C0DF9CC(long to, long *p, long n)
+long slide_towards(long to, long *p, long n)
 {
     long a;
     long b;
@@ -861,7 +861,7 @@ long f_8C0DF9CC(long to, long *p, long n)
 }
 
 /* a colour in its four bytes */
-void f_8C0DFA2C(unsigned long c, COLOR *o)
+void color_split(unsigned long c, COLOR *o)
 {
     o->b0 = c >> 16;
     o->b1 = c >> 8;
@@ -870,7 +870,7 @@ void f_8C0DFA2C(unsigned long c, COLOR *o)
 }
 
 /* the colour that goes round, n frames from each to the next */
-void f_8C0DFA58(unsigned char n)
+void color_cycle(unsigned char n)
 {
     CYCLE *k = &g_8C36A28C;
     COLOR *t;
@@ -895,12 +895,12 @@ void f_8C0DFA58(unsigned char n)
 }
 
 /* the screen from a colour or into it, in n frames */
-TASK *f_8C0DFBCC(long n, unsigned char kind, unsigned long col, long before, long after)
+TASK *screen_fade_start(long n, unsigned char kind, unsigned long col, long before, long after)
 {
     TASK *t;
     FADE *w;
 
-    t = f_8C079918(f_8C0DFC44, "", 1, 92, 0);
+    t = task_start(screen_fade_first, "", 1, 92, 0);
     w = t->work;
     w->b0 = 0;
     w->b1 = kind;
@@ -911,7 +911,7 @@ TASK *f_8C0DFBCC(long n, unsigned char kind, unsigned long col, long before, lon
     return t;
 }
 
-void f_8C0DFC44(TASK *t)
+void screen_fade_first(TASK *t)
 {
     FADE *w = t->work;
     NJS_POLYGON_VTX *p;
@@ -937,21 +937,21 @@ void f_8C0DFC44(TASK *t)
         w->f68 = 255.0f;
         w->f72 = -(255.0f / w->l80);
         w->b0 = 0;
-        f_8C079B32(f_8C0DFD88, t);
+        task_set(screen_fade_task, t);
         break;
     case 2:
         w->f68 = 0.0f;
         w->f72 = 255.0f / w->l80;
         w->b0 = 0;
-        f_8C079B32(f_8C0DFD88, t);
+        task_set(screen_fade_task, t);
         break;
     default:
-        f_8C079A54(t);
+        task_end(t);
         break;
     }
 }
 
-void f_8C0DFD88(TASK *t)
+void screen_fade_task(TASK *t)
 {
     FADE *w = t->work;
     unsigned long col;
@@ -980,7 +980,7 @@ void f_8C0DFD88(TASK *t)
     case 2:
         w->l88--;
         if (w->l88 < 0) {
-            f_8C079A54(t);
+            task_end(t);
         }
         break;
     }
@@ -995,13 +995,13 @@ void f_8C0DFD88(TASK *t)
 }
 
 /* a box from one place to another */
-TASK *f_8C0DFEB8(short x, short y, short tx, short ty, long w, long h, unsigned long col, short n,
+TASK *sliding_box_start(short x, short y, short tx, short ty, long w, long h, unsigned long col, short n,
                  TASK *parent)
 {
     TASK *t;
     BOX *o;
 
-    t = f_8C079918(f_8C0DFF4C, "", 10, 32, parent);
+    t = task_start(sliding_box_task, "", 10, 32, parent);
     o = t->work;
     o->l0 = x << 16;
     o->l4 = y << 16;
@@ -1014,7 +1014,7 @@ TASK *f_8C0DFEB8(short x, short y, short tx, short ty, long w, long h, unsigned 
     return t;
 }
 
-void f_8C0DFF4C(TASK *t)
+void sliding_box_task(TASK *t)
 {
     BOX *w = t->work;
     NJS_POLYGON_VTX v[4];
@@ -1047,6 +1047,6 @@ void f_8C0DFF4C(TASK *t)
     njDrawPolygon2DExStart(0);
     njDrawPolygon2DExSetData(v, 4);
     njDrawPolygon2DExEnd();
-    f_8C0DF9CC(w->l8, &w->l0, w->l28);
-    f_8C0DF9CC(w->l12, &w->l4, w->l28);
+    slide_towards(w->l8, &w->l0, w->l28);
+    slide_towards(w->l12, &w->l4, w->l28);
 }

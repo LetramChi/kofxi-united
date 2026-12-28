@@ -3,26 +3,26 @@
 
 #include "game/types.h"
 
-extern s32 D_01C0A458;
-extern s32 D_01C0A490;
+extern s32 g_tile_packet_at;
+extern s32 g_tile_packet;
 
-extern void func_00101150(s32, u16);
-extern void func_001014C8(void *, s16, s32, s32, s32, s32, s32, s32);
-extern void func_001017F0(void *, void *);
-extern void func_0010CEE0(u32);
-extern void func_0020C0F0(void);
-extern void func_0020C110(s8 *);
+extern void sceGsSyncPath(s32, u16);
+extern void sceGsSetDefLoadImage(void *, s16, s32, s32, s32, s32, s32, s32);
+extern void sceGsExecLoadImage(void *, void *);
+extern void ps2_FlushCache(u32);
+extern void menu_tiles_begin(void);
+extern void menu_clut_send(s8 *);
 
 /* 0x20C0F0 */
-void func_0020C0F0(void) {
-    D_01C0A458 = D_01C0A490 + 0x10;
+void menu_tiles_begin(void) {
+    g_tile_packet_at = g_tile_packet + 0x10;
 }
 
 /* 0x20C110 */
-void func_0020C110(s8 *px) {
+void menu_clut_send(s8 *px) {
     s8 pk[0x60];
-    func_001014C8(pk, 0x3E80, 1, 0, 0, 0, 16, 16);
-    func_0010CEE0(0);
-    func_001017F0(pk, px);
-    func_00101150(0, 0);
+    sceGsSetDefLoadImage(pk, 0x3E80, 1, 0, 0, 0, 16, 16);
+    ps2_FlushCache(0);
+    sceGsExecLoadImage(pk, px);
+    sceGsSyncPath(0, 0);
 }

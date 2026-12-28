@@ -245,7 +245,7 @@ board's 512 bytes of boot code, has a name of ours.
    - `record.c` (0x8C0948FC-0x8C09EB60, with its 628-byte command table): each player's record
      (504 bytes: its three fighters, its counts of rounds and time) and setting it as new, the
      players' states for the board's credits, numbered flags 32 to a long, timing a stretch of
-     code, fixed-point conversions, the stop for what must not happen (`f_8C0950EE`), the coin
+     code, fixed-point conversions, the stop for what must not happen (`halt`), the coin
      error screen, a fighter's inputs as new, and the things that run a script (helpers and
      projectiles): their task and their frame, where they are out of the screen or the stage,
      making them, angles, aiming and homing toward a target, the script's 157 commands (actions,
@@ -259,7 +259,7 @@ board's 512 bytes of boot code, has a name of ours.
    - `sndmem.c` (0x8C09F4FC-0x8C0A3614, with 242 bytes of constants and 132 of data): the sound
      memory blocks, the common banks, the ADX players (two stereo, four mono) and the 32
      one-shots, the music, fading, a sound's task (it follows its fighter's pan and volume and
-     cuts the sound when it no longer belongs), the variant pickers, and `f_8C0A2060`, the
+     cuts the sound when it no longer belongs), the variant pickers, and `sound_play`, the
      function that plays any sound of the game (5.5 KB). It matches in full (8332
      instructions).
      All three are linked as whole objects.
@@ -335,9 +335,9 @@ board's 512 bytes of boot code, has a name of ours.
    - Linked whole: `rndload.c` (0x8C0CC818-0x8C0CD7B0, with 44 bytes of constants), loading
      a round a step a frame: the next stage's picture, the fighters' and the effects' files,
      and the member change task. Where `game.c` ends shows in a call: `rndload.c` calls
-     `f_8C0CC068` with `jsr` although it is within `bsr` range, so that function is in
+     `character_size` with `jsr` although it is within `bsr` range, so that function is in
      another file; where `rndload.c` ends shows in a literal pool that the ROM puts right
-     after `f_8C0CD2C8` instead of after the next function.
+     after `member_change_task` instead of after the next function.
    - Linked whole: `rndend.c` (0x8C0CD7B0-0x8C0CF05C), after a round: the next stage, what
      comes next and the task that goes on to it, the big switch on the game mode that picks the
      next scene (continue, ending, ranking, the boss stages), a player giving up, the ranking
@@ -347,10 +347,10 @@ board's 512 bytes of boot code, has a name of ours.
      file's first constant, 504 bytes), the palette files (`%04x.PAL`, `ATTR.PAL`), the colour
      of each part for the frame (flashes, cycles), the queue of palette uploads, SNK's palette
      viewer, the fighters' helpers and turning a point round another by three angles.
-     `f_8C0CF05C` was first put at the end of `rndend.c`; `f_8C0CF628` calls it with `bsr`,
+     `character_color_byte` was first put at the end of `rndend.c`; `fighter_color_row` calls it with `bsr`,
      so it is the first function of this file. Where it ends shows in the constants: its C
      section ends right before `SYS_FADE_TASK`, the first string of the next file, and nothing
-     calls `f_8C0D158C`. The whole file is C, with no assembly.
+     calls `fade_start`. The whole file is C, with no assembly.
    - Linked whole: `fade.c` (0x8C0D158C-0x8C0D1BF8, with 17 bytes of constants), the screen
      fades: a full screen of one colour fading in or out (`SYS_FADE_TASK`, its settings in the
      table at 0x8C12F440) and the boxes that slide into place (two at a time, from the table at
@@ -362,7 +362,7 @@ board's 512 bytes of boot code, has a name of ours.
      time, special finishes, perfect) and score, the voices, and SNK's "VICTORY DEMO" menu that
      shows the screen with any three fighters, stage and kind of victory. Its file-name list
      (`g_8C130450`) is defined in C. It ends where its constants do: the next one is
-     `cntDemoDirector`, and `f_8C0D3524` is only called with `jsr`.
+     `cntDemoDirector`, and `victory_quote_pick` is only called with `jsr`.
    - Linked whole: `continue.c` (0x8C0D3524-0x8C0D4784, with 187 bytes of constants and 620
      of data), "cntDemoDirector": the continue screen (its pictures `co_*.lz`, the movie, the
      countdown and the buttons), the continue-service movie and its choice, the checks of
@@ -378,7 +378,7 @@ board's 512 bytes of boot code, has a name of ours.
    - Linked whole: `gameover.c` (0x8C0D7374-0x8C0D77A4, with 51 bytes of constants and 2060 of
      data), "GamDemoDirector": the game over screen, its picture `go_000.lz` and its movie
      `GameOver_Movie.Mdp`. Its whole data block (0x8C130DEC-0x8C1315F8) is defined in C. It ends
-     before `f_8C0D77A4`, which the next file calls with `bsr`.
+     before `multi_free_and_clear`, which the next file calls with `bsr`.
    - Linked whole: `demoplay.c` (0x8C0D77A4-0x8C0D9520, with 2933 bytes of constants and 1124
      of data), the player of the scripted demos (opening, how to play, middle and boss scenes,
      endings, staff roll, logo): which script (`dmo*.lz`) and pictures (`dmo*.dmx`) each demo
@@ -389,7 +389,7 @@ board's 512 bytes of boot code, has a name of ours.
      data), the "RankingDirector": the attract mode's ranking pages over their movie, and the
      test version of them ("DEBUG RANKING").
    - Linked whole: `entry.c` (0x8C0D9C58-0x8C0DB304): the resets of who is playing, the game's
-     settings read from the operator's and the board's, and `f_8C0DA0DC`, which once a frame lets
+     settings read from the operator's and the board's, and `joins_frame`, which once a frame lets
      a side join or continue from whatever screen is showing (1400 instructions).
    - Linked whole: `reset.c` (0x8C0DB304-0x8C0DB424), what the screens call on their way out;
      `sndinit.c` (0x8C0DB424-0x8C0DB51C), the sound library's own start and stop, which nothing
@@ -408,7 +408,7 @@ board's 512 bytes of boot code, has a name of ours.
      colours, circles and full screens.
    - Linked whole: `cpu.c` (0x8C0E23BC-0x8C0E8FB8, with 1783 bytes of tables and strings), the
      computer's play: the distance, the pack of actions, the action, and its script; guards,
-     jumps and calls by the odds of the level's tables. Its debug display (`f_8C0E322E`, which
+     jumps and calls by the odds of the level's tables. Its debug display (`cpu_debug_lines`, which
      nothing calls) gives the original names: PackNo, ActionNo, PlayNo, D_Cond, Distance,
      Grade, Level
    - Linked whole: `behind.c` (0x8C0E8FB8-0x8C0E978C), reading a file from the disc behind the
@@ -434,10 +434,10 @@ board's 512 bytes of boot code, has a name of ours.
      flashes for each player, the input flags a command turns on and off, the countdowns at
      614, the helpers a command makes (with their own small scripts in the data), the camera
      pushed by a fighter, the task that runs a helper's script, the queue of commands a fighter
-     sends later, the dispatcher `f_8C0C6338` (a variadic function: common commands, commands
+     sends later, the dispatcher `effect_code_start` (a variadic function: common commands, commands
      of 256 and up, and 32 for each of the 64 characters from 224 on) and the "TOOL_BACK" quads
      that slide behind SNK's tool screens. The data are the small scripts and the handler
-     tables (`g_8C12CC94[64][32]` and its row pointers at 0x8C12EC94).
+     tables (`g_character_codes[64][32]` and its row pointers at 0x8C12EC94).
    - `src/include/sprite.h`: the sprite types both files share.
    - `tools/cmatch.py` can still put assembly in place of a function while its C does not match
      (`src/game/asm/<file>/`, `tools/rom2asm.py`). Nothing uses it now.

@@ -28,7 +28,7 @@ typedef struct {
 } Z_34EF00;
 typedef struct {
     s32 a0;
-    s32 a4;
+    s32 z;
     s32 a8;
     s8 q[68];
     s8 name[140];
@@ -36,45 +36,45 @@ typedef struct {
     s8 r[668];
 } MSG_34EF00;
 
-extern E_34EF00 *D_003D4088;
-extern s32 D_003D40B0;
-extern s32 D_01DDEAB8;
-extern s32 D_01DE4368;
-extern s32 D_01DE4370;
-extern s32 D_01DE4378;
-extern s32 D_01DEDD90;
+extern E_34EF00 *g_room_list;
+extern s32 g_room;
+extern s32 g_lobby_socket;
+extern s32 g_network_pages;
+extern s32 g_network_page;
+extern s32 g_network_cursor;
+extern s32 g_network_area;
 extern s32 D_01DFBE70;
-extern s8 D_009E9550[];
+extern s8 g_own_name[];
 extern s8 D_009E9570[];
-extern u8 D_009E94F0;
-extern u8 D_009E94F8;
-extern u8 D_009E9500;
+extern u8 g_own_level_free;
+extern u8 g_own_level;
+extern u8 g_rival_level;
 extern u8 D_01DE4308;
 extern u8 D_01DFBEA8;
 extern u8 D_01DFBEA9;
 extern u8 D_01DFBEAA;
-extern volatile u16 D_01DFBE90;
+extern volatile u16 g_task_count;
 
-extern u16 func_001A3420(s32, s32, s32);
-extern u8 func_00342AF0(u8, u8, u16);
+extern u16 pads_pressed(s32, s32, s32);
+extern u8 menu_cursor_up_down_wrap(u8, u8, u16);
 extern void *memset(void *, s32, u32);
 extern void *strcpy(void *, void *);
-extern void func_0014E3F0(s32, s32);
-extern void func_0020FE58(s32, s32, void *, s32);
-extern void func_00343580(void *);
-extern void func_00347260(void *);
-extern void func_0034E160(void);
-extern void func_0034EF00(void);
-extern void func_0034F560(void);
-extern void func_0034F5A0(void);
-extern void func_0034F670(void);
-extern void func_00350150(void);
-extern void func_00350250(void);
-extern void func_003507F0(void);
+extern void sound_play(s32, s32);
+extern void lobby_packet_send(s32, s32, void *, s32);
+extern void network_slide_out_then(void *);
+extern void lobby_reply_wait_then(void *);
+extern void room_list_ask(void);
+extern void room_list_input(void);
+extern void room_none_message(void);
+extern void room_refused_message(void);
+extern void automatch_start(void);
+extern void challenge_send_and_wait(void);
+extern void room_challenge_send(void);
+extern void lobby_back_from_room(void);
 extern void task_set_next(void *);
 
 /* 0x34EF00 */
-void func_0034EF00(void) {
+void room_list_input(void) {
     MSG_34EF00 m;
     s32 i;
     s32 n;
@@ -82,55 +82,55 @@ void func_0034EF00(void) {
     s32 old;
     u8 v;
     s32 f;
-    D_01DFBE90++;
-    if (D_01DFBE90 >= 300) {
-        task_set_next(func_0034E160);
+    g_task_count++;
+    if (g_task_count >= 300) {
+        task_set_next(room_list_ask);
         return;
     }
-    k = func_001A3420(3, 2, 0);
-    old = D_01DE4370;
+    k = pads_pressed(3, 2, 0);
+    old = g_network_page;
     if (k & 0x200) {
-        if (old < D_01DE4368) {
-            func_0014E3F0(0x125, 0);
-            D_01DE4370++;
+        if (old < g_network_pages) {
+            sound_play(0x125, 0);
+            g_network_page++;
         } else {
-            func_0014E3F0(0x13E, 0);
+            sound_play(0x13E, 0);
         }
     }
     if (k & 0x100) {
-        if (D_01DE4370) {
-            func_0014E3F0(0x125, 0);
-            D_01DE4370--;
+        if (g_network_page) {
+            sound_play(0x125, 0);
+            g_network_page--;
         } else {
-            func_0014E3F0(0x13E, 0);
+            sound_play(0x13E, 0);
         }
     }
-    if (old != D_01DE4370) {
-        task_set_next(func_0034E160);
+    if (old != g_network_page) {
+        task_set_next(room_list_ask);
         return;
     }
     n = 0;
     for (i = 0; i < 7; i++) {
-        if (D_003D4088[i].st) {
+        if (g_room_list[i].st) {
             n++;
         }
     }
-    if (n < D_01DE4378) {
-        D_01DE4378 = n;
+    if (n < g_network_cursor) {
+        g_network_cursor = n;
     }
     if (n != 0) {
-        D_01DE4378 = func_00342AF0(n + 1, D_01DE4378, k);
+        g_network_cursor = menu_cursor_up_down_wrap(n + 1, g_network_cursor, k);
     }
     if (k & 0x2000) {
-        if (D_003D4088[D_01DE4378].st == 0) {
-            func_0014E3F0(0x126, 0);
-            if (D_01DEDD90 && D_01DFBEA9) {
+        if (g_room_list[g_network_cursor].st == 0) {
+            sound_play(0x126, 0);
+            if (g_network_area && D_01DFBEA9) {
                 D_01DFBE70 = 0;
-                task_set_next(func_0034F670);
+                task_set_next(automatch_start);
                 return;
             }
             memset(&m, 0, 0x37C);
-            v = (D_01DEDD90 == 0) ? (D_009E94F0) : (D_009E94F8);
+            v = (g_network_area == 0) ? (g_own_level_free) : (g_own_level);
             f = 0;
             f += D_01DFBEAA;
             f <<= 8;
@@ -140,45 +140,45 @@ void func_0034EF00(void) {
             f <<= 8;
             f += D_01DFBEA8;
             m.a0 = 1;
-            m.a4 = 0;
+            m.z = 0;
             m.a8 = 0;
             D_01DE4308 = D_01DFBEA8;
             m.flags = f;
-            strcpy(m.name, D_009E9550);
-            func_0020FE58(D_01DDEAB8, 0x1110, &m, 0x37C);
-            func_00347260(func_00350150);
+            strcpy(m.name, g_own_name);
+            lobby_packet_send(g_lobby_socket, 0x1110, &m, 0x37C);
+            lobby_reply_wait_then(challenge_send_and_wait);
         } else {
-            if ((*(D_003D4088 + D_01DE4378)).kind == 0) {
-                if (D_003D4088[D_01DE4378].st == 1) {
-                    func_0014E3F0(0x126, 0);
-                    D_01DE4308 = (*(D_01DE4378 + D_003D4088)).icon;
-                    D_003D40B0 = (*(D_01DE4378 + D_003D4088)).id;
-                    D_009E9500 = (*(D_01DE4378 + D_003D4088)).count;
-                    if (D_01DEDD90) {
-                        if (D_009E9500 <= 0) {
-                            D_009E9500 = 1;
+            if ((*(g_room_list + g_network_cursor)).kind == 0) {
+                if (g_room_list[g_network_cursor].st == 1) {
+                    sound_play(0x126, 0);
+                    D_01DE4308 = (*(g_network_cursor + g_room_list)).icon;
+                    g_room = (*(g_network_cursor + g_room_list)).id;
+                    g_rival_level = (*(g_network_cursor + g_room_list)).count;
+                    if (g_network_area) {
+                        if (g_rival_level <= 0) {
+                            g_rival_level = 1;
                         }
-                        if (D_009E9500 > 99) {
-                            D_009E9500 = 99;
+                        if (g_rival_level > 99) {
+                            g_rival_level = 99;
                         }
                     }
-                    strcpy(D_009E9570, (*(D_003D4088 + D_01DE4378)).str);
-                    task_set_next(func_00350250);
+                    strcpy(D_009E9570, (*(g_room_list + g_network_cursor)).str);
+                    task_set_next(room_challenge_send);
                 } else {
-                    if ((*(D_003D4088 + D_01DE4378)).st) {
-                        task_set_next(func_0034F560);
+                    if ((*(g_room_list + g_network_cursor)).st) {
+                        task_set_next(room_none_message);
                     }
                     return;
                 }
             } else {
-                task_set_next(func_0034F5A0);
+                task_set_next(room_refused_message);
                 return;
             }
         }
         return;
     }
     if (k & 0x4000) {
-        func_0014E3F0(0x13E, 0);
-        func_00343580(func_003507F0);
+        sound_play(0x13E, 0);
+        network_slide_out_then(lobby_back_from_room);
     }
 }

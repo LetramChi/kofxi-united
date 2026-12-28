@@ -3,26 +3,26 @@
 
 #include "game/types.h"
 
-extern s8 D_009E8AF0;
+extern s8 g_command_plays;
 extern s8 D_009E8AFC;
-extern s8 D_009E8B10;
+extern s8 g_command_records;
 extern s8 D_009E8FC4;
-extern s8 D_009E9738;
+extern s8 g_paused;
 
-extern void func_00155CA0(s8 *);
-extern void func_0033BA10(void);
-extern void func_0033BB30(s8 *);
+extern void task_end(s8 *);
+extern void command_play_clear(void);
+extern void pause_begin_task(s8 *);
 
 /* 0x33BA10 */
-void func_0033BA10(void) {
-    D_009E8B10 = 0;
+void command_play_clear(void) {
+    g_command_records = 0;
     D_009E8FC4 = 0;
-    D_009E8AF0 = 0;
+    g_command_plays = 0;
     D_009E8AFC = 0;
 }
 
 /* 0x33BB30 */
-void func_0033BB30(s8 *arg0) {
-    D_009E9738 = 1;
-    func_00155CA0(arg0);
+void pause_begin_task(s8 *arg0) {
+    g_paused = 1;
+    task_end(arg0);
 }

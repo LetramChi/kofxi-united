@@ -25,11 +25,11 @@ int gdFsGetFileSize(int fh, int *size);
 int gdFsRead(int fh, int nsct, void *buf);
 void syFree(void *p);
 void syMemSet(void *p, int c, int n);
-void *f_8C0A9910(char *name, int a);      /* read a whole file */
-void f_8C09FBB8(void *obj, char *msg);
+void *file_read_gd(char *name, int a);      /* read a whole file */
+void adx_error(void *obj, char *msg);
 
 /* sndmem.c: the sound memory, the common banks and the ADX players */
-int f_8C09F448(char *name, int kind, int num);
+int sound_bank_load(char *name, int kind, int num);
 void *syMalloc(unsigned int size);
 void syMemCopy(void *d, void *s, unsigned int n);
 int sdSndMemBlockFree(int kind, int n);
@@ -125,10 +125,10 @@ typedef struct {
 } ADXALL;
 
 /* the file's variables, in the order they have in RAM (8C27D3F0-8C3599C0) */
-int D_0092EA30[32];                    /* the 32 one-shot handles */
-ADXSTAT D_0092EAC0[32];
+int g_shots[32];                    /* the 32 one-shot handles */
+ADXSTAT g_shot_states[32];
 ADXALL g_8C27D580;
-SNDVOL D_0092EC38;
+SNDVOL g_sound_volumes;
 int D_0092EA20;                        /* the last stage sound */
 
 /* a streamed sound on the PS2 */
@@ -152,7 +152,7 @@ typedef struct {
     void *owner;                /* 0x415C */
     char unk4160[0x20];
 } PS2_VOICE;                    /* 0x4180 bytes */
-extern PS2_VOICE D_00415DC0[];
+extern PS2_VOICE g_sound_players[];
 
 int sdSndMemBlockClear(int kind, int n);
 
@@ -182,12 +182,12 @@ typedef struct {
     void *bgm_osb;
     void *bgm_osb2;
 } SNDMEM;
-extern SNDMEM D_009BBC30;
+extern SNDMEM g_sound_tables;
 
 int sdMltDownload(int blk);
 int sdBankDownload(int blk, int kind, int num);
 
-void *f_8C0A99B4(char *name, int *size);  /* read a whole file, giving its size */
+void *file_read_adx(char *name, int *size);  /* read a whole file, giving its size */
 
 float ceil(float x);
 /* the game settings (only the two volume trims are used here) */
@@ -197,7 +197,7 @@ typedef struct {
     unsigned char trim_b;                   /* 8 */
     unsigned char flags;                    /* 9: 16 = stereo */
 } GAMESET;
-extern GAMESET D_0092F35B_2;
+extern GAMESET g_game_settings_as2;
 
 int sdSndSetFxPrg(int a, int b);
 int sdSysHostCmdBufFlush(int a);
@@ -213,7 +213,7 @@ int sdSndClearFxPrg(void);
 int sdShotClose(int shot);
 
 /* a free ADX player among from..to-1, else the one of lowest priority below limit, else 255 */
-unsigned char func_0014CE20(unsigned char from, unsigned char to, unsigned char limit)
+unsigned char adx_find_free(unsigned char from, unsigned char to, unsigned char limit)
 {
     unsigned char i;
     unsigned short r[2] = {255, 0xFFFF};       /* the best one and its priority */
@@ -222,11 +222,11 @@ unsigned char func_0014CE20(unsigned char from, unsigned char to, unsigned char 
         return 255;
     }
     for (i = from; i < to; i++) {
-        if (D_00415DC0[i].stat == 0) {
+        if (g_sound_players[i].stat == 0) {
             return i;
-        } else if (D_00415DC0[i].prio < r[1]) {
+        } else if (g_sound_players[i].prio < r[1]) {
             r[0] = i;
-            r[1] = D_00415DC0[i].prio;
+            r[1] = g_sound_players[i].prio;
         }
     }
     if (limit <= r[1]) {
@@ -237,7 +237,7 @@ unsigned char func_0014CE20(unsigned char from, unsigned char to, unsigned char 
 
 /* the same among the one-shot handles */
 /* the same among the one-shot handles: the lowest priority, else the oldest */
-unsigned char func_0014CF30(unsigned char from, unsigned char to, unsigned char limit)
+unsigned char shot_find_free(unsigned char from, unsigned char to, unsigned char limit)
 {
     unsigned char i;
     unsigned short r[2] = {255, 0xFFFF};
@@ -247,17 +247,17 @@ unsigned char func_0014CF30(unsigned char from, unsigned char to, unsigned char 
         return 255;
     }
     c[0] = from;
-    c[1] = D_00415DC0[from].age;
+    c[1] = g_sound_players[from].age;
     for (i = from; i < to; i++) {
-        if (D_00415DC0[i].stat == 0) {
+        if (g_sound_players[i].stat == 0) {
             return i;
         }
-        if (D_00415DC0[i].prio < r[1]) {
+        if (g_sound_players[i].prio < r[1]) {
             r[0] = i;
-            r[1] = D_00415DC0[i].prio;
+            r[1] = g_sound_players[i].prio;
         }
-        if (c[1] < D_00415DC0[i].age) {
-            c[1] = D_00415DC0[i].age;
+        if (c[1] < g_sound_players[i].age) {
+            c[1] = g_sound_players[i].age;
             c[0] = i;
         }
     }
@@ -279,12 +279,12 @@ int sdShotStop(int shot);
 #ifdef NON_MATCHING
 /* 0x14D080, not matching yet */
 /* cut an ADX player's (adx) or a one-shot's sound and tell its owner */
-void func_0014D080(unsigned char adx, int n)
+void sound_cut(unsigned char adx, int n)
 {
     SNDOWNER *o;
 
     if (adx) {
-        f_8C0A0648(*g_8C27D580.adxt[n]);
+        adx_repair_or_stop(*g_8C27D580.adxt[n]);
         if (g_8C27D580.stat[n]->task != 0) {
             o = g_8C27D580.stat[n]->task->work;
             o->stopped = 1;
@@ -292,13 +292,13 @@ void func_0014D080(unsigned char adx, int n)
         g_8C27D580.stat[n]->task = 0;
         g_8C27D580.stat[n]->prio = 0;
     } else {
-        sdShotStop(D_0092EA30[n]);
-        if (D_0092EAC0[n].task != 0) {
-            o = D_0092EAC0[n].task->work;
+        sdShotStop(g_shots[n]);
+        if (g_shot_states[n].task != 0) {
+            o = g_shot_states[n].task->work;
             o->stopped = 1;
         }
-        D_0092EAC0[n].task = 0;
-        D_0092EAC0[n].prio = 0;
+        g_shot_states[n].task = 0;
+        g_shot_states[n].prio = 0;
     }
 }
 #endif
@@ -306,27 +306,27 @@ void func_0014D080(unsigned char adx, int n)
 #ifdef NON_MATCHING
 /* 0x14D1F0, not matching yet */
 /* cut every sound */
-void func_0014D1F0(void)
+void sounds_cut_all(void)
 {
     int i;
 
     for (i = 0; i < 6; i++) {
         if (g_8C27D580.stat[i]->task != 0) {
             g_8C27D580.stat[i]->task = 0;
-            func_0014D080(1, i);
+            sound_cut(1, i);
             g_8C27D580.stat[i]->prio = 0;
         }
     }
     for (i = 0; i < 32; i++) {
-        if (D_0092EAC0[i].task != 0) {
-            D_0092EAC0[i].task = 0;
-            D_0092EAC0[i].prio = 0;
+        if (g_shot_states[i].task != 0) {
+            g_shot_states[i].task = 0;
+            g_shot_states[i].prio = 0;
         }
     }
 }
 #endif
 
-void func_00155CA0(TASK *t);                  /* end a task */
+void task_end(TASK *t);                  /* end a task */
 
 extern unsigned short scene;           /* the game's mode */
 
@@ -336,10 +336,10 @@ typedef struct {
     char x2[132];
     short w134;
     char x136[84];
-    unsigned int l220;         /* 220: the owner's id */
+    unsigned int id;           /* 220: the owner's id */
     char x224[10];
-    unsigned short w234;        /* the current action */
-    unsigned short w236;
+    unsigned short chr;         /* the current action */
+    unsigned short action;
     char x238[71];
     unsigned char b309;
     char x310[318];
@@ -349,21 +349,21 @@ typedef struct {
     char x636[10];
     unsigned char b646;
     char x647[517];
-    int l1164;                 /* 1164: the state flags */
-    int l1168;
-    int l1172;
+    int flags0;                /* 1164: the state flags */
+    int flags1;
+    int flags2;
     char x1176[260];
     unsigned char b1436;
     char x1437[7];
     int l1444;
     char x1448[52];
-    int l1500;
+    int own_task;
 } SNDFTR;
 
 /* is the fighter in one of the actions that keep their voice */
-unsigned char func_0014D2A0(SNDFTR *p)
+unsigned char character_voice_kind(SNDFTR *p)
 {
-    switch (p->w234) {
+    switch (p->chr) {
     case 14:
     case 29:
     case 36:
@@ -381,12 +381,12 @@ typedef struct {
     char b1;
     unsigned short w;           /* 2: width */
 } SNDSTAGE;
-extern SNDSTAGE D_0092F0FE;
+extern SNDSTAGE g_stage;
 
-extern SNDSTAGE D_0092F340;
+extern SNDSTAGE g_stage_loaded;
 
 /* does the stage's sound n play from the stage's own bank */
-unsigned char func_0014D2F0(unsigned short n)
+unsigned char stage_sound_is_own(unsigned short n)
 {
     char t0[9] = {0, 0, 0, 0, 0, 1, 1, 1, 1};
     char t1[13] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1};
@@ -402,11 +402,11 @@ unsigned char func_0014D2F0(unsigned short n)
 #ifdef KOFXI_PORT
     /* 0xFFFF is no sound: the console read 64 KB further on, and on a PC the stack ends before that */
     static const unsigned char most[] = {9, 13, 7, 6, 19, 9, 7, 10, 6, 19, 19};
-    if (n >= (D_0092F340.no < sizeof most ? most[(int)D_0092F340.no] : most[0])) {
+    if (n >= (g_stage_loaded.no < sizeof most ? most[(int)g_stage_loaded.no] : most[0])) {
         return 0;
     }
 #endif
-    switch (D_0092F340.no) {
+    switch (g_stage_loaded.no) {
     case 0:
         r = t0[n];
         break;
@@ -446,9 +446,9 @@ unsigned char func_0014D2F0(unsigned short n)
 }
 
 /* which part of the stage a position is in, for the stage's sounds */
-int func_0014D580(SNDFTR *p)
+int stage_part_of(SNDFTR *p)
 {
-    switch (D_0092F340.no) {
+    switch (g_stage_loaded.no) {
     case 0:
         return 0;
     case 1:
@@ -491,11 +491,11 @@ typedef struct {
 extern SNDCAMERA camera_ptr;
 
 /* a position's pan from the camera, -1 to 1 */
-float func_0014D660(SNDFTR *p)
+float pan_of(SNDFTR *p)
 {
     float pan;
 
-    pan = (float)(320 + camera_ptr.x - p->x) / (float)D_0092F0FE.w;
+    pan = (float)(320 + camera_ptr.x - p->x) / (float)g_stage.w;
     if (pan > 1.0f) {
         pan = 1.0f;
     }
@@ -508,7 +508,7 @@ float func_0014D660(SNDFTR *p)
 int sdShotSetPan(int shot, int pan, int speed);
 
 /* the volume for a pan: 1 in the middle, 0 at the sides */
-float func_0014D7D0(float pan)
+float pan_volume(float pan)
 {
     float v;
 
@@ -533,18 +533,18 @@ typedef struct {
 int ADXT_GetStat(int adxt);
 int sdShotGetStat(int shot, SDSHOT_STAT *st);
 int sdShotSetVol(int shot, int vol, int speed);
-char func_0014E3F0(unsigned int id, SNDFTR *p);
+char sound_play(unsigned int id, SNDFTR *p);
 
 int rand(void);
 
-float func_0019F230(void);
+float random_number(void);
 
 /* a sound's variant: one of three at random */
-int func_0014D830(int id, SNDFTR **p)
+int sound_variant_random(int id, SNDFTR **p)
 {
     unsigned char r;
 
-    r = func_0019F230() * 5.0f;
+    r = random_number() * 5.0f;
     if (r >= 5) {
         r = 0;
     }
@@ -563,11 +563,11 @@ int func_0014D830(int id, SNDFTR **p)
 }
 
 /* the same, from the next three */
-int func_0014D900(int id, SNDFTR **p)
+int sound_variant_random2(int id, SNDFTR **p)
 {
     unsigned char r;
 
-    r = func_0019F230() * 5.0f;
+    r = random_number() * 5.0f;
     if (r >= 5) {
         r = 0;
     }
@@ -587,7 +587,7 @@ int func_0014D900(int id, SNDFTR **p)
 }
 
 /* a sound's variant by the sound itself */
-int func_0014D9E0(int id, SNDFTR **p)
+int sound_variant_by_sound(int id, SNDFTR **p)
 {
     unsigned char r = 0;
     unsigned char c = id;
@@ -611,19 +611,19 @@ int func_0014D9E0(int id, SNDFTR **p)
 }
 
 /* a sound's variant by the fighter's state */
-int func_0014DA40(int id, SNDFTR **p)
+int sound_variant_by_state(int id, SNDFTR **p)
 {
     unsigned char r = 33;
 
-    if ((*p)->l1164 & 0x80) {
+    if ((*p)->flags0 & 0x80) {
         r = 33;
-    } else if ((*p)->l1164 & 0x100) {
+    } else if ((*p)->flags0 & 0x100) {
         r = 32;
-    } else if ((*p)->l1164 & 0x200) {
+    } else if ((*p)->flags0 & 0x200) {
         r = 33;
-    } else if ((*p)->l1164 & 0x400) {
+    } else if ((*p)->flags0 & 0x400) {
         r = 34;
-    } else if ((*p)->l1164 & 0x800) {
+    } else if ((*p)->flags0 & 0x800) {
         r = 33;
     }
     id &= -4096;
@@ -632,13 +632,13 @@ int func_0014DA40(int id, SNDFTR **p)
 }
 
 /* a stage sound's variant by the region the fighter is in */
-int func_0014DAB0(int id, SNDFTR **p)
+int sound_variant_by_region(int id, SNDFTR **p)
 {
     unsigned char r = 0;
     unsigned char c;
     unsigned char reg;
 
-    reg = func_0014D580(*p);
+    reg = stage_part_of(*p);
     c = id;
     r = 2;
     switch (c) {
@@ -670,16 +670,16 @@ int func_0014DAB0(int id, SNDFTR **p)
 }
 
 /* the same, for a fighter's voice */
-int func_0014DB80(int id, SNDFTR **p)
+int sound_variant_voice_region(int id, SNDFTR **p)
 {
     unsigned char r = 0;
     unsigned char c;
     unsigned char reg;
 
-    reg = func_0014D580(*p);
+    reg = stage_part_of(*p);
     c = id;
     r = 0;
-    r += func_0014D2A0(*p);
+    r += character_voice_kind(*p);
     if (reg) {
         reg--;
     }
@@ -699,16 +699,16 @@ int func_0014DB80(int id, SNDFTR **p)
     return id;
 }
 
-extern unsigned char D_0035E060;                    /* the region of the last stage sound */
+extern unsigned char g_stage_sound_region;                    /* the region of the last stage sound */
 
 /* the same, for the stage's own sounds, and the fighter's actions that replace them */
-int func_0014DC50(int id, SNDFTR **p)
+int sound_variant_stage(int id, SNDFTR **p)
 {
     unsigned char r = 0;
     unsigned char reg;
 
-    reg = func_0014D580(*p);
-    D_0035E060 = reg;
+    reg = stage_part_of(*p);
+    g_stage_sound_region = reg;
     D_0092EA20 = id & 0xEFFFFFFF;
     r = 4;
     if (reg) {
@@ -725,21 +725,21 @@ int func_0014DC50(int id, SNDFTR **p)
     default:
         break;
     }
-    switch ((*p)->w234) {
+    switch ((*p)->chr) {
     case 1:
         id &= -4096;
         id |= 0x302;
-        D_0035E060 = 255;
+        g_stage_sound_region = 255;
         break;
     case 20:
         id &= -4096;
         id |= 0x300;
-        D_0035E060 = 255;
+        g_stage_sound_region = 255;
         break;
     case 28:
         id &= -4096;
         id |= 0x300;
-        D_0035E060 = 255;
+        g_stage_sound_region = 255;
         break;
     default:
         id &= -4096;
@@ -750,24 +750,24 @@ int func_0014DC50(int id, SNDFTR **p)
 }
 
 /* a voice's variant: the hit voices */
-int func_0014DDA0(int id, SNDFTR **p)
+int sound_variant_hit_voice(int id, SNDFTR **p)
 {
     unsigned char r = 0;
 
     r = 48;
-    r += func_0014D2A0(*p);
+    r += character_voice_kind(*p);
     id &= -4096;
     id |= r | 0x100;
     return id;
 }
 
 /* a voice's variant: one of four at random, in twos */
-int func_0014DDF0(int id, SNDFTR **p)
+int sound_variant_voice_of4(int id, SNDFTR **p)
 {
     unsigned char r = 0;
     unsigned char v;
 
-    v = func_0019F230() * 4.0f;
+    v = random_number() * 4.0f;
     if (v >= 4) {
         v = 0;
     }
@@ -779,12 +779,12 @@ int func_0014DDF0(int id, SNDFTR **p)
 }
 
 /* a voice's variant: one of two at random */
-int func_0014DEA0(int id, SNDFTR **p)
+int sound_variant_voice_of2(int id, SNDFTR **p)
 {
     unsigned char r = 0;
     unsigned char v;
 
-    v = func_0019F230() * 2.0f;
+    v = random_number() * 2.0f;
     if (v >= 2) {
         v = 0;
     }
@@ -796,7 +796,7 @@ int func_0014DEA0(int id, SNDFTR **p)
 }
 
 /* a voice's first variant */
-int func_0014DF50(int id, SNDFTR **p)
+int voice_first(int id, SNDFTR **p)
 {
     unsigned char r = 0;
 
@@ -805,28 +805,28 @@ int func_0014DF50(int id, SNDFTR **p)
     return id;
 }
 
-SNDFTR *func_0018A010(int id);               /* a fighter by its id */
+SNDFTR *rival_of(int id);               /* a fighter by its id */
 
 /* a sound of the fighter's owner */
-int func_0014DF60(int id, SNDFTR **p)
+int sound_variant_owner(int id, SNDFTR **p)
 {
     unsigned char r = 2;
 
     id &= -4096;
     id |= r | 0x300;
-    *p = func_0018A010((*p)->l220);
+    *p = rival_of((*p)->id);
     return id;
 }
 
-unsigned char *func_0018D710(void);           /* the sound tables of the system, */
-unsigned char *func_0018D720(void);           /* the voices */
-unsigned char *func_0018D730(void);           /* and the stage */
+unsigned char *common_sound_table(void);           /* the sound tables of the system, */
+unsigned char *common_effect_table(void);           /* the voices */
+unsigned char *stage_sound_table(void);           /* and the stage */
 int sdShotPlay(int shot, char bank, unsigned short no, char vel);
 int sdShotSetDrctLev(int shot, int lev);
 
 /* play a sound of a table (6 bytes each: its number, then its level at 4) on a one-shot,
  * at full volume or at the effects' volume */
-void func_0014DFB0(unsigned int id, unsigned char n, unsigned char full)
+void sound_play_level(unsigned int id, unsigned char n, unsigned char full)
 {
     int unused;
     unsigned char *p;
@@ -838,13 +838,13 @@ void func_0014DFB0(unsigned int id, unsigned char n, unsigned char full)
 
     switch ((id >> 8) & 15) {
     case 0:
-        p = func_0018D710();
+        p = common_sound_table();
         break;
     case 1:
-        p = func_0018D720();
+        p = common_effect_table();
         break;
     case 4:
-        p = func_0018D730();
+        p = stage_sound_table();
         break;
     default:
         return;
@@ -855,73 +855,73 @@ void func_0014DFB0(unsigned int id, unsigned char n, unsigned char full)
     p += (unsigned char)id * 8;
     req = id;
     no = (p[1] << 8) + p[0];
-    sdShotPlay(D_0092EA30[n], 0, no, 0);
-    sdShotSetDrctLev(D_0092EA30[n], p[4] / 2 - 127);
+    sdShotPlay(g_shots[n], 0, no, 0);
+    sdShotSetDrctLev(g_shots[n], p[4] / 2 - 127);
     if (full) {
-        sdShotSetVol(D_0092EA30[n], 127, 0);
+        sdShotSetVol(g_shots[n], 127, 0);
     } else {
-        sdShotSetVol(D_0092EA30[n], D_0092EC38.vol_b, 0);
+        sdShotSetVol(g_shots[n], g_sound_volumes.vol_b, 0);
     }
 }
 
 /* the system's two alternating sounds: the cursor */
-void func_0014E0E0(void)
+void sound_cursor(void)
 {
     D_00415CD8 &= 1;
-    func_0014DFB0(319, D_00415CD8 + 22, 0);
+    sound_play_level(319, D_00415CD8 + 22, 0);
     D_00415CD8++;
 }
 
 /* and the confirmation, at full volume */
-void func_0014E130(void)
+void sound_confirm(void)
 {
     D_00415CE0 &= 1;
-    func_0014DFB0(318, D_00415CE0 + 24, 1);
+    sound_play_level(318, D_00415CE0 + 24, 1);
     D_00415CE0++;
 }
 
 int ADXT_GetOutVol(int adxt);
 void ADXT_SetOutVol(int adxt, int vol);
-extern int D_008FE4C0;
+extern int g_music_player;
 extern unsigned char D_00415CE8;
-extern unsigned char D_009CB269;
+extern unsigned char g_music_arranged;
 extern unsigned short D_0035E230[];
 extern unsigned short D_0035E232[];
 extern unsigned short D_0035E234[];
-int func_001BA138(int adxt);
-void func_001BA088(int adxt, int vol);
-void func_001BB010(int adxt, int on);
+int ADXT_GetOutVol(int adxt);
+void ADXT_SetOutVol(int adxt, int vol);
+void ADXT_Pause(int adxt, int on);
 void func_001B4A30(int adxt, int n);
-void func_001BBE20(int adxt, int afs, int n);
-int func_0014C0C0(unsigned int id);
-void func_00155CA0_2(TASK *t);
+void ADXT_StartAfs(int adxt, int afs, int n);
+int music_volume_set(unsigned int id);
+void task_end_as2(TASK *t);
 
-void func_0014E180(TASK *t)
+void music_fade_out_task(TASK *t)
 {
     long vol;
     SNDOWNER *o;
 
     o = t->work;
-    if (ADXT_GetStat(D_008FE4C0) == 3) {
-        vol = func_001BA138(D_008FE4C0);
-        func_001BA088(D_008FE4C0, vol - 5);
+    if (ADXT_GetStat(g_music_player) == 3) {
+        vol = ADXT_GetOutVol(g_music_player);
+        ADXT_SetOutVol(g_music_player, vol - 5);
         if (vol < -800) {
-            func_001BB010(D_008FE4C0, 1);
-            func_00155CA0_2(t);
+            ADXT_Pause(g_music_player, 1);
+            task_end_as2(t);
         }
     } else {
         o->cnt++;
         if (o->cnt > 60) {
-            func_001BB010(D_008FE4C0, 1);
-            func_00155CA0_2(t);
+            ADXT_Pause(g_music_player, 1);
+            task_end_as2(t);
         }
     }
 }
 
-TASK *func_00155B50(void (*func)(TASK *t), const char *name, int a, int b, int c);
+TASK *task_start(void (*func)(TASK *t), const char *name, int a, int b, int c);
 
 /* fade a sound out: a one-shot at once, an ADX player through its own task */
-void func_0014E250(unsigned char adx, unsigned char n)
+void sound_fade_out(unsigned char adx, unsigned char n)
 {
     TASK *t;
     SNDOWNER *o;
@@ -929,17 +929,17 @@ void func_0014E250(unsigned char adx, unsigned char n)
     switch (adx) {
     case 0:
         if (n < 32) {
-            sdShotSetVol(D_0092EA30[n], 0, 500);
-            if (D_0092EAC0[n].task != 0) {
-                func_00155CA0(D_0092EAC0[n].task);
-                D_0092EAC0[n].task = 0;
-                D_0092EAC0[n].prio = 0;
+            sdShotSetVol(g_shots[n], 0, 500);
+            if (g_shot_states[n].task != 0) {
+                task_end(g_shot_states[n].task);
+                g_shot_states[n].task = 0;
+                g_shot_states[n].prio = 0;
             }
         }
         break;
     case 1:
         if (n < 6) {
-            t = func_00155B50(func_0014E180, "SOUND_FADE", 57, 36, 0);
+            t = task_start(music_fade_out_task, "SOUND_FADE", 57, 36, 0);
             o = t->work;
             o->cnt = 0;
             o->n = n;
@@ -949,24 +949,24 @@ void func_0014E250(unsigned char adx, unsigned char n)
 }
 
 /* fade the music out */
-void func_0014E340(void)
+void music_fade_out(void)
 {
-    func_0014E250(1, 0);
+    sound_fade_out(1, 0);
 }
 
-int func_0014E350(void)
+int music_fade_out_step(void)
 {
     long vol;
 
-    if (ADXT_GetStat(D_008FE4C0) == 3) {
-        vol = func_001BA138(D_008FE4C0);
-        func_001BA088(D_008FE4C0, vol - 5);
+    if (ADXT_GetStat(g_music_player) == 3) {
+        vol = ADXT_GetOutVol(g_music_player);
+        ADXT_SetOutVol(g_music_player, vol - 5);
         if (vol < -800) {
-            func_001BB010(D_008FE4C0, 1);
+            ADXT_Pause(g_music_player, 1);
             return 1;
         }
     } else {
-        func_001BB010(D_008FE4C0, 1);
+        ADXT_Pause(g_music_player, 1);
         return 1;
     }
     return 0;
@@ -977,7 +977,7 @@ void ADXF_Close(int fh);
 void ADXT_StartFname(int adxt, char *name);
 float log10f(float x);
 
-void func_0014CB80(unsigned int id)
+void music_play(unsigned int id)
 {
     unsigned short no;
     unsigned short i;
@@ -987,24 +987,24 @@ void func_0014CB80(unsigned int id)
     }
     i = (unsigned char)id * 3;
     D_00415CE8 = D_0035E234[i];
-    if (D_009CB269) {
+    if (g_music_arranged) {
         no = D_0035E230[i];
     } else {
         no = D_0035E232[i];
     }
-    func_0014C0C0(id);
-    func_001BB010(D_008FE4C0, 1);
-    func_001B4A30(D_008FE4C0, 0);
-    func_001BBE20(D_008FE4C0, 0, no);
-    func_001BB010(D_008FE4C0, 0);
+    music_volume_set(id);
+    ADXT_Pause(g_music_player, 1);
+    func_001B4A30(g_music_player, 0);
+    ADXT_StartAfs(g_music_player, 0, no);
+    ADXT_Pause(g_music_player, 0);
 }
 
 #ifdef NON_MATCHING
 /* 0x14CC60, not matching yet */
 /* stop the music */
-void func_0014CC60(void)
+void music_stop(void)
 {
-    f_8C0A0648(*g_8C27D580.adxt[0]);
+    adx_repair_or_stop(*g_8C27D580.adxt[0]);
     g_8C12B326 = 0;
 }
 #endif
@@ -1012,17 +1012,17 @@ void func_0014CC60(void)
 /* the sounds' variant pickers, by the sound's number (type 5) */
 extern int (*g_8C12B328[])(int id, SNDFTR **p);
 
-SNDFTR *func_00189FE0(int id);               /* the fighter behind an id */
-short func_0018A210(int id);
-int func_00189F20(int id);
-void func_0015C870(int code, int a, ...);           /* send a message to the game */
-unsigned char *f_8C0BCA98(int act);  /* the sound tables of a fighter's voices, */
-unsigned char *f_8C0BCAD0(int act);  /* of its effects, */
-unsigned char *f_8C0BC714(void);           /* and of the demos */
-char *f_8C0BCB58(int act);       /* the sound banks of a fighter's voices, */
-char *f_8C0BCB90(int act);       /* of its effects, */
-char *f_8C0BC734(void);                    /* and of the demos */
-int f_8C09F0AC(char *p, unsigned char a, unsigned char b);
+SNDFTR *fighter_of(int id);               /* the fighter behind an id */
+short member_life(int id);
+int member_task_of(int id);
+void effect_code_start(int code, int a, ...);           /* send a message to the game */
+unsigned char *character_table72(int act);  /* the sound tables of a fighter's voices, */
+unsigned char *character_table76(int act);  /* of its effects, */
+unsigned char *demo_sound_table2(void);           /* and of the demos */
+char *character_table80(int act);       /* the sound banks of a fighter's voices, */
+char *character_table84(int act);       /* of its effects, */
+char *demo_sound_table4(void);                    /* and of the demos */
+int sound_bank_send_one(char *p, unsigned char a, unsigned char b);
 int sdShotResetPrm(int shot);
 
 /* play a sound: id is its table (bits 8-11), its number in the table (bits 0-7) and how it
@@ -1043,13 +1043,13 @@ extern unsigned char D_00398F00[];
 extern CHRSND D_00392240[];
 extern unsigned char *D_003921A0[];
 extern unsigned char *D_00415D38;
-extern unsigned char D_009E9780;
+extern unsigned char game_mode;
 extern long D_00415D30;
 extern unsigned char D_00415D18;
 extern unsigned char D_00415D10;
-extern unsigned char D_00415D80[6];
-extern unsigned char D_00415D40[2];
-extern SNDBUF D_00415D50[6];
+extern unsigned char g_voices_loaded[6];
+extern unsigned char g_side_voices[2];
+extern SNDBUF g_voices_at[6];
 extern int D_0087EAD0;
 extern int D_0087EAC8;
 extern unsigned char D_0087EAC0;
@@ -1058,26 +1058,26 @@ extern unsigned char D_0087EAD8;
 extern char D_00886CC0[];
 extern char D_0044F2C0[];
 extern char D_0081C2C0[];
-extern char D_0047B2C0[2][0x46000];
-void func_0014CB20(unsigned int id);
-void func_0014CB80(unsigned int id);
-void func_0014CA70(unsigned char n);
-void func_001B9280(int adxt);
-void func_001B9D68(int adxt, int ch, int pan);
-void func_001BC260(int adxt, void *buf, int no);
+extern char g_voice_banks[2][0x46000];
+void music_from_memory_play(unsigned int id);
+void music_play(unsigned int id);
+void sound_player_clear(unsigned char n);
+void sdShotStop_as2(int adxt);
+void ADXT_SetOutPan(int adxt, int ch, int pan);
+void ADXT_StartMemIdx(int adxt, void *buf, int no);
 int func_001284A8(const char *fmt, ...);
-unsigned char *func_0018D710(void);
-unsigned char *func_0018D730(void);
-int func_0014AA00(unsigned int id, unsigned char vol);
-int func_0014AAF0(unsigned char vol);
-int func_0014AB80(unsigned char vol);
-unsigned char func_0014CE20(unsigned char lo, unsigned char hi, unsigned char prio);
-unsigned char func_0014CEF0(unsigned char lo, unsigned char hi, unsigned char prio);
-unsigned char func_0014CF30(unsigned char lo, unsigned char hi, unsigned char prio);
-float func_0019F230(void);
+unsigned char *common_sound_table(void);
+unsigned char *stage_sound_table(void);
+int adx_volume_of_sound(unsigned int id, unsigned char vol);
+int adx_volume_full(unsigned char vol);
+int adx_volume_of_level(unsigned char vol);
+unsigned char adx_find_free(unsigned char lo, unsigned char hi, unsigned char prio);
+unsigned char sound_player_if_free(unsigned char lo, unsigned char hi, unsigned char prio);
+unsigned char shot_find_free(unsigned char lo, unsigned char hi, unsigned char prio);
+float random_number(void);
 /* play a sound: id is its table (bits 8-11), its number in the table (bits 0-7) and how it
  * behaves (the high bits); p is the fighter it belongs to. The voice it plays in, or -1 */
-char func_0014E3F0(unsigned int id, SNDFTR *p)
+char sound_play(unsigned int id, SNDFTR *p)
 {
     unsigned char lo;
     unsigned char act;
@@ -1103,18 +1103,18 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
     }
     D_0092EA20 = 0;
     p2 = p;
-    D_0035E060 = 255;
+    g_stage_sound_region = 255;
     if (id == 0x412) {
-        func_0014CB20(id);
+        music_from_memory_play(id);
         return -1;
     }
     if (p) {
         if (p->w628 > 0x180 && (unsigned short)id == 0x208) {
             return -1;
         }
-        if (p->w234 == 0x2E && id == 0x08000126 && (p->w628 == 0x86 || p->w628 == 0x89)) {
+        if (p->chr == 0x2E && id == 0x08000126 && (p->w628 == 0x86 || p->w628 == 0x89)) {
             id = 0x08000303;
-        } else if (p->w234 > 0x28 && p->w234 <= 0x2F) {
+        } else if (p->chr > 0x28 && p->chr <= 0x2F) {
             if (((id >> 8) & 15) == 1) {
                 if (p->w628 >= 0x180 || p->w628 == 0x38) {
                     if (p->w628 == 0x38) {
@@ -1137,7 +1137,7 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
                         }
                         k = j + 2;
                     }
-                    if (p->w234 == 0x2F) {
+                    if (p->chr == 0x2F) {
                         k = 0;
                         while (1) {
                             j = k;
@@ -1163,16 +1163,16 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
     }
     switch ((id >> 8) & 15) {
     case 0:
-        tbl = func_0018D710();
+        tbl = common_sound_table();
         break;
     case 1:
         tbl = D_00398F00;
         break;
     case 2:
-        if (p2->l220 & 0x01E08000) {
-            act = func_00189FE0(p2->l220)->w234;
+        if (p2->id & 0x01E08000) {
+            act = fighter_of(p2->id)->chr;
         } else {
-            act = p2->w234;
+            act = p2->chr;
         }
         tbl = D_00392240[act].a;
         if ((id & 0xFF) == 255) {
@@ -1180,7 +1180,7 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
             id |= 0x2F;
             n2 = 0;
             for (i = 0; i < 13; i++) {
-                if (D_00415DC0[i].stat == 0xAB) {
+                if (g_sound_players[i].stat == 0xAB) {
                     n2++;
                 }
             }
@@ -1189,29 +1189,29 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
                 D_00415D18 = 0xCD;
                 for (n2 = 8; n2 < 13; n2++) {
                     if (n2 != 0 && n2 != 4) {
-                        func_001B9280(D_00415DC0[n2].adxt);
-                        func_0014CA70(n2);
+                        sdShotStop_as2(g_sound_players[n2].adxt);
+                        sound_player_clear(n2);
                     }
                 }
             }
-        } else if (func_0018A210(p2->l220) < 0 && (p2->l1172 & 1)) {
+        } else if (member_life(p2->id) < 0 && (p2->flags2 & 1)) {
             return -1;
         }
         break;
     case 3:
-        if (p2->l220 & 0x01E08000) {
-            act = func_00189FE0(p2->l220)->w234;
+        if (p2->id & 0x01E08000) {
+            act = fighter_of(p2->id)->chr;
         } else {
-            act = p2->w234;
+            act = p2->chr;
         }
         tbl = D_00392240[act].b;
         break;
     case 4:
-        func_0018D730();
-        func_0014CB80(id);
+        stage_sound_table();
+        music_play(id);
         return -1;
     case 6:
-        tbl = D_003921A0[D_0092F340.no];
+        tbl = D_003921A0[g_stage_loaded.no];
         break;
     case 7:
         tbl = D_00415D38;
@@ -1226,7 +1226,7 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
     tbl += n * 8;
     no = (tbl[1] << 8) + tbl[0];
     if (((id >> 8) & 15) == 6) {
-        stage = func_0014D2F0(no);
+        stage = stage_sound_is_own(no);
         if (stage != 0) {
             owner = p;
         }
@@ -1239,10 +1239,10 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
         if (id & 0x08000000) {
             p2->b1436 |= 2;
             p2->l1444 = id & 0xF7FFFFFF;
-            if (p2->l1500) {
-                func_0015C870(0x1104, p2->l1500, 0, (unsigned short)id);
+            if (p2->own_task) {
+                effect_code_start(0x1104, p2->own_task, 0, (unsigned short)id);
             } else {
-                func_0015C870(0x1104, func_00189F20(p2->l220), 0, (unsigned short)id);
+                effect_code_start(0x1104, member_task_of(p2->id), 0, (unsigned short)id);
             }
             return -1;
         }
@@ -1250,10 +1250,10 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
             return -1;
         }
         if (id & 0x02000000) {
-            if (p2->l1500) {
-                func_0015C870(0x1107, p2->l1500, 0, (unsigned short)id);
+            if (p2->own_task) {
+                effect_code_start(0x1107, p2->own_task, 0, (unsigned short)id);
             } else {
-                func_0015C870(0x1107, func_00189F20(p2->l220), 0, (unsigned short)id);
+                effect_code_start(0x1107, member_task_of(p2->id), 0, (unsigned short)id);
             }
             return -1;
         }
@@ -1270,16 +1270,16 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
             }
             switch (i) {
             case 0:
-                r += 2.0f * func_0019F230();
+                r += 2.0f * random_number();
                 break;
             case 1:
-                r += 4.0f * func_0019F230();
+                r += 4.0f * random_number();
                 break;
             case 2:
-                r += 8.0f * func_0019F230();
+                r += 8.0f * random_number();
                 break;
             case 3:
-                r += 16.0f * func_0019F230();
+                r += 16.0f * random_number();
                 break;
             }
             break;
@@ -1290,19 +1290,19 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
     }
     switch (tbl[2]) {
     case 0:
-        if (D_009E9780 == 8 && (n == 0x6E || n == 0x6F)) {
+        if (game_mode == 8 && (n == 0x6E || n == 0x6F)) {
             return -1;
         }
         if (n == 0x68) {
             func_001284A8("\nGAME : BATTLE START %d\n", D_00415D30++);
         }
-        D_0087EAD0 = func_0014AAF0(tbl[4]);
+        D_0087EAD0 = adx_volume_full(tbl[4]);
         D_0087EAC8 = (char)tbl[7];
         D_0087EAC0 = tbl[6] & 1;
-        func_001B9280(D_0087EAE0);
-        func_001BA088(D_0087EAE0, D_0087EAD0);
+        sdShotStop_as2(D_0087EAE0);
+        ADXT_SetOutVol(D_0087EAE0, D_0087EAD0);
         func_001B4A30(D_0087EAE0, D_0087EAC0);
-        func_001BC260(D_0087EAE0, D_00886CC0, no);
+        ADXT_StartMemIdx(D_0087EAE0, D_00886CC0, no);
         D_0087EAD8 = 0xAB;
         return -1;
     case 1:
@@ -1333,74 +1333,74 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
             hi = act;
         }
         if (((tbl[5] >> 5) & 7) == 1) {
-            slot = func_0014CEF0(act, hi + 1, tbl[3]);
+            slot = sound_player_if_free(act, hi + 1, tbl[3]);
         } else {
-            slot = func_0014CF30(act, hi + 1, tbl[3]);
+            slot = shot_find_free(act, hi + 1, tbl[3]);
         }
         if (slot == 255) {
             return -1;
         }
-        if (D_0092F340.no == 7 && n >= 5) {
+        if (g_stage_loaded.no == 7 && n >= 5) {
             for (k = act; k < hi + 1; k++) {
-                if ((D_00415DC0[k].id & 0xFFFF) >= 0x605) {
+                if ((g_sound_players[k].id & 0xFFFF) >= 0x605) {
                     return -1;
                 }
             }
         }
-        if (D_0092F340.no == 4 && n == 12) {
+        if (g_stage_loaded.no == 4 && n == 12) {
             for (k = act; k < hi + 1; k++) {
-                if ((unsigned char)D_00415DC0[k].id == 12) {
+                if ((unsigned char)g_sound_players[k].id == 12) {
                     return -1;
                 }
             }
         }
-        D_00415DC0[slot].vol = func_0014AA00(id, tbl[4]);
-        D_00415DC0[slot].pan = (char)tbl[7];
-        D_00415DC0[slot].loop = tbl[6] & 1;
-        func_001B9280(D_00415DC0[slot].adxt);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001BA088(D_00415DC0[slot].adxt, D_00415DC0[slot].vol);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001B9D68(D_00415DC0[slot].adxt, 0, D_00415DC0[slot].pan);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001BC260(D_00415DC0[slot].adxt, D_0044F2C0, no);
-        D_00415DC0[slot].obj = p2;
+        g_sound_players[slot].vol = adx_volume_of_sound(id, tbl[4]);
+        g_sound_players[slot].pan = (char)tbl[7];
+        g_sound_players[slot].loop = tbl[6] & 1;
+        sdShotStop_as2(g_sound_players[slot].adxt);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_SetOutVol(g_sound_players[slot].adxt, g_sound_players[slot].vol);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_SetOutPan(g_sound_players[slot].adxt, 0, g_sound_players[slot].pan);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_StartMemIdx(g_sound_players[slot].adxt, D_0044F2C0, no);
+        g_sound_players[slot].obj = p2;
         if (p2) {
             switch (stage) {
             case 1:
                 if (id & 0x20000000) {
-                    D_00415DC0[slot].owner = p;
+                    g_sound_players[slot].owner = p;
                 }
                 if (id & 0x40000000) {
-                    D_00415DC0[slot].owner = p;
+                    g_sound_players[slot].owner = p;
                 }
                 break;
             default:
                 if (id & 0x20000000) {
-                    D_00415DC0[slot].action = p2->w236;
+                    g_sound_players[slot].action = p2->action;
                 }
                 if (id & 0x40000000) {
-                    D_00415DC0[slot].action = p2->w236;
+                    g_sound_players[slot].action = p2->action;
                 }
                 break;
             }
         }
-        D_00415DC0[slot].stat = 0xAB;
-        D_00415DC0[slot].id = id;
-        D_00415DC0[slot].prio = tbl[3];
-        D_00415DC0[slot].stage = stage;
-        D_00415DC0[slot].flags = id;
-        D_00415DC0[slot].age = 0;
+        g_sound_players[slot].stat = 0xAB;
+        g_sound_players[slot].id = id;
+        g_sound_players[slot].prio = tbl[3];
+        g_sound_players[slot].stage = stage;
+        g_sound_players[slot].flags = id;
+        g_sound_players[slot].age = 0;
         return slot;
     case 11:
-        lo = (p2->l220 & 12) + 1;
+        lo = (p2->id & 12) + 1;
         hi = lo + 2;
         for (k = lo; k < hi + 1; k++) {
-            if ((unsigned char)D_00415DC0[k].id == n) {
+            if ((unsigned char)g_sound_players[k].id == n) {
                 return -1;
             }
         }
-        slot = func_0014CE20(lo, hi + 1, tbl[3]);
+        slot = adx_find_free(lo, hi + 1, tbl[3]);
         if (slot != 255) {
             goto play;
         }
@@ -1447,46 +1447,46 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
             }
             D_00415D10 = 1;
         }
-        slot = func_0014CF30(lo, hi + 1, tbl[3]);
+        slot = shot_find_free(lo, hi + 1, tbl[3]);
         if (slot == 255) {
             if (id == 0x10F || id == 0x110 || id == 0x112 || id == 0x113) {
                 func_001284A8("SOUND : Final Sound Err\n");
             }
             return -1;
         }
-        if (D_00415DC0[slot].id == 0x10F || D_00415DC0[slot].id == 0x110 || D_00415DC0[slot].id == 0x112 ||
-            D_00415DC0[slot].id == 0x113) {
+        if (g_sound_players[slot].id == 0x10F || g_sound_players[slot].id == 0x110 || g_sound_players[slot].id == 0x112 ||
+            g_sound_players[slot].id == 0x113) {
             return -1;
         }
     play:
-        D_00415DC0[slot].vol = func_0014AA00(id, tbl[4]);
-        D_00415DC0[slot].pan = (char)tbl[7];
-        D_00415DC0[slot].loop = tbl[6] & 1;
-        func_001B9280(D_00415DC0[slot].adxt);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001BA088(D_00415DC0[slot].adxt, D_00415DC0[slot].vol);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001B9D68(D_00415DC0[slot].adxt, 0, D_00415DC0[slot].pan);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001BC260(D_00415DC0[slot].adxt, D_0081C2C0, no);
-        D_00415DC0[slot].obj = p2;
+        g_sound_players[slot].vol = adx_volume_of_sound(id, tbl[4]);
+        g_sound_players[slot].pan = (char)tbl[7];
+        g_sound_players[slot].loop = tbl[6] & 1;
+        sdShotStop_as2(g_sound_players[slot].adxt);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_SetOutVol(g_sound_players[slot].adxt, g_sound_players[slot].vol);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_SetOutPan(g_sound_players[slot].adxt, 0, g_sound_players[slot].pan);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_StartMemIdx(g_sound_players[slot].adxt, D_0081C2C0, no);
+        g_sound_players[slot].obj = p2;
         if (p2) {
             if (id & 0x20000000) {
-                D_00415DC0[slot].action = p2->w236;
+                g_sound_players[slot].action = p2->action;
             }
             if (id & 0x40000000) {
-                D_00415DC0[slot].action = p2->w236;
+                g_sound_players[slot].action = p2->action;
             }
         }
-        D_00415DC0[slot].stat = 0xAB;
-        D_00415DC0[slot].id = id;
-        D_00415DC0[slot].prio = tbl[3];
-        D_00415DC0[slot].stage = stage;
-        D_00415DC0[slot].flags = id;
-        D_00415DC0[slot].age = 0;
+        g_sound_players[slot].stat = 0xAB;
+        g_sound_players[slot].id = id;
+        g_sound_players[slot].prio = tbl[3];
+        g_sound_players[slot].stage = stage;
+        g_sound_players[slot].flags = id;
+        g_sound_players[slot].age = 0;
         return slot;
     case 9:
-        lo = (p2->l220 & 12) + 1;
+        lo = (p2->id & 12) + 1;
         hi = lo;
         ch = tbl[5] & 31;
         switch ((tbl[5] >> 5) & 7) {
@@ -1510,53 +1510,53 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
             lo += ch;
             hi = lo;
         }
-        slot = func_0014CF30(lo, hi + 1, tbl[3]);
+        slot = shot_find_free(lo, hi + 1, tbl[3]);
         if (slot == 255) {
             return -1;
         }
         for (i = 0; i < 6; i++) {
-            if (D_00415D80[i] == act) {
+            if (g_voices_loaded[i] == act) {
                 goto play2;
             }
         }
         return -1;
     case 3:
-        slot = p2->l220 & 12;
+        slot = p2->id & 12;
         for (i = 0; i < 6; i++) {
-            if (D_00415D80[i] == act) {
+            if (g_voices_loaded[i] == act) {
                 goto play2;
             }
         }
         return -1;
     play2:
-        D_00415DC0[slot].vol = func_0014AAF0(tbl[4]);
-        D_00415DC0[slot].pan = (char)tbl[7];
-        D_00415DC0[slot].loop = tbl[6] & 1;
-        func_001B9280(D_00415DC0[slot].adxt);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001BA088(D_00415DC0[slot].adxt, D_00415DC0[slot].vol);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001B9D68(D_00415DC0[slot].adxt, 0, D_00415DC0[slot].pan);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001BC260(D_00415DC0[slot].adxt, D_00415D50[i].buf, no);
-        D_00415DC0[slot].obj = p2;
+        g_sound_players[slot].vol = adx_volume_full(tbl[4]);
+        g_sound_players[slot].pan = (char)tbl[7];
+        g_sound_players[slot].loop = tbl[6] & 1;
+        sdShotStop_as2(g_sound_players[slot].adxt);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_SetOutVol(g_sound_players[slot].adxt, g_sound_players[slot].vol);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_SetOutPan(g_sound_players[slot].adxt, 0, g_sound_players[slot].pan);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_StartMemIdx(g_sound_players[slot].adxt, g_voices_at[i].buf, no);
+        g_sound_players[slot].obj = p2;
         if (p2) {
             if (id & 0x20000000) {
-                D_00415DC0[slot].action = p2->w236;
+                g_sound_players[slot].action = p2->action;
             }
             if (id & 0x40000000) {
-                D_00415DC0[slot].action = p2->w236;
+                g_sound_players[slot].action = p2->action;
             }
         }
-        D_00415DC0[slot].stat = 0xAB;
-        D_00415DC0[slot].id = id;
-        D_00415DC0[slot].prio = tbl[3];
-        D_00415DC0[slot].stage = stage;
-        D_00415DC0[slot].flags = id;
-        D_00415DC0[slot].age = 0;
+        g_sound_players[slot].stat = 0xAB;
+        g_sound_players[slot].id = id;
+        g_sound_players[slot].prio = tbl[3];
+        g_sound_players[slot].stage = stage;
+        g_sound_players[slot].flags = id;
+        g_sound_players[slot].age = 0;
         return slot;
     case 10:
-        lo = (p2->l220 & 12) + 1;
+        lo = (p2->id & 12) + 1;
         hi = lo;
         ch = tbl[5] & 31;
         switch ((tbl[5] >> 5) & 7) {
@@ -1580,53 +1580,53 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
             lo += ch;
             hi = lo;
         }
-        slot = func_0014CF30(lo, hi + 1, tbl[3]);
+        slot = shot_find_free(lo, hi + 1, tbl[3]);
         if (slot == 255) {
             return -1;
         }
         for (i = 0; i < 2; i++) {
-            if (D_00415D40[i] == act) {
+            if (g_side_voices[i] == act) {
                 goto play3;
             }
         }
         return -1;
     case 6:
-        slot = p2->l220 & 12;
+        slot = p2->id & 12;
         for (i = 0; i < 2; i++) {
-            if (D_00415D40[i] == act) {
+            if (g_side_voices[i] == act) {
                 goto play3;
             }
         }
         return -1;
     play3:
-        D_00415DC0[slot].vol = func_0014AAF0(tbl[4]);
-        D_00415DC0[slot].pan = (char)tbl[7];
-        D_00415DC0[slot].loop = tbl[6] & 1;
-        func_001B9280(D_00415DC0[slot].adxt);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001BA088(D_00415DC0[slot].adxt, D_00415DC0[slot].vol);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001B9D68(D_00415DC0[slot].adxt, 0, D_00415DC0[slot].pan);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001BC260(D_00415DC0[slot].adxt, D_0047B2C0[i], no);
-        D_00415DC0[slot].obj = p2;
+        g_sound_players[slot].vol = adx_volume_full(tbl[4]);
+        g_sound_players[slot].pan = (char)tbl[7];
+        g_sound_players[slot].loop = tbl[6] & 1;
+        sdShotStop_as2(g_sound_players[slot].adxt);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_SetOutVol(g_sound_players[slot].adxt, g_sound_players[slot].vol);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_SetOutPan(g_sound_players[slot].adxt, 0, g_sound_players[slot].pan);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_StartMemIdx(g_sound_players[slot].adxt, g_voice_banks[i], no);
+        g_sound_players[slot].obj = p2;
         if (p2) {
             if (id & 0x20000000) {
-                D_00415DC0[slot].action = p2->w236;
+                g_sound_players[slot].action = p2->action;
             }
             if (id & 0x40000000) {
-                D_00415DC0[slot].action = p2->w236;
+                g_sound_players[slot].action = p2->action;
             }
         }
-        D_00415DC0[slot].stat = 0xAB;
-        D_00415DC0[slot].id = id;
-        D_00415DC0[slot].prio = tbl[3];
-        D_00415DC0[slot].stage = stage;
-        D_00415DC0[slot].flags = id;
-        D_00415DC0[slot].age = 0;
+        g_sound_players[slot].stat = 0xAB;
+        g_sound_players[slot].id = id;
+        g_sound_players[slot].prio = tbl[3];
+        g_sound_players[slot].stage = stage;
+        g_sound_players[slot].flags = id;
+        g_sound_players[slot].age = 0;
         return slot;
     case 4:
-        lo = (p2->l220 & 12) + 1;
+        lo = (p2->id & 12) + 1;
         hi = lo;
         ch = tbl[5] & 31;
         switch ((tbl[5] >> 5) & 7) {
@@ -1650,70 +1650,70 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
             lo += ch;
             hi = lo;
         }
-        slot = func_0014CF30(lo, hi + 1, tbl[3]);
+        slot = shot_find_free(lo, hi + 1, tbl[3]);
         if (slot == 255) {
             return -1;
         }
         for (i = 0; i < 6; i++) {
-            if (D_00415D80[i] == act) {
+            if (g_voices_loaded[i] == act) {
                 goto play4;
             }
         }
         return -1;
     play4:
-        if (p2->w234 == 0x1C) {
+        if (p2->chr == 0x1C) {
             if (n == 1) {
-                D_00415DC0[slot].vol = func_0014AB80(250);
+                g_sound_players[slot].vol = adx_volume_of_level(250);
             } else {
-                D_00415DC0[slot].vol = func_0014AA00(id, tbl[4]);
+                g_sound_players[slot].vol = adx_volume_of_sound(id, tbl[4]);
             }
-        } else if (p2->w234 == 0x17) {
+        } else if (p2->chr == 0x17) {
             if (n == 8 || n == 9) {
-                D_00415DC0[slot].vol = func_0014AB80(250);
+                g_sound_players[slot].vol = adx_volume_of_level(250);
             } else if (n == 12) {
-                D_00415DC0[slot].vol = func_0014AB80(220);
+                g_sound_players[slot].vol = adx_volume_of_level(220);
             } else {
-                D_00415DC0[slot].vol = func_0014AA00(id, tbl[4]);
+                g_sound_players[slot].vol = adx_volume_of_sound(id, tbl[4]);
             }
-        } else if (p2->w234 == 0x12) {
+        } else if (p2->chr == 0x12) {
             if (n == 13 || n == 14 || n == 15) {
-                D_00415DC0[slot].vol = func_0014AB80(250);
+                g_sound_players[slot].vol = adx_volume_of_level(250);
             } else {
-                D_00415DC0[slot].vol = func_0014AA00(id, tbl[4]);
+                g_sound_players[slot].vol = adx_volume_of_sound(id, tbl[4]);
             }
-        } else if (p2->w234 == 0x18) {
+        } else if (p2->chr == 0x18) {
             if (n == 11 || n == 7) {
-                D_00415DC0[slot].vol = func_0014AB80(250);
+                g_sound_players[slot].vol = adx_volume_of_level(250);
             } else {
-                D_00415DC0[slot].vol = func_0014AA00(id, tbl[4]);
+                g_sound_players[slot].vol = adx_volume_of_sound(id, tbl[4]);
             }
         } else {
-            D_00415DC0[slot].vol = func_0014AA00(id, tbl[4]);
+            g_sound_players[slot].vol = adx_volume_of_sound(id, tbl[4]);
         }
-        D_00415DC0[slot].pan = (char)tbl[7];
-        D_00415DC0[slot].loop = tbl[6] & 1;
-        func_001B9280(D_00415DC0[slot].adxt);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001BA088(D_00415DC0[slot].adxt, D_00415DC0[slot].vol);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001B9D68(D_00415DC0[slot].adxt, 0, D_00415DC0[slot].pan);
-        func_001B4A30(D_00415DC0[slot].adxt, D_00415DC0[slot].loop);
-        func_001BC260(D_00415DC0[slot].adxt, D_00415D50[i].buf, no);
-        D_00415DC0[slot].obj = p2;
+        g_sound_players[slot].pan = (char)tbl[7];
+        g_sound_players[slot].loop = tbl[6] & 1;
+        sdShotStop_as2(g_sound_players[slot].adxt);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_SetOutVol(g_sound_players[slot].adxt, g_sound_players[slot].vol);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_SetOutPan(g_sound_players[slot].adxt, 0, g_sound_players[slot].pan);
+        func_001B4A30(g_sound_players[slot].adxt, g_sound_players[slot].loop);
+        ADXT_StartMemIdx(g_sound_players[slot].adxt, g_voices_at[i].buf, no);
+        g_sound_players[slot].obj = p2;
         if (p2) {
             if (id & 0x20000000) {
-                D_00415DC0[slot].action = p2->w236;
+                g_sound_players[slot].action = p2->action;
             }
             if (id & 0x40000000) {
-                D_00415DC0[slot].action = p2->w236;
+                g_sound_players[slot].action = p2->action;
             }
         }
-        D_00415DC0[slot].stat = 0xAB;
-        D_00415DC0[slot].id = id;
-        D_00415DC0[slot].prio = tbl[3];
-        D_00415DC0[slot].stage = stage;
-        D_00415DC0[slot].flags = id;
-        D_00415DC0[slot].age = 0;
+        g_sound_players[slot].stat = 0xAB;
+        g_sound_players[slot].id = id;
+        g_sound_players[slot].prio = tbl[3];
+        g_sound_players[slot].stage = stage;
+        g_sound_players[slot].flags = id;
+        g_sound_players[slot].age = 0;
         return slot;
     case 8:
         lo = 0;
@@ -1742,33 +1742,33 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
             lo += ch;
             hi = lo;
         }
-        slot = func_0014CF30(lo, hi + 1, tbl[3]);
+        slot = shot_find_free(lo, hi + 1, tbl[3]);
         if (slot == 255) {
             return -1;
         }
-        D_00415DC0[slot].vol = func_0014AA00(id, tbl[4]);
-        func_001B9280(D_00415DC0[slot].adxt);
-        func_001B4A30(D_00415DC0[slot].adxt, tbl[6] & 1);
-        func_001BA088(D_00415DC0[slot].adxt, D_00415DC0[slot].vol);
-        func_001B4A30(D_00415DC0[slot].adxt, tbl[6] & 1);
-        func_001B9D68(D_00415DC0[slot].adxt, 0, (char)tbl[7]);
-        func_001B4A30(D_00415DC0[slot].adxt, tbl[6] & 1);
-        func_001BC260(D_00415DC0[slot].adxt, D_0044F2C0, no);
-        D_00415DC0[slot].obj = p2;
+        g_sound_players[slot].vol = adx_volume_of_sound(id, tbl[4]);
+        sdShotStop_as2(g_sound_players[slot].adxt);
+        func_001B4A30(g_sound_players[slot].adxt, tbl[6] & 1);
+        ADXT_SetOutVol(g_sound_players[slot].adxt, g_sound_players[slot].vol);
+        func_001B4A30(g_sound_players[slot].adxt, tbl[6] & 1);
+        ADXT_SetOutPan(g_sound_players[slot].adxt, 0, (char)tbl[7]);
+        func_001B4A30(g_sound_players[slot].adxt, tbl[6] & 1);
+        ADXT_StartMemIdx(g_sound_players[slot].adxt, D_0044F2C0, no);
+        g_sound_players[slot].obj = p2;
         if (p2) {
             if (id & 0x20000000) {
-                D_00415DC0[slot].action = p2->w236;
+                g_sound_players[slot].action = p2->action;
             }
             if (id & 0x40000000) {
-                D_00415DC0[slot].action = p2->w236;
+                g_sound_players[slot].action = p2->action;
             }
         }
-        D_00415DC0[slot].stat = 0xAB;
-        D_00415DC0[slot].id = id;
-        D_00415DC0[slot].prio = tbl[3];
-        D_00415DC0[slot].stage = stage;
-        D_00415DC0[slot].flags = id;
-        D_00415DC0[slot].age = 0;
+        g_sound_players[slot].stat = 0xAB;
+        g_sound_players[slot].id = id;
+        g_sound_players[slot].prio = tbl[3];
+        g_sound_players[slot].stage = stage;
+        g_sound_players[slot].flags = id;
+        g_sound_players[slot].age = 0;
         return slot;
     case 5:
         break;
@@ -1782,5 +1782,5 @@ char func_0014E3F0(unsigned int id, SNDFTR *p)
 unsigned char D_00415CD8 = 0;
 unsigned char D_00415CE0 = 0;
 extern char g_8C12B326;
-unsigned char D_0035E060 = 255;
+unsigned char g_stage_sound_region = 255;
 extern int (*g_8C12B328[32])(int id, SNDFTR **p);

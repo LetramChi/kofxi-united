@@ -46,7 +46,7 @@ typedef struct {
 typedef struct {
     short x;                    /* 0 */
     char pad2[138];
-    unsigned char fl140;        /* 140: 2 facing left */
+    unsigned char flips;        /* 140: 2 facing left */
     char pad141[79];
     long port;                  /* 220 */
 } PLR;
@@ -54,34 +54,34 @@ typedef struct {
 /* the bits of a player slot (504 bytes) this file reads */
 typedef struct {
     char pad0[104];
-    long a104[3];               /* 104 */
+    long tasks[3];              /* 104 */
     char pad116[388];
 } PSLOT;
 
-extern unsigned char g_8C27CB5D;
-extern unsigned char g_8C27CB5E;
-extern PSLOT g_8C27CBA4[];
-extern unsigned long g_8C35AB38[];
+extern unsigned char g_sides_playing;
+extern unsigned char g_sides_out;
+extern PSLOT g_teams[];
+extern unsigned long g_debug_bits[];
 
 void njPrint(long loc, const char *fmt, ...);
 
 int rand(void);
-PLR *f_8C0A3866(long player);
-unsigned char f_8C0A3614(long player);
-void f_8C07A210(long port, long mode);
-void f_8C07AF54(long port);
-void f_8C07B0F2(long port);
-void f_8C07BAD8(long port);
-void f_8C07A40C(long port);
+PLR *side_fighter(long player);
+unsigned char other_side(long player);
+void pad_clear(long port, long mode);
+void pad_read_port(long port);
+void pad_to_game(long port);
+void pad_release_counts(long port);
+void pad_buttons_clear(long port);
 
 /* the file's variables, in the order they have in RAM (8C21408C-8C217500) */
-PADREC g_8C21408C[8];
-PADREC g_8C2151FC[8];
-PADREC g_8C21636C[8];
-unsigned short g_8C2174DC[8][2];
-unsigned char g_8C2174FC;
+PADREC g_pads[8];
+PADREC g_pads_third[8];
+PADREC g_pads_board[8];
+unsigned short g_pad_history[8][2];
+unsigned char g_debug_pad_row;
 
-void f_8C07A1D0(long port)
+void pad_check_port(long port)
 {
     if (port == 1) {
         port = 5;
@@ -89,18 +89,18 @@ void f_8C07A1D0(long port)
 }
 
 /* clears every port */
-void f_8C07A1E4(void)
+void pads_clear(void)
 {
     long i;
 
     for (i = 0; i < 8; i++) {
-        f_8C07A210(i, 255);
+        pad_clear(i, 255);
     }
 }
 
 /* resets a port: 1 its buttons, 2 its record (keeping the last entry), 3 the second record,
  * 4 ... ; any other mode all of it */
-void f_8C07A210(long port, long mode)
+void pad_clear(long port, long mode)
 {
     long i;
     PADREC *p;
@@ -109,14 +109,14 @@ void f_8C07A210(long port, long mode)
     short *c;
     PREC sv;
 
-    p = &g_8C21408C[port];
+    p = &g_pads[port];
     a = p->rec;
     b = p->rec2;
     c = p->a548;
-    f_8C07A1D0(port);
+    pad_check_port(port);
     switch (mode) {
     case 1:
-        f_8C07A40C(port);
+        pad_buttons_clear(port);
         break;
     case 2:
         a = &p->rec[p->n];
@@ -150,7 +150,7 @@ void f_8C07A210(long port, long mode)
     case -1:
         break;
     default:
-        f_8C07A40C(port);
+        pad_buttons_clear(port);
         p->n = 0;
         for (i = 0; i < 64; i++) {
             a->x = 0;
@@ -172,7 +172,7 @@ void f_8C07A210(long port, long mode)
     }
 }
 
-long f_8C07A3E2(long x)
+long pad_of(long x)
 {
     long r;
 
@@ -183,13 +183,13 @@ long f_8C07A3E2(long x)
     return r;
 }
 
-void f_8C07A40C(long port)
+void pad_buttons_clear(long port)
 {
     long i;
     PADREC *p;
     short *q;
 
-    p = (PADREC *)&g_8C21408C[port].w0;
+    p = (PADREC *)&g_pads[port].w0;
     q = p->a14;
     p->w0 = 0;
     p->w2 = 0;
@@ -204,12 +204,12 @@ void f_8C07A40C(long port)
     return;
 }
 
-short f_8C07A47E(long port, long which)
+short pad_read(long port, long which)
 {
     PADREC *p;
 
-    f_8C07A1D0(port);
-    p = (PADREC *)&g_8C21408C[port].w0;
+    pad_check_port(port);
+    p = (PADREC *)&g_pads[port].w0;
     switch (which) {
     case 0:
         return p->w2;
@@ -230,11 +230,11 @@ short f_8C07A47E(long port, long which)
     }
 }
 
-short f_8C07A52A(long port, long which)
+short pad_read_board(long port, long which)
 {
     PADREC *p;
 
-    p = (PADREC *)&g_8C21636C[port].w0;
+    p = (PADREC *)&g_pads_board[port].w0;
     switch (which) {
     case 0:
         return p->w2;
@@ -256,7 +256,7 @@ short f_8C07A52A(long port, long which)
 }
 
 /* reads a port's record `back` frames ago */
-short f_8C07A5BA(long port, long which, long back)
+short pad_read_back(long port, long which, long back)
 {
     PADST st;
     unsigned short cur;
@@ -265,8 +265,8 @@ short f_8C07A5BA(long port, long which, long back)
     PADST t;
     long i;
 
-    f_8C07A1D0(port);
-    p = &g_8C21408C[port];
+    pad_check_port(port);
+    p = &g_pads[port];
     cur = (p->n - back + 64) % 64;
     prev = (cur + 63) % 64;
     st.w0 = 0;
@@ -312,7 +312,7 @@ short f_8C07A5BA(long port, long which, long back)
 }
 
 /* the last buttons pressed in a port's record, 0 if none */
-long f_8C07A834(long port, long which)
+long pad_last_press(long port, long which)
 {
     PADST st;
     unsigned short cur;
@@ -320,8 +320,8 @@ long f_8C07A834(long port, long which)
     unsigned short i;
     PADREC *p;
 
-    f_8C07A1D0(port);
-    p = &g_8C21408C[port];
+    pad_check_port(port);
+    p = &g_pads[port];
     for (i = 0; i < 64; i++) {
         cur = (p->n - i + 64) % 64;
         prev = (cur + 63) % 64;
@@ -338,7 +338,7 @@ long f_8C07A834(long port, long which)
 }
 
 /* the same over the second record */
-short f_8C07A920(long port, long which, long back)
+short pad_read_back2(long port, long which, long back)
 {
     PADST st;
     unsigned short cur;
@@ -347,8 +347,8 @@ short f_8C07A920(long port, long which, long back)
     long i;
     PADST t;
 
-    f_8C07A1D0(port);
-    p = &g_8C21408C[port];
+    pad_check_port(port);
+    p = &g_pads[port];
     cur = (p->n2 - back + 64) % 64;
     prev = (cur + 63) % 64;
     st.w0 = 0;
@@ -394,7 +394,7 @@ short f_8C07A920(long port, long which, long back)
 
 /* each frame: which player each port belongs to, which way each one faces, and the reading of
  * each port */
-void f_8C07AB78(void)
+void pads_frame(void)
 {
     long port;
     long l52;
@@ -412,18 +412,18 @@ void f_8C07AB78(void)
     unsigned char mask;
 
     mask = 0;
-    mask = g_8C27CB5D | g_8C27CB5E;
+    mask = g_sides_playing | g_sides_out;
     for (i = 0; i < 8; i++) {
         seen[i] = -1;
     }
     for (k = 0; k < 4; k++) {
-        if ((a = f_8C0A3866(k)) != 0) {
-            port = f_8C07A3E2(a->port);
-            p = &g_8C21408C[port];
-            q = (PADST *)&g_8C21408C[port];
+        if ((a = side_fighter(k)) != 0) {
+            port = pad_of(a->port);
+            p = &g_pads[port];
+            q = (PADST *)&g_pads[port];
             if (!(q->w0 & 16)) {
-                other = f_8C0A3614(k);
-                b = f_8C0A3866(other);
+                other = other_side(k);
+                b = side_fighter(other);
                 if (a && b) {
                     if (a->x > b->x) {
                         q->w0 |= 1;
@@ -432,7 +432,7 @@ void f_8C07AB78(void)
                         q->w0 &= 0xFFFE;
                     }
                     if (a->x == b->x) {
-                        if (a->fl140 & 2) {
+                        if (a->flips & 2) {
                             q->w0 &= 0xFFFE;
                         } else {
                             q->w0 |= 1;
@@ -447,17 +447,17 @@ void f_8C07AB78(void)
     }
     for (k = 0; k < 4; k++) {
         for (j = 0; j < 3; j++) {
-            x = g_8C27CBA4[k].a104[j];
+            x = g_teams[k].tasks[j];
             if (x) {
                 code = (k << 2) & 12 | (j << 4) & 48 | k & 3 | 256;
-                port = f_8C07A3E2(code);
+                port = pad_of(code);
                 if (seen[port] == -1) {
-                    p = &g_8C21408C[port];
-                    q = (PADST *)&g_8C21408C[port];
+                    p = &g_pads[port];
+                    q = (PADST *)&g_pads[port];
                     if (!(q->w0 & 16)) {
-                        a = f_8C0A3866(k);
-                        other = f_8C0A3614(k);
-                        b = f_8C0A3866(other);
+                        a = side_fighter(k);
+                        other = other_side(k);
+                        b = side_fighter(other);
                         if (a && b) {
                             if (a->x > b->x) {
                                 q->w0 |= 1;
@@ -466,7 +466,7 @@ void f_8C07AB78(void)
                                 q->w0 &= 0xFFFE;
                             }
                             if (a->x == b->x) {
-                                if (a->fl140 & 2) {
+                                if (a->flips & 2) {
                                     q->w0 &= 0xFFFE;
                                 } else {
                                     q->w0 |= 1;
@@ -482,14 +482,14 @@ void f_8C07AB78(void)
         }
     }
     for (port = 0; port < 8; port++) {
-        p = &g_8C21408C[port];
-        q = (PADST *)&g_8C21408C[port].w0;
+        p = &g_pads[port];
+        q = (PADST *)&g_pads[port].w0;
         p->w546++;
         if (p->w546 >= p->w544) {
             p->w546 = 0;
             p->w544 = 8;
         }
-        f_8C07AF54(port);
+        pad_read_port(port);
         if (seen[port] == -1) {
             seen[port] = port;
             q->w0 &= 0xFFFE;
@@ -497,34 +497,34 @@ void f_8C07AB78(void)
         p->w556 = 0;
         if ((1 << seen[port]) & mask) {
             if (port < 4) {
-                f_8C07B0F2(port);
+                pad_to_game(port);
             }
         }
     }
 }
 
 /* clears every port's buttons */
-void f_8C07AEFA(void)
+void pads_release(void)
 {
     long i;
 
     for (i = 0; i < 8; i++) {
-        f_8C07BAD8(i);
+        pad_release_counts(i);
     }
 }
 
-void f_8C07AF22(long port)
+void pad_to_game_unless_fed(long port)
 {
     PADREC *p;
 
-    p = &g_8C21408C[port];
+    p = &g_pads[port];
     if (p->w556 == 0) {
-        f_8C07B0F2(port);
+        pad_to_game(port);
     }
 }
 
 /* reads a port's buttons from the board */
-void f_8C07AF54(long port)
+void pad_read_port(long port)
 {
     long tbl[4] = {0, 1, 2, 3};
     SX_BUTTONS *per;
@@ -544,7 +544,7 @@ void f_8C07AF54(long port)
     } else {
         on = 0;
     }
-    q = (PADST *)(p = &g_8C21636C[port]);
+    q = (PADST *)(p = &g_pads_board[port]);
     if (on & 1) {
         bits |= 1;
     }
@@ -593,7 +593,7 @@ void f_8C07AF54(long port)
 
 /* turns a port's board buttons into the game's: directions by the way the fighter faces and the
  * stick layout, buttons by the button setup (or at random), held counts, and both records */
-void f_8C07B0F2(long port)
+void pad_to_game(long port)
 {
     long l268;
     unsigned short dir = 0;
@@ -627,8 +627,8 @@ void f_8C07B0F2(long port)
         {256, 512, 1024, 2048, 4096},
     };
 
-    p = &g_8C21408C[port];
-    b = (PADST *)&g_8C21636C[port].w0;
+    p = &g_pads[port];
+    b = (PADST *)&g_pads_board[port].w0;
     q = (PADST *)&p->w0;
     in = b->w4;
     if (in & 1) {
@@ -664,11 +664,11 @@ void f_8C07B0F2(long port)
             btn |= dtab[dirsel][i];
         }
     }
-    map[g_8C189128.btn[0]] = 256;
-    map[g_8C189128.btn[1]] = 512;
-    map[g_8C189128.btn[2]] = 1024;
-    map[g_8C189128.btn[3]] = 2048;
-    map[g_8C189128.btn[4]] = 4096;
+    map[g_backup.btn[0]] = 256;
+    map[g_backup.btn[1]] = 512;
+    map[g_backup.btn[2]] = 1024;
+    map[g_backup.btn[3]] = 2048;
+    map[g_backup.btn[4]] = 4096;
     if (in & 256) {
         dir |= map[0];
     }
@@ -761,11 +761,11 @@ void f_8C07B0F2(long port)
     t.w8 = (t.w2 ^ t.w4) & t.w2;
     x262 = 0;
     for (i = 1; i < 2; i++) {
-        g_8C2174DC[port][i - 1] = g_8C2174DC[port][i];
+        g_pad_history[port][i - 1] = g_pad_history[port][i];
     }
-    g_8C2174DC[port][1] = t.w6 & 0x3F00;
+    g_pad_history[port][1] = t.w6 & 0x3F00;
     for (i = 0; i < 2; i++) {
-        x262 |= g_8C2174DC[port][i];
+        x262 |= g_pad_history[port][i];
     }
     q->w2 = q->w4;
     q->w4 = btn;
@@ -813,11 +813,11 @@ void f_8C07B0F2(long port)
 }
 
 /* clears the held counts of the buttons a port no longer holds */
-void f_8C07BAD8(long port)
+void pad_release_counts(long port)
 {
     PADST *p;
 
-    p = (PADST *)&g_8C21408C[port].w0;
+    p = (PADST *)&g_pads[port].w0;
     if (!(p->w4 & 256)) {
         p->a14[0] = 0;
     }
@@ -838,26 +838,26 @@ void f_8C07BAD8(long port)
     }
 }
 
-void f_8C07BB6C(long port, short v)
+void pad_lock_set(long port, short v)
 {
-    f_8C07A1D0(port);
-    g_8C21408C[port].w0 = v;
+    pad_check_port(port);
+    g_pads[port].w0 = v;
 }
 
-void f_8C07BBA4(long port, short v)
+void pad_lock(long port, short v)
 {
-    f_8C07A1D0(port);
-    g_8C21408C[port].w0 |= v;
+    pad_check_port(port);
+    g_pads[port].w0 |= v;
 }
 
-void f_8C07BBE0(long port, short v)
+void pad_unlock(long port, short v)
 {
-    f_8C07A1D0(port);
-    g_8C21408C[port].w0 &= ~v;
+    pad_check_port(port);
+    g_pads[port].w0 &= ~v;
 }
 
 /* feeds a port by hand: buttons btn held for cnt frames */
-void f_8C07BC1C(long port, unsigned short btn, unsigned short cnt)
+void pad_feed(long port, unsigned short btn, unsigned short cnt)
 {
     unsigned short acc;
     long i;
@@ -868,8 +868,8 @@ void f_8C07BC1C(long port, unsigned short btn, unsigned short cnt)
     PADST *q;
 
     acc = 0;
-    f_8C07A1D0(port);
-    p = &g_8C21408C[port];
+    pad_check_port(port);
+    p = &g_pads[port];
     q = (PADST *)p;
     if (btn & 240) {
         btn &= 0xFF0F;
@@ -906,10 +906,10 @@ void f_8C07BC1C(long port, unsigned short btn, unsigned short cnt)
     }
     acc = 0;
     for (i = 0; i < 2; i++) {
-        acc |= g_8C2174DC[port][i];
-        g_8C2174DC[port][i] = *(&g_8C2174DC[port][i] + 1);
+        acc |= g_pad_history[port][i];
+        g_pad_history[port][i] = *(&g_pad_history[port][i] + 1);
     }
-    g_8C2174DC[port][1] = btn;
+    g_pad_history[port][1] = btn;
     if (btn) {
         acc |= btn;
     } else {
@@ -959,7 +959,7 @@ void f_8C07BC1C(long port, unsigned short btn, unsigned short cnt)
 }
 
 /* whether buttons a match b: with mask c, all of b (d) or any of b */
-long f_8C07BF58(unsigned short a, unsigned short b, unsigned short c, short d)
+long buttons_match(unsigned short a, unsigned short b, unsigned short c, short d)
 {
     if (a) {
         if (~c & a) {
@@ -983,14 +983,14 @@ long f_8C07BF58(unsigned short a, unsigned short b, unsigned short c, short d)
 }
 
 /* whether a port holds buttons btn for cnt frames or more: all of them (all) or any */
-long f_8C07BFEC(long port, unsigned short btn, unsigned short cnt, char all)
+long pad_is_held(long port, unsigned short btn, unsigned short cnt, char all)
 {
     unsigned short acc;
     PADST *p;
 
     acc = 0;
-    f_8C07A1D0(port);
-    p = (PADST *)&g_8C21408C[port].w0;
+    pad_check_port(port);
+    p = (PADST *)&g_pads[port].w0;
     if (cnt <= p->a14[0]) {
         acc |= 256;
     }
@@ -1022,7 +1022,7 @@ long f_8C07BFEC(long port, unsigned short btn, unsigned short cnt, char all)
 }
 
 /* debug: a port's two records and its state, on screen */
-void f_8C07C100(void)
+void debug_pad_records(void)
 {
     long i;
     unsigned short y;
@@ -1036,27 +1036,27 @@ void f_8C07C100(void)
 
     y = 0;
     x = 0;
-    if (g_8C35AB38[0] & 0x02000000) {
-        if (g_8C2174FC >= 8) {
-            g_8C2174FC = 0;
+    if (g_debug_bits[0] & 0x02000000) {
+        if (g_debug_pad_row >= 8) {
+            g_debug_pad_row = 0;
         }
-        btn = f_8C07A52A(2, 2);
+        btn = pad_read_board(2, 2);
         if (btn & 1) {
-            g_8C2174FC--;
-            if (g_8C2174FC == 255) {
-                g_8C2174FC = 7;
+            g_debug_pad_row--;
+            if (g_debug_pad_row == 255) {
+                g_debug_pad_row = 7;
             }
         }
         if (btn & 2) {
-            g_8C2174FC++;
-            if (g_8C2174FC == 8) {
-                g_8C2174FC = 0;
+            g_debug_pad_row++;
+            if (g_debug_pad_row == 8) {
+                g_debug_pad_row = 0;
             }
         }
         "PORT %02d";            /* left over: no code uses it, but it holds its place among the
                                  * constants (a print taken out by a macro, most likely) */
-        cur = g_8C21408C[g_8C2174FC].n;
-        p = &g_8C21408C[g_8C2174FC];
+        cur = g_pads[g_debug_pad_row].n;
+        p = &g_pads[g_debug_pad_row];
         for (i = 0; i < 64; i++) {
             cx = i / 32 * 11;
             cy = i % 32;
@@ -1065,11 +1065,11 @@ void f_8C07C100(void)
                 njPrintColor(0xFFFF0000);
                 njPrint(LOC(cy + 12, cx + 22), ">");
             }
-            y = g_8C21408C[g_8C2174FC].rec[i].y;
-            x = g_8C21408C[g_8C2174FC].rec[i].x;
+            y = g_pads[g_debug_pad_row].rec[i].y;
+            x = g_pads[g_debug_pad_row].rec[i].x;
             njPrint(LOC(cy + 12, cx + 23), "%04X,%04X", x, y);
         }
-        cur = g_8C21408C[g_8C2174FC].n2;
+        cur = g_pads[g_debug_pad_row].n2;
         for (i = 0; i < 64; i++) {
             cx = i / 32 * 11;
             cy = i % 32;
@@ -1078,8 +1078,8 @@ void f_8C07C100(void)
                 njPrintColor(0xFFFF0000);
                 njPrint(LOC(cy + 12, cx + 45), ">");
             }
-            y = g_8C21408C[g_8C2174FC].rec2[i].y;
-            x = g_8C21408C[g_8C2174FC].rec2[i].x;
+            y = g_pads[g_debug_pad_row].rec2[i].y;
+            x = g_pads[g_debug_pad_row].rec2[i].x;
             njPrint(LOC(cy + 12, cx + 46), "%04X,%04X", x, y);
         }
         q = (PADST *)&p->w0;
@@ -1101,8 +1101,8 @@ void f_8C07C100(void)
     }
 }
 
-/* reads the third set of ports from the board, as f_8C07AF54 does the second */
-void f_8C07C620(long port)
+/* reads the third set of ports from the board, as pad_read_port does the second */
+void pad_read_port3(long port)
 {
     long tbl[4] = {0, 1, 2, 3};
     SX_BUTTONS *per;
@@ -1122,7 +1122,7 @@ void f_8C07C620(long port)
     } else {
         on = 0;
     }
-    q = (PADST *)(p = &g_8C2151FC[port]);
+    q = (PADST *)(p = &g_pads_third[port]);
     if (on & 1) {
         bits |= 1;
     }
@@ -1169,11 +1169,11 @@ void f_8C07C620(long port)
     }
 }
 
-short f_8C07C7C2(long port, long which)
+short pad_read3(long port, long which)
 {
     PADREC *p;
 
-    p = (PADREC *)&g_8C2151FC[port].w0;
+    p = (PADREC *)&g_pads_third[port].w0;
     switch (which) {
     case 0:
         return p->w2;

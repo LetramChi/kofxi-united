@@ -17,11 +17,11 @@ typedef struct {
 
 extern HP_1A5710 D_009EB8A4[];
 
-extern void func_001A56A0(BLK_1A5710 *, u32);
-extern void func_001A5710(s32 *, u32 *);
+extern void heap_block_split(BLK_1A5710 *, u32);
+extern void heap_split_by_file_table(s32 *, u32 *);
 
 /* 0x1A5710 */
-void func_001A5710(s32 *h, u32 *p) {
+void heap_split_by_file_table(s32 *h, u32 *p) {
     s32 *q;
     u32 n;
     u32 i;
@@ -30,14 +30,14 @@ void func_001A5710(s32 *h, u32 *p) {
         if (e->at == ((u32)p)) {
             n = *p;
             q = p + 1;
-            func_001A56A0(e, (n * 4) + 4);
+            heap_block_split(e, (n * 4) + 4);
             if (n > 1) {
                 e = e->next;
                 n--;
                 for (i = 0; i < n; i++) {
                     u32 a = *q;
                     q++;
-                    func_001A56A0(e, (*q) - a);
+                    heap_block_split(e, (*q) - a);
                     e = e->next;
                 }
             }

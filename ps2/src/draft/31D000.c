@@ -25,14 +25,14 @@ typedef struct {
     void (*fn)(void);
 } S_31D590;
 
-extern S_31D590 D_01DA4DF0[];
-extern s32 D_01DA29E0;
+extern S_31D590 g_draws[];
+extern s32 g_draws_count;
 
-extern void func_0031D590(f32, f32, f32, s32, s32, u32, s32, s32, s32, s32, s32, s32, u32, u32);
-extern void func_0031D8F0(void);
+extern void plain_sprite_add(f32, f32, f32, s32, s32, u32, s32, s32, s32, s32, s32, s32, u32, u32);
+extern void plain_sprite_draw(void);
 
 /* 0x31D590 */
-void func_0031D590(f32 z, f32 sx, f32 sy, s32 k4, s32 k8, u32 col, s32 k10, s32 x, s32 y, s32 flip, s32 u, s32 v, u32 w,
+void plain_sprite_add(f32 z, f32 sx, f32 sy, s32 k4, s32 k8, u32 col, s32 k10, s32 x, s32 y, s32 flip, s32 u, s32 v, u32 w,
                    u32 h) {
     S_31D590 *e;
     s32 cx;
@@ -58,10 +58,10 @@ void func_0031D590(f32 z, f32 sx, f32 sy, s32 k4, s32 k8, u32 col, s32 k10, s32 
         return;
     }
     {
-        if (D_01DA29E0 >= 400) {
+        if (g_draws_count >= 400) {
             *(s32 *)1 = 1;
         }
-        e = &D_01DA4DF0[D_01DA29E0++];
+        e = &g_draws[g_draws_count++];
         e->z = (u32)(1000.0f * z) + 0x80000000;
         e->k0 = 0;
         e->k4 = k4;
@@ -79,6 +79,6 @@ void func_0031D590(f32 z, f32 sx, f32 sy, s32 k4, s32 k8, u32 col, s32 k10, s32 
         e->k10 = k10;
         e->sx = sx;
         e->sy = sy;
-        e->fn = func_0031D8F0;
+        e->fn = plain_sprite_draw;
     }
 }

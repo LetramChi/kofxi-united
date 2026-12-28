@@ -9,16 +9,16 @@ extern s32 D_009BCEE8;
 extern s32 D_009BCEEC;
 extern s8 D_00364290[];
 
-extern s32 func_00322A70();
+extern s32 movies_free();
 extern s32 njReleaseTexture(s8 *);
-extern void func_0018F880(void);
+extern void hud_free(void);
 
 /* 0x18F880 */
-void func_0018F880(void) {
+void hud_free(void) {
     D_009BCEE0 = 0;
     D_009BCEE4 = 0;
     D_009BCEE8 = 0;
     D_009BCEEC = 0;
     njReleaseTexture(D_00364290);
-    func_00322A70();
+    movies_free();
 }

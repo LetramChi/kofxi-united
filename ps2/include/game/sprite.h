@@ -152,12 +152,12 @@ typedef struct {
     TEXSIZE *texlist;           /* 12 */
 } DIR_ENTRY;
 
-DIR_CTRL *func_00321F90(int i, int slot);
-DIR_ENTRY *func_00321FE0(int i, int slot);
-void func_003037C0(DRAW *d, int n);
+DIR_CTRL *clip_ctrl(int i, int slot);
+DIR_ENTRY *clip_entry(int i, int slot);
+void texture_user_add(DRAW *d, int n);
 
 /* the camera */
-extern short D_009BDB30_2;
-extern short D_009BDB2C_2;
+extern short g_view_left_as2;
+extern short g_view_top_as2;
 
 #endif

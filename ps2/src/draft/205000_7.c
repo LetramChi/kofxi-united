@@ -16,40 +16,40 @@ typedef struct {
     u8 a501;
 } G__205D60;
 
-extern G__205D60 *D_01C09BF8;
+extern G__205D60 *g_colorset;
 
-extern void func_00205D60(u8, u8);
+extern void colorset_range_mark_set(u8, u8);
 
 /* 0x205D60 */
-void func_00205D60(u8 a, u8 b) {
-    s32 same = (a == D_01C09BF8->a500) && (b == D_01C09BF8->a501);
-    if (D_01C09BF8->kC) {
-        D_01C09BF8->a4FB = 0;
-        D_01C09BF8->a4FD = 0xE;
-        if (D_01C09BF8->a501 < b) {
-            D_01C09BF8->a4FC = D_01C09BF8->a501;
-            D_01C09BF8->a4FE = b;
+void colorset_range_mark_set(u8 a, u8 b) {
+    s32 same = (a == g_colorset->a500) && (b == g_colorset->a501);
+    if (g_colorset->kC) {
+        g_colorset->a4FB = 0;
+        g_colorset->a4FD = 0xE;
+        if (g_colorset->a501 < b) {
+            g_colorset->a4FC = g_colorset->a501;
+            g_colorset->a4FE = b;
         } else {
-            D_01C09BF8->a4FC = b;
-            D_01C09BF8->a4FE = D_01C09BF8->a501;
+            g_colorset->a4FC = b;
+            g_colorset->a4FE = g_colorset->a501;
         }
     } else if (same) {
-        D_01C09BF8->a4FB = (D_01C09BF8->a4FD = D_01C09BF8->a500);
-        D_01C09BF8->a4FC = (D_01C09BF8->a4FE = D_01C09BF8->a501);
+        g_colorset->a4FB = (g_colorset->a4FD = g_colorset->a500);
+        g_colorset->a4FC = (g_colorset->a4FE = g_colorset->a501);
     } else {
-        if (D_01C09BF8->a500 < a) {
-            D_01C09BF8->a4FB = D_01C09BF8->a500;
-            D_01C09BF8->a4FD = a;
+        if (g_colorset->a500 < a) {
+            g_colorset->a4FB = g_colorset->a500;
+            g_colorset->a4FD = a;
         } else {
-            D_01C09BF8->a4FB = a;
-            D_01C09BF8->a4FD = D_01C09BF8->a500;
+            g_colorset->a4FB = a;
+            g_colorset->a4FD = g_colorset->a500;
         }
-        if (D_01C09BF8->a501 < b) {
-            D_01C09BF8->a4FC = D_01C09BF8->a501;
-            D_01C09BF8->a4FE = b;
+        if (g_colorset->a501 < b) {
+            g_colorset->a4FC = g_colorset->a501;
+            g_colorset->a4FE = b;
         } else {
-            D_01C09BF8->a4FC = b;
-            D_01C09BF8->a4FE = D_01C09BF8->a501;
+            g_colorset->a4FC = b;
+            g_colorset->a4FE = g_colorset->a501;
         }
     }
 }

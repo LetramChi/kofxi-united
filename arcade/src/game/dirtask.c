@@ -61,23 +61,23 @@ typedef struct {
 typedef long (*CTRL_CMD)(unsigned short *pc, CTRL_WORK *w, TASK *t);
 typedef long (*SPRITE_CMD)(unsigned short *pc, SPRITE_TASK *w, TASK *t);
 
-extern CTRL_CMD g_8C127270[];
-extern SPRITE_CMD g_8C1272CC[];
-extern DIR_CTRL_LINE g_8C18AB10[];
-extern DIR_SPRITE g_8C18BF14[];
-extern unsigned short g_8C2179C4;
-extern POS16 g_8C27CAA8;
+extern CTRL_CMD g_clip_commands[];
+extern SPRITE_CMD g_clip_sprite_commands[];
+extern DIR_CTRL_LINE g_clip_ctrls[];
+extern DIR_SPRITE g_clip_sprites[];
+extern unsigned short g_stage_state;
+extern POS16 g_camera;
 extern short g_8C368982[];
-extern QUAD g_8C359ED0;
+extern QUAD g_timer_places;
 extern long g_8C368998;
 extern unsigned char g_8C3689B5;
 #ifdef KOFXI_PORT
 int event_goes_on(void);
 #endif
-extern unsigned char g_8C3689B6[];
+extern unsigned char g_victory_members[];
 extern unsigned char g_8C3689B9[];
 
-/* the work area of the task f_8C065EEC starts */
+/* the work area of the task clip_sprite_cmd_message starts */
 typedef struct {
     short s0;
     short s2;
@@ -85,37 +85,37 @@ typedef struct {
     short s38;                  /* 38 */
 } SUB_WORK;
 
-long f_8C060ABC(long slot);
-void f_8C060FC8(DIR_SPRITE *p);
-void f_8C061128(unsigned short n, float z0, float dz, long unused, long slot);
-void f_8C061440(long i, long slot);
-TASK *f_8C06154C(long i, long mode, long slot);
-void f_8C0614E8(long i, long x, long y, long slot);
-void f_8C061670(long i, long y, long x, long mode, long obj, long slot);
-void f_8C0617DC(TEXTUREH_VTX *vtx, short x, short y, short w, short h, short tw, short th, unsigned long col);
-void f_8C0618EE(TEXTUREH_VTX *vtx, short x, short y, float z, short w, short h,
+long movie_first_clip(long slot);
+void clip_sprite_clear(DIR_SPRITE *p);
+void clip_set_depth(unsigned short n, float z0, float dz, long unused, long slot);
+void clip_sprites_stop(long i, long slot);
+TASK *clip_play(long i, long mode, long slot);
+void clip_move(long i, long x, long y, long slot);
+void clip_sprite_start(long i, long y, long x, long mode, long obj, long slot);
+void quad_uv(TEXTUREH_VTX *vtx, short x, short y, short w, short h, short tw, short th, unsigned long col);
+void quad_place(TEXTUREH_VTX *vtx, short x, short y, float z, short w, short h,
                 unsigned short flags, unsigned short mode, long obj, unsigned short rot);
-void f_8C061DAE(TEXTUREH_VTX *vtx, short x, short y, float z, short w, short h, short dw, short dh,
+void quad_place_cut(TEXTUREH_VTX *vtx, short x, short y, float z, short w, short h, short dw, short dh,
                 unsigned short flags, unsigned short mode, long obj);
-void f_8C061FBA(TEXTUREH_VTX *vtx, unsigned char alpha);
-void f_8C062010(SPRITE_TASK *w);
-void f_8C062B0C(SPRITE_TASK *w);
-short f_8C062E20(short id, short def);
-TASK *f_8C079918(void (*func)(void), const char *name, long a, long b, long c);
-void f_8C079A54(TASK *t);
-void f_8C0A2060(long id, long n);
-void f_8C0C75A0(void);
-void f_8C0C88E4(long x, ...);
+void quad_alpha(TEXTUREH_VTX *vtx, unsigned char alpha);
+void clip_sprite_draw(SPRITE_TASK *w);
+void clip_sprite_draw_stretched(SPRITE_TASK *w);
+short clip_value_frame(short id, short def);
+TASK *task_start(void (*func)(void), const char *name, long a, long b, long c);
+void task_end(TASK *t);
+void sound_play(long id, long n);
+void message_window_start(void);
+void fixed_font_print_scaled(long x, ...);
 int sprintf(char *s, const char *fmt, ...);
-void f_8C0C9F94(float z);
-short f_8C0D3524(long a, unsigned char b, unsigned char c, unsigned char d);
-float f_8C0611CC(long line, long spr);
-void f_8C0950EE(void);
-void f_8C0DB580(void);
+void message_font_depth(float z);
+short victory_quote_pick(long a, unsigned char b, unsigned char c, unsigned char d);
+float clip_sprite_depth(long line, long spr);
+void halt(void);
+void camera_edges(void);
 
 /* a sprite task, each frame: its animation frame's piece of texture, scaled or turned, at its
  * place; value sprites (quad) first look up the frame that shows their value */
-void f_8C064788(SPRITE_TASK *w)
+void clip_sprite_draw_scaled(SPRITE_TASK *w)
 {
     DRAW *p;
     FRAME *rec;
@@ -130,24 +130,24 @@ void f_8C064788(SPRITE_TASK *w)
     DIR_CTRL *e;
     long i;
 
-    base = f_8C060ABC(w->slot);
+    base = movie_first_clip(w->slot);
     line = base + w->anim.line;
-    e = f_8C060AD8(w->anim.line, w->slot);
-    f = f_8C060B10(w->anim.line, w->slot);
+    e = clip_ctrl(w->anim.line, w->slot);
+    f = clip_entry(w->anim.line, w->slot);
     if (e->hidden) {
         return;
     }
     if (w->quad) {
-        w->frame = f_8C062E20(w->quad, w->frame);
+        w->frame = clip_value_frame(w->quad, w->frame);
     }
     w->sx = w->x + e->dx;
     w->sy = w->y + e->dy;
     if (w->frame == 0xFFFF) {
         switch (w->quad) {
         case 280:
-            g_8C27CAA8.x = -w->sx + 766;
-            g_8C27CAA8.y = -w->sy + 352;
-            f_8C0DB580();
+            g_camera.x = -w->sx + 766;
+            g_camera.y = -w->sy + 352;
+            camera_edges();
             break;
         }
         return;
@@ -160,12 +160,12 @@ void f_8C064788(SPRITE_TASK *w)
     k = (unsigned char)rec->tex_index;
     tex = f->texlist + k;
     if (rec->whole) {
-        f_8C0617DC(p->v, 0, 0, rec->w, rec->h, tex->w, tex->h, w->tex_col);
+        quad_uv(p->v, 0, 0, rec->w, rec->h, tex->w, tex->h, w->tex_col);
         p->w = w->w / rec->w * scale[p->sx];
         p->h = w->h / rec->h * scale[p->sy];
-        f_8C061DAE(p->v, w->sx, w->sy, w->z, rec->w, rec->h, p->w, p->h, w->anim.flags,
+        quad_place_cut(p->v, w->sx, w->sy, w->z, rec->w, rec->h, p->w, p->h, w->anim.flags,
                    w->pos_mode, w->obj);
-        f_8C061FBA(p->v, w->alpha);
+        quad_alpha(p->v, w->alpha);
         switch (rec->blend) {
         case 0:
             p->blend = 0;
@@ -185,10 +185,10 @@ void f_8C064788(SPRITE_TASK *w)
         p->kind = 3;
         p->b140 = 0;
     } else {
-        f_8C0617DC(p->v, rec->x, rec->y, rec->w, rec->h, tex->w, tex->h, w->tex_col);
-        f_8C0618EE(p->v, w->sx, w->sy, w->z, w->w, w->h, w->anim.flags, w->pos_mode, w->obj,
+        quad_uv(p->v, rec->x, rec->y, rec->w, rec->h, tex->w, tex->h, w->tex_col);
+        quad_place(p->v, w->sx, w->sy, w->z, w->w, w->h, w->anim.flags, w->pos_mode, w->obj,
                    w->rot);
-        f_8C061FBA(p->v, w->alpha);
+        quad_alpha(p->v, w->alpha);
         if (w->rot) {
             p->blend = 0x2000;
         } else {
@@ -230,29 +230,29 @@ void f_8C064788(SPRITE_TASK *w)
         break;
     case 281:
         for (i = 0; i < 4; i++) {
-            g_8C359ED0.v[i].x = p->v[i].x - g_8C27CAB8;
-            g_8C359ED0.v[i].y = p->v[i].y - g_8C27CAB4;
-            g_8C359ED0.v[i].z = p->v[i].z;
+            g_timer_places.v[i].x = p->v[i].x - g_view_left;
+            g_timer_places.v[i].y = p->v[i].y - g_view_top;
+            g_timer_places.v[i].z = p->v[i].z;
         }
-        g_8C359ED0.alpha = w->alpha;
+        g_timer_places.alpha = w->alpha;
         return;
     }
-    f_8C092CFC(p, 1);
+    texture_user_add(p, 1);
 }
 
 /* script commands that do nothing */
-long f_8C064E28(unsigned short *pc, void *w, TASK *t)
+long clip_command_none(unsigned short *pc, void *w, TASK *t)
 {
     return 0;
 }
 
-long f_8C064E3E(unsigned short *pc, void *w, TASK *t)
+long clip_sprite_cmd_none(unsigned short *pc, void *w, TASK *t)
 {
     return 0;
 }
 
 /* where piece n of line's script starts */
-unsigned short *f_8C064E54(unsigned short line, unsigned short n, long slot)
+unsigned short *clip_script_piece(unsigned short line, unsigned short n, long slot)
 {
     unsigned short *d;
     short a;
@@ -261,7 +261,7 @@ unsigned short *f_8C064E54(unsigned short line, unsigned short n, long slot)
     unsigned short ofs;
     DIR_ENTRY *e;
 
-    e = f_8C060B10(line, slot);
+    e = clip_entry(line, slot);
     d = (unsigned short *)e->script;
     a = d[2];
     b = d[3];
@@ -271,7 +271,7 @@ unsigned short *f_8C064E54(unsigned short line, unsigned short n, long slot)
 }
 
 /* "Director Ctrl": runs the control line's script until a command waits, jumps or ends it */
-void f_8C064EBC(TASK *t)
+void clip_ctrl_task(TASK *t)
 {
     long ret;
     CTRL_WORK *w;
@@ -281,17 +281,17 @@ void f_8C064EBC(TASK *t)
     DIR_CTRL *e;
 
     w = t->work;
-    e = f_8C060AD8(w->line, w->slot);
+    e = clip_ctrl(w->line, w->slot);
     e->f16 = 0xFFFF;
     if (w->flags & 0x40) {
-        f_8C079A54(t);
+        task_end(t);
         return;
     } else if (w->flags & 0x20) {
         e->flag = -2;
         e->task = 0;
-        f_8C079A54(t);
+        task_end(t);
         return;
-    } else if (w->pos_mode == 2 && (g_8C2179C4 & 0x20)) {
+    } else if (w->pos_mode == 2 && (g_stage_state & 0x20)) {
         return;
     } else {
         e->count++;
@@ -305,9 +305,9 @@ void f_8C064EBC(TASK *t)
             if ((op & 0xF000) == 0xA000 || (op & 0xF000) == 0xC000) {
                 op &= 0xFFF;
             } else {
-                f_8C0950EE();
+                halt();
             }
-            ret = g_8C127270[op](pc, w, t);
+            ret = g_clip_commands[op](pc, w, t);
             if ((ret & 0xFF00) == 0x100) {
                 pc = prev;
                 break;
@@ -337,7 +337,7 @@ void f_8C064EBC(TASK *t)
                 e->flag++;
             }
         } else {
-            f_8C0950EE();
+            halt();
         }
         w->pc = pc;
     }
@@ -345,7 +345,7 @@ void f_8C064EBC(TASK *t)
 }
 
 /* "Director Sprite": runs the sprite's script, then draws it the way its flags say */
-void f_8C0650F0(TASK *t)
+void clip_sprite_task(TASK *t)
 {
     SPRITE_TASK *w;
     unsigned short *pc;
@@ -357,19 +357,19 @@ void f_8C0650F0(TASK *t)
 
     w = t->work;
     if (w->anim.flags & 0x40) {
-        f_8C079A54(t);
+        task_end(t);
         return;
     } else if (w->anim.flags & 0x20) {
-        f_8C060FC8(&g_8C18BF14[w->spr]);
-        f_8C079A54(t);
+        clip_sprite_clear(&g_clip_sprites[w->spr]);
+        task_end(t);
         return;
-    } else if (w->pos_mode == 2 && (g_8C2179C4 & 0x20)) {
+    } else if (w->pos_mode == 2 && (g_stage_state & 0x20)) {
         w->anim.flags &= 0xFFF7;
     } else {
-        g_8C18BF14[w->spr].count++;
+        g_clip_sprites[w->spr].count++;
         w->anim.flags |= 8;
         if (w->anim.flags & 4) {
-            w->anim.script = f_8C064E54(w->anim.line, w->anim.f16, w->slot);
+            w->anim.script = clip_script_piece(w->anim.line, w->anim.f16, w->slot);
             w->anim.pc = w->anim.script;
             w->anim.flags &= 0xFFFB;
             w->anim.f14 = 0;
@@ -384,9 +384,9 @@ void f_8C0650F0(TASK *t)
             if ((op & 0xF000) == 0xA000) {
                 op &= 0xFFF;
             } else {
-                f_8C0950EE();
+                halt();
             }
-            ret = g_8C1272CC[op](pc, w, t);
+            ret = g_clip_sprite_commands[op](pc, w, t);
             if ((ret & 0xFF00) == 0x100) {
                 pc = prev;
                 break;
@@ -408,44 +408,44 @@ void f_8C0650F0(TASK *t)
             }
         }
         w->anim.pc = pc;
-        if (w->slot == 1 && (g_8C2179C4 & 2)) {
+        if (w->slot == 1 && (g_stage_state & 2)) {
             return;
         }
     }
-    if (g_8C18BF14[w->spr].flag & 1) {
+    if (g_clip_sprites[w->spr].flag & 1) {
         if (w->anim.flags & 0x80) {
-            f_8C064788(w);
+            clip_sprite_draw_scaled(w);
         } else if (w->anim.flags & 0x100) {
-            f_8C062010(w);
+            clip_sprite_draw(w);
         } else if (w->anim.flags & 0x200) {
-            f_8C062B0C(w);
+            clip_sprite_draw_stretched(w);
         } else if (w->anim.flags & 0x400) {
-            e = f_8C060AD8(w->ctrl, w->slot);
+            e = clip_ctrl(w->ctrl, w->slot);
             w->sx = w->x - e->w / 2;
             w->sy = w->y - e->h / 2;
-            e = f_8C060AD8(w->anim.line, w->slot);
+            e = clip_ctrl(w->anim.line, w->slot);
             w->sx += e->dx;
             w->sy += e->dy;
-            f_8C0614E8(w->ctrl, w->sx, w->sy, w->slot);
+            clip_move(w->ctrl, w->sx, w->sy, w->slot);
         }
     }
     return;
 }
 
 /* a sprite that follows a control line lets that line go */
-long f_8C0654B6(SPRITE_TASK *w)
+long clip_sprite_release(SPRITE_TASK *w)
 {
     TASK *ct;
     CTRL_WORK *cw;
     DIR_CTRL *e;
 
     if (w->anim.flags & 0x400) {
-        e = f_8C060AD8(w->ctrl, w->slot);
+        e = clip_ctrl(w->ctrl, w->slot);
         ct = e->task;
         if (ct) {
             cw = ct->work;
             cw->flags |= 0x20;
-            f_8C061440(w->ctrl, w->slot);
+            clip_sprites_stop(w->ctrl, w->slot);
         }
         return 1;
     }
@@ -453,7 +453,7 @@ long f_8C0654B6(SPRITE_TASK *w)
 }
 
 /* control: start sprite line y at x (plus the line's offset) */
-long f_8C065536(unsigned short *pc, CTRL_WORK *w, TASK *t)
+long clip_cmd_sprite(unsigned short *pc, CTRL_WORK *w, TASK *t)
 {
     long unused4;
     unsigned short x;
@@ -462,12 +462,12 @@ long f_8C065536(unsigned short *pc, CTRL_WORK *w, TASK *t)
     x = *pc++;
     y = *pc++;
     x += w->f22;
-    f_8C061670(w->line, y, x, w->pos_mode, w->obj, w->slot);
+    clip_sprite_start(w->line, y, x, w->pos_mode, w->obj, w->slot);
     return 2;
 }
 
 /* control: wait n frames */
-long f_8C0655AC(unsigned short *pc, CTRL_WORK *w, TASK *t)
+long clip_cmd_wait(unsigned short *pc, CTRL_WORK *w, TASK *t)
 {
     w->f14++;
     if (w->f14 >= *pc) {
@@ -478,46 +478,46 @@ long f_8C0655AC(unsigned short *pc, CTRL_WORK *w, TASK *t)
 }
 
 /* control: end, start over, stop */
-long f_8C0655E8(unsigned short *pc, CTRL_WORK *w, TASK *t)
+long clip_cmd_end(unsigned short *pc, CTRL_WORK *w, TASK *t)
 {
     w->flags |= 0x10;
     return 0x200;
 }
 
-long f_8C065608(unsigned short *pc, CTRL_WORK *w, TASK *t)
+long clip_cmd_restart(unsigned short *pc, CTRL_WORK *w, TASK *t)
 {
     w->flags |= 0x10;
     return 0x1000;
 }
 
-long f_8C065628(unsigned short *pc, CTRL_WORK *w, TASK *t)
+long clip_cmd_stop(unsigned short *pc, CTRL_WORK *w, TASK *t)
 {
     w->flags |= 0x10;
     return 0x800;
 }
 
 /* control: the line's size */
-long f_8C065648(unsigned short *pc, CTRL_WORK *w, TASK *t)
+long clip_cmd_size(unsigned short *pc, CTRL_WORK *w, TASK *t)
 {
     DIR_CTRL *e;
 
-    e = f_8C060AD8(w->line, w->slot);
+    e = clip_ctrl(w->line, w->slot);
     e->w = *pc++;
     e->h = *pc++;
     return 2;
 }
 
-long f_8C06569C(unsigned short *pc, CTRL_WORK *w, TASK *t)
+long clip_cmd_mark(unsigned short *pc, CTRL_WORK *w, TASK *t)
 {
     DIR_CTRL *e;
 
-    e = f_8C060AD8(w->line, w->slot);
+    e = clip_ctrl(w->line, w->slot);
     e->f16 = *pc++;
     return 1;
 }
 
 /* sprite: wait n frames */
-long f_8C0656E4(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_wait(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     w->anim.f14++;
     if (w->anim.f14 >= *pc) {
@@ -528,7 +528,7 @@ long f_8C0656E4(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 }
 
 /* sprite: take size and draw settings from the current animation frame */
-long f_8C065728(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_from_frame(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     FRAME *rec;
 
@@ -555,9 +555,9 @@ long f_8C065728(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 }
 
 /* sprite: draw it as a scaled or turned sprite showing frame, or value quad */
-long f_8C065828(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_scaled(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
-    f_8C0654B6(w);
+    clip_sprite_release(w);
     w->anim.flags &= 0xF87F;
     w->anim.flags |= 0x80;
     w->frame = *pc++;
@@ -566,20 +566,20 @@ long f_8C065828(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 }
 
 /* sprite: follow control line n */
-long f_8C065880(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_follow(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     unsigned short n;
     TASK *ct;
     CTRL_WORK *cw;
 
-    f_8C0654B6(w);
+    clip_sprite_release(w);
     w->anim.flags &= 0xF87F;
     w->anim.flags |= 0x400;
     n = *pc++;
     switch (w->pos_mode) {
     case 0:
     case 1:
-        ct = f_8C06154C(n, w->pos_mode, w->slot);
+        ct = clip_play(n, w->pos_mode, w->slot);
         if (ct) {
             cw = ct->work;
             cw->obj = w->obj;
@@ -587,11 +587,11 @@ long f_8C065880(unsigned short *pc, SPRITE_TASK *w, TASK *t)
         }
         break;
     case 2:
-        ct = f_8C06154C(n, w->pos_mode, w->slot);
+        ct = clip_play(n, w->pos_mode, w->slot);
         if (ct) {
             /* the ROM has the float nearest to 0.001 (0x3A83126F); this SHC reads "0.001f"
              * one step low, so the literal is written a little past it */
-            f_8C061128(n, w->z, 0.0010000001f, w->pos_mode, w->slot);
+            clip_set_depth(n, w->z, 0.0010000001f, w->pos_mode, w->slot);
             cw = ct->work;
             cw->obj = w->obj;
             w->ctrl = n;
@@ -602,29 +602,29 @@ long f_8C065880(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 }
 
 /* sprite: draw nothing */
-long f_8C0659A8(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_hide(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
-    f_8C0654B6(w);
+    clip_sprite_release(w);
     w->anim.flags &= 0xF87F;
     return 0;
 }
 
 /* sprite: place, move, move for n frames, size */
-long f_8C0659DC(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_place(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     w->x = *pc++;
     w->y = *pc++;
     return 2;
 }
 
-long f_8C065A0E(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_move(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     w->x += *pc++;
     w->y += *pc++;
     return 2;
 }
 
-long f_8C065A48(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_move_for(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     w->x += *pc++;
     w->y += *pc++;
@@ -636,7 +636,7 @@ long f_8C065A48(unsigned short *pc, SPRITE_TASK *w, TASK *t)
     return 0x103;
 }
 
-long f_8C065AB0(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_size(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     w->w = *pc++;
     w->h = *pc++;
@@ -644,7 +644,7 @@ long f_8C065AB0(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 }
 
 /* sprite: turn, flip, alpha */
-long f_8C065AF2(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_turn(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     long unused;
 
@@ -652,25 +652,25 @@ long f_8C065AF2(unsigned short *pc, SPRITE_TASK *w, TASK *t)
     return 1;
 }
 
-long f_8C065B12(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_flip(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     w->anim.flags &= 0xFFFC;
     w->anim.flags |= *pc & 3;
     return 1;
 }
 
-long f_8C065B4C(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_alpha(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     w->alpha = *pc;
     return 1;
 }
 
 /* sprite: draw it as a plain sprite in mode, with a colour */
-long f_8C065B6C(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_plain(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     unsigned long col = 0;
 
-    f_8C0654B6(w);
+    clip_sprite_release(w);
     w->anim.flags &= 0xF87F;
     w->anim.flags |= 0x100;
     w->mode = *pc++;
@@ -683,7 +683,7 @@ long f_8C065B6C(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 
 /* sprite: draw it stretched: the size the offsets are for, two colours, then how far each
  * corner is pulled in */
-long f_8C065BF4(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_stretched(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     long unused16;
     long unused12;
@@ -692,7 +692,7 @@ long f_8C065BF4(unsigned short *pc, SPRITE_TASK *w, TASK *t)
     unsigned long col;
     short *q;
 
-    f_8C0654B6(w);
+    clip_sprite_release(w);
     w->anim.flags &= 0xF87F;
     w->anim.flags |= 0x200;
     w->tw = *pc++;
@@ -720,7 +720,7 @@ long f_8C065BF4(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 }
 
 /* sprite: a sound, by player (slot 1) or not */
-long f_8C065D8E(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_sound(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     unsigned short kind;
     unsigned short id;
@@ -731,20 +731,20 @@ long f_8C065D8E(unsigned short *pc, SPRITE_TASK *w, TASK *t)
     case 1:
         switch (kind) {
         case 0:
-            f_8C0A2060((id & 0xFF) | 0x400, 0);
+            sound_play((id & 0xFF) | 0x400, 0);
             break;
         case 1:
-            f_8C0A2060((id & 0xFF) | 0x600, 0);
+            sound_play((id & 0xFF) | 0x600, 0);
             break;
         }
         break;
     default:
         switch (kind) {
         case 0:
-            f_8C0A2060((id & 0xFF) | 0x400, 0);
+            sound_play((id & 0xFF) | 0x400, 0);
             break;
         case 1:
-            f_8C0A2060((id & 0xFF) | 0x100, 0);
+            sound_play((id & 0xFF) | 0x100, 0);
             break;
         }
         break;
@@ -753,32 +753,32 @@ long f_8C065D8E(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 }
 
 /* sprite: nothing */
-long f_8C065E5A(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_none2(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     return 0;
 }
 
 /* sprite: end, stop, start over */
-long f_8C065E7A(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_end(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     w->anim.flags |= 0x10;
     return 0x200;
 }
 
-long f_8C065EA0(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_stop(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     w->anim.flags |= 0x10;
     return 0x1000;
 }
 
-long f_8C065EC6(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_restart(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     w->anim.flags |= 0x10;
     return 0x800;
 }
 
-/* sprite: start the task f_8C0C75A0 with two values (kind 0 also works one out) */
-long f_8C065EEC(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+/* sprite: start the task message_window_start with two values (kind 0 also works one out) */
+long clip_sprite_cmd_message(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     unsigned short kind;
     unsigned short a;
@@ -790,7 +790,7 @@ long f_8C065EEC(unsigned short *pc, SPRITE_TASK *w, TASK *t)
     a = *pc++;
     b = *pc++;
     w->anim.flags &= 0xFE7F;
-    nt = f_8C079918(f_8C0C75A0, "", 59, 1596, 0);
+    nt = task_start(message_window_start, "", 59, 1596, 0);
     nw = nt->work;
     nw->s0 = a;
     nw->s2 = b;
@@ -798,19 +798,19 @@ long f_8C065EEC(unsigned short *pc, SPRITE_TASK *w, TASK *t)
     case 0:
 #ifdef KOFXI_PORT
         if (event_goes_on()) {          /* port/src/event.c: what the winner says, not the farewell */
-            nw->s38 = f_8C0D3524(g_8C368998, g_8C3689B6[0], g_8C3689B9[0], 0);
+            nw->s38 = victory_quote_pick(g_8C368998, g_victory_members[0], g_8C3689B9[0], 0);
         } else
 #endif
-        nw->s38 = f_8C0D3524(g_8C368998, g_8C3689B6[0], g_8C3689B9[0], g_8C3689B5);
+        nw->s38 = victory_quote_pick(g_8C368998, g_victory_members[0], g_8C3689B9[0], g_8C3689B5);
         break;
     }
-    PORT_ONLY({ extern char *g_8C35BE7C[]; nw->s2 -= port_lift(g_8C35BE7C[4], nw->s38); })
-    f_8C0C9F94(f_8C0611CC(w->anim.line, w->spr));
+    PORT_ONLY({ extern char *g_font[]; nw->s2 -= port_lift(g_font[4], nw->s38); })
+    message_font_depth(clip_sprite_depth(w->anim.line, w->spr));
     return 3;
 }
 
 /* sprite: the colour of its texture */
-long f_8C065FE8(unsigned short *pc, SPRITE_TASK *w, TASK *t)
+long clip_sprite_cmd_color(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 {
     unsigned long col = 0;
 
@@ -822,7 +822,7 @@ long f_8C065FE8(unsigned short *pc, SPRITE_TASK *w, TASK *t)
 }
 
 /* debug: control line 6's counter, then every live sprite line (number, script, z, counter) */
-void f_8C066030(void)
+void debug_clips(void)
 {
     long i;
     long x;
@@ -832,16 +832,16 @@ void f_8C066030(void)
     x = 5;
     y = 5;
     i = 6;
-    sprintf(buf, "M-%03X TIME-%d", i, g_8C18AB10[i].count);
-    f_8C0C88E4(x, 4, 15.5f, 12, buf);
+    sprintf(buf, "M-%03X TIME-%d", i, g_clip_ctrls[i].count);
+    fixed_font_print_scaled(x, 4, 15.5f, 12, buf);
     x = 5;
     y = 5;
     for (i = 0; i < 512; i++) {
-        if (g_8C18BF14[i].task) {
+        if (g_clip_sprites[i].task) {
             njPrintColor(-1);
-            sprintf(buf, "SPR%03d(%03X):M-%03X Z-%.3f %d", i, i, g_8C18BF14[i].c, g_8C18BF14[i].z,
-                    g_8C18BF14[i].count);
-            f_8C0C88E4(x, y, 15.5f, 12, buf);
+            sprintf(buf, "SPR%03d(%03X):M-%03X Z-%.3f %d", i, i, g_clip_sprites[i].c, g_clip_sprites[i].z,
+                    g_clip_sprites[i].count);
+            fixed_font_print_scaled(x, y, 15.5f, 12, buf);
             y++;
             if (y >= 29) {
                 x += 22;
@@ -852,15 +852,15 @@ void f_8C066030(void)
 }
 
 /* the commands of the two scripts */
-CTRL_CMD g_8C127270[] = {
-    f_8C065536, f_8C0655AC, f_8C064E28, f_8C064E28, f_8C064E28, f_8C064E28, f_8C064E28,
-    f_8C064E28, f_8C064E28, f_8C064E28, f_8C064E28, f_8C064E28, f_8C064E28, f_8C064E28,
-    f_8C064E28, f_8C064E28, f_8C064E28, f_8C0655E8, f_8C065608, f_8C065628, f_8C064E28,
-    f_8C065648, f_8C06569C
+CTRL_CMD g_clip_commands[] = {
+    clip_cmd_sprite, clip_cmd_wait, clip_command_none, clip_command_none, clip_command_none, clip_command_none, clip_command_none,
+    clip_command_none, clip_command_none, clip_command_none, clip_command_none, clip_command_none, clip_command_none, clip_command_none,
+    clip_command_none, clip_command_none, clip_command_none, clip_cmd_end, clip_cmd_restart, clip_cmd_stop, clip_command_none,
+    clip_cmd_size, clip_cmd_mark
 };
-SPRITE_CMD g_8C1272CC[] = {
-    f_8C064E3E, f_8C0656E4, f_8C065728, f_8C065828, f_8C065880, f_8C0659A8, f_8C0659DC,
-    f_8C065A0E, f_8C065A48, f_8C065AB0, f_8C065AF2, f_8C065B12, f_8C065B4C, f_8C065B6C,
-    f_8C065BF4, f_8C065D8E, f_8C065E5A, f_8C065E7A, f_8C065EA0, f_8C065EC6, f_8C065EEC,
-    f_8C064E3E, f_8C064E3E, f_8C065FE8
+SPRITE_CMD g_clip_sprite_commands[] = {
+    clip_sprite_cmd_none, clip_sprite_cmd_wait, clip_sprite_cmd_from_frame, clip_sprite_cmd_scaled, clip_sprite_cmd_follow, clip_sprite_cmd_hide, clip_sprite_cmd_place,
+    clip_sprite_cmd_move, clip_sprite_cmd_move_for, clip_sprite_cmd_size, clip_sprite_cmd_turn, clip_sprite_cmd_flip, clip_sprite_cmd_alpha, clip_sprite_cmd_plain,
+    clip_sprite_cmd_stretched, clip_sprite_cmd_sound, clip_sprite_cmd_none2, clip_sprite_cmd_end, clip_sprite_cmd_stop, clip_sprite_cmd_restart, clip_sprite_cmd_message,
+    clip_sprite_cmd_none, clip_sprite_cmd_none, clip_sprite_cmd_color
 };

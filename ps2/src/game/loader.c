@@ -24,9 +24,9 @@ void syFree(void *p);
 void syMemSet(void *p, int c, int n);
 void njWaitVBlank(void);
 char *strcpy(char *d, const char *s);
-TASK *func_00155B50(void (*func)(TASK *t), const char *name, int a, int b, int c);
-void func_00155CA0(TASK *t);
-void func_00155DA0(void (*func)(TASK *t), TASK *t);
+TASK *task_start(void (*func)(TASK *t), const char *name, int a, int b, int c);
+void task_end(TASK *t);
+void object_set_function(void (*func)(TASK *t), TASK *t);
 
 /* a file being read */
 typedef struct {
@@ -42,74 +42,74 @@ typedef struct {
     char unk58[2];
 } LOADREQ;
 
-unsigned int D_009BD3A0 = 0;           /* handles open */
+unsigned int g_file_handles_open = 0;           /* handles open */
 
-void f_8C0A9A7C(void);
-void func_00197FF0(void);
-void func_00198200(char *name, int *size, void **dst);
-void f_8C0AA158(TASK *t);
-int D_009BD430[32];                    /* the files asked for: -1 free, -2 being read, their
+void file_queue_run(void);
+void file_slots_clear(void);
+void file_load_into(char *name, int *size, void **dst);
+void load_file_reading(TASK *t);
+int g_file_slots[32];                    /* the files asked for: -1 free, -2 being read, their
                                          * size, or an error (-3 to -5) */
-int D_009BD3B0[32];                    /* the handles open */
+int g_file_slot_handles[32];                    /* the handles open */
 
 #ifdef NON_MATCHING
 /* probably 0x163C50, not matching yet */
 /* a frame of the queue, for loops that wait */
-void f_8C0A9A64(void)
+void file_queue_frame(void)
 {
-    f_8C0A9A7C();
+    file_queue_run();
     njWaitVBlank();
 }
 #endif
 
 /* closes every handle and frees the slots */
-void func_00197F80(void)
+void file_slots_close(void)
 {
     int i;
 
     for (i = 0; i < 32; i++) {
-        if (D_009BD3B0[i]) {
-            ADXF_Close(D_009BD3B0[i]);
-            D_009BD3B0[i] = 0;
+        if (g_file_slot_handles[i]) {
+            ADXF_Close(g_file_slot_handles[i]);
+            g_file_slot_handles[i] = 0;
         }
     }
-    func_00197FF0();
-    D_009BD3A0 = 0;
+    file_slots_clear();
+    g_file_handles_open = 0;
 }
 
 /* frees the slots */
-void func_00197FF0(void)
+void file_slots_clear(void)
 {
     int i;
 
     for (i = 0; i < 32; i++) {
-        D_009BD430[i] = -1;
+        g_file_slots[i] = -1;
     }
     for (i = 0; i < 32; i++) {
-        D_009BD3B0[i] = 0;
+        g_file_slot_handles[i] = 0;
     }
-    D_009BD3A0 = 0;
+    g_file_handles_open = 0;
 }
 
 /* how the slots from a to b are doing: -1 all free, -2 one is being read, -3 to -5 an error,
  * -6 all read */
-char func_00198080(unsigned char a, unsigned char b)
+char file_slots_status(unsigned char a, unsigned char b)
 {
     int i;
     char r;
 
     r = -1;
     for (i = a; i <= b; i++) {
-        if (D_009BD430[i] == -2) {
+        if (g_file_slots[i] == -2) {
             r = -2;
         } else {
-            if (D_009BD430[i] == -3) {
+            if (g_file_slots[i] == -3) {
                 return -3;
-            } else if (D_009BD430[i] == -4) {
+            } else if (g_file_slots[i] == -4) {
                 return -4;
-            } else if (D_009BD430[i] == -5) {
+            } else if (g_file_slots[i] == -5) {
                 return -5;
-            } else if (r != -2 && D_009BD430[i] != -1) {
+            } else if (r != -2 && g_file_slots[i] != -1) {
                 r = -6;
             }
         }
@@ -118,13 +118,13 @@ char func_00198080(unsigned char a, unsigned char b)
 }
 
 /* "LoadFile": waits its turn (one file at a time), opens the file and gets its memory */
-extern int func_0011C188(int k);
-extern int func_001A4270(char *name, int *lsn, int *k, int *n);
-extern int func_0011C3A8(int lsn, int n, void *buf, unsigned char *mode);
-extern void func_001A4DB0(void *p);
-extern void *func_001A4B80(int size);
-extern void func_0032C930(TASK *t);
-void func_0032CA40(TASK *t)
+extern int sceCdDiskReady(int k);
+extern int disc_file_find(char *name, int *lsn, int *k, int *n);
+extern int sceCdRead(int lsn, int n, void *buf, unsigned char *mode);
+extern void syFree_as2(void *p);
+extern void *syMalloc_as2(int size);
+extern void file_read_wait(TASK *t);
+void file_read_begin(TASK *t)
 {
     int lsn;
     int k;
@@ -134,14 +134,14 @@ void func_0032CA40(TASK *t)
     int bytes;
     void *buf;
 
-    if (D_009BD3A0) {
+    if (g_file_handles_open) {
         return;
     }
-    if (func_0011C188(1) == 6) {
+    if (sceCdDiskReady(1) == 6) {
         return;
     }
     r = t->work;
-    if (func_001A4270(r->name, &lsn, &k, &n) < 0) {
+    if (disc_file_find(r->name, &lsn, &k, &n) < 0) {
         *(int *)1 = 1;
     }
     r->sct = n;
@@ -150,10 +150,10 @@ void func_0032CA40(TASK *t)
     switch (r->mode) {
     case 0:
         if (*r->dst) {
-            func_001A4DB0(*r->dst);
+            syFree_as2(*r->dst);
             *r->dst = 0;
         }
-        buf = func_001A4B80(bytes);
+        buf = syMalloc_as2(bytes);
         if (!buf) {
             return;
         }
@@ -163,25 +163,25 @@ void func_0032CA40(TASK *t)
         break;
     }
     mode[2] = 0;
-    D_009BD3A0++;
+    g_file_handles_open++;
     mode[0] = 30;
     mode[1] = 1;
     r->tries = 0;
     *r->dst = buf;
-    while (func_0011C3A8(lsn, n, buf, mode) == 0) {
+    while (sceCdRead(lsn, n, buf, mode) == 0) {
     }
-    func_00155DA0(func_0032C930, t);
+    object_set_function(file_read_wait, t);
 }
 
-void func_0032CA40(TASK *t);
+void file_read_begin(TASK *t);
 
 /* asks for a file with a "LoadFile" task; its size is -2 until it is read */
-void func_00198140(char *name, int *size, void **dst)
+void file_load(char *name, int *size, void **dst)
 {
     TASK *t;
     LOADREQ *r;
 
-    if (!(t = func_00155B50(func_0032CA40, "LoadFile", 63, 60, 0))) {
+    if (!(t = task_start(file_read_begin, "LoadFile", 63, 60, 0))) {
         *size = -3;
         return;
     }
@@ -201,12 +201,12 @@ void func_00198140(char *name, int *size, void **dst)
 }
 
 /* the same into the memory it already has */
-void func_00198200(char *name, int *size, void **dst)
+void file_load_into(char *name, int *size, void **dst)
 {
     TASK *t;
     LOADREQ *r;
 
-    if (!(t = func_00155B50(func_0032CA40, "LoadFile", 63, 60, 0))) {
+    if (!(t = task_start(file_read_begin, "LoadFile", 63, 60, 0))) {
         *size = -3;
         return;
     }

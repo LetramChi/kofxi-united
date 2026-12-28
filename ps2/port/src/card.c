@@ -59,8 +59,12 @@ int card_times(void) { return times; }
 
 void card_texture(int slot, int w, int h, const u32 *what)     /* 0: nobody wants it */
 {
-    card_count[1]++, card_count[2] += w * h;
-    card_now->texture(slot, w, h, what);
+    card_texture_rows(slot, w, h, 0, h, what);
+}
+void card_texture_rows(int slot, int w, int h, int y, int rows, const u32 *what)
+{
+    card_count[1] += !y, card_count[2] += w * rows;
+    card_now->texture(slot, w, h, y, rows, what);
 }
 
 void card_show(u32 fbp) { card_flush(), looked_at = fbp; }

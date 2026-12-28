@@ -103,8 +103,8 @@ typedef struct {
     char *l4;                   /* 4: the file */
 } LOADER;
 
-extern SETTING D_0092F35B_2;
-extern void *D_009BD4D8;                /* what the message font's loader has read */
+extern SETTING g_game_settings_as2;
+extern void *g_file_packed;                /* what the message font's loader has read */
 
 int sprintf(char *s, const char *fmt, ...);
 int strlen(const char *s);
@@ -123,82 +123,82 @@ void syFree(void *p);
 unsigned int syTmrGetCount(void);
 unsigned int syTmrDiffCount(unsigned int a, unsigned int b);
 unsigned int syTmrCountToMicro(unsigned int n);
-TASK *func_00155B50(void (*func)(TASK *t), char *name, int prio, int size, TASK *parent);
-void func_00155CA0(TASK *t);
-unsigned short func_00171CB0(int port, int kind);
-double func_001A04B0(void);
-void func_00197FF0(void);
-char func_0019BF50(char *name, unsigned char a);
+TASK *task_start(void (*func)(TASK *t), char *name, int prio, int size, TASK *parent);
+void task_end(TASK *t);
+unsigned short pad_read_board(int port, int kind);
+double frame_time_ms(void);
+void file_slots_clear(void);
+char file_load_step(char *name, unsigned char a);
 
-void f_8C0EF9C4(unsigned char size);
-void f_8C0EFAE0(int unk);
-short f_8C0EFB54(short c);
-void f_8C0EFB8A(short no, unsigned short *dst);
-void f_8C0EFCC4(void);
-void f_8C0EFCF8(void);
-void f_8C0EFE68(void);
-void f_8C0EFF18(unsigned short *pal);
-void f_8C0EFF5C(unsigned int col, unsigned char no);
-void f_8C0EFFFC(unsigned char v, unsigned char which, unsigned char no);
-void f_8C0F0184(void);
-void f_8C0F033E(void);
-short f_8C0F04CC(short c);
-short f_8C0F05EC(unsigned char c);
-short f_8C0F061C(unsigned char c);
-short f_8C0F0658(unsigned char c);
-short f_8C0F067A(unsigned char c);
-short f_8C0F06A0(short c);
-void *f_8C0F0772(char *str, short *dst);
-unsigned char f_8C0F0804(char c);
-void f_8C0F0858(char *str);
-void f_8C0F08A4(float x, float y, float z, unsigned char alpha, int trans, unsigned short size, unsigned int col, unsigned int back, unsigned char flip);
-void f_8C0F0BD0(float x, float y, unsigned char digit, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
-void f_8C0F0CC0(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
+void jis_font_size(unsigned char size);
+void jis_font_filter_button(int unk);
+short jis_index(short c);
+void jis_glyph_draw(short no, unsigned short *dst);
+void jis_font_file_free(void);
+void jis_font_pixels_free(void);
+void jis_palette_convert(void);
+void jis_palette_set(unsigned short *pal);
+void jis_color_set(unsigned int col, unsigned char no);
+void jis_color_change(unsigned char v, unsigned char which, unsigned char no);
+void jis_font_free_all(void);
+void jis_font_clear(void);
+short sjis_to_jis(short c);
+short ascii_to_jis_character(unsigned char c);
+short digit_to_sjis(unsigned char c);
+short digit_to_jis(unsigned char c);
+short digit_to_jis_narrow(unsigned char c);
+short jis_to_sjis(short c);
+void *ascii_to_wide(char *str, short *dst);
+unsigned char name_character_ok(char c);
+void name_cut(char *str);
+void jis_draw_character(float x, float y, float z, unsigned char alpha, int trans, unsigned short size, unsigned int col, unsigned int back, unsigned char flip);
+void jis_draw_digit(float x, float y, unsigned char digit, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
+void jis_draw_line18(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
 void awfont_line_sjis(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
 void awfont_line_ascii(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
-void f_8C0F112E(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
-void f_8C0F11C2(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
-void f_8C0F13DC(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
-void f_8C0F160C(float x, float y, char *str, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
-void f_8C0F1690(float x, float y, char *str, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
-void f_8C0F187E(short *str);
-void f_8C0F1910(float x, float y, char *str, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
-void f_8C0F1B0E(char *str, unsigned short *dst);
-void f_8C0F1B48(char *str, unsigned short *dst);
-void f_8C0F1C58(char *str, unsigned short *dst);
-void f_8C0F1D60(void);
-void f_8C0F1D84(void);
-void f_8C0F1DF4(void);
-short *f_8C0F1E88(char *str, short *dst);
-short *f_8C0F1F08(short *str);
-void func_00163C50(void);
-void func_00163C80(void);
-void func_00163CE0(void);
-void f_8C0F1FEA(char *str);
-void f_8C0F2048(char *str);
-void f_8C0F20B8(char *name, unsigned char prio);
-void f_8C0F2110(TASK *t);
-char func_0019C100(void);
-void f_8C0F21DC(unsigned char kind, unsigned char prio);
-void f_8C0F231C(TASK *t);
-void f_8C0F237C(TASK *t);
-void f_8C0F23DC(TASK *t);
-void f_8C0F243C(TASK *t);
-char f_8C0F249C(NJS_TEXLIST *tl);
-void f_8C0F251C(void);
-void f_8C0F2624(void);
-void f_8C0F27B0(void);
-void f_8C0F2934(void);
-void f_8C0F2A4C(char *str, unsigned short *dst, NJS_TEXLIST *tl, short first);
-void f_8C0F2A94(char *str, unsigned short *dst, NJS_TEXLIST *tl, short first);
-void f_8C0F2BB4(char *str, unsigned short *dst, NJS_TEXLIST *tl, short first);
-void f_8C0F2CE4(void);
-void f_8C0F2D08(void);
-void f_8C0F2D78(void);
-int f_8C0F2DF4(void);
-float f_8C0F2E24(unsigned int since);
-void f_8C0F08A4(float x, float y, float z, unsigned char alpha, int trans, unsigned short size, unsigned int col, unsigned int back, unsigned char flip);
-char D_009BD4F8_2 = 0;                    /* the task has ended */
+void jis_draw_line92(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
+void jis_draw_line92_sjis(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
+void jis_draw_line92_ascii(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
+void jis_draw_line184(float x, float y, char *str, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
+void jis_draw_line184_sjis(float x, float y, char *str, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
+void jis_draw_codes(short *str);
+void jis_draw_line184_ascii(float x, float y, char *str, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip);
+void jis_text_pixels(char *str, unsigned short *dst);
+void jis_text_pixels_sjis(char *str, unsigned short *dst);
+void jis_text_pixels_ascii(char *str, unsigned short *dst);
+void jis_digits_pixels(void);
+void jis_digits_pixels_wide(void);
+void jis_digits_pixels_narrow(void);
+short *ascii_to_jis(char *str, short *dst);
+short *jis_text_to_sjis(short *str);
+void jis_font_free(void);
+void jis_text_clear(void);
+void jis_text2_clear(void);
+void jis_text_copy(char *str);
+void jis_text2_copy(char *str);
+void jis_font_load(char *name, unsigned char prio);
+void jis_font_task(TASK *t);
+char messages_are_loaded(void);
+void jis_textures_start(unsigned char kind, unsigned char prio);
+void jis_textures_184_task(TASK *t);
+void jis_textures_digits_task(TASK *t);
+void jis_textures_18_task(TASK *t);
+void jis_textures_92_task(TASK *t);
+char textures_load_in_time(NJS_TEXLIST *tl);
+void jis_digits_make(void);
+void jis_lines18_make(void);
+void jis_lines92_make(void);
+void jis_line184_make(void);
+void jis_text_reload(char *str, unsigned short *dst, NJS_TEXLIST *tl, short first);
+void jis_text_reload_sjis(char *str, unsigned short *dst, NJS_TEXLIST *tl, short first);
+void jis_text_reload_ascii(char *str, unsigned short *dst, NJS_TEXLIST *tl, short first);
+void jis_digits_reload(void);
+void jis_digits_reload_wide(void);
+void jis_digits_reload_narrow(void);
+int jis_time_mark(void);
+float jis_time_since(unsigned int since);
+void jis_draw_character(float x, float y, float z, unsigned char alpha, int trans, unsigned short size, unsigned int col, unsigned int back, unsigned char flip);
+char g_messages_status_as2 = 0;                    /* the task has ended */
 
 /* the file's variables, in the order they have in RAM (8C36A4C0-8C3740C8) */
 unsigned char g_8C36A4C0;               /* how far the next character is */
@@ -212,11 +212,11 @@ int g_8C3740C0;
 #ifdef NON_MATCHING
 /* probably 0x153830, not matching yet */
 /* a line of up to 18 characters */
-void f_8C0F0CC0(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip)
+void jis_draw_line18(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip)
 {
     SETTING *set;
 
-    set = &D_0092F35B_2;
+    set = &g_game_settings_as2;
     if ((unsigned short)set->b4 == 0) {
         awfont_line_sjis(x, y, str, slot, first, alpha, col, back, flip);
     } else {
@@ -230,15 +230,15 @@ void f_8C0F0CC0(float x, float y, char *str, unsigned char slot, short first, un
 #ifdef NON_MATCHING
 /* probably 0x153830, not matching yet */
 /* one of up to 92 */
-void f_8C0F112E(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip)
+void jis_draw_line92(float x, float y, char *str, unsigned char slot, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip)
 {
     SETTING *set;
 
-    set = &D_0092F35B_2;
+    set = &g_game_settings_as2;
     if (set->b4 == 0) {
-        f_8C0F11C2(x, y, str, slot, first, alpha, col, back, flip);
+        jis_draw_line92_sjis(x, y, str, slot, first, alpha, col, back, flip);
     } else {
-        f_8C0F13DC(x, y, str, slot, first, alpha, col, back, flip);
+        jis_draw_line92_ascii(x, y, str, slot, first, alpha, col, back, flip);
     }
 }
 #endif
@@ -246,57 +246,57 @@ void f_8C0F112E(float x, float y, char *str, unsigned char slot, short first, un
 #ifdef NON_MATCHING
 /* probably 0x153830, not matching yet */
 /* one of up to 184 */
-void f_8C0F160C(float x, float y, char *str, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip)
+void jis_draw_line184(float x, float y, char *str, short first, unsigned char alpha, unsigned int col, unsigned int back, unsigned char flip)
 {
     SETTING *set;
 
-    set = &D_0092F35B_2;
+    set = &g_game_settings_as2;
     if (set->b4 == 0) {
-        f_8C0F1690(x, y, str, first, alpha, col, back, flip);
+        jis_draw_line184_sjis(x, y, str, first, alpha, col, back, flip);
     } else {
-        f_8C0F1910(x, y, str, first, alpha, col, back, flip);
+        jis_draw_line184_ascii(x, y, str, first, alpha, col, back, flip);
     }
 }
 #endif
 
 #ifdef NON_MATCHING
 /* probably 0x153830, not matching yet */
-void f_8C0F1B0E(char *str, unsigned short *dst)
+void jis_text_pixels(char *str, unsigned short *dst)
 {
     SETTING *set;
 
-    set = &D_0092F35B_2;
+    set = &g_game_settings_as2;
     if (set->b4 == 0) {
-        f_8C0F1B48(str, dst);
+        jis_text_pixels_sjis(str, dst);
     } else {
-        f_8C0F1C58(str, dst);
+        jis_text_pixels_ascii(str, dst);
     }
 }
 #endif
 
 #ifdef NON_MATCHING
 /* probably 0x153830, not matching yet */
-void f_8C0F1D60(void)
+void jis_digits_pixels(void)
 {
     SETTING *set;
 
-    set = &D_0092F35B_2;
+    set = &g_game_settings_as2;
     if (set->b4 == 0) {
-        f_8C0F1D84();
+        jis_digits_pixels_wide();
     } else {
-        f_8C0F1DF4();
+        jis_digits_pixels_narrow();
     }
 }
 #endif
 
-void func_00163C50(void)
+void jis_font_free(void)
 {
     int unk0;
-    func_00163C80();
-    func_00163CE0();
+    jis_text_clear();
+    jis_text2_clear();
 }
 
-void func_00163C80(void)
+void jis_text_clear(void)
 {
     unsigned short i;
 
@@ -305,7 +305,7 @@ void func_00163C80(void)
     }
 }
 
-void func_00163CE0(void)
+void jis_text2_clear(void)
 {
     unsigned short i;
 
@@ -315,11 +315,11 @@ void func_00163CE0(void)
 }
 
 /* 1 when it is done */
-char func_0019C100(void)
+char messages_are_loaded(void)
 {
     char r;
 
-    switch (D_009BD4F8_2) {
+    switch (g_messages_status_as2) {
     case 0:
         r = 0;
         break;
@@ -337,30 +337,30 @@ char func_0019C100(void)
 #ifdef NON_MATCHING
 /* probably 0x153830, not matching yet */
 /* put new characters in textures already sent */
-void f_8C0F2A4C(char *str, unsigned short *dst, NJS_TEXLIST *tl, short first)
+void jis_text_reload(char *str, unsigned short *dst, NJS_TEXLIST *tl, short first)
 {
     SETTING *set;
 
-    set = &D_0092F35B_2;
+    set = &g_game_settings_as2;
     if (set->b4 == 0) {
-        f_8C0F2A94(str, dst, tl, first);
+        jis_text_reload_sjis(str, dst, tl, first);
     } else {
-        f_8C0F2BB4(str, dst, tl, first);
+        jis_text_reload_ascii(str, dst, tl, first);
     }
 }
 #endif
 
 #ifdef NON_MATCHING
 /* probably 0x153830, not matching yet */
-void f_8C0F2CE4(void)
+void jis_digits_reload(void)
 {
     SETTING *set;
 
-    set = &D_0092F35B_2;
+    set = &g_game_settings_as2;
     if (set->b4 == 0) {
-        f_8C0F2D08();
+        jis_digits_reload_wide();
     } else {
-        f_8C0F2D78();
+        jis_digits_reload_narrow();
     }
 }
 #endif

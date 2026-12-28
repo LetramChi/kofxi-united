@@ -5,21 +5,21 @@
 
 /* the arcade keeps the four blocks in one struct; here they are four variables */
 extern BACKUP_SETTINGS D_0092EF40;   /* block 1 */
-extern unsigned short D_0092EF30[5]; /* block 2: the shot of each button */
-extern SCORE16 D_0092EE90[10];       /* block 3 */
-extern SCORE12 D_0092ECD0[10];       /* block 4 */
+extern unsigned short g_backup[5]; /* block 2: the shot of each button */
+extern SCORE16 g_score_table[10];       /* block 3 */
+extern SCORE12 g_wins_table[10];       /* block 4 */
 
 extern SCORE16 D_0035E4C0[10];      /* the defaults, in D */
 extern SCORE12 D_0035E560[10];
 
-void func_001507A0(void);
+void buttons_default(void);
 
 extern SCORE16 D_0092EDF0[10];
 extern SCORE16 D_0092ED50[10];
 extern SCORE12 D_0092EC50[10];
 extern SCORE12 D_0035E5E0[10];
 
-int func_001502A0(int n)
+int backup_save(int n)
 {
     int ret;
     int i;
@@ -32,66 +32,66 @@ int func_001502A0(int n)
         ret = sxSramUtlSave(1, &D_0092EF40, 12);
         break;
     case 2:
-        p = D_0092EF30;
+        p = g_backup;
         for (i = 0; i < 5; i++, p++) {
             if (*p >= 5) {
-                func_001507A0();
+                buttons_default();
             }
         }
-        ret = sxSramUtlSave(2, D_0092EF30, 10);
+        ret = sxSramUtlSave(2, g_backup, 10);
         break;
     case 3:
-        ret = sxSramUtlSave(3, D_0092EE90, 160);
+        ret = sxSramUtlSave(3, g_score_table, 160);
         break;
     case 4:
-        ret = sxSramUtlSave(4, D_0092ECD0, 120);
+        ret = sxSramUtlSave(4, g_wins_table, 120);
         break;
     }
     return ret;
 }
 
-void func_001503E0(void);
-void func_00150570(void);
+void scores_default(void);
+void wins_default(void);
 
 /* the operator menu's "clear high scores" */
-void func_001503A0(void)
+void high_scores_clear(void)
 {
     int ret;
 
-    func_001503E0();
-    func_00150570();
-    ret = func_001502A0(3);
-    ret = func_001502A0(4);
+    scores_default();
+    wins_default();
+    ret = backup_save(3);
+    ret = backup_save(4);
 }
 
-void func_001503E0(void)
+void scores_default(void)
 {
     int i;
 
     for (i = 0; i < 10; i++) {
-        D_0092EE90[i] = D_0035E4C0[i];
+        g_score_table[i] = D_0035E4C0[i];
         D_0092EDF0[i] = D_0035E4C0[i];
         D_0092ED50[i] = D_0035E4C0[i];
     }
 }
 
-void func_00150570(void)
+void wins_default(void)
 {
     int i;
 
     for (i = 0; i < 10; i++) {
-        D_0092ECD0[i] = D_0035E560[i];
+        g_wins_table[i] = D_0035E560[i];
         D_0092EC50[i] = D_0035E5E0[i];
     }
 }
 
-void func_001507A0(void)
+void buttons_default(void)
 {
-    D_0092EF30[0] = 0;
-    D_0092EF30[1] = 1;
-    D_0092EF30[2] = 2;
-    D_0092EF30[3] = 3;
-    D_0092EF30[4] = 4;
+    g_backup[0] = 0;
+    g_backup[1] = 1;
+    g_backup[2] = 2;
+    g_backup[3] = 3;
+    g_backup[4] = 4;
 }
 
 /* the data */

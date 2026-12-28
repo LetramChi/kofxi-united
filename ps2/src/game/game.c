@@ -8,30 +8,30 @@ typedef struct TASK {
     void *work;                 /* 16 */
 } TASK;
 
-void func_001A0530(short n);
-void func_001307E0(int a, int b);
-void func_00156340(void (*func)(TASK *t));
-void func_00130000(TASK *t);
-void func_0019D430(TASK *t);
+void scene_number_set(short n);
+void ranking_which(int a, int b);
+void task_after_current_set(void (*func)(TASK *t));
+void ranking_start(TASK *t);
+void round_scene_next(TASK *t);
 void njSetBackColor(unsigned int c0, unsigned int c1, unsigned int c2);
-void func_00156390(const char *name);
-void func_00155DA0(void (*func)(TASK *t), TASK *t);
-void func_003208D0(void);
-int func_00320900(void);
+void scene_set_name(const char *name);
+void object_set_function(void (*func)(TASK *t), TASK *t);
+void round_files_reset(void);
+int round_files_load(void);
 
-void func_0030D830(TASK *t);
-void f_8C0CA158(TASK *t);
-void func_0030F970(TASK *t);
+void round_files_loading(TASK *t);
+void round_setup(TASK *t);
+void round_first_frame(TASK *t);
 
 /* a member of a team (32 bytes) */
 typedef struct {
     char b0;
-    unsigned char b1;           /* 1: the character */
+    unsigned char chr;          /* 1: the character */
     char unk2[6];
-    short w8;                   /* 8: its life */
-    short w10;                  /* 10: the life shown */
-    short w12;                  /* 12 */
-    short w14;                  /* 14 */
+    short life;                 /* 8: its life */
+    short red_life;             /* 10: the life shown */
+    short stun;                 /* 12 */
+    short guard;                /* 14 */
     char unk16[8];
     char b24;                   /* 24 */
     char b25;                   /* 25 */
@@ -41,49 +41,49 @@ typedef struct {
 /* a player's slot (504 bytes) */
 typedef struct {
     char unk0[1];
-    unsigned char b1;                     /* 1: the member on the floor */
+    unsigned char on_floor;               /* 1: the member on the floor */
     char unk2[1];
     unsigned char b3;            /* 3: the member on the floor */
     char unk4[1];
-    unsigned char b5;            /* 5: members in the team */
-    unsigned char b6;            /* 6 */
-    char b7;                     /* 7: hits in the combo */
+    unsigned char members;       /* 5: members in the team */
+    unsigned char won;           /* 6 */
+    char hits;                   /* 7: hits in the combo */
     char b8;                     /* 8 */
     char unk9[1];
-    unsigned char b10;           /* 10: 1 for a human, 2 for the CPU */
+    unsigned char played_by;     /* 10: 1 for a human, 2 for the CPU */
     char unkB[1];
     int l12;                     /* 12 */
     char unk10[2];
-    short w18;                   /* 18 */
-    unsigned short w20;         /* 20: rounds won */
+    short script_flags;          /* 18 */
+    unsigned short wins;        /* 20: rounds won */
     char unk16[18];
-    unsigned char b40[3];        /* 40: the team order */
-    unsigned char b43;          /* 43: the rounds it won in a row */
+    unsigned char order[3];      /* 40: the team order */
+    unsigned char won_how;      /* 43: the rounds it won in a row */
     char b44;                    /* 44 */
     char unk2D[11];
-    int l56[2];                  /* 56: the two gauges' totals */
+    int gauge[2];                /* 56: the two gauges' totals */
     char unk40[4];
-    int l68;                     /* 68 */
-    int l72;                     /* 72 */
-    int l76;                     /* 76 */
+    int score;                   /* 68 */
+    int combo_bonus;             /* 72 */
+    int score_total;             /* 76 */
     unsigned char b80;           /* 80 */
     char unk51[3];
     int l84[4];                  /* 84 */ /* +0x54 here */
-    TASK *t84;                   /* 84: the member on the floor's task */ /* +0x64 here */
-    TASK *t88;                   /* 88 */ /* +0x68 here */
-    TASK *l92[3];                /* 92 */ /* +0x6C here */
+    TASK *floor_task;            /* 84: the member on the floor's task */ /* +0x64 here */
+    TASK *side_task;             /* 88 */ /* +0x68 here */
+    TASK *controls[3];           /* 92 */ /* +0x6C here */
     TASK *tasks[3];              /* 104: the members' tasks */ /* +0x78 here */
     char unk84[12];
-    int l128[6];                 /* 128 */ /* +0x90 here */
-    int l152[6];                 /* 152 */ /* +0xA8 here */
+    int helper_controls[6];      /* 128 */ /* +0x90 here */
+    int helpers[6];              /* 152 */ /* +0xA8 here */
     int l176[8];                 /* 176 */ /* +0xC0 here */
     char unkE0[32];
     int l208[8];                 /* 208 */ /* +0x100 here */
     char unk120[32];
-    TASK *l240[3];               /* 240 */ /* +0x140 here */
+    TASK *afterimages[3];        /* 240 */ /* +0x140 here */
     MEMBER team[3];              /* 252 */ /* +0x14C here */
     char unk1AC[150];
-    char b498;                   /* 498 */ /* +0x242 here */
+    char special_finishes;       /* 498 */ /* +0x242 here */
     char unk243[1];
     int l500;                    /* 500 */ /* +0x244 here */
 } PLAYER;                       /* 0x248 bytes; a field's name carries its place on the arcade */
@@ -91,29 +91,29 @@ typedef struct {
 /* a fighter's work area, as far as this file reads it */
 typedef struct {
     char unk0[4];
-    float f4;                   /* 4 */
+    float z;                    /* 4 */
     unsigned char b8;                 /* 8 */
     char unk9[131];
-    unsigned char b140;                  /* 140 */
+    unsigned char flips;                 /* 140 */
     char unk141[3];
-    float f144;                 /* 144 */
-    float f148;                 /* 148 */
+    float scale_x;              /* 144 */
+    float scale_y;              /* 148 */
     char unk152[4];
     char x156[64];              /* 156 */
-    int l220;                  /* 220 */
+    int id;                    /* 220 */
     char unk224[10];
-    unsigned short w234;        /* 234: the character */
-    short w236;                 /* 236 */
+    unsigned short chr;         /* 234: the character */
+    short action;               /* 236 */
     char unk238[926];
-    int l1164;                 /* 1164 */
-    int l1168;
-    int l1172;
-    int l1176;
-    int l1180;                 /* 1180: flags */
+    int flags0;                /* 1164 */
+    int flags1;
+    int flags2;
+    int flags3;
+    int flags4;                /* 1180: flags */
     char unk1184[4];
     char b1188;                 /* 1188 */
     char unk1189[75];
-    unsigned char b1264;                 /* 1264 */
+    unsigned char round_flags;           /* 1264 */
 } FIGHTER;
 
 typedef struct {
@@ -121,47 +121,47 @@ typedef struct {
     unsigned char b1;           /* 1 */
 } SETTINGS;
 
-TASK *func_00155B50(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
-void func_00155A10(void);
-void func_0014D1F0(void);
-void func_00150CC0(void);
-void func_0031F610(void);
-void func_001738A0(void);
-void func_00152290(void);
-void func_0017E850(void);
-void func_0017DBA0(void);
-void func_0015C2F0(void);
-void func_0012E930(void);
-void func_00322B60(void);
-void func_00322C00(int a, int b, float x, float y);
-void func_0017EC90(TASK *t);
-void func_00161570(TASK *t);
-void func_00161AB0(TASK *t);
-void func_0031FF90(TASK *t);
-void f_8C08469C(TASK *t);
-void func_001618E0(TASK *t);
-void func_0017F2D0(TASK *t);
-void func_0014A930(TASK *t);
-void func_00161BB0(TASK *t);
-void func_001940F0(TASK *t);
-void func_00183C40(TASK *t);
-void func_0016A8B0(int a, TASK *t);
-void func_0012F7F0(void);
-void func_00184CC0(TASK *t);
-void func_00184DA0(TASK *t);
-void func_001860F0(TASK *t);
-void func_00141CF0(TASK *t);
-TASK *func_00161ED0(TASK *t, int attr);
-void func_0017D790(FIGHTER *f, int side);
-void func_00189CD0(int attr, unsigned short ch, FIGHTER *f);
-void func_00160FE0(FIGHTER *f, short x, short y);
-float func_0012F9C0(int attr, unsigned char b);
-short func_0018E2E0(unsigned short ch);
-void func_00189AA0(int attr, unsigned short ch, FIGHTER *f, unsigned char side, unsigned char member);
-int func_0018DA90(int ch);
-void func_00305010(void *p, void *q, int n);
-void func_001631A0(TASK *t);
-void func_0018B7C0(int side);
+TASK *task_start(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
+void tasks_clear(void);
+void sounds_cut_all(void);
+void stage_start(void);
+void camera_center(void);
+void draw_list_clear(void);
+void stage_objects_clear(void);
+void links_clear(void);
+void round_pose_reset(void);
+void stage_effects_clear(void);
+void attribute_colors_reset(void);
+void clips_reset(void);
+void clip_sprites_depth(int a, int b, float x, float y);
+void links_move(TASK *t);
+void held_fighters_follow(TASK *t);
+void fighters_shake(TASK *t);
+void camera_frame(TASK *t);
+void fighters_keep_in_stage(TASK *t);
+void fighters_note_height(TASK *t);
+void links_push(TASK *t);
+void fighters_turn_marked(TASK *t);
+void fighters_shake_end(TASK *t);
+void debug_frame(TASK *t);
+void automatic_actions_frame(TASK *t);
+void fade_boxes_start(int a, TASK *t);
+void depths_reset(void);
+void fighter_task(TASK *t);
+void side_flags_shift(TASK *t);
+void fighter_next_action(TASK *t);
+void script_fighter_frame(TASK *t);
+TASK *afterimage_task_start(TASK *t, int attr);
+void member_states_start(FIGHTER *f, int side);
+void fighter_init(int attr, unsigned short ch, FIGHTER *f);
+void movement_place(FIGHTER *f, short x, short y);
+float depth_next(int attr, unsigned char b);
+short character_misc_word(unsigned short ch);
+void gauge_rates_load(int attr, unsigned short ch, FIGHTER *f, unsigned char side, unsigned char member);
+int character_data(int ch);
+void sprite_source_set(void *p, void *q, int n);
+void helpers_start(TASK *t);
+void team_kind_find(int side);
 
 /* a point (12 bytes) */
 typedef struct {
@@ -217,112 +217,112 @@ typedef struct {
 } STOCK;
 
 extern PLAYER teams[4];
-extern unsigned char D_009BDA50;
-extern short D_009BDA60[5];           /* the round's clock */
-extern SETTINGS D_0092F35B_2;
-extern int D_009BA1F8;
-extern unsigned char D_009BDB00;
-extern unsigned char D_009BDA90[];
-extern int D_01D4D918;
-extern char D_009BB830[2];
-extern short D_00415C60;
-extern unsigned char D_00415C58;
+extern unsigned char g_round_won_by;
+extern short g_round_timer[5];           /* the round's clock */
+extern SETTINGS g_game_settings_as2;
+extern int g_debug_tool_flags;
+extern unsigned char g_sides_out;
+extern unsigned char g_continues_used[];
+extern int g_round_flags;
+extern char g_round_wait[2];
+extern short g_cpu_time;
+extern unsigned char g_cpu_stage_setting;
 extern unsigned short scene;
-extern char D_00415C50;
-extern char D_009BDA08;
-extern char D_009BD9F8_2;
+extern char g_cpu_level_setting;
+extern char g_story_step;
+extern char g_stage_number_as2;
 extern char D_003C0770[][2];
 extern char D_00415C68;
 extern char D_003C0730[][8];
-extern short D_009BD9B8;
+extern short g_round_balance;
 extern char D_009BCEC0;
-extern short D_009B4510;
-extern short D_009B4508;
-extern void (*D_00363C40[])(TASK *t);
+extern short g_shake_x;
+extern short g_shake_y;
+extern void (*g_side_state_tasks[])(TASK *t);
 extern unsigned char D_009BD9D8;
 extern short D_003C0790[];
-extern int D_00363E60[][3];
-extern char D_003636E8[];
-extern VEC D_009BC8A0[4];
+extern int g_round_places[][3];
+extern char g_common_textures[];
+extern VEC g_timer_places[4];
 extern short D_009BC8DC;
-extern QUADX D_009BC8E0[4];
-extern QUAD D_009BCBC0[4][3];
-extern QUAD D_009BC9C0[4][2];
-extern unsigned char D_009B4820;
-void func_0012F960(void);
-void func_00190F30(TASK *t);
-void func_001902F0(TASK *t);
-void func_00190C80(TASK *t);
-void func_001905B0(TASK *t);
-void func_00190D20(TASK *t);
-void func_001917C0(TASK *t);
-void func_00192710(TASK *t);
-void func_001918C0(TASK *t);
-void func_00192DA0(TASK *t);
-void func_0030FF20(TASK *t);
-void func_0017DB00(TASK *t);
-void func_00311090(int a);
-void func_003112F0(void);
-int func_003114D0(void);
-void func_0014E3F0(int a, int b);
-void func_00191DD0(TASK *t);
-void func_00191D00(TASK *t);
-void func_001A0CC0(void);
-void func_003101B0(TASK *t);
-void func_003103E0(TASK *t);
-FIGHTER *func_0018A040(int side);
-extern int D_009BDA40;
-void func_003106E0(TASK *t);
-void func_00310DD0(TASK *t);
-int func_0018A520(int side);
-unsigned char func_0018A1C0(void);
-void func_0019D1A0(void);
-void func_0019D250(void);
-extern unsigned char D_009BD9D0;
-void func_00155940(void);
-void func_00163E00(void);
-void func_00322A70(void);
-void func_0017E940(void);
-void func_0017DBB0(void);
-void func_0015C450(void);
-void func_0018F1F0(unsigned short n);
-void func_0018F420(void *p);
-extern char D_00411D10[];
-extern char D_01D11508[];
-void func_00311270(MEMBER *m, char n);
-void func_0032D1D0(void);
-void func_0018F460(void);
-void func_00153870(void);
-void func_00173890(void);
+extern QUADX g_stun_places[4];
+extern QUAD g_life_bar_places[4][3];
+extern QUAD g_gauge_places[4][2];
+extern unsigned char g_fade_state;
+void depths_clear(void);
+void hud_timer_task(TASK *t);
+void hud_ex_movie_task(TASK *t);
+void hud_life_task(TASK *t);
+void hud_frames_task(TASK *t);
+void hud_gauges_task(TASK *t);
+void round_opening_task(TASK *t);
+void combo_counter_task(TASK *t);
+void hud_signs_task(TASK *t);
+void hud_wins_score_task(TASK *t);
+void round_play(TASK *t);
+void sides_go_on(TASK *t);
+void stage_music(int a);
+void cpu_game_label_draw(void);
+int round_winner(void);
+void sound_play(int a, int b);
+void round_end_task(TASK *t);
+void time_over_task(TASK *t);
+void join_forbid(void);
+void round_after_ko(TASK *t);
+void round_win_pose(TASK *t);
+FIGHTER *side_fighter(int side);
+extern int g_round_end_wait;
+void round_result_screen(TASK *t);
+void round_free(TASK *t);
+int team_members_left(int side);
+unsigned char sides_by_cpu(void);
+void stage_next(void);
+void round_what_next(void);
+extern unsigned char g_scene_ending;
+void mode_reset(void);
+void behind_stop(void);
+void movies_free(void);
+void reaction_files_free(void);
+void rndpose_nothing1(void);
+void stage_effects_reset(void);
+void character_free(unsigned short n);
+void free_and_clear(void *p);
+extern char g_palette_file[];
+extern char g_debug_palette[];
+void member_files_free(MEMBER *m, char n);
+void hud_files_free(void);
+void file_list_clear(void);
+void stage_free(void);
+void common_textures_free(void);
 void njReleaseTexture(void *tl);
-extern char D_003D0A18[];
-void func_0018F5A0(void);
-void func_001548D0_2(void);
-void func_003507B0(void);
-void func_00155DC0(TASK *t);
-extern unsigned char D_009BDAF8_2;
-extern unsigned char D_009BDAA0;            /* players */
-unsigned char func_0018A130(int side);
-unsigned char func_0018B5F0(int side);
+extern char g_effect_textures[];
+void file_list_free(void);
+void logos_back_after_screen_as2(void);
+void next_stage_picture_free(void);
+void task_rewind(TASK *t);
+extern unsigned char g_sides_playing_as2;
+extern unsigned char g_sides_count;            /* players */
+unsigned char team_kind(int side);
+unsigned char character_theme(int side);
 extern unsigned short D_003C07B0[];
-void func_0014CC60(void);
-void func_0014CB80(int n);
+void music_stop(void);
+void music_play(int n);
 int sprintf(char *s, const char *fmt, ...);
 int gdFsGetDirInfo(char *name, void *dir);
-extern int D_003C07E0[64];
+extern int g_character_sizes[64];
 void *syMalloc(int size);
 void syMallocStat(unsigned int *a, unsigned int *b);
-extern unsigned char D_009BBCC0[];
-extern unsigned char D_00361DF0[][2][2];
-void func_0019B800(int a);
-int func_0019B8C0(int x, ...);
+extern unsigned char g_character_slot[];
+extern unsigned char g_character_helpers[][2][2];
+void fixed_font_color(int a);
+int fixed_font_print_scaled(int x, ...);
 void syMemCopy(void *d, void *s, unsigned int n);
 unsigned int syTmrDiffCount(unsigned int a, unsigned int b);
 unsigned int syTmrCountToMicro(unsigned int c);
-short func_0018F4B0(void *p, int a);
+short file_list_load(void *p, int a);
 extern char g_8C12F2B4[];
 extern char g_8C12F2B8[];
-void *func_001983B0(void *p);
+void *unpack_lz(void *p);
 typedef struct {
     void *filename;
     unsigned int attr;
@@ -332,24 +332,24 @@ void njSetTextureName(NJS_TEXNAME *t, void *addr, int n, unsigned int attr);
 extern char D_003D0C60[];
 extern char D_003D0A20[];
 extern char D_003D0A30[];
-void func_003036D0(void *tl);
-int func_003036A0(void);
-void func_00197FF0(void);
-void func_003221B0(void *p, int a, void *b, void *c, void *d, int e, int f);
-unsigned short func_00323860(int a, int b);
-void func_00323890(int a, int b, int c);
-void func_00322030(void);
-void func_0018D430(void);
-void func_00150940(void);
-extern char D_009BD9A0;
-void func_001A0C00(void);
-short func_00153830(void);
-int func_0032D0A0(void);
-int func_0018D6C0(void);
-int func_0012EDD0(void);
-int func_0018D640(void);
-int func_00320EF0(unsigned char *step);
-int func_00323B40(int a, int b);
+void texture_queue_add(void *tl);
+int textures_are_loaded(void);
+void file_slots_clear(void);
+void movie_add(void *p, int a, void *b, void *c, void *d, int e, int f);
+unsigned short clip_mark(int a, int b);
+void clip_play(int a, int b, int c);
+void movies_clear(void);
+void character_slots_clear(void);
+void stage_of_round(void);
+extern char g_character_effects_step;
+void join_forbidden_by_mode(void);
+short stage_load(void);
+int hud_load(void);
+int motions_load(void);
+int attribute_palette_load(void);
+int common_data_load(void);
+int fighters_files_load(unsigned char *step);
+int clip_is_over(int a, int b);
 
 /* what gdFsGetDirInfo fills in */
 typedef struct {
@@ -359,18 +359,18 @@ typedef struct {
     int l12;
 } DIRINFO;
 
-extern int D_009BDA38;         /* the round's time */
-extern int D_009BDA48;         /* the start task's step */
+extern int g_round_frames;         /* the round's time */
+extern int g_round_load_step;         /* the start task's step */
 extern unsigned char sides_in_play;        /* the players a human plays */
 extern int D_009BDA10_2;
 
 /* the file's variables, in the order they have in RAM (8C35C128-8C35C138) */
-int D_01D4D910;
-void func_0033BA10(void);
+int g_round_free_step;
+void command_play_clear(void);
 
-void func_0014D180(void);
+void sounds_cut_all_players(void);
 
-extern unsigned char D_009E9780;       /* the mode */
+extern unsigned char game_mode;       /* the mode */
 extern char D_00415D20;
 /* the timer's and the difficulty's settings */
 typedef struct {
@@ -378,7 +378,7 @@ typedef struct {
     unsigned char b1;           /* 1: the difficulty */
     unsigned char b2;           /* 2: the round's time */
 } GAMESET;
-extern GAMESET D_009CB270;
+extern GAMESET g_options_game;
 /* what PRACTICE was set to */
 typedef struct {
     char unk0[4];
@@ -394,124 +394,124 @@ typedef struct {
     unsigned char b69;          /* 69: the CPU's level */
     unsigned char b70;
 } TRAINING;
-extern TRAINING D_01DFBED0;
+extern TRAINING g_challenge;
 extern int D_01DC0398;
 extern signed char D_009BDA00;
 extern int D_01DDE8D0;
-extern unsigned char D_009BDAD8;
-int func_00342EE0(int side);
-int func_00342E50(void);
-void func_003231A0(int a, int b, float x, float y);
-void func_0033A790(void);
-void func_0033A8D0(void);
-void func_0033A950(void);
-void func_0014B030(void);
-void func_00161680(TASK *t);
+extern unsigned char g_join_forbidden;
+int network_level_difference(int side);
+int network_match_kind(void);
+void clip_sprites_depths_set(int a, int b, float x, float y);
+void practice_cpu_apply(void);
+void practice_gauges_apply(void);
+void practice_life_apply(void);
+void leader_voices_load(void);
+void fighters_keep_in_stage(TASK *t);
 extern unsigned char D_0092F35A;
-extern unsigned char D_009E9720;
-void func_0013B720(void);
-void func_0013B460(void);
-void func_0013B5E0(void);
-void func_00154680(void);
-void func_0033ADB0(void);
-void func_0033E170(int side);
-unsigned char func_0018A2F0(void);
-void func_001940F0(TASK *t);
-void func_003532A0(void);
-void func_0014B8A0(unsigned char c, int side);
+extern unsigned char g_player_side;
+void challenge_rival_team_pick(void);
+void cpu_team_repeats_replace(void);
+void practice_rival_team_pick(void);
+void stage_load_random(void);
+void practice_stage_random(void);
+void practice_teams_change(int side);
+unsigned char sides_that_won(void);
+void debug_frame(TASK *t);
+void challenge_frame(void);
+void side_voice_read_poll(unsigned char c, int side);
 
-unsigned short func_0014CCB0(void);
+unsigned short music_side_for_stage(void);
 
-void func_0018F3E0(void);
+void character_tables_clear(void);
 
-int func_00353F20(TASK *t);
+int challenge_end_check(TASK *t);
 
-void func_0033AE30(void);
+void pause_check(void);
 
 /* starts the attract mode's demo game */
-void func_0030D6C0(TASK *t)
+void demo_game_start(TASK *t)
 {
-    func_001A0530(258);
-    func_001307E0(0, 0);
-    func_00156340(func_00130000);
-    D_009BDA38 = 1200;
+    scene_number_set(258);
+    ranking_which(0, 0);
+    task_after_current_set(ranking_start);
+    g_round_frames = 1200;
     njSetBackColor(0, 0, 0);
-    D_01D4D910 = 0;
-    D_009BDA48 = 0;
-    func_00156390("GAME PLAY DEMO");
-    func_00155DA0(func_0030D830, t);
+    g_round_free_step = 0;
+    g_round_load_step = 0;
+    scene_set_name("GAME PLAY DEMO");
+    object_set_function(round_files_loading, t);
 }
 
 /* starts a game */
-void func_0030D750(TASK *t)
+void round_start(TASK *t)
 {
-    func_001A0530(771);
-    func_00156340(func_0019D430);
-    D_009BDA38 = 0;
-    D_01D4D910 = 0;
-    D_009BDA48 = 0;
+    scene_number_set(771);
+    task_after_current_set(round_scene_next);
+    g_round_frames = 0;
+    g_round_free_step = 0;
+    g_round_load_step = 0;
     njSetBackColor(0, 0, 0);
-    func_00156390("GAME PLAY");
-    func_00155DA0(func_0030D830, t);
+    scene_set_name("GAME PLAY");
+    object_set_function(round_files_loading, t);
 }
 
 /* loads what the round needs, then goes on to the round */
-extern int func_0030D7D0(void);
-extern int func_00320D60(void);
-extern void func_00351940(void (*func)(TASK *t));
-extern void func_0030DA70(TASK *t);
-extern unsigned char D_009BDAE0;
+extern int order_select_load(void);
+extern int round_files_load_now(void);
+extern void match_loaded_wait_start(void (*func)(TASK *t));
+extern void round_setup(TASK *t);
+extern unsigned char g_credits_hidden;
 extern char D_00403618[];
-void func_0030D830(TASK *t)
+void round_files_loading(TASK *t)
 {
-    if (func_0030D7D0()) {
-        switch (D_009BDA48) {
+    if (order_select_load()) {
+        switch (g_round_load_step) {
         case 0:
         case 1:
-            func_003208D0();
-            func_0019B800(-1);
-            func_0019B8C0(14, 14, 15.5, 12, D_00403618);
-            D_009BDAE0 |= 2;
-            D_009BDA48++;
+            round_files_reset();
+            fixed_font_color(-1);
+            fixed_font_print_scaled(14, 14, 15.5, 12, D_00403618);
+            g_credits_hidden |= 2;
+            g_round_load_step++;
             break;
         case 2:
-            if (func_00320D60()) {
-                D_009BDA48++;
+            if (round_files_load_now()) {
+                g_round_load_step++;
             }
             break;
         case 3:
             if ((sides_in_play & 3) == 3) {
                 D_009BDA10_2++;
             }
-            if (D_009E9780 == 13) {
-                func_00351940(func_0030DA70);
+            if (game_mode == 13) {
+                match_loaded_wait_start(round_setup);
             } else {
-                func_00155DA0(func_0030DA70, t);
+                object_set_function(round_setup, t);
             }
-            D_009BDA48 = 0;
+            g_round_load_step = 0;
             break;
         }
     } else {
-        switch (D_009BDA48) {
+        switch (g_round_load_step) {
         case 0:
-            func_003208D0();
-            D_009BDA48++;
+            round_files_reset();
+            g_round_load_step++;
             break;
         case 1:
-            if (func_00320900()) {
-                D_009BDA48++;
+            if (round_files_load()) {
+                g_round_load_step++;
             }
             break;
         case 2:
             if ((sides_in_play & 3) == 3) {
                 D_009BDA10_2++;
             }
-            if (D_009E9780 == 13) {
-                func_00351940(func_0030DA70);
+            if (game_mode == 13) {
+                match_loaded_wait_start(round_setup);
             } else {
-                func_00155DA0(func_0030DA70, t);
+                object_set_function(round_setup, t);
             }
-            D_009BDA48 = 0;
+            g_round_load_step = 0;
             break;
         }
     }
@@ -522,7 +522,7 @@ void func_0030D830(TASK *t)
 #ifdef KOFXI_PORT
 int training_life(int side);            /* port/src/training.c */
 #endif
-void func_0030DA70(TASK *t)
+void round_setup(TASK *t)
 {
     TASK *tk;
     FIGHTER *f;
@@ -540,315 +540,315 @@ void func_0030DA70(TASK *t)
     int v;
 
     D_01DC0398 = 0;
-    func_00155A10();
-    func_0014D1F0();
+    tasks_clear();
+    sounds_cut_all();
     D_009BDA00 = 0;
-    func_00150CC0();
-    func_0031F610();
-    D_009BDA50 = 3;
-    D_009BDA60[0] = 99;
-    D_009BDA60[3] = 0;
-    D_009BDA60[4] = 0;
-    if (D_009E9780 == 8) {
+    stage_start();
+    camera_center();
+    g_round_won_by = 3;
+    g_round_timer[0] = 99;
+    g_round_timer[3] = 0;
+    g_round_timer[4] = 0;
+    if (game_mode == 8) {
         D_01DDE8D0 = 0;
     }
-    if (D_0092F35B_2.b0 == 1) {
-        switch (D_009CB270.b2) {
+    if (g_game_settings_as2.b0 == 1) {
+        switch (g_options_game.b2) {
         case 0:
-            D_009BDA60[1] = D_009BDA60[2] = 126;
+            g_round_timer[1] = g_round_timer[2] = 126;
             break;
         case 1:
-            D_009BDA60[1] = D_009BDA60[2] = 108;
+            g_round_timer[1] = g_round_timer[2] = 108;
             break;
         default:
         case 2:
-            D_009BDA60[1] = D_009BDA60[2] = 90;
+            g_round_timer[1] = g_round_timer[2] = 90;
             break;
         case 3:
-            D_009BDA60[1] = D_009BDA60[2] = 72;
+            g_round_timer[1] = g_round_timer[2] = 72;
             break;
         case 4:
-            D_009BDA60[1] = D_009BDA60[2] = 54;
+            g_round_timer[1] = g_round_timer[2] = 54;
             break;
         case 5:
-            D_009BDA60[1] = D_009BDA60[2] = -1;
+            g_round_timer[1] = g_round_timer[2] = -1;
             break;
         }
     } else {
-        switch (D_009CB270.b2) {
+        switch (g_options_game.b2) {
         case 0:
-            D_009BDA60[1] = D_009BDA60[2] = 134;
+            g_round_timer[1] = g_round_timer[2] = 134;
             break;
         case 1:
-            D_009BDA60[1] = D_009BDA60[2] = 126;
+            g_round_timer[1] = g_round_timer[2] = 126;
             break;
         default:
         case 2:
-            D_009BDA60[1] = D_009BDA60[2] = 108;
+            g_round_timer[1] = g_round_timer[2] = 108;
             break;
         case 3:
-            D_009BDA60[1] = D_009BDA60[2] = 90;
+            g_round_timer[1] = g_round_timer[2] = 90;
             break;
         case 4:
-            D_009BDA60[1] = D_009BDA60[2] = 72;
+            g_round_timer[1] = g_round_timer[2] = 72;
             break;
         case 5:
-            D_009BDA60[1] = D_009BDA60[2] = -1;
+            g_round_timer[1] = g_round_timer[2] = -1;
             break;
         }
     }
-    switch (D_009E9780) {
+    switch (game_mode) {
     case 8:
     case 14:
     case 6:
-        D_009BDA60[1] = D_009BDA60[2] = -1;
+        g_round_timer[1] = g_round_timer[2] = -1;
         break;
     case 7:
-        if (D_01DFBED0.w58 == -1) {
-            D_009BDA60[0] = 99;
-            D_009BDA60[1] = D_009BDA60[2] = -1;
+        if (g_challenge.w58 == -1) {
+            g_round_timer[0] = 99;
+            g_round_timer[1] = g_round_timer[2] = -1;
         } else {
-            D_009BDA60[0] = D_01DFBED0.w58;
-            D_009BDA60[1] = D_009BDA60[2] = 90;
+            g_round_timer[0] = g_challenge.w58;
+            g_round_timer[1] = g_round_timer[2] = 90;
         }
         break;
     case 13:
-        if (D_0092F35B_2.b0 == 1) {
-            D_009BDA60[1] = D_009BDA60[2] = 90;
+        if (g_game_settings_as2.b0 == 1) {
+            g_round_timer[1] = g_round_timer[2] = 90;
         } else {
-            D_009BDA60[1] = D_009BDA60[2] = 108;
+            g_round_timer[1] = g_round_timer[2] = 108;
         }
         break;
     }
-    if (!D_0092F35B_2.b1 && D_009E9780 != 7 && teams[0].b5 != teams[1].b5) {
-        D_009BDA60[1] = D_009BDA60[2] = -1;
+    if (!g_game_settings_as2.b1 && game_mode != 7 && teams[0].members != teams[1].members) {
+        g_round_timer[1] = g_round_timer[2] = -1;
     }
     if (scene == 258) {
-        D_009BDA60[1] = D_009BDA60[2] = 90;
+        g_round_timer[1] = g_round_timer[2] = 90;
     }
-    func_001738A0();
-    func_00152290();
-    func_0017E850();
-    func_0017DBA0();
-    func_0015C2F0();
-    D_009BA1F8 = 0;
-    func_0012E930();
+    draw_list_clear();
+    stage_objects_clear();
+    links_clear();
+    round_pose_reset();
+    stage_effects_clear();
+    g_debug_tool_flags = 0;
+    attribute_colors_reset();
     for (i = 0; i < 4; i++) {
         p = &teams[i];
         p->b80 &= 247;
-        p->b6 = 85;
+        p->won = 85;
         p->b44 = 0;
-        p->b7 = 0;
+        p->hits = 0;
         p->b8 = 0;
         p->l12 = 0;
-        p->w18 = 0;
-        p->b3 = p->b40[0];
-        p->t84 = 0;
-        p->t88 = 0;
-        p->l72 = 0;
+        p->script_flags = 0;
+        p->b3 = p->order[0];
+        p->floor_task = 0;
+        p->side_task = 0;
+        p->combo_bonus = 0;
         p->l84[0] = 0;
         p->l84[1] = 0;
         p->l84[2] = 0;
         p->l84[3] = 0;
-        if (D_009BDB00 & 1 << i) {
-            p->l76 += D_009BDA90[i];
+        if (g_sides_out & 1 << i) {
+            p->score_total += g_continues_used[i];
         }
-        p->l68 = p->l76;
+        p->score = p->score_total;
         for (j = 0; j < 3; j++) {
-            p->l92[j] = 0;
+            p->controls[j] = 0;
             p->tasks[j] = 0;
-            p->l240[j] = 0;
+            p->afterimages[j] = 0;
             p->team[j].b24 = 0;
             p->team[j].b25 = 0;
         }
         for (j = 0; j < 6; j++) {
-            p->l128[j] = 0;
-            p->l152[j] = 0;
+            p->helper_controls[j] = 0;
+            p->helpers[j] = 0;
         }
         for (j = 0; j < 16; j++) {
             p->l176[j] = 0;
             p->l208[j] = 0;
         }
-        if (p->b10 == 1) {
+        if (p->played_by == 1) {
             side = i;
         }
     }
-    D_009BDB00 = 0;
-    D_01D4D918 = 0;
-    D_009BB830[0] = 0;
-    D_009BB830[1] = 0;
-    func_00322B60();
-    func_00322C00(1, 5, 3.0f, 0.01f);
-    func_003231A0(6, 100, 15.0f, 0.01f);
-    func_00322C00(256, 300, 2.6f, 0.0001f);
-    if (D_009E9780 == 6 || D_009E9780 == 14) {
-        D_00415C60 = 0;
-        D_00415C58 = 0;
-        D_00415C50 = 0;
-    } else if (D_009E9780 == 7) {
-        D_00415C60 = 0;
-        D_00415C58 = D_01DFBED0.b69;
-        D_00415C50 = D_01DFBED0.b70;
+    g_sides_out = 0;
+    g_round_flags = 0;
+    g_round_wait[0] = 0;
+    g_round_wait[1] = 0;
+    clips_reset();
+    clip_sprites_depth(1, 5, 3.0f, 0.01f);
+    clip_sprites_depths_set(6, 100, 15.0f, 0.01f);
+    clip_sprites_depth(256, 300, 2.6f, 0.0001f);
+    if (game_mode == 6 || game_mode == 14) {
+        g_cpu_time = 0;
+        g_cpu_stage_setting = 0;
+        g_cpu_level_setting = 0;
+    } else if (game_mode == 7) {
+        g_cpu_time = 0;
+        g_cpu_stage_setting = g_challenge.b69;
+        g_cpu_level_setting = g_challenge.b70;
     } else {
-        D_00415C60 = 0;
-        D_00415C58 = D_009CB270.b1;
+        g_cpu_time = 0;
+        g_cpu_stage_setting = g_options_game.b1;
         if (scene == 258) {
-            D_00415C58 = 3;
-            D_00415C50 = 3;
+            g_cpu_stage_setting = 3;
+            g_cpu_level_setting = 3;
         } else {
-            v = D_003C0770[D_009BDA08][0] * D_009BDA90[side];
-            if (v <= D_003C0770[D_009BDA08][1]) {
-                v = D_003C0770[D_009BDA08][1];
+            v = D_003C0770[g_story_step][0] * g_continues_used[side];
+            if (v <= D_003C0770[g_story_step][1]) {
+                v = D_003C0770[g_story_step][1];
             }
             D_00415C68 = v;
-            lvl = D_003C0730[D_00415C58][D_009BD9F8_2] + v;
+            lvl = D_003C0730[g_cpu_stage_setting][g_stage_number_as2] + v;
             if (lvl < 0) {
                 lvl = 0;
             }
             if (lvl > 7) {
                 lvl = 7;
             }
-            D_00415C50 = lvl;
+            g_cpu_level_setting = lvl;
         }
     }
-    D_009BD9B8 = 0;
+    g_round_balance = 0;
     D_009BCEC0 = 0;
-    D_009B4510 = 0;
-    D_009B4508 = 0;
-    tk = func_00155B50(func_0017EC90, " ", 36, 0, 0);
-    tk = func_00155B50(func_00161570, " ", 36, 0, 0);
-    tk = func_00155B50(func_00161AB0, " ", 36, 0, 0);
-    tk = func_00155B50(func_0031FF90, " ", 36, 0, 0);
-    tk = func_00155B50(func_00161680, " ", 36, 0, 0);
-    tk = func_00155B50(func_001618E0, " ", 36, 0, 0);
-    tk = func_00155B50(func_0017F2D0, " ", 36, 0, 0);
-    tk = func_00155B50(func_0014A930, " ", 38, 0, 0);
-    tk = func_00155B50(func_00161BB0, " ", 56, 0, 0);
-    tk = func_00155B50(func_001940F0, " ", 56, 0, 0);
-    tk = func_00155B50(func_00183C40, " ", 18, 0, 0);
-    func_0016A8B0(1, t);
+    g_shake_x = 0;
+    g_shake_y = 0;
+    tk = task_start(links_move, " ", 36, 0, 0);
+    tk = task_start(held_fighters_follow, " ", 36, 0, 0);
+    tk = task_start(fighters_shake, " ", 36, 0, 0);
+    tk = task_start(camera_frame, " ", 36, 0, 0);
+    tk = task_start(fighters_keep_in_stage, " ", 36, 0, 0);
+    tk = task_start(fighters_note_height, " ", 36, 0, 0);
+    tk = task_start(links_push, " ", 36, 0, 0);
+    tk = task_start(fighters_turn_marked, " ", 38, 0, 0);
+    tk = task_start(fighters_shake_end, " ", 56, 0, 0);
+    tk = task_start(debug_frame, " ", 56, 0, 0);
+    tk = task_start(automatic_actions_frame, " ", 18, 0, 0);
+    fade_boxes_start(1, t);
     for (i = 0; i < 4; i++) {
-        teams[i].l56[0] = 0;
-        teams[i].l56[1] = 0;
+        teams[i].gauge[0] = 0;
+        teams[i].gauge[1] = 0;
         for (j = 0; j < 3; j++) {
-            if (teams[i].b10 == 2) {
+            if (teams[i].played_by == 2) {
                 if (D_009BD9D8 & 1) {
-                    teams[i].team[j].w8 = D_003C0790[D_009BD9F8_2];
+                    teams[i].team[j].life = D_003C0790[g_stage_number_as2];
                 } else {
-                    teams[i].team[j].w8 = 112;
+                    teams[i].team[j].life = 112;
                 }
             } else {
-                teams[i].team[j].w8 = 112;
+                teams[i].team[j].life = 112;
             }
-            if (D_009E9780 == 13 && func_00342EE0(i) > 0) {
-                teams[i].team[j].w8 = 56;
+            if (game_mode == 13 && network_level_difference(i) > 0) {
+                teams[i].team[j].life = 56;
             }
-            if (D_009E9780 == 7) {
-                teams[i].team[j].w8 = D_01DFBED0.w60[i];
+            if (game_mode == 7) {
+                teams[i].team[j].life = g_challenge.w60[i];
             }
-            PORT_ONLY(if (teams[i].team[j].w8 > training_life(i)) teams[i].team[j].w8 = training_life(i);)
-            teams[i].team[j].w10 = teams[i].team[j].w8;
-            teams[i].team[j].w12 = 112;
-            teams[i].team[j].w14 = 112;
+            PORT_ONLY(if (teams[i].team[j].life > training_life(i)) teams[i].team[j].life = training_life(i);)
+            teams[i].team[j].red_life = teams[i].team[j].life;
+            teams[i].team[j].stun = 112;
+            teams[i].team[j].guard = 112;
         }
     }
-    func_0012F7F0();
+    depths_reset();
     for (i = 0; i < 2; i++) {
-        tk = func_00155B50(func_00184CC0, " ", i + 2, 2, 0);
+        tk = task_start(fighter_task, " ", i + 2, 2, 0);
         sw = tk->work;
         *sw = i;
-        tk = func_00155B50(func_00184DA0, "SIDE PAUSE", i + 6, 1, 0);
+        tk = task_start(side_flags_shift, "SIDE PAUSE", i + 6, 1, 0);
         bw = tk->work;
         *bw = 256 | (i & 3 | i << 2 & 12);
-        tk = func_00155B50(D_00363C40[0], " ", i + 10, 36, 0);
-        teams[i].t88 = tk;
-        for (j = 0; j < teams[i].b5; j++) {
-            if (D_009E9780 == 13) {
+        tk = task_start(g_side_state_tasks[0], " ", i + 10, 36, 0);
+        teams[i].side_task = tk;
+        for (j = 0; j < teams[i].members; j++) {
+            if (game_mode == 13) {
                 attr = i & 3 | i << 2 & 12 | j << 4 & 48 | 256;
-            } else if (teams[i].b10 == 1) {
+            } else if (teams[i].played_by == 1) {
                 attr = i & 3 | i << 2 & 12 | j << 4 & 48 | 256;
             } else {
                 attr = i & 3 | i << 2 & 12 | j << 4 & 48 | 512;
             }
-            tk = func_00155B50(func_001860F0, " ", i + 14, 1548, 0);
-            teams[i].l92[j] = tk;
-            tk = func_00155B50(func_00141CF0, " ", i + 19, 1548, 0);
+            tk = task_start(fighter_next_action, " ", i + 14, 1548, 0);
+            teams[i].controls[j] = tk;
+            tk = task_start(script_fighter_frame, " ", i + 19, 1548, 0);
             teams[i].tasks[j] = tk;
-            tk = func_00161ED0(tk, attr);
-            teams[i].l240[j] = tk;
+            tk = afterimage_task_start(tk, attr);
+            teams[i].afterimages[j] = tk;
         }
-        teams[i].t84 = teams[i].tasks[teams[i].b3];
+        teams[i].floor_task = teams[i].tasks[teams[i].b3];
     }
     for (i2 = 0; i2 < 2; i2++) {
-        if (D_009E9780 == 13) {
-            v = func_00342EE0(i2);
+        if (game_mode == 13) {
+            v = network_level_difference(i2);
             if (v < -1) {
-                teams[i2].l56[1] = 224;
+                teams[i2].gauge[1] = 224;
             }
             if (v < -3) {
-                teams[i2].l56[0] = 336;
+                teams[i2].gauge[0] = 336;
             }
         }
-        tk = teams[i2].t88;
+        tk = teams[i2].side_task;
         f = tk->work;
-        func_0017D790(f, i2);
-        for (j2 = 0; j2 < teams[i2].b5; j2++) {
-            if (D_009E9780 == 13) {
+        member_states_start(f, i2);
+        for (j2 = 0; j2 < teams[i2].members; j2++) {
+            if (game_mode == 13) {
                 attr = i2 & 3 | i2 << 2 & 12 | j2 << 4 & 48 | 256;
-            } else if (teams[i2].b10 == 1) {
+            } else if (teams[i2].played_by == 1) {
                 attr = i2 & 3 | i2 << 2 & 12 | j2 << 4 & 48 | 256;
             } else {
                 attr = i2 & 3 | i2 << 2 & 12 | j2 << 4 & 48 | 512;
             }
-            ch = teams[i2].team[j2].b1;
-            tk = teams[i2].l92[j2];
+            ch = teams[i2].team[j2].chr;
+            tk = teams[i2].controls[j2];
             f = tk->work;
-            f->l220 = attr;
-            f->w234 = ch;
-            f->w236 = 0;
-            f->l1164 = 0;
-            f->l1168 = 0;
-            f->l1172 = 0;
-            f->l1176 = 0;
-            f->l1180 = 0;
+            f->id = attr;
+            f->chr = ch;
+            f->action = 0;
+            f->flags0 = 0;
+            f->flags1 = 0;
+            f->flags2 = 0;
+            f->flags3 = 0;
+            f->flags4 = 0;
             tk = teams[i2].tasks[j2];
             f = tk->work;
-            func_00189CD0(attr, ch, f);
-            func_00160FE0(f, D_00363E60[i2][j2], 672);
+            fighter_init(attr, ch, f);
+            movement_place(f, g_round_places[i2][j2], 672);
             f->b8 = 0;
-            f->f4 = func_0012F9C0(f->l220, f->b8);
-            f->f144 = 2.0f;
-            f->f148 = 2.0f;
-            f->l1180 = f->l1180 | 256;
-            f->b1188 = func_0018E2E0(f->w234) >> 8;
-            func_00189AA0(attr, ch, f, i2, j2);
-            f->b140 = 60;
+            f->z = depth_next(f->id, f->b8);
+            f->scale_x = 2.0f;
+            f->scale_y = 2.0f;
+            f->flags4 = f->flags4 | 256;
+            f->b1188 = character_misc_word(f->chr) >> 8;
+            gauge_rates_load(attr, ch, f, i2, j2);
+            f->flips = 60;
             if (i2 == 0) {
-                f->b140 |= 2;
+                f->flips |= 2;
             }
-            func_00305010(f->x156, D_003636E8, func_0018DA90(teams[i2].team[j2].b1));
-            func_001631A0(tk);
+            sprite_source_set(f->x156, g_common_textures, character_data(teams[i2].team[j2].chr));
+            helpers_start(tk);
         }
-        tk = teams[i2].t84;
+        tk = teams[i2].floor_task;
         f = tk->work;
-        f->b140 &= 3;
-        func_0018B7C0(i2);
+        f->flips &= 3;
+        team_kind_find(i2);
     }
-    if (D_009E9780 == 8) {
-        func_0033A790();
-        func_0033A8D0();
-        func_0033A950();
-        D_009BDAD8 = 0;
+    if (game_mode == 8) {
+        practice_cpu_apply();
+        practice_gauges_apply();
+        practice_life_apply();
+        g_join_forbidden = 0;
     }
-    if (D_009E9780 == 4 || D_009E9780 == 5) {
-        func_0014B030();
+    if (game_mode == 4 || game_mode == 5) {
+        leader_voices_load();
     }
-    func_00155DA0(func_0030F970, t);
+    object_set_function(round_first_frame, t);
 }
 
 /* the same for the rounds after it */
 /* the same for the rounds after it */
-void func_0030E8D0(TASK *t)
+void round_restart(TASK *t)
 {
     TASK *tk;
     FIGHTER *f;
@@ -868,360 +868,360 @@ void func_0030E8D0(TASK *t)
     int v;
 
     D_01DC0398 = 0;
-    func_00155A10();
-    func_0014D1F0();
+    tasks_clear();
+    sounds_cut_all();
     if (D_0092F35A == 3) {
-        D_009BD9F8_2++;
-        if (D_009BD9F8_2 > 64) {
-            D_009BD9F8_2 = 64;
+        g_stage_number_as2++;
+        if (g_stage_number_as2 > 64) {
+            g_stage_number_as2 = 64;
         }
         D_009BDA10_2++;
         if (D_009BDA10_2 > 999) {
             D_009BDA10_2 = 999;
         }
-        w = (func_0018A1C0() & 1) != 0;
-        if (D_009E9780 == 7) {
-            teams[D_009E9720].w20++;
-            func_0013B720();
+        w = (sides_by_cpu() & 1) != 0;
+        if (game_mode == 7) {
+            teams[g_player_side].wins++;
+            challenge_rival_team_pick();
         } else {
-            teams[w].w20 = D_009BDA10_2;
-            func_0013B460();
-            func_0013B5E0();
+            teams[w].wins = D_009BDA10_2;
+            cpu_team_repeats_replace();
+            practice_rival_team_pick();
         }
-        func_00154680();
-        func_001A0C00();
+        stage_load_random();
+        join_forbidden_by_mode();
     }
-    if (D_009E9780 == 8) {
+    if (game_mode == 8) {
         D_01DDE8D0 = 0;
-        func_0033ADB0();
-        func_0033E170(func_0018A2F0());
+        practice_stage_random();
+        practice_teams_change(sides_that_won());
         for (i = 0; i < 2; i++) {
             for (j = 0; j < 3; j++) {
-                teams[i].team[j].w8 = 112;
+                teams[i].team[j].life = 112;
             }
         }
     }
-    func_00150CC0();
-    func_0031F610();
-    D_009BDA50 = 3;
-    D_009BDA60[0] = 99;
-    D_009BDA60[3] = 0;
-    D_009BDA60[4] = 0;
-    if (D_0092F35B_2.b0 == 1) {
-        switch (D_009CB270.b2) {
+    stage_start();
+    camera_center();
+    g_round_won_by = 3;
+    g_round_timer[0] = 99;
+    g_round_timer[3] = 0;
+    g_round_timer[4] = 0;
+    if (g_game_settings_as2.b0 == 1) {
+        switch (g_options_game.b2) {
         case 0:
-            D_009BDA60[1] = D_009BDA60[2] = 126;
+            g_round_timer[1] = g_round_timer[2] = 126;
             break;
         case 1:
-            D_009BDA60[1] = D_009BDA60[2] = 108;
+            g_round_timer[1] = g_round_timer[2] = 108;
             break;
         default:
         case 2:
-            D_009BDA60[1] = D_009BDA60[2] = 90;
+            g_round_timer[1] = g_round_timer[2] = 90;
             break;
         case 3:
-            D_009BDA60[1] = D_009BDA60[2] = 72;
+            g_round_timer[1] = g_round_timer[2] = 72;
             break;
         case 4:
-            D_009BDA60[1] = D_009BDA60[2] = 54;
+            g_round_timer[1] = g_round_timer[2] = 54;
             break;
         case 5:
-            D_009BDA60[1] = D_009BDA60[2] = -1;
+            g_round_timer[1] = g_round_timer[2] = -1;
             break;
         }
     } else {
-        switch (D_009CB270.b2) {
+        switch (g_options_game.b2) {
         case 0:
-            D_009BDA60[1] = D_009BDA60[2] = 134;
+            g_round_timer[1] = g_round_timer[2] = 134;
             break;
         case 1:
-            D_009BDA60[1] = D_009BDA60[2] = 126;
+            g_round_timer[1] = g_round_timer[2] = 126;
             break;
         default:
         case 2:
-            D_009BDA60[1] = D_009BDA60[2] = 108;
+            g_round_timer[1] = g_round_timer[2] = 108;
             break;
         case 3:
-            D_009BDA60[1] = D_009BDA60[2] = 90;
+            g_round_timer[1] = g_round_timer[2] = 90;
             break;
         case 4:
-            D_009BDA60[1] = D_009BDA60[2] = 72;
+            g_round_timer[1] = g_round_timer[2] = 72;
             break;
         case 5:
-            D_009BDA60[1] = D_009BDA60[2] = -1;
+            g_round_timer[1] = g_round_timer[2] = -1;
             break;
         }
     }
-    switch (D_009E9780) {
+    switch (game_mode) {
     case 8:
     case 14:
     case 6:
-        D_009BDA60[1] = D_009BDA60[2] = -1;
+        g_round_timer[1] = g_round_timer[2] = -1;
         break;
     case 7:
-        if (D_01DFBED0.w58 == -1) {
-            D_009BDA60[0] = 99;
-            D_009BDA60[1] = D_009BDA60[2] = -1;
+        if (g_challenge.w58 == -1) {
+            g_round_timer[0] = 99;
+            g_round_timer[1] = g_round_timer[2] = -1;
         } else {
-            D_009BDA60[0] = D_01DFBED0.w58;
-            D_009BDA60[1] = D_009BDA60[2] = 90;
+            g_round_timer[0] = g_challenge.w58;
+            g_round_timer[1] = g_round_timer[2] = 90;
         }
         break;
     case 13:
-        if (D_0092F35B_2.b0 == 1) {
-            D_009BDA60[1] = D_009BDA60[2] = 90;
+        if (g_game_settings_as2.b0 == 1) {
+            g_round_timer[1] = g_round_timer[2] = 90;
         } else {
-            D_009BDA60[1] = D_009BDA60[2] = 108;
+            g_round_timer[1] = g_round_timer[2] = 108;
         }
         break;
     }
-    if (D_009BDA00 == -1 && D_009BDA60[1] >= 0) {
-        D_009BDA60[0] = 50;
+    if (D_009BDA00 == -1 && g_round_timer[1] >= 0) {
+        g_round_timer[0] = 50;
     }
-    if (!D_0092F35B_2.b1 && D_009E9780 != 7 && teams[0].b5 != teams[1].b5) {
-        D_009BDA60[1] = D_009BDA60[2] = -1;
+    if (!g_game_settings_as2.b1 && game_mode != 7 && teams[0].members != teams[1].members) {
+        g_round_timer[1] = g_round_timer[2] = -1;
     }
-    func_001738A0();
-    func_00152290();
-    func_0017E850();
-    func_0017DBA0();
-    func_0015C2F0();
-    D_009BA1F8 = 0;
-    func_0012E930();
+    draw_list_clear();
+    stage_objects_clear();
+    links_clear();
+    round_pose_reset();
+    stage_effects_clear();
+    g_debug_tool_flags = 0;
+    attribute_colors_reset();
     for (j = 0; j < 4; j++) {
         p = &teams[j];
         p->b80 &= 247;
-        p->b6 = 85;
-        p->b7 = 0;
+        p->won = 85;
+        p->hits = 0;
         p->b8 = 0;
         p->l12 = 0;
-        p->w18 = 0;
+        p->script_flags = 0;
         if (D_0092F35A == 2) {
-            m = p->b40[0];
+            m = p->order[0];
             if (D_009BDA00 != -1) {
-                if (p->team[m].w8 >= 0) {
-                    p->team[m].w8 += 28;
-                    if (p->team[m].w8 > 112) {
-                        p->team[m].w8 = 112;
+                if (p->team[m].life >= 0) {
+                    p->team[m].life += 28;
+                    if (p->team[m].life > 112) {
+                        p->team[m].life = 112;
                     }
                 } else {
-                    p->b40[0] = p->b40[1];
-                    p->b40[1] = p->b40[2];
-                    p->b40[2] = m;
-                    m = p->b40[0];
+                    p->order[0] = p->order[1];
+                    p->order[1] = p->order[2];
+                    p->order[2] = m;
+                    m = p->order[0];
                 }
             } else {
-                m = p->b40[0];
-                p->team[m].w8 = 56;
+                m = p->order[0];
+                p->team[m].life = 56;
             }
         } else if (D_0092F35A == 1) {
-            m = p->b40[0];
+            m = p->order[0];
             if (D_009BDA00 != -1) {
-                p->team[m].w8 = 112;
+                p->team[m].life = 112;
             } else {
-                p->team[m].w8 = 56;
+                p->team[m].life = 56;
             }
         } else if (D_0092F35A == 3) {
-            m = p->b40[0];
+            m = p->order[0];
             if (sides_in_play & 1 << j) {
-                switch (p->b43) {
+                switch (p->won_how) {
                 case 0:
-                    p->team[m].w8 += 14;
+                    p->team[m].life += 14;
                     break;
                 case 1:
-                    p->team[m].w8 += 28;
+                    p->team[m].life += 28;
                     break;
                 case 2:
-                    p->team[m].w8 += 56;
+                    p->team[m].life += 56;
                     break;
                 case 3:
-                    p->team[m].w8 += 74;
+                    p->team[m].life += 74;
                     break;
                 }
-                if (p->team[m].w8 > 112) {
-                    p->team[m].w8 = 112;
+                if (p->team[m].life > 112) {
+                    p->team[m].life = 112;
                 }
             } else {
-                p->team[m].w8 = 112;
+                p->team[m].life = 112;
             }
         } else {
-            m = p->b40[0];
+            m = p->order[0];
         }
         p->b3 = m;
-        p->t84 = 0;
-        p->t88 = 0;
+        p->floor_task = 0;
+        p->side_task = 0;
         for (i = 0; i < 3; i++) {
-            p->l92[i] = 0;
+            p->controls[i] = 0;
             p->tasks[i] = 0;
-            p->l240[i] = 0;
+            p->afterimages[i] = 0;
             p->team[i].b24 = 0;
             p->team[i].b25 = 0;
         }
         for (i = 0; i < 6; i++) {
-            p->l128[i] = 0;
-            p->l152[i] = 0;
+            p->helper_controls[i] = 0;
+            p->helpers[i] = 0;
         }
         for (i = 0; i < 16; i++) {
             p->l176[i] = 0;
             p->l208[i] = 0;
         }
-        if (p->b10 == 1) {
+        if (p->played_by == 1) {
             side = j;
         }
     }
-    func_001A0C00();
-    D_009BDB00 = 0;
-    D_01D4D918 = 0;
-    D_009BB830[0] = 0;
-    D_009BB830[1] = 0;
-    func_00322B60();
-    func_00322C00(1, 5, 3.0f, 0.01f);
-    func_00322C00(6, 100, 15.0f, 0.01f);
-    func_00322C00(256, 300, 2.6f, 0.0001f);
-    if (D_009E9780 == 6 || D_009E9780 == 14) {
-        D_00415C60 = 0;
-        if (D_009BD9F8_2 >= 64) {
-            D_00415C58 = 7;
-            D_00415C50 = 7;
+    join_forbidden_by_mode();
+    g_sides_out = 0;
+    g_round_flags = 0;
+    g_round_wait[0] = 0;
+    g_round_wait[1] = 0;
+    clips_reset();
+    clip_sprites_depth(1, 5, 3.0f, 0.01f);
+    clip_sprites_depth(6, 100, 15.0f, 0.01f);
+    clip_sprites_depth(256, 300, 2.6f, 0.0001f);
+    if (game_mode == 6 || game_mode == 14) {
+        g_cpu_time = 0;
+        if (g_stage_number_as2 >= 64) {
+            g_cpu_stage_setting = 7;
+            g_cpu_level_setting = 7;
         } else {
-            D_00415C58 = D_009BD9F8_2 / 8;
-            D_00415C50 = D_009BD9F8_2 % 8;
+            g_cpu_stage_setting = g_stage_number_as2 / 8;
+            g_cpu_level_setting = g_stage_number_as2 % 8;
         }
-    } else if (D_009E9780 == 7) {
-        D_00415C60 = 0;
-        D_00415C58 = D_01DFBED0.b69;
-        D_00415C50 = D_01DFBED0.b70;
+    } else if (game_mode == 7) {
+        g_cpu_time = 0;
+        g_cpu_stage_setting = g_challenge.b69;
+        g_cpu_level_setting = g_challenge.b70;
     } else {
-        D_00415C60 = 0;
-        D_00415C58 = D_009CB270.b1;
+        g_cpu_time = 0;
+        g_cpu_stage_setting = g_options_game.b1;
         if (scene == 258) {
-            D_00415C50 = 3;
+            g_cpu_level_setting = 3;
         } else {
-            v = D_003C0770[D_009BDA08][0] * D_009BDA90[side];
-            if (v <= D_003C0770[D_009BDA08][1]) {
-                v = D_003C0770[D_009BDA08][1];
+            v = D_003C0770[g_story_step][0] * g_continues_used[side];
+            if (v <= D_003C0770[g_story_step][1]) {
+                v = D_003C0770[g_story_step][1];
             }
             D_00415C68 = v;
-            lvl = D_003C0730[D_00415C58][D_009BD9F8_2] + v;
+            lvl = D_003C0730[g_cpu_stage_setting][g_stage_number_as2] + v;
             if (lvl < 0) {
                 lvl = 0;
             }
             if (lvl > 7) {
                 lvl = 7;
             }
-            D_00415C50 = lvl;
+            g_cpu_level_setting = lvl;
         }
     }
-    D_009BD9B8 = 0;
+    g_round_balance = 0;
     D_009BCEC0 = 0;
-    D_009B4510 = 0;
-    D_009B4508 = 0;
-    tk = func_00155B50(func_0017EC90, " ", 36, 0, 0);
-    tk = func_00155B50(func_00161570, " ", 36, 0, 0);
-    tk = func_00155B50(func_00161AB0, " ", 36, 0, 0);
-    tk = func_00155B50(func_0031FF90, " ", 36, 0, 0);
-    tk = func_00155B50(func_00161680, " ", 36, 0, 0);
-    tk = func_00155B50(func_001618E0, " ", 36, 0, 0);
-    tk = func_00155B50(func_0017F2D0, " ", 36, 0, 0);
-    tk = func_00155B50(func_0014A930, " ", 38, 0, 0);
-    tk = func_00155B50(func_00161BB0, " ", 56, 0, 0);
-    tk = func_00155B50(func_001940F0, " ", 56, 0, 0);
-    tk = func_00155B50(func_00183C40, " ", 18, 0, 0);
-    func_0016A8B0(1, t);
+    g_shake_x = 0;
+    g_shake_y = 0;
+    tk = task_start(links_move, " ", 36, 0, 0);
+    tk = task_start(held_fighters_follow, " ", 36, 0, 0);
+    tk = task_start(fighters_shake, " ", 36, 0, 0);
+    tk = task_start(camera_frame, " ", 36, 0, 0);
+    tk = task_start(fighters_keep_in_stage, " ", 36, 0, 0);
+    tk = task_start(fighters_note_height, " ", 36, 0, 0);
+    tk = task_start(links_push, " ", 36, 0, 0);
+    tk = task_start(fighters_turn_marked, " ", 38, 0, 0);
+    tk = task_start(fighters_shake_end, " ", 56, 0, 0);
+    tk = task_start(debug_frame, " ", 56, 0, 0);
+    tk = task_start(automatic_actions_frame, " ", 18, 0, 0);
+    fade_boxes_start(1, t);
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            teams[i].team[j].w10 = teams[i].team[j].w8;
-            teams[i].team[j].w12 = 112;
-            teams[i].team[j].w14 = 112;
+            teams[i].team[j].red_life = teams[i].team[j].life;
+            teams[i].team[j].stun = 112;
+            teams[i].team[j].guard = 112;
         }
     }
-    func_0012F7F0();
+    depths_reset();
     for (j = 0; j < 2; j++) {
-        tk = func_00155B50(func_00184CC0, " ", j + 2, 2, 0);
+        tk = task_start(fighter_task, " ", j + 2, 2, 0);
         sw = tk->work;
         *sw = j;
-        tk = func_00155B50(func_00184DA0, "SIDE PAUSE", j + 6, 1, 0);
+        tk = task_start(side_flags_shift, "SIDE PAUSE", j + 6, 1, 0);
         bw = tk->work;
         *bw = 256 | (j & 3 | j << 2 & 12);
-        tk = func_00155B50(D_00363C40[0], " ", j + 10, 36, 0);
-        teams[j].t88 = tk;
-        for (i = 0; i < teams[j].b5; i++) {
-            if (D_009E9780 == 13) {
+        tk = task_start(g_side_state_tasks[0], " ", j + 10, 36, 0);
+        teams[j].side_task = tk;
+        for (i = 0; i < teams[j].members; i++) {
+            if (game_mode == 13) {
                 attr = j & 3 | j << 2 & 12 | i << 4 & 48 | 256;
-            } else if (teams[j].b10 == 1) {
+            } else if (teams[j].played_by == 1) {
                 attr = j & 3 | j << 2 & 12 | i << 4 & 48 | 256;
             } else {
                 attr = j & 3 | j << 2 & 12 | i << 4 & 48 | 512;
             }
-            tk = func_00155B50(func_001860F0, " ", j + 14, 1548, 0);
-            teams[j].l92[i] = tk;
-            tk = func_00155B50(func_00141CF0, " ", j + 19, 1548, 0);
+            tk = task_start(fighter_next_action, " ", j + 14, 1548, 0);
+            teams[j].controls[i] = tk;
+            tk = task_start(script_fighter_frame, " ", j + 19, 1548, 0);
             teams[j].tasks[i] = tk;
-            tk = func_00161ED0(tk, attr);
-            teams[j].l240[i] = tk;
+            tk = afterimage_task_start(tk, attr);
+            teams[j].afterimages[i] = tk;
         }
-        teams[j].t84 = teams[j].tasks[teams[j].b3];
+        teams[j].floor_task = teams[j].tasks[teams[j].b3];
     }
     for (i2 = 0; i2 < 2; i2++) {
-        tk = teams[i2].t88;
+        tk = teams[i2].side_task;
         f = tk->work;
-        func_0017D790(f, i2);
-        for (j2 = 0; j2 < teams[i2].b5; j2++) {
-            if (D_009E9780 == 13) {
+        member_states_start(f, i2);
+        for (j2 = 0; j2 < teams[i2].members; j2++) {
+            if (game_mode == 13) {
                 attr = i2 & 3 | i2 << 2 & 12 | j2 << 4 & 48 | 256;
-            } else if (teams[i2].b10 == 1) {
+            } else if (teams[i2].played_by == 1) {
                 attr = i2 & 3 | i2 << 2 & 12 | j2 << 4 & 48 | 256;
             } else {
                 attr = i2 & 3 | i2 << 2 & 12 | j2 << 4 & 48 | 512;
             }
-            ch = teams[i2].team[j2].b1;
-            tk = teams[i2].l92[j2];
+            ch = teams[i2].team[j2].chr;
+            tk = teams[i2].controls[j2];
             f = tk->work;
-            f->l220 = attr;
-            f->w234 = ch;
-            f->w236 = 0;
-            f->l1164 = 0;
-            f->l1168 = 0;
-            f->l1172 = 0;
-            f->l1176 = 0;
-            f->l1180 = 0;
+            f->id = attr;
+            f->chr = ch;
+            f->action = 0;
+            f->flags0 = 0;
+            f->flags1 = 0;
+            f->flags2 = 0;
+            f->flags3 = 0;
+            f->flags4 = 0;
             tk = teams[i2].tasks[j2];
             f = tk->work;
-            func_00189CD0(attr, ch, f);
-            func_00160FE0(f, D_00363E60[i2][j2], 672);
+            fighter_init(attr, ch, f);
+            movement_place(f, g_round_places[i2][j2], 672);
             f->b8 = 0;
-            f->f4 = func_0012F9C0(f->l220, f->b8);
-            f->f144 = 2.0f;
-            f->f148 = 2.0f;
-            f->l1180 = f->l1180 | 256;
-            f->b1188 = func_0018E2E0(f->w234) >> 8;
-            func_00189AA0(attr, ch, f, i2, j2);
-            f->b140 = 60;
+            f->z = depth_next(f->id, f->b8);
+            f->scale_x = 2.0f;
+            f->scale_y = 2.0f;
+            f->flags4 = f->flags4 | 256;
+            f->b1188 = character_misc_word(f->chr) >> 8;
+            gauge_rates_load(attr, ch, f, i2, j2);
+            f->flips = 60;
             if (i2 == 0) {
-                f->b140 |= 2;
+                f->flips |= 2;
             }
-            func_00305010(f->x156, D_003636E8, func_0018DA90(teams[i2].team[j2].b1));
-            func_001631A0(tk);
+            sprite_source_set(f->x156, g_common_textures, character_data(teams[i2].team[j2].chr));
+            helpers_start(tk);
         }
-        tk = teams[i2].t84;
+        tk = teams[i2].floor_task;
         f = tk->work;
-        f->b140 &= 3;
-        func_0018B7C0(i2);
+        f->flips &= 3;
+        team_kind_find(i2);
     }
-    if (D_009E9780 == 8) {
-        func_0033A790();
-        func_0033A8D0();
-        func_0033A950();
-        D_009BDAD8 = 0;
+    if (game_mode == 8) {
+        practice_cpu_apply();
+        practice_gauges_apply();
+        practice_life_apply();
+        g_join_forbidden = 0;
     }
-    if (D_009E9780 == 4 || D_009E9780 == 5) {
-        func_0014B030();
+    if (game_mode == 4 || game_mode == 5) {
+        leader_voices_load();
     }
-    func_00155DA0(func_0030F970, t);
+    object_set_function(round_first_frame, t);
 }
 
 /* the first frame of a round: clears the shadows' and lights' points and makes the HUD */
-void func_0030F970(TASK *t)
+void round_first_frame(TASK *t)
 {
     TASK *tk;
     int u36;
@@ -1235,41 +1235,41 @@ void func_0030F970(TASK *t)
     int j;
     int k;
 
-    func_0012F960();
-    if (D_01D4D918 & 2) {
+    depths_clear();
+    if (g_round_flags & 2) {
         for (i = 0; i < 4; i++) {
-            D_009BC8A0[i].x = 0.0f;
-            D_009BC8A0[i].y = 0.0f;
-            D_009BC8A0[i].z = 0.0f;
+            g_timer_places[i].x = 0.0f;
+            g_timer_places[i].y = 0.0f;
+            g_timer_places[i].z = 0.0f;
         }
         D_009BC8DC = 0;
         for (i = 0; i < 4; i++) {
             for (j = 0; j < 4; j++) {
-                D_009BC8E0[i].v[j].x = 0.0f;
-                D_009BC8E0[i].v[j].y = 0.0f;
-                D_009BC8E0[i].v[j].z = 0.0f;
+                g_stun_places[i].v[j].x = 0.0f;
+                g_stun_places[i].v[j].y = 0.0f;
+                g_stun_places[i].v[j].z = 0.0f;
             }
-            D_009BC8E0[i].w48 = 0;
-            D_009BC8E0[i].w50 = 0;
-            D_009BC8E0[i].b52 = 0;
+            g_stun_places[i].w48 = 0;
+            g_stun_places[i].w50 = 0;
+            g_stun_places[i].b52 = 0;
             for (j = 0; j < 3; j++) {
                 for (k = 0; k < 4; k++) {
-                    D_009BCBC0[i][j].v[k].x = 0.0f;
-                    D_009BCBC0[i][j].v[k].y = 0.0f;
-                    D_009BCBC0[i][j].v[k].z = 0.0f;
+                    g_life_bar_places[i][j].v[k].x = 0.0f;
+                    g_life_bar_places[i][j].v[k].y = 0.0f;
+                    g_life_bar_places[i][j].v[k].z = 0.0f;
                 }
-                D_009BCBC0[i][j].w48 = 0;
+                g_life_bar_places[i][j].w48 = 0;
             }
             for (j = 0; j < 2; j++) {
                 for (k = 0; k < 4; k++) {
-                    D_009BC9C0[i][j].v[k].x = 0.0f;
-                    D_009BC9C0[i][j].v[k].y = 0.0f;
-                    D_009BC9C0[i][j].v[k].z = 0.0f;
+                    g_gauge_places[i][j].v[k].x = 0.0f;
+                    g_gauge_places[i][j].v[k].y = 0.0f;
+                    g_gauge_places[i][j].v[k].z = 0.0f;
                 }
-                D_009BC9C0[i][j].w48 = 0;
+                g_gauge_places[i][j].w48 = 0;
             }
         }
-        tk = func_00155B50(func_00190F30, "TIMER", 66, 188, 0);
+        tk = task_start(hud_timer_task, "TIMER", 66, 188, 0);
         w = tk->work;
         w->l8 = 0;
         w->w20 = 256;
@@ -1278,7 +1278,7 @@ void func_0030F970(TASK *t)
         w->l12 = -1;
         w->b184 = 0;
         w->b186 = 0;
-        tk = func_00155B50(func_001902F0, "HPBAR", 57, 188, 0);
+        tk = task_start(hud_ex_movie_task, "HPBAR", 57, 188, 0);
         w = tk->work;
         w->l8 = 0;
         w->w20 = -296;
@@ -1286,10 +1286,10 @@ void func_0030F970(TASK *t)
         w->f24 = 14.95f;
         w->l12 = -1;
         w->b184 = 0;
-        tk = func_00155B50(func_00190C80, "POWBAR", 66, 4, 0);
+        tk = task_start(hud_life_task, "POWBAR", 66, 4, 0);
         pw = tk->work;
         *pw = 0;
-        tk = func_00155B50(func_001902F0, "HPBAR", 57, 188, 0);
+        tk = task_start(hud_ex_movie_task, "HPBAR", 57, 188, 0);
         w = tk->work;
         w->l8 = 1;
         w->w20 = 640;
@@ -1297,10 +1297,10 @@ void func_0030F970(TASK *t)
         w->f24 = 14.95f;
         w->l12 = -1;
         w->b184 = 0;
-        tk = func_00155B50(func_00190C80, "POWBAR", 66, 4, 0);
+        tk = task_start(hud_life_task, "POWBAR", 66, 4, 0);
         pw = tk->work;
         *pw = 1;
-        tk = func_00155B50(func_001905B0, "POWBAR", 57, 20, 0);
+        tk = task_start(hud_frames_task, "POWBAR", 57, 20, 0);
         gw = tk->work;
         gw->b5 = 255;
         gw->b6 = 255;
@@ -1312,7 +1312,7 @@ void func_0030F970(TASK *t)
         gw->b1 = 0;
         gw->b2 = 1;
         gw->b3 = 0;
-        tk = func_00155B50(func_001905B0, "POWBAR", 57, 20, 0);
+        tk = task_start(hud_frames_task, "POWBAR", 57, 20, 0);
         gw = tk->work;
         gw->b5 = 255;
         gw->b6 = 255;
@@ -1324,53 +1324,53 @@ void func_0030F970(TASK *t)
         gw->b1 = 0;
         gw->b2 = 1;
         gw->b3 = 0;
-        tk = func_00155B50(func_00190D20, "POWBAR", 66, 4, 0);
+        tk = task_start(hud_gauges_task, "POWBAR", 66, 4, 0);
         pw = tk->work;
         *pw = 0;
-        tk = func_00155B50(func_00190D20, "POWBAR", 66, 4, 0);
+        tk = task_start(hud_gauges_task, "POWBAR", 66, 4, 0);
         pw = tk->work;
         *pw = 1;
-        tk = func_00155B50(func_001917C0, "READY", 57, 3, 0);
+        tk = task_start(round_opening_task, "READY", 57, 3, 0);
         rw = tk->work;
         rw[0] = 0;
         rw[1] = 0;
-        func_0014D180();
-        tk = func_00155B50(func_00192710, "HitCombo", 57, 3, 0);
+        sounds_cut_all_players();
+        tk = task_start(combo_counter_task, "HitCombo", 57, 3, 0);
         hw = tk->work;
         hw[0] = 0;
         hw[1] = 64;
-        tk = func_00155B50(func_00192710, "HitCombo", 57, 3, 0);
+        tk = task_start(combo_counter_task, "HitCombo", 57, 3, 0);
         hw = tk->work;
         hw[0] = 1;
         hw[1] = 64;
-        tk = func_00155B50(func_001918C0, "1P TELOP", 57, 3, 0);
+        tk = task_start(hud_signs_task, "1P TELOP", 57, 3, 0);
         rw = tk->work;
         rw[0] = 0;
         rw[1] = 0;
-        tk = func_00155B50(func_001918C0, "2P TELOP", 57, 3, 0);
+        tk = task_start(hud_signs_task, "2P TELOP", 57, 3, 0);
         rw = tk->work;
         rw[0] = 1;
         rw[1] = 0;
-        tk = func_00155B50(func_00192DA0, "1P INFO", 66, 4, 0);
+        tk = task_start(hud_wins_score_task, "1P INFO", 66, 4, 0);
         iw = tk->work;
         *iw = 0;
-        tk = func_00155B50(func_00192DA0, "2P INFO", 66, 4, 0);
+        tk = task_start(hud_wins_score_task, "2P INFO", 66, 4, 0);
         iw = tk->work;
         *iw = 1;
-        func_00155DA0(func_0030FF20, t);
+        object_set_function(round_play, t);
     }
-    func_0017DB00(t);
-    if (D_009B4820 & 1) {
-        if (!(D_01D4D918 & 1)) {
-            func_00311090(1);
+    sides_go_on(t);
+    if (g_fade_state & 1) {
+        if (!(g_round_flags & 1)) {
+            stage_music(1);
         }
-        D_01D4D918 |= 1;
-        D_009B4820 |= 2;
+        g_round_flags |= 1;
+        g_fade_state |= 2;
     }
 }
 
 /* the round being fought: ends it on a KO or when the time runs out */
-void func_0030FF20(TASK *t)
+void round_play(TASK *t)
 {
     short u70;
     unsigned short s;
@@ -1382,71 +1382,71 @@ void func_0030FF20(TASK *t)
     int a = -1;
     int b = -1;
 
-    func_0033AE30();
-    func_003112F0();
-    func_0012F960();
-    func_0017DB00(t);
-    func_003532A0();
-    if (D_01D4D918 & 128) {
-        D_01D4D918 |= 256;
-    } else if (D_01D4D918 & 0x40000) {
-        D_01D4D918 |= 0x10000;
-        func_0014E3F0(295, 0);
+    pause_check();
+    cpu_game_label_draw();
+    depths_clear();
+    sides_go_on(t);
+    challenge_frame();
+    if (g_round_flags & 128) {
+        g_round_flags |= 256;
+    } else if (g_round_flags & 0x40000) {
+        g_round_flags |= 0x10000;
+        sound_play(295, 0);
     }
-    if (D_01D4D918 & 256) {
-        tk = func_00155B50(func_00191DD0, "KO", 57, 3, 0);
+    if (g_round_flags & 256) {
+        tk = task_start(round_end_task, "KO", 57, 3, 0);
         kw = tk->work;
         kw[1] = 0;
-    } else if (D_01D4D918 & 0x10000) {
-        tk = func_00155B50(func_00191D00, "TimeOver", 57, 3, 0);
+    } else if (g_round_flags & 0x10000) {
+        tk = task_start(time_over_task, "TimeOver", 57, 3, 0);
         kw = tk->work;
         kw[1] = 0;
     }
     s = scene;
     if (s == 258) {
-        if (--D_009BDA38 <= 0) {
-            func_001A0CC0();
-            func_00155DA0(func_003101B0, t);
+        if (--g_round_frames <= 0) {
+            join_forbid();
+            object_set_function(round_after_ko, t);
             return;
         }
     }
-    if (D_01D4D918 & 0x10100) {
-        func_001A0CC0();
-        D_009BDA50 = 3;
-        switch (func_003114D0()) {
+    if (g_round_flags & 0x10100) {
+        join_forbid();
+        g_round_won_by = 3;
+        switch (round_winner()) {
         case 0:
-            teams[0].b6 = 1;
-            teams[1].b6 = 0;
-            D_009BDA50 = 0;
-            if (D_009E9780 != 8) {
+            teams[0].won = 1;
+            teams[1].won = 0;
+            g_round_won_by = 0;
+            if (game_mode != 8) {
                 D_00415D20 = 1;
-                func_0014B8A0(teams[0].team[teams[0].b3].b1, 0);
+                side_voice_read_poll(teams[0].team[teams[0].b3].chr, 0);
             }
             break;
         case 1:
-            teams[0].b6 = 0;
-            teams[1].b6 = 1;
-            D_009BDA50 = 1;
-            if (D_009E9780 != 8) {
+            teams[0].won = 0;
+            teams[1].won = 1;
+            g_round_won_by = 1;
+            if (game_mode != 8) {
                 D_00415D20 = 1;
-                func_0014B8A0(teams[1].team[teams[1].b3].b1, 1);
+                side_voice_read_poll(teams[1].team[teams[1].b3].chr, 1);
             }
             break;
         default:
-            teams[0].b6 = 0;
-            teams[1].b6 = 0;
-            D_009BDA50 = 2;
+            teams[0].won = 0;
+            teams[1].won = 0;
+            g_round_won_by = 2;
             break;
         }
-        D_009BDA40 = 900;
-        func_00155DA0(func_003101B0, t);
+        g_round_end_wait = 900;
+        object_set_function(round_after_ko, t);
         return;
     }
     return;
 }
 
 /* after the KO: the winner's pose */
-void func_003101B0(TASK *t)
+void round_after_ko(TASK *t)
 {
     int u16;
     unsigned short s;
@@ -1454,36 +1454,36 @@ void func_003101B0(TASK *t)
     int u4[2];
     FIGHTER *f;
 
-    func_003112F0();
-    func_0012F960();
-    func_0017DB00(t);
+    cpu_game_label_draw();
+    depths_clear();
+    sides_go_on(t);
     s = scene;
     if (s == 258) {
-        if (--D_009BDA38 <= 0) {
-            func_00155DA0(func_003103E0, t);
+        if (--g_round_frames <= 0) {
+            object_set_function(round_win_pose, t);
             return;
         }
     }
-    if (D_01D4D918 & 512) {
-        if (D_01D4D918 & 0x10000) {
+    if (g_round_flags & 512) {
+        if (g_round_flags & 0x10000) {
             teams[0].team[teams[0].b3].b24 = 5;
             teams[1].team[teams[1].b3].b24 = 5;
         } else {
-            switch (D_009BDA50) {
+            switch (g_round_won_by) {
             case 0:
                 teams[0].team[teams[0].b3].b24 = 1;
-                f = func_0018A040(1);
+                f = side_fighter(1);
                 if (f) {
-                    f->b140 &= 3;
-                    f->b140 |= 60;
+                    f->flips &= 3;
+                    f->flips |= 60;
                 }
                 break;
             case 1:
                 teams[1].team[teams[1].b3].b24 = 1;
-                f = func_0018A040(0);
+                f = side_fighter(0);
                 if (f) {
-                    f->b140 &= 3;
-                    f->b140 |= 60;
+                    f->flips &= 3;
+                    f->flips |= 60;
                 }
                 break;
             case 2:
@@ -1495,43 +1495,43 @@ void func_003101B0(TASK *t)
             }
         }
     }
-    D_009BDA40--;
-    if (D_01D4D918 & 24 || D_009BDA40 <= 0) {
-        D_009BDA40 = 900;
-        func_0033BA10();
-        func_00155DA0(func_003103E0, t);
+    g_round_end_wait--;
+    if (g_round_flags & 24 || g_round_end_wait <= 0) {
+        g_round_end_wait = 900;
+        command_play_clear();
+        object_set_function(round_win_pose, t);
     }
 }
 
 /* the winner's pose: waits for it to end */
-void func_003103E0(TASK *t)
+void round_win_pose(TASK *t)
 {
     short u6;
     unsigned short s;
     int u0;
 
-    func_0012F960();
-    func_0017DB00(t);
-    func_003112F0();
+    depths_clear();
+    sides_go_on(t);
+    cpu_game_label_draw();
     s = scene;
     if (s == 258) {
-        if (--D_009BDA38 <= 0) {
-            func_0016A8B0(0, t);
-            D_009B4820 = 0;
-            D_009BDA40 = 300;
-            func_00155DA0(func_003106E0, t);
+        if (--g_round_frames <= 0) {
+            fade_boxes_start(0, t);
+            g_fade_state = 0;
+            g_round_end_wait = 300;
+            object_set_function(round_result_screen, t);
             return;
         }
     }
-    D_009BDA40--;
-    if (D_01D4D918 & 64 || D_009BDA40 <= 0 || D_009E9780 == 8) {
-        if (D_009E9780 == 7 && func_00353F20(t)) {
+    g_round_end_wait--;
+    if (g_round_flags & 64 || g_round_end_wait <= 0 || game_mode == 8) {
+        if (game_mode == 7 && challenge_end_check(t)) {
             return;
         }
-        func_0016A8B0(0, t);
-        D_009B4820 = 0;
-        D_009BDA40 = 300;
-        func_00155DA0(func_003106E0, t);
+        fade_boxes_start(0, t);
+        g_fade_state = 0;
+        g_round_end_wait = 300;
+        object_set_function(round_result_screen, t);
         return;
     }
     return;
@@ -1542,103 +1542,103 @@ extern unsigned char D_0092F35A;
 extern unsigned char D_0092F35D;
 extern short D_009BDA68;
 extern signed char D_009BDA00;
-extern void func_0031E7F0(int r, int g, int b);
-extern void func_0030E8C0(TASK *t);
-extern void func_0030E8D0(TASK *t);
-extern void func_00310510(PLAYER *p);
-extern void func_00310630(int side);
-extern void func_00342770(void);
-void func_003106E0(TASK *t)
+extern void njSetBackColor_as2(int r, int g, int b);
+extern void round_restart_next_frame(TASK *t);
+extern void round_restart(TASK *t);
+extern void victory_bonus_count(PLAYER *p);
+extern void challenge_characters_unlock(int side);
+extern void gallery_unlock_by_win(void);
+void round_result_screen(TASK *t)
 {
     int i;
     int n;
     unsigned char b;
 
-    func_0012F960();
-    func_0017DB00(t);
-    if (D_009E9780 != 7) {
-        func_003112F0();
+    depths_clear();
+    sides_go_on(t);
+    if (game_mode != 7) {
+        cpu_game_label_draw();
     }
-    D_009BDA40--;
-    if (!(D_009B4820 & 1) && D_009BDA40 > 0) {
+    g_round_end_wait--;
+    if (!(g_fade_state & 1) && g_round_end_wait > 0) {
         return;
     }
-    func_0031E7F0(0, 0, 0);
+    njSetBackColor_as2(0, 0, 0);
     for (i = 0; i < 4; i++) {
-        teams[i].l76 = teams[i].l68;
+        teams[i].score_total = teams[i].score;
         if ((sides_in_play & 3) != 3) {
             teams[i].l500 += D_009BDA68;
-            teams[i].b498++;
+            teams[i].special_finishes++;
         }
-        if (teams[i].b5 != func_0018A520((unsigned char)i)) {
-            teams[i].b498 = 0;
+        if (teams[i].members != team_members_left((unsigned char)i)) {
+            teams[i].special_finishes = 0;
         }
     }
-    if (D_009E9780 == 8) {
-        func_0019B800(-1);
-        func_0019B8C0(14, 14, 15.5, 12, D_00403618);
-        func_00155DA0(func_0030E8C0, t);
+    if (game_mode == 8) {
+        fixed_font_color(-1);
+        fixed_font_print_scaled(14, 14, 15.5, 12, D_00403618);
+        object_set_function(round_restart_next_frame, t);
         return;
     }
     n = D_0092F35A;
     if (n) {
         if (n == 2) {
-            switch (D_009BDA50) {
+            switch (g_round_won_by) {
             case 0:
-                func_00310510(&teams[0]);
+                victory_bonus_count(&teams[0]);
                 break;
             case 1:
-                func_00310510(&teams[1]);
+                victory_bonus_count(&teams[1]);
                 break;
             }
             for (i = 0; i < 2; i++) {
-                if (teams[i].b6 == 0) {
-                    teams[i].team[teams[i].b3].w8 = -1;
+                if (teams[i].won == 0) {
+                    teams[i].team[teams[i].b3].life = -1;
                 }
             }
             n = 0;
             for (i = 0; i < 2; i++) {
-                if (func_0018A520((unsigned char)i) == 0) {
+                if (team_members_left((unsigned char)i) == 0) {
                     n += i + 1;
                 }
             }
             switch (n) {
             case 0:
             D_009BDA00++;
-            func_00155DA0(func_0030E8D0, t);
+            object_set_function(round_restart, t);
             return;
             case 1:
-            teams[0].b6 = 0;
-            teams[1].b6 = 1;
-            D_009BDA50 = 1;
+            teams[0].won = 0;
+            teams[1].won = 1;
+            g_round_won_by = 1;
             break;
             case 2:
-            teams[0].b6 = 1;
-            teams[1].b6 = 0;
-            D_009BDA50 = 0;
+            teams[0].won = 1;
+            teams[1].won = 0;
+            g_round_won_by = 0;
             break;
             case 3:
             if (D_009BDA00 != -1) {
-                teams[0].team[teams[0].b3].w8 = 0;
-                teams[1].team[teams[1].b3].w8 = 0;
+                teams[0].team[teams[0].b3].life = 0;
+                teams[1].team[teams[1].b3].life = 0;
                 D_009BDA00 = -1;
-            func_00155DA0(func_0030E8D0, t);
+            object_set_function(round_restart, t);
             return;
             }
-            teams[0].b6 = 0;
-            teams[1].b6 = 0;
-            D_009BDA50 = 3;
+            teams[0].won = 0;
+            teams[1].won = 0;
+            g_round_won_by = 3;
             break;
             }
         } else if (n == 1) {
-            switch (D_009BDA50) {
+            switch (g_round_won_by) {
             case 0:
                 ((unsigned char *)&teams[0])[0x2C]++;
-                func_00310510(&teams[0]);
+                victory_bonus_count(&teams[0]);
                 break;
             case 1:
                 ((unsigned char *)&teams[1])[0x2C]++;
-                func_00310510(&teams[1]);
+                victory_bonus_count(&teams[1]);
                 break;
             case 2:
             case 3:
@@ -1663,139 +1663,139 @@ void func_003106E0(TASK *t)
             switch (n) {
             case 0:
             D_009BDA00++;
-            func_00155DA0(func_0030E8D0, t);
+            object_set_function(round_restart, t);
             return;
             case 1:
-            teams[0].b6 = 1;
-            teams[1].b6 = 0;
-            D_009BDA50 = 0;
+            teams[0].won = 1;
+            teams[1].won = 0;
+            g_round_won_by = 0;
             break;
             case 2:
-            teams[0].b6 = 0;
-            teams[1].b6 = 1;
-            D_009BDA50 = 1;
+            teams[0].won = 0;
+            teams[1].won = 1;
+            g_round_won_by = 1;
             break;
             case 3:
             if (D_009BDA00 != -1) {
                 D_009BDA00 = -1;
-            func_00155DA0(func_0030E8D0, t);
+            object_set_function(round_restart, t);
             return;
             }
-            teams[0].b6 = 0;
-            teams[1].b6 = 0;
-            D_009BDA50 = 3;
+            teams[0].won = 0;
+            teams[1].won = 0;
+            g_round_won_by = 3;
             break;
             }
         } else {
-            b = func_0018A1C0();
-            switch (D_009BDA50) {
+            b = sides_by_cpu();
+            switch (g_round_won_by) {
             case 0:
                 if (b & 1) {
-            teams[0].b6 = 1;
-            teams[1].b6 = 0;
-            D_009BDA50 = 0;
+            teams[0].won = 1;
+            teams[1].won = 0;
+            g_round_won_by = 0;
             break;
                 }
-                func_00342770();
-                func_00310630(1);
-            func_00155DA0(func_0030E8D0, t);
+                gallery_unlock_by_win();
+                challenge_characters_unlock(1);
+            object_set_function(round_restart, t);
             return;
             case 1:
                 if (b & 2) {
-            teams[0].b6 = 0;
-            teams[1].b6 = 1;
-            D_009BDA50 = 1;
+            teams[0].won = 0;
+            teams[1].won = 1;
+            g_round_won_by = 1;
             break;
                 }
-                func_00342770();
-                func_00310630(0);
-            func_00155DA0(func_0030E8D0, t);
+                gallery_unlock_by_win();
+                challenge_characters_unlock(0);
+            object_set_function(round_restart, t);
             return;
             case 2:
             case 3:
-            teams[0].b6 = 0;
-            teams[1].b6 = 0;
-            D_009BDA50 = 3;
+            teams[0].won = 0;
+            teams[1].won = 0;
+            g_round_won_by = 3;
             break;
             }
         }
     }
-    b = func_0018A1C0();
+    b = sides_by_cpu();
     if (b) {
         if (b & 1) {
-            if (teams[1].b6) {
-                func_00310630(0);
+            if (teams[1].won) {
+                challenge_characters_unlock(0);
             }
         }
         if (b & 2) {
-            if (teams[0].b6) {
-                func_00310630(1);
+            if (teams[0].won) {
+                challenge_characters_unlock(1);
             }
         }
-        func_0019D1A0();
+        stage_next();
     }
-    func_0019D250();
-    func_00155DA0(func_00310DD0, t);
+    round_what_next();
+    object_set_function(round_free, t);
 }
 
-void func_0018F880(void);
+void hud_free(void);
 
-void func_003208A0(void);
+void effect_textures_free(void);
 
 /* between rounds: frees the round's files and tasks, step by step */
-void func_00310DD0(TASK *t)
+void round_free(TASK *t)
 {
     int i;
     int j;
 
-    D_009BD9D0 = 255;
+    g_scene_ending = 255;
     njSetBackColor(0, 0, 0);
-    switch (D_01D4D910) {
+    switch (g_round_free_step) {
     case 0:
-        func_00155940();
-        func_00163E00();
-        D_01D4D910++;
+        mode_reset();
+        behind_stop();
+        g_round_free_step++;
         break;
     case 1:
-        func_00322A70();
-        func_0017E940();
-        func_0017DBB0();
-        func_0015C450();
-        func_0018F1F0(48);
-        func_0018F420(D_00411D10);
-        func_0018F420(D_01D11508);
-        D_01D4D910++;
+        movies_free();
+        reaction_files_free();
+        rndpose_nothing1();
+        stage_effects_reset();
+        character_free(48);
+        free_and_clear(g_palette_file);
+        free_and_clear(g_debug_palette);
+        g_round_free_step++;
         break;
     case 2:
-        func_00311270(&teams[0].team[0], 0);
-        func_00311270(&teams[0].team[1], 1);
-        func_00311270(&teams[0].team[2], 2);
-        func_00311270(&teams[1].team[0], 3);
-        func_00311270(&teams[1].team[1], 4);
-        func_00311270(&teams[1].team[2], 5);
-        func_0032D1D0();
-        func_0018F3E0();
-        func_0018F1F0(49);
-        D_01D4D910++;
+        member_files_free(&teams[0].team[0], 0);
+        member_files_free(&teams[0].team[1], 1);
+        member_files_free(&teams[0].team[2], 2);
+        member_files_free(&teams[1].team[0], 3);
+        member_files_free(&teams[1].team[1], 4);
+        member_files_free(&teams[1].team[2], 5);
+        hud_files_free();
+        character_tables_clear();
+        character_free(49);
+        g_round_free_step++;
         break;
     case 3:
-        func_00153870();
-        func_00173890();
-        njReleaseTexture(D_003D0A18);
-        func_0018F5A0();
-        func_0018F880();
-        func_003208A0();
+        stage_free();
+        common_textures_free();
+        njReleaseTexture(g_effect_textures);
+        file_list_free();
+        hud_free();
+        effect_textures_free();
         for (i = 0; i < 4; i++) {
-            teams[i].t84 = 0;
-            teams[i].t88 = 0;
+            teams[i].floor_task = 0;
+            teams[i].side_task = 0;
             for (j = 0; j < 3; j++) {
-                teams[i].l92[j] = 0;
+                teams[i].controls[j] = 0;
                 teams[i].tasks[j] = 0;
-                teams[i].l240[j] = 0;
+                teams[i].afterimages[j] = 0;
             }
             for (j = 0; j < 6; j++) {
-                teams[i].l128[j] = 0;
-                teams[i].l152[j] = 0;
+                teams[i].helper_controls[j] = 0;
+                teams[i].helpers[j] = 0;
             }
             for (j = 0; j < 16; j++) {
                 teams[i].l176[j] = 0;
@@ -1803,17 +1803,17 @@ void func_00310DD0(TASK *t)
             }
         }
         D_009BD9D8 = 0;
-        D_01D4D910++;
+        g_round_free_step++;
         break;
     case 4:
-        func_00155DC0(t);
+        task_rewind(t);
         break;
     }
     return;
 }
 
 /* the music of the stage: on (a) or off for the boss stage */
-void func_00311090(int a)
+void stage_music(int a)
 {
     unsigned char b;
     unsigned short m;
@@ -1821,12 +1821,12 @@ void func_00311090(int a)
     int side;
 
     side = 0;
-    m = func_0014CCB0();
+    m = music_side_for_stage();
     if (!m) {
         if ((sides_in_play & 3) == 3) {
             for (i = 0; i < 4; i++) {
-                if (teams[i].b10 == 1) {
-                    if (D_009BDAF8_2 & 1 << i) {
+                if (teams[i].played_by == 1) {
+                    if (g_sides_playing_as2 & 1 << i) {
                         side = i;
                         break;
                     }
@@ -1834,18 +1834,18 @@ void func_00311090(int a)
             }
         } else {
             for (i = 0; i < 4; i++) {
-                if (teams[i].b10 != 1) {
+                if (teams[i].played_by != 1) {
                     side = i;
                     break;
                 }
             }
         }
-        b = func_0018A130(side);
+        b = team_kind(side);
         switch (b) {
         case 18:
         case 19:
         case 20:
-            b = func_0018B5F0(side);
+            b = character_theme(side);
             break;
         }
         if (b > 20) {
@@ -1854,29 +1854,29 @@ void func_00311090(int a)
         m = D_003C07B0[b];
     }
     if (a) {
-        if (D_009BDA08 == 7) {
-            func_0014CC60();
-            func_0014CB80(m & 255 | 1024);
+        if (g_story_step == 7) {
+            music_stop();
+            music_play(m & 255 | 1024);
         }
     } else {
-        if (D_009BDA08 != 7) {
-            func_0014CC60();
-            func_0014CB80(m & 255 | 1024);
+        if (g_story_step != 7) {
+            music_stop();
+            music_play(m & 255 | 1024);
         }
     }
 }
 
 /* the size of a character's .UNI file */
-int func_00311250(unsigned short ch)
+int character_size(unsigned short ch)
 {
     int r;
 
-    r = D_003C07E0[ch];
+    r = g_character_sizes[ch];
     return r;
 }
 
 /* frees a member's files */
-void func_00311270(MEMBER *m, char n)
+void member_files_free(MEMBER *m, char n)
 {
     int i;
     int u4[5];
@@ -1884,43 +1884,43 @@ void func_00311270(MEMBER *m, char n)
     unsigned char b;
     char u0;
 
-    ch = m->b1;
-    func_0018F1F0(ch);
+    ch = m->chr;
+    character_free(ch);
     for (i = 0; i < 2; i++) {
-        b = D_00361DF0[ch][i][0];
+        b = g_character_helpers[ch][i][0];
         if (b != 255) {
-            func_0018F1F0(b);
+            character_free(b);
         }
     }
 }
 
 /* the stage number on screen, in a game against the CPU */
 /* what is being played, on screen in a game against the CPU */
-void func_003112F0(void)
+void cpu_game_label_draw(void)
 {
     float f;
     int n;
     int c;
 
     if ((sides_in_play & 3) != 3) {
-        if (D_009E9780 == 13) {
-            func_0019B800(-1);
-            func_0019B8C0(15, 28, 15.5, 12, "NEOGEO %02d", func_00342E50() + 1);
-        } else if (D_009E9780 == 6 || D_009E9780 == 14) {
-        } else if (D_009E9780 == 7) {
-            func_0019B800(-1);
-            if (D_01DFBED0.b8) {
-                f = D_01DFBED0.f4;
+        if (game_mode == 13) {
+            fixed_font_color(-1);
+            fixed_font_print_scaled(15, 28, 15.5, 12, "NEOGEO %02d", network_match_kind() + 1);
+        } else if (game_mode == 6 || game_mode == 14) {
+        } else if (game_mode == 7) {
+            fixed_font_color(-1);
+            if (g_challenge.b8) {
+                f = g_challenge.f4;
                 n = 100.0 * f;
                 c = n % 100;
                 n = f;
-                func_0019B8C0(16, 28, 15.5, 12, "%02d'%02d\"%02d", n / 60, n % 60, c);
-            } else if (D_01DFBED0.b9) {
-                func_0019B8C0(17, 28, 15.5, 12, "%02d/%02d", D_01DFBED0.l36, D_01DFBED0.b9);
+                fixed_font_print_scaled(16, 28, 15.5, 12, "%02d'%02d\"%02d", n / 60, n % 60, c);
+            } else if (g_challenge.b9) {
+                fixed_font_print_scaled(17, 28, 15.5, 12, "%02d/%02d", g_challenge.l36, g_challenge.b9);
             }
         } else if ((sides_in_play & 3) == 1 || (sides_in_play & 3) == 2) {
-            func_0019B800(-1);
-            func_0019B8C0(16, 28, 15.5, 12, "STAGE %02d", D_009BD9F8_2 + 1);
+            fixed_font_color(-1);
+            fixed_font_print_scaled(16, 28, 15.5, 12, "STAGE %02d", g_stage_number_as2 + 1);
         }
     }
 }
@@ -1928,7 +1928,7 @@ void func_003112F0(void)
 /* who won the round: 0 or 1, or 2 for a draw (members still standing, then the life left) */
 extern unsigned char D_0092F35A;
 extern unsigned char D_0092F35C;
-int func_003114D0(void)
+int round_winner(void)
 {
     int i;
     int j;
@@ -1946,30 +1946,30 @@ int func_003114D0(void)
         if (D_0092F35A == 0) {
             sum[0] = sum[1] = sum[2] = sum[3] = 0;
             dead[0] = dead[1] = dead[2] = dead[3] = 0;
-            for (i = 0; i < D_009BDAA0; i++) {
-                for (j = 0; j < teams[i].b5; j++) {
-                    if (teams[i].team[j].w8 >= 0) {
-                        sum[i] += teams[i].team[j].w8;
+            for (i = 0; i < g_sides_count; i++) {
+                for (j = 0; j < teams[i].members; j++) {
+                    if (teams[i].team[j].life >= 0) {
+                        sum[i] += teams[i].team[j].life;
                     } else {
                         dead[i]++;
                     }
                 }
             }
-            if (dead[0] == teams[0].b5 && dead[1] == teams[1].b5) {
+            if (dead[0] == teams[0].members && dead[1] == teams[1].members) {
                 return 2;
             }
-            if (dead[0] == teams[0].b5) {
+            if (dead[0] == teams[0].members) {
                 return 1;
             }
-            if (dead[1] == teams[1].b5) {
+            if (dead[1] == teams[1].members) {
                 return 0;
             }
-            if (teams[1].b5 > teams[0].b5) {
+            if (teams[1].members > teams[0].members) {
                 if (sum[0] > 0) {
                     return 0;
                 }
             }
-            if (teams[0].b5 > teams[1].b5) {
+            if (teams[0].members > teams[1].members) {
                 if (sum[1] > 0) {
                     return 1;
                 }
@@ -1982,10 +1982,10 @@ int func_003114D0(void)
             }
             return 2;
         } else {
-i = teams[0].b40[0];
-j = teams[1].b40[0];
-b = teams[1].team[j].w8;
-a = teams[0].team[i].w8;
+i = teams[0].order[0];
+j = teams[1].order[0];
+b = teams[1].team[j].life;
+a = teams[0].team[i].life;
             if (a > b) {
                 return 0;
             }
@@ -1996,10 +1996,10 @@ a = teams[0].team[i].w8;
         }
     }
     if (D_0092F35A) {
-i = teams[0].b40[0];
-j = teams[1].b40[0];
-b = teams[1].team[j].w8;
-a = teams[0].team[i].w8;
+i = teams[0].order[0];
+j = teams[1].order[0];
+b = teams[1].team[j].life;
+a = teams[0].team[i].life;
         if (a < 0 && b < 0) {
             return 2;
         }
@@ -2009,30 +2009,30 @@ a = teams[0].team[i].w8;
         if (b < 0) {
             return 0;
         }
-        if (D_009BD9B8 > 0) {
+        if (g_round_balance > 0) {
             return 0;
         }
-        if (D_009BD9B8 < 0) {
+        if (g_round_balance < 0) {
             return 1;
         }
         return 2;
     }
-    for (i = 0; i < D_009BDAA0; i++) {
+    for (i = 0; i < g_sides_count; i++) {
         for (j = 0; j < 3; j++) {
             flag[i][j] = 0;
         }
         cnt[i] = 0;
         x[i] = 0;
     }
-    for (i = 0; i < D_009BDAA0; i++) {
+    for (i = 0; i < g_sides_count; i++) {
         for (j = 0; j < 3; j++) {
-            tk = teams[i].tasks[teams[i].b40[j]];
-            if (j < teams[i].b5) {
+            tk = teams[i].tasks[teams[i].order[j]];
+            if (j < teams[i].members) {
                 if (tk) {
                     f = tk->work;
-                    flag[i][j] = f->b1264 & 128;
+                    flag[i][j] = f->round_flags & 128;
                     if (flag[i][j]) {
-                        if (teams[i].b40[j] == teams[i].b1) {
+                        if (teams[i].order[j] == teams[i].on_floor) {
                             x[i] = flag[i][j];
                         }
                     }
@@ -2044,7 +2044,7 @@ a = teams[0].team[i].w8;
             }
         }
     }
-    for (i = 0; i < D_009BDAA0; i++) {
+    for (i = 0; i < g_sides_count; i++) {
         for (j = 0; j < 3; j++) {
             if (flag[i][j]) {
                 cnt[i]++;
@@ -2056,7 +2056,7 @@ a = teams[0].team[i].w8;
             if (cnt[1] >= 3) {
                 return 0;
             }
-            if (D_009BD9B8 == 0) {
+            if (g_round_balance == 0) {
                 if (x[0] == x[1]) {
                     return 2;
                 }
@@ -2065,10 +2065,10 @@ a = teams[0].team[i].w8;
                 }
                 return 1;
             }
-            if (D_009BD9B8 > 0) {
+            if (g_round_balance > 0) {
                 return 0;
             }
-            if (D_009BD9B8 < 0) {
+            if (g_round_balance < 0) {
                 return 1;
             }
             return 2;
@@ -2076,7 +2076,7 @@ a = teams[0].team[i].w8;
             if (cnt[0] >= 3) {
                 return 1;
             }
-            if (D_009BD9B8 == 0) {
+            if (g_round_balance == 0) {
                 if (x[0] == x[1]) {
                     return 2;
                 }
@@ -2085,10 +2085,10 @@ a = teams[0].team[i].w8;
                 }
                 return 1;
             }
-            if (D_009BD9B8 > 0) {
+            if (g_round_balance > 0) {
                 return 0;
             }
-            if (D_009BD9B8 < 0) {
+            if (g_round_balance < 0) {
                 return 1;
             }
             return 2;
@@ -2097,7 +2097,7 @@ a = teams[0].team[i].w8;
         if (cnt[0] >= 3) {
             return 2;
         }
-        if (D_009BD9B8 == 0) {
+        if (g_round_balance == 0) {
             if (x[0] == x[1]) {
                 return 2;
             }
@@ -2106,17 +2106,17 @@ a = teams[0].team[i].w8;
             }
             return 1;
         }
-        if (D_009BD9B8 > 0) {
+        if (g_round_balance > 0) {
             return 0;
         }
-        if (D_009BD9B8 < 0) {
+        if (g_round_balance < 0) {
             return 1;
         }
         return 2;
     }
 }
 unsigned short D_003C07B0[] = { 5, 17, 1, 4, 11, 2, 25, 0, 12, 6, 3, 8, 9, 8, 7, 7, 24, 23, 0, 0, 0, 0 };
-int D_003C07E0[64] = {
+int g_character_sizes[64] = {
     1896866, 1899906, 1510818, 1697570, 1669890, 1390786, 1703426, 1275586, 1432290, 1476738,
     1414434, 1069698, 1836610, 1427650, 1869058, 1301314, 1214754, 1775842, 1795938, 1464418,
     1739682, 1371970, 1437026, 1346242, 1237474, 1188706, 1416514, 1703298, 1712194, 1848770,

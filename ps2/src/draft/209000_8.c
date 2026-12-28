@@ -3,14 +3,14 @@
 
 #include "game/types.h"
 
-extern s32 func_001A3420(s32, s32, s32);
+extern s32 pads_pressed(s32, s32, s32);
 extern s32 task_set_next(s8 *);
-extern void func_00209F40(void);
-extern void func_00209F80();
+extern void network_error_button_wait(void);
+extern void network_error_next();
 
 /* 0x209F40 */
-void func_00209F40(void) {
-    if (func_001A3420(3, 0, 0x2000) != 0) {
-        task_set_next((s8 *)func_00209F80);
+void network_error_button_wait(void) {
+    if (pads_pressed(3, 0, 0x2000) != 0) {
+        task_set_next((s8 *)network_error_next);
     }
 }

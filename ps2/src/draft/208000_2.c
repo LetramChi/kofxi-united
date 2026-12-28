@@ -17,39 +17,39 @@ typedef struct {
     u8 j;
 } G_208290;
 
-extern G_208290 *D_01C09BF8;
+extern G_208290 *g_colorset;
 extern s8 D_003EF820[];
-extern u8 D_01DDE818;
+extern u8 g_menu_step;
 
-extern s8 *func_00155B50(void (*)(void), s8 *, s32, s32, s32);
-extern void func_00155A10(void);
-extern void func_001A4610(s32);
-extern void func_001A4950(void);
-extern void func_00207750(void);
-extern void func_00207CA0(void);
-extern void func_00208100(void);
-extern void func_00208290(s32);
-extern void func_002083A0(s32);
+extern s8 *task_start(void (*)(void), s8 *, s32, s32, s32);
+extern void tasks_clear(void);
+extern void screen_memory_layout(s32);
+extern void character_setting_files_load(void);
+extern void colorset_names_scroll_task(void);
+extern void colorset_background_run(void);
+extern void colorset_screen_draw_ask(void);
+extern void colorset_start(s32);
+extern void colorset_character_choose(s32);
 extern void task_set(void (*)(s32));
 
 /* 0x208290 */
-void func_00208290(s32 t) {
-    func_00155A10();
-    if (D_01DDE818 == 0) {
-        func_001A4610(1);
-        func_001A4950();
+void colorset_start(s32 t) {
+    tasks_clear();
+    if (g_menu_step == 0) {
+        screen_memory_layout(1);
+        character_setting_files_load();
     }
-    func_00155A10();
-    D_01C09BF8->a = 0;
-    D_01C09BF8->h = 0;
-    D_01C09BF8->e = 0;
-    D_01C09BF8->f = 0;
-    D_01C09BF8->c = 0;
-    D_01C09BF8->j = 0;
-    D_01DDE818 = 0;
-    func_00155B50(func_00207CA0, D_003EF820, 1, 0, t);
-    func_00155B50(func_00208100, D_003EF820, 0, 0, t);
-    func_00155B50(func_00207750, D_003EF820, 0, 0, t);
-    task_set(func_002083A0);
-    func_002083A0(0);
+    tasks_clear();
+    g_colorset->a = 0;
+    g_colorset->h = 0;
+    g_colorset->e = 0;
+    g_colorset->f = 0;
+    g_colorset->c = 0;
+    g_colorset->j = 0;
+    g_menu_step = 0;
+    task_start(colorset_background_run, D_003EF820, 1, 0, t);
+    task_start(colorset_screen_draw_ask, D_003EF820, 0, 0, t);
+    task_start(colorset_names_scroll_task, D_003EF820, 0, 0, t);
+    task_set(colorset_character_choose);
+    colorset_character_choose(0);
 }

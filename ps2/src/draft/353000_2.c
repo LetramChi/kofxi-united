@@ -47,30 +47,30 @@ typedef struct {
     W_3532A0 *w;
 } K_3532A0;
 
-extern M_3532A0 D_01DFBED0;
+extern M_3532A0 g_challenge;
 extern s16 D_01DFBF02;
 extern s32 (*D_003D9870[])(void);
 extern s32 (*D_01DFBF20)(void);
-extern s32 D_01D4D918;
-extern s32 D_01DDE7E0;
-extern s32 D_01DDE7E8;
-extern s32 D_01DDE8E8;
+extern s32 g_round_flags;
+extern s32 g_curtain_height;
+extern s32 g_menu_fade;
+extern s32 g_question_answer;
 extern s32 D_01DFBF28;
 extern s8 D_00405580[];
 extern u16 save_challenges_all;
-extern u8 D_0092F35B;
+extern u8 g_game_settings;
 extern u8 D_0092F35C;
-extern u8 D_009BD9D0;
+extern u8 g_scene_ending;
 extern u8 D_009BDB78;
 extern u8 D_009BDB79;
 extern u8 D_009BDB7A;
 extern u8 D_009BDDC0;
 extern u8 D_009BDDC1;
 extern u8 D_009BDDC2;
-extern u8 D_009E9720;
-extern u8 D_009E9730;
-extern u8 D_009E9738;
-extern u8 D_01DDE810;
+extern u8 g_player_side;
+extern u8 g_pause_side;
+extern u8 g_paused;
+extern u8 g_menu_flags;
 extern u8 D_01DFBEDB;
 extern u8 D_01DFBF04;
 extern u8 D_01DFBF05;
@@ -81,40 +81,40 @@ extern u8 D_01DFBF09;
 extern u8 game_mode;
 extern u8 save_challenges[];
 
-extern K_3532A0 *func_00155B50(void (*)(void), void *, s32, s32, s32);
-extern s32 func_00353C00(void);
-extern void func_0014D1F0(void);
-extern void func_00301AE0(s32, s32);
-extern void func_00302EA0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_003059E0(void (*)(void));
-extern void func_003066E0(void);
-extern void func_003428A0(void);
-extern void func_003532A0(void);
-extern void func_00353890(void);
-extern void func_00353C40(void);
-extern void func_00353CE0(void);
-extern void func_00353EC0(void);
-extern void func_00353FC0(void);
-extern void func_00357EC0(s32);
-extern void func_00357F00(void);
+extern K_3532A0 *task_start(void (*)(void), void *, s32, s32, s32);
+extern s32 challenge_all_done(void);
+extern void sounds_cut_all(void);
+extern void menu_page_load(s32, s32);
+extern void menu_quad_add(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void pause_function_set(void (*)(void));
+extern void pause_retry_ask(void);
+extern void gallery_unlock_all(void);
+extern void challenge_frame(void);
+extern void challenge_result_task(void);
+extern void challenge_unlocks(void);
+extern void challenge_result_next(void);
+extern void challenge_fighters_grey(void);
+extern void challenge_quit_to_menu(void);
+extern void unlock_ask(s32);
+extern void unlock_ask_all(void);
 extern void njSetBackColor(s32, s32, s32);
 extern void task_set(void (*)(void));
 
 /* 0x3532A0 */
-void func_003532A0(void) {
+void challenge_frame(void) {
     W_3532A0 *w;
     if (game_mode != 7) {
         return;
     }
-    if (D_009BD9D0 == 0xFF) {
+    if (g_scene_ending == 0xFF) {
         return;
     }
-    if ((D_01D4D918 & 4) == 0) {
+    if ((g_round_flags & 4) == 0) {
         return;
     }
-    switch (D_01DFBED0.n) {
+    switch (g_challenge.n) {
     case 0:
-        D_0092F35B = 1;
+        g_game_settings = 1;
         D_0092F35C = 0;
         D_01DFBF04 = D_009BDB78;
         D_01DFBF07 = D_009BDDC0;
@@ -122,64 +122,64 @@ void func_003532A0(void) {
         D_01DFBF08 = D_009BDDC1;
         D_01DFBF06 = D_009BDB7A;
         D_01DFBF09 = D_009BDDC2;
-        D_01DFBED0.n++;
+        g_challenge.n++;
         break;
     case 1:
-        D_0092F35B = 1;
-        D_01DFBF20 = D_003D9870[D_01DFBED0.a[0]];
-        if ((D_01DFBED0.EDB = D_01DFBF20()) == 0) {
+        g_game_settings = 1;
+        D_01DFBF20 = D_003D9870[g_challenge.a[0]];
+        if ((g_challenge.EDB = D_01DFBF20()) == 0) {
             break;
         }
-        w = func_00155B50(func_00353890, D_00405580, 0, 0x34, 0)->w;
+        w = task_start(challenge_result_task, D_00405580, 0, 0x34, 0)->w;
         w->st = 0;
         w->cnt = 0;
         D_01DFBF28 = 0x40000000;
-        D_01DDE7E0 = 0;
-        D_01DDE7E8 = 0;
-        if (D_01DFBED0.EDB == 1) {
-            save_challenges[D_01DFBED0.a[0]] = 1;
+        g_curtain_height = 0;
+        g_menu_fade = 0;
+        if (g_challenge.EDB == 1) {
+            save_challenges[g_challenge.a[0]] = 1;
         }
-        D_01DFBED0.n++;
+        g_challenge.n++;
         break;
     case 2:
-        func_00353EC0();
+        challenge_fighters_grey();
         break;
     }
 }
 
 /* 0x353CE0 */
-void func_00353CE0(void) {
-    D_01DDE7E0 += 2;
-    if (D_01DDE7E0 > 0x20 && (D_01DDE810 & 8) == 0) {
-        D_01DDE7E0 = 0x20;
-        D_01DDE810 |= 8;
+void challenge_result_next(void) {
+    g_curtain_height += 2;
+    if (g_curtain_height > 0x20 && (g_menu_flags & 8) == 0) {
+        g_curtain_height = 0x20;
+        g_menu_flags |= 8;
         save_challenges_all++;
-        func_00353C40();
-        func_0014D1F0();
+        challenge_unlocks();
+        sounds_cut_all();
         njSetBackColor(0, 0, 0);
         if (D_01DFBEDB & 1) {
             {
                 s32 k = D_01DFBF02;
                 if (k) {
-                    func_00357EC0((s16)k);
+                    unlock_ask((s16)k);
                 }
             }
-            if (func_00353C00()) {
-                func_00357F00();
-                func_003428A0();
+            if (challenge_all_done()) {
+                unlock_ask_all();
+                gallery_unlock_all();
             }
-            task_set(func_00353FC0);
+            task_set(challenge_quit_to_menu);
         } else {
-            D_009E9738 = 1;
-            D_009E9730 = D_009E9720;
-            D_01DDE8E8 = 1;
-            func_00301AE0(0, 9);
-            func_003059E0(func_003066E0);
+            g_paused = 1;
+            g_pause_side = g_player_side;
+            g_question_answer = 1;
+            menu_page_load(0, 9);
+            pause_function_set(pause_retry_ask);
         }
     }
-    if (D_01DDE7E0 > 0x20) {
-        D_01DDE7E0 = 0x20;
+    if (g_curtain_height > 0x20) {
+        g_curtain_height = 0x20;
     }
-    func_00302EA0(0, -16, -2, 0x280, D_01DDE7E0 * 8, 0, 0, 0x20, 0x20, 0xFF, 0, 1);
-    func_00302EA0(0, 0x1D0 - D_01DDE7E0 * 8, -2, 0x280, D_01DDE7E0 * 8, 0, 0, 0x20, 0x20, 0xFF, 0, 1);
+    menu_quad_add(0, -16, -2, 0x280, g_curtain_height * 8, 0, 0, 0x20, 0x20, 0xFF, 0, 1);
+    menu_quad_add(0, 0x1D0 - g_curtain_height * 8, -2, 0x280, g_curtain_height * 8, 0, 0, 0x20, 0x20, 0xFF, 0, 1);
 }

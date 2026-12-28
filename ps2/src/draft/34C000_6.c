@@ -3,18 +3,18 @@
 
 #include "game/types.h"
 
-extern s32 D_01DEDDC0[];
+extern s32 g_lobby_packet[];
 
-extern void func_002099E0(void (*)(void), s32);
-extern void func_00343460(void (*)(void));
-extern void func_0034B870(void);
-extern void func_0034BFA0(s32, s32, s32);
-extern void func_0034CC70(void);
-extern void func_0034CCC0(void);
+extern void network_draw_task_set(void (*)(void), s32);
+extern void network_slide_in_then(void (*)(void));
+extern void own_ranking_draw(void);
+extern void own_ranking_read(s32, s32, s32);
+extern void own_ranking_received_3(void);
+extern void own_ranking_input(void);
 
 /* 0x34CC70 */
-void func_0034CC70(void) {
-    func_0034BFA0(2, *(s32 *)((s32)D_01DEDDC0 + 4), (s32)D_01DEDDC0 + 16);
-    func_002099E0(func_0034B870, 1);
-    func_00343460(func_0034CCC0);
+void own_ranking_received_3(void) {
+    own_ranking_read(2, *(s32 *)((s32)g_lobby_packet + 4), (s32)g_lobby_packet + 16);
+    network_draw_task_set(own_ranking_draw, 1);
+    network_slide_in_then(own_ranking_input);
 }

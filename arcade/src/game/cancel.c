@@ -28,18 +28,18 @@ typedef struct {
 typedef struct ftr {
     short x;                    /* 0 */
     short y;                    /* 2 */
-    float f4;                   /* 4 */
+    float z;                    /* 4 */
     char b8;                    /* 8 */
     char unk9;
-    short w10;                  /* 10 */
-    short w12;                  /* 12 */
-    short w14;                  /* 14 */
-    char unk16[2];
-    short w18;                  /* 18 */
+    short last_x;               /* 10 */
+    short last_y;               /* 12 */
+    short motion_x;             /* 14 */
+    char motion_y[2];
+    short cam_x;                /* 18 */
     short w20;                  /* 20 */
     char unk22[2];
-    long l24;                   /* 24 */
-    long l28;                   /* 28 */
+    long vx;                    /* 24 */
+    long vy;                    /* 28 */
     long l32;                   /* 32 */
     char unk36[4];
     long l40;                   /* 40: where it holds who it carries */
@@ -47,21 +47,21 @@ typedef struct ftr {
     unsigned char b48;          /* 48 */
     unsigned char b49;          /* 49 */
     char unk50[10];
-    short w60;                  /* 60 */
-    short w62;                  /* 62 */
-    long l64;                   /* 64 */
-    long l68;                   /* 68 */
-    long l72;                   /* 72 */
-    long l76;                   /* 76 */
+    short base_x;               /* 60 */
+    short base_y;               /* 62 */
+    long push_x;                /* 64 */
+    long push_y;                /* 68 */
+    long frac_x;                /* 72 */
+    long frac_y;                /* 76 */
     union {
         long l;
         short w;
     } push;                     /* 80: how far it pushes */
     char unk84[56];
-    unsigned char b140;         /* 140 */
+    unsigned char flips;        /* 140 */
     char unk141[3];
-    float f144;                 /* 144 */
-    float f148;                 /* 148 */
+    float scale_x;              /* 144 */
+    float scale_y;              /* 148 */
     char unk152[4];
     long l156;                  /* 156 */
     long l160;                  /* 160 */
@@ -76,20 +76,20 @@ typedef struct ftr {
     char b216;                  /* 216 */
     char b217;                  /* 217 */
     char unk218[2];
-    unsigned long l220;         /* 220: its id */
+    unsigned long id;           /* 220: its id */
     char unk224[4];
     unsigned long l228;         /* 228 */
     char unk232[2];
-    unsigned short w234;        /* 234: its character */
-    unsigned short w236;        /* 236 */
-    char unk238[2];
-    short w240;                 /* 240: its action */
-    unsigned short w242;        /* 242: the action asked for */
-    char unk244[2];
-    unsigned char b246;         /* 246: a state asked for, 255 none */
-    unsigned char b247;         /* 247 */
+    unsigned short chr;         /* 234: its character */
+    unsigned short action;      /* 236 */
+    char last_action[2];
+    short new_action;           /* 240: its action */
+    unsigned short queued_action; /* 242: the action asked for */
+    char queued_action2[2];
+    unsigned char asked_state;  /* 246: a state asked for, 255 none */
+    unsigned char form;         /* 247 */
     char unk248[268];
-    unsigned char b516;         /* 516 */
+    unsigned char doing;        /* 516 */
     char unk517[99];
     char mot[8];                /* 616 */
     unsigned long l624;         /* 624 */
@@ -121,16 +121,16 @@ typedef struct ftr {
     unsigned char b862;         /* 862 */
     unsigned char b863;         /* 863 */
     long l864;                  /* 864 */
-    struct ftr *p868;           /* 868: who it throws */
-    unsigned char b872;         /* 872: the throw's row */
+    struct ftr *throws_who;     /* 868: who it throws */
+    unsigned char throw_row;    /* 872: the throw's row */
     unsigned char b873;         /* 873 */
     char unk874[2];
-    unsigned char b876;         /* 876: 2 while it is thrown */
+    unsigned char is_thrown;    /* 876: 2 while it is thrown */
     unsigned char b877;         /* 877 */
     unsigned char b878;         /* 878 */
-    unsigned char b879;         /* 879 */
+    unsigned char attack_row;   /* 879 */
     long l880;                  /* 880 */
-    struct ftr *p884;           /* 884: who throws it */
+    struct ftr *thrown_by;      /* 884: who throws it */
     unsigned char b888;         /* 888: its kind */
     unsigned char b889;         /* 889 */
     char unk890[2];
@@ -160,17 +160,17 @@ typedef struct ftr {
     char unk1222[37];
     unsigned char b1259;        /* 1259 */
     char unk1260[4];
-    unsigned char b1264;        /* 1264: 128 out of the round */
+    unsigned char round_flags;  /* 1264: 128 out of the round */
     char unk1265[27];
     short w1292;                /* 1292 */
     char unk1294[2];
     unsigned short *pc;         /* 1296: the script's next word */
     char b1300;                 /* 1300 */
     char unk1301[3];
-    struct ftr *p1304;          /* 1304: who hit it */
-    struct ftr *p1308;          /* 1308 */
+    struct ftr *hit_by;         /* 1304: who hit it */
+    struct ftr *opponent;       /* 1308 */
     HIT h;                      /* 1312: the hit it takes */
-    unsigned long l1328;        /* 1328 */
+    unsigned long throw_flags;  /* 1328 */
     unsigned short w1332;       /* 1332 */
     char unk1334[2];
     unsigned long l1336;        /* 1336 */
@@ -199,15 +199,15 @@ typedef struct ftr {
     struct {
         char unk0[28];
         TASK *t28;              /* 28 */
-    } *p1500;                   /* 1500 */
-    unsigned short w1504;       /* 1504 */
+    } *own_task;                /* 1500 */
+    unsigned short end_flags;   /* 1504 */
     unsigned short w1506;       /* 1506 */
-    unsigned char b1508;        /* 1508 */
+    unsigned char slot;         /* 1508 */
     char unk1509[7];
-    short w1516;                /* 1516 */
-    short w1518;                /* 1518 */
+    short offset_x;             /* 1516 */
+    short offset_y;             /* 1518 */
     char b1520;                 /* 1520 */
-    char b1521;                 /* 1521 */
+    char helper_slot;           /* 1521 */
     char unk1522[2];
     struct ftr *p1524;          /* 1524 */
     char x1528[4];              /* 1528 */
@@ -228,33 +228,33 @@ typedef struct {
 typedef struct {
     char unk0[5];
     unsigned char members;      /* 5 */
-    unsigned char b6;           /* 6 */
-    unsigned char b7;           /* 7 */
+    unsigned char won;          /* 6 */
+    unsigned char hits;         /* 7 */
     char unk8[4];
     unsigned long flags;        /* 12 */
     char unk16[2];
-    unsigned short w18;         /* 18 */
+    unsigned short script_flags; /* 18 */
     char unk20[20];
     unsigned char order[3];     /* 40 */
     char unk43[41];
-    TASK *t84;                  /* 84 */
-    TASK *t88;                  /* 88 */
-    TASK *t92[3];               /* 92 */
+    TASK *floor_task;           /* 84 */
+    TASK *side_task;            /* 88 */
+    TASK *controls[3];          /* 92 */
     TASK *tasks[3];             /* 104 */
     char unk116[36];
-    TASK *t152[6];              /* 152 */
-    TASK *t176[8];              /* 176: the partners' tasks */
-    TASK *t208[8];              /* 208 */
-    char unk240[12];
+    TASK *helpers[6];           /* 152 */
+    TASK *bullet_controls[8];   /* 176: the partners' tasks */
+    TASK *bullets[8];           /* 208 */
+    char afterimages[12];
     MEMBER team[3];             /* 252 */
     char unk348[156];
 } PLAYER;
-extern PLAYER g_8C27CBA4[4];
-char *f_8C0BCA26(short ch);
+extern PLAYER g_teams[4];
+char *character_links(short ch);
 
 /* the character's state for a motion: the high nibble of a byte in its motion table,
  * turned into the flags the box tests read */
-unsigned char f_8C0B6388(long ch, unsigned char a, short b)
+unsigned char motion_state_flags(long ch, unsigned char a, short b)
 {
     unsigned char v = 0;
     char *base;
@@ -267,7 +267,7 @@ unsigned char f_8C0B6388(long ch, unsigned char a, short b)
     };
 
     idx = (unsigned short)b + 80;
-    if ((base = f_8C0BCA26(ch)) != 0) {
+    if ((base = character_links(ch)) != 0) {
         p = (unsigned short *)base;
         off = p[a];
         if (off == 0xFFFF) {
@@ -283,12 +283,12 @@ unsigned char f_8C0B6388(long ch, unsigned char a, short b)
     return tab[(v & 240) >> 4];
 }
 
-unsigned short f_8C0B6960(FTR *a, unsigned long m);
-unsigned short f_8C0B66CC(FTR *a, unsigned long m);
+unsigned short link_state_flag2(FTR *a, unsigned long m);
+unsigned short link_state_flag(FTR *a, unsigned long m);
 
 /* may the fighter go from its motion to motion b?  The motion table's links
  * from the current motion are walked, and each allowed one is tested */
-long f_8C0B6440(FTR *a, unsigned short b, long c)
+long motion_can_link(FTR *a, unsigned short b, long c)
 {
     unsigned short *q2;
     char *base;
@@ -311,11 +311,11 @@ long f_8C0B6440(FTR *a, unsigned short b, long c)
     long v;
     long i;
 
-    ia = a->w236 + 80;
+    ia = a->action + 80;
     ib = b + 80;
-    base = f_8C0BCA26(a->w234);
+    base = character_links(a->chr);
     p = (unsigned short *)base;
-    off = p[a->b247];
+    off = p[a->form];
     if (off == 0xFFFF) {
         off = *p;
     }
@@ -376,9 +376,9 @@ l1:                         /* a label: SHC forgets what its registers hold */
             if (ok) {
                 r = 0;
                 if (c) {
-                    r = f_8C0B6960(a, m2);
+                    r = link_state_flag2(a, m2);
                 } else {
-                    r = f_8C0B66CC(a, m2);
+                    r = link_state_flag(a, m2);
                 }
                 if (r) {
                     return r;
@@ -389,10 +389,10 @@ l1:                         /* a label: SHC forgets what its registers hold */
     return 0;
 }
 
-unsigned long f_8C0B6C04(FTR *a);
+unsigned long partners_doing(FTR *a);
 
 /* the cancel a link asks for: is the fighter in a state that allows it? */
-unsigned short f_8C0B66CC(FTR *a, unsigned long m)
+unsigned short link_state_flag(FTR *a, unsigned long m)
 {
     if (m & 0x8000) {
         return 0x8000;
@@ -438,12 +438,12 @@ unsigned short f_8C0B66CC(FTR *a, unsigned long m)
         }
     }
     if (m & 64) {
-        if (f_8C0B6C04(a) & 2) {
+        if (partners_doing(a) & 2) {
             return 64;
         }
     }
     if (m & 32) {
-        if (f_8C0B6C04(a) & 1) {
+        if (partners_doing(a) & 1) {
             return 32;
         }
     }
@@ -469,7 +469,7 @@ unsigned short f_8C0B66CC(FTR *a, unsigned long m)
 }
 
 /* the same, for the other kind of link */
-unsigned short f_8C0B6960(FTR *a, unsigned long m)
+unsigned short link_state_flag2(FTR *a, unsigned long m)
 {
     if (m & 0x8000) {
         return 0x8000;
@@ -515,12 +515,12 @@ unsigned short f_8C0B6960(FTR *a, unsigned long m)
         }
     }
     if (m & 64) {
-        if (f_8C0B6C04(a) & 2) {
+        if (partners_doing(a) & 2) {
             return 64;
         }
     }
     if (m & 32) {
-        if (f_8C0B6C04(a) & 1) {
+        if (partners_doing(a) & 1) {
             return 32;
         }
     }
@@ -548,7 +548,7 @@ unsigned short f_8C0B6960(FTR *a, unsigned long m)
 }
 
 /* what the fighter's partners on the field are doing: 2 if one is ..., 1 if one is ... */
-unsigned long f_8C0B6C04(FTR *a)
+unsigned long partners_doing(FTR *a)
 {
     long i;
     TASK *t;
@@ -560,14 +560,14 @@ unsigned long f_8C0B6C04(FTR *a)
     unsigned long r;
 
     r = 0;
-    s = (a->l220 & 12) >> 2;
-    m = (a->l220 & 48) >> 4;
+    s = (a->id & 12) >> 2;
+    m = (a->id & 48) >> 4;
     for (i = 0; i < 8; i++) {
-        t = g_8C27CBA4[s].t208[i];
+        t = g_teams[s].bullets[i];
         if (t) {
             b = t->work;
-            s2 = (a->l220 & 12) >> 2;
-            m2 = (a->l220 & 48) >> 4;
+            s2 = (a->id & 12) >> 2;
+            m2 = (a->id & 48) >> 4;
             if (s == s2 && m == m2) {
                 if ((b->fl[2] & 0x80000) && (b->fl[2] & 0x20000)) {
                     r |= 2;

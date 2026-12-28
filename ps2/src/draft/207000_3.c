@@ -18,57 +18,57 @@ typedef struct {
     u8 k502;
 } G_207F10;
 
-extern G_207F10 *D_01C09BF8;
+extern G_207F10 *g_colorset;
 extern s16 D_0039A368[];
 extern s16 D_0039A370[];
 extern s16 D_0039A378[];
-extern s32 *D_01C0A488;
-extern s32 D_009BE688;
+extern s32 *g_text_packet;
+extern s32 g_dma_gif;
 extern s32 D_009EB7E8;
-extern s32 D_01C0A060;
+extern s32 g_menu_layers;
 extern s32 D_01C0A068;
-extern s8 *D_01C0A480;
+extern s8 *g_text_packet_at;
 extern u8 D_0039A360[][3];
-extern u8 D_01DDE818;
+extern u8 g_menu_step;
 
-extern void func_00102810(s32, void *);
-extern void func_0010CEE0(s32);
-extern void func_002076C0(void);
-extern void func_00207CF0(s16 *, s16 *, u8, u8, u8, u8);
-extern void func_00207F10(void);
-extern void func_0020C180(s32);
-extern void func_0020C440(s32, s32);
-extern void func_00303440(void);
+extern void sceDmaSend(s32, void *);
+extern void ps2_FlushCache(s32);
+extern void colorset_fighter_frame_draw(void);
+extern void colorset_rectangle_draw(s16 *, s16 *, u8, u8, u8, u8);
+extern void colorset_screen_draw(void);
+extern void menu_background_draw(s32);
+extern void menu_texture_page_send(s32, s32);
+extern void menu_quads_frame(void);
 
 /* 0x207F10 */
-void func_00207F10(void) {
+void colorset_screen_draw(void) {
     s32 i;
     s16 ys[4] = {40, 40, 0, 0};
-    ys[3] = (ys[2] = (D_01C09BF8->k502 * 16) + 0x3C);
-    func_00207CF0(D_0039A368, D_0039A370, 0, 0, 0, 0x40);
-    func_00303440();
-    if (D_01C0A060 & 1) {
-        func_0020C180(D_009EB7E8);
+    ys[3] = (ys[2] = (g_colorset->k502 * 16) + 0x3C);
+    colorset_rectangle_draw(D_0039A368, D_0039A370, 0, 0, 0, 0x40);
+    menu_quads_frame();
+    if (g_menu_layers & 1) {
+        menu_background_draw(D_009EB7E8);
     }
-    if (D_01DDE818) {
-        func_00207CF0(D_0039A378, ys, 0x22, 0x22, 0x22, 0x80);
-        func_002076C0();
+    if (g_menu_step) {
+        colorset_rectangle_draw(D_0039A378, ys, 0x22, 0x22, 0x22, 0x80);
+        colorset_fighter_frame_draw();
     }
     if (D_01C0A068) {
         for (i = 0; i < 3; i++) {
-            func_0020C440(i, (*(D_0039A360 + D_01DDE818))[i]);
+            menu_texture_page_send(i, (*(D_0039A360 + g_menu_step))[i]);
         }
-        *((s128_1A0F90 *)D_01C0A488) = 0;
-        i = (D_01C0A480 - D_01C0A488) / 16;
-        *D_01C0A488 = i + 0x0FFFFFFF;
-        *((s128_1A0F90 *)(((s8 *)D_01C0A488) + (i * 16))) = 0;
-        *((s32 *)((i * 16) + ((s8 *)D_01C0A488))) = 0x70000000;
-        func_0010CEE0(0);
-        func_00102810(D_009BE688, D_01C0A488);
+        *((s128_1A0F90 *)g_text_packet) = 0;
+        i = (g_text_packet_at - g_text_packet) / 16;
+        *g_text_packet = i + 0x0FFFFFFF;
+        *((s128_1A0F90 *)(((s8 *)g_text_packet) + (i * 16))) = 0;
+        *((s32 *)((i * 16) + ((s8 *)g_text_packet))) = 0x70000000;
+        ps2_FlushCache(0);
+        sceDmaSend(g_dma_gif, g_text_packet);
     }
-    D_01C0A060 = 0;
+    g_menu_layers = 0;
     D_01C0A068 = 0;
-    D_01C0A480 = ((s8 *)D_01C0A488) + 0x10;
+    g_text_packet_at = ((s8 *)g_text_packet) + 0x10;
     while ((*((volatile s32 *)0x1000A000)) & 0x100) {
     }
 }

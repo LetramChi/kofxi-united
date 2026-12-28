@@ -42,6 +42,11 @@ not in this repository. The concert's banner in it is by Keku.
 `../port/src/anton.h` has the outlines of some letters of Anton, copyright 2020 The Anton Project Authors
 (https://github.com/googlefonts/AntonFont.git), under the SIL Open Font License 1.1: `port/res/Anton-OFL.txt`.
 
+## Noto Sans JP
+
+`port/src/skill_font.h` has the outlines of some letters of Noto Sans JP, copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name
+'Source', under the SIL Open Font License 1.1: `port/res/NotoSansJP-OFL.txt`.
+
 ## Archivo Black
 
 `../port/src/archivo.h` has the outlines of letters of Archivo Black, copyright 2017 The Archivo Black Project Authors

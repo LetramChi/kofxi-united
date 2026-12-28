@@ -12,11 +12,11 @@ typedef union {
 
 extern QW_1A7D60 D_01BEFC50[];
 extern QW_1A7D60 D_01BEFCC0[];
-extern s32 D_009BE688;
+extern s32 g_dma_gif;
 extern u8 D_009CB282;
 
-extern void func_00102810(s32, void *);
-extern void func_0010CEE0(s32);
+extern void sceDmaSend(s32, void *);
+extern void ps2_FlushCache(s32);
 extern void main_loop_tail(u8);
 
 /* 0x1A7D60 */
@@ -37,11 +37,11 @@ void main_loop_tail(u8 f) {
         D_01BEFC50[5].d[1] = 0x53;
         D_01BEFC50[6].q = 0;
         D_01BEFC50[6].w[0] = 0x70000000;
-        func_0010CEE0(0);
-        func_00102810(D_009BE688, D_01BEFC50);
+        ps2_FlushCache(0);
+        sceDmaSend(g_dma_gif, D_01BEFC50);
         while ((*((volatile s32 *)0x1000A000)) & 0x100) {
         }
-        func_0010CEE0(0);
-        func_00102810(D_009BE688, D_01BEFCC0);
+        ps2_FlushCache(0);
+        sceDmaSend(g_dma_gif, D_01BEFCC0);
     }
 }

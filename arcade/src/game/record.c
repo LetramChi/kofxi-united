@@ -37,45 +37,45 @@ typedef struct {
 } PLCHAR;                       /* 32 bytes: one of its three fighters */
 typedef struct {
     unsigned char b0;
-    unsigned char b1;
+    unsigned char on_floor;
     unsigned char b2;
     unsigned char b3;
     unsigned char b4;
-    unsigned char b5;
-    unsigned char b6;
-    unsigned char b7;
+    unsigned char members;
+    unsigned char won;
+    unsigned char hits;
     unsigned char b8;
     unsigned char b9;
-    unsigned char b10;
+    unsigned char played_by;
     long l12;
     unsigned char b16;
-    unsigned short w18;         /* 18: 1, 2 flags the scripts test and set */
-    short w20;
+    unsigned short script_flags; /* 18: 1, 2 flags the scripts test and set */
+    short wins;
     short w22;
     short w24;
     short w26;
     short w28[4];
     short w36;
     short w38;
-    unsigned char b40[3];
-    unsigned char b43;
+    unsigned char order[3];
+    unsigned char won_how;
     char unk44[12];
-    long l56[2];
+    long gauge[2];
     unsigned char b64[2];
-    long l68;
-    long l72;
-    long l76;
+    long score;
+    long combo_bonus;
+    long score_total;
     unsigned char b80;
-    long l84;
-    long l88;
-    long l92[3];
-    long l104[3];
+    long floor_task;
+    long side_task;
+    long controls[3];
+    long tasks[3];
     char unk116[12];
-    long l128[6];
-    long l152[6];
-    long l176[8];
-    long l208[8];
-    long l240[3];
+    long helper_controls[6];
+    long helpers[6];
+    long bullet_controls[8];
+    long bullets[8];
+    long afterimages[3];
     PLCHAR c[3];                /* 252 */
     PLHIT h[11];                /* 348 */
     char pad414[2];
@@ -101,12 +101,12 @@ typedef struct {
     short w484[4];
     unsigned char b492;
     char unk493[5];
-    unsigned char b498;
+    unsigned char special_finishes;
     long l500;
 } PLAYER;                       /* 504 bytes */
-extern unsigned char g_8C369E13;
+extern unsigned char g_setting_wins_limit;
 
-void f_8C094B9E(unsigned char n);
+void player_nothing(unsigned char n);
 unsigned long syTmrDiffCount(unsigned long a, unsigned long b);
 unsigned long syTmrCountToMicro(unsigned long c);
 void njPrint(long loc, const char *fmt, ...);
@@ -167,11 +167,11 @@ typedef struct {
     unsigned char b48;
     unsigned char b49;
     char unk50[10];
-    short w60;                  /* 60: where it was put */
-    short w62;
+    short base_x;               /* 60: where it was put */
+    short base_y;
     char unk64[8];
-    long l72;
-    long l76;
+    long frac_x;
+    long frac_y;
     char unk80[20];
     unsigned char b100;         /* 100: 1 only across, 2 only up and down */
     unsigned char b101;
@@ -186,20 +186,20 @@ typedef struct {
     short w134;
     short tx;                   /* 136: where it goes */
     short ty;
-    unsigned char b140;         /* 140: 1 down, 2 right */
+    unsigned char flips;        /* 140: 1 down, 2 right */
     char unk141[3];
     float scale;                /* 144: its size, across and up */
     float scale2;
     char unk152[68];
-    unsigned long l220;         /* 220: bits 2-3 its player */
+    unsigned long id;           /* 220: bits 2-3 its player */
     char unk224[10];
-    short w234;                 /* 234: its character */
-    unsigned short w236;
-    char unk238[2];
-    unsigned short w240;
-    unsigned short w242;
+    short chr;                  /* 234: its character */
+    unsigned short action;
+    char last_action[2];
+    unsigned short new_action;
+    unsigned short queued_action;
     char unk244[3];
-    unsigned char b247;
+    unsigned char form;
     char unk248[368];
     MOTST mot;                  /* 616 */
     char unk644[204];
@@ -240,12 +240,12 @@ typedef struct {
     short w1248[5];
     unsigned char b1258;
     char unk1259[245];
-    unsigned short w1504;
+    unsigned short end_flags;
     char unk1506[2];
-    unsigned char b1508;
+    unsigned char slot;
     char unk1509[11];
     unsigned char b1520;
-    unsigned char b1521;
+    unsigned char helper_slot;
     char unk1522[2];
     long l1524;
     char x1528[4];
@@ -257,20 +257,20 @@ typedef struct TASK {
     char unk20[12];
     short w32;
 } TASK;
-void f_8C0A4A78(FTR *o);
-void f_8C0B08A0(FTR *o);
-void f_8C0B15DC(TASK *t);
-short f_8C09DF02(FTR *o);
-void f_8C06EAE4(FTR *o);
-void f_8C079850(void);
-void f_8C079B32(void (*func)(TASK *t), TASK *t);
-void f_8C0A0906(void);
+void fighter_check_facing(FTR *o);
+void partner_throws_frame(FTR *o);
+void bullet_control_end(TASK *t);
+short script_wait_action(FTR *o);
+void action_start_own(FTR *o);
+void tasks_clear(void);
+void task_set(void (*func)(TASK *t), TASK *t);
+void sounds_cut_all(void);
 void sxSysStop(void);
-void f_8C0D9D60(void);
-void f_8C0C86E4(void);
-void f_8C0CDB98(TASK *t);
-void f_8C0C8758(unsigned long col);
-void f_8C0C8774(long x, ...);
+void game_reset_keep_screen(void);
+void fixed_font_palette(void);
+void scene_after_stage(TASK *t);
+void fixed_font_color(unsigned long col);
+void fixed_font_print(long x, ...);
 typedef struct {
     unsigned char b0;
     unsigned char b1;           /* 1: each player has its own credits */
@@ -280,9 +280,9 @@ void sxCreditGetSetting(SX_SETTING *s);
 void sxCreditGet(void *c);
 void sxCreditSetFlag(long f, unsigned char port);
 void sxSysCountStart(void);
-void f_8C0956E4(unsigned char n);
-void f_8C095718(unsigned char n);
-void f_8C095732(unsigned char n);
+void player_state0(unsigned char n);
+void player_state2(unsigned char n);
+void player_state3(unsigned char n);
 
 typedef struct {
     short top;
@@ -291,7 +291,7 @@ typedef struct {
     short right;
 } LIMITS;
 
-/* where helpers are made at random (like stevent.c's g_8C217F20) */
+/* where helpers are made at random (like stevent.c's g_object_area) */
 typedef struct {
     short x;
     short y;
@@ -306,105 +306,105 @@ typedef struct {
 } SHORT2;
 
 /* the file's variables, in the order they have in RAM (8C27CA80-8C27D3B0) */
-LIMITS g_8C27CA80;                      /* the screen's */
-unsigned char g_8C27CA88;
-unsigned char g_8C27CA89;
-unsigned short g_8C27CA8A;
-unsigned char g_8C27CA8C;
-short g_8C27CA8E[2];
-short g_8C27CA92[2];
-short g_8C27CA96;
+LIMITS g_screen_limits;                      /* the screen's */
+unsigned char g_credits_hidden;
+unsigned char g_join_forbidden;
+unsigned short g_records_made;
+unsigned char g_join_notices;
+short g_join_countdown[2];
+short g_continue_countdown[2];
+short g_wins_limit;
 long g_8C27CA98;
-char g_8C27CA9C;
-char g_8C27CA9D;
+char g_story_step;
+char g_stage_number;
 unsigned char g_8C27CA9E;
 unsigned char g_8C27CA9F;
 unsigned char g_8C27CAA0[1];            /* nothing refers to it */
 unsigned char g_8C27CAA1;
 unsigned char g_8C27CAA2;
 unsigned char g_8C27CAA3[1];            /* nothing refers to it */
-unsigned char g_8C27CAA4;
-unsigned long g_8C27CAA8[1];
+unsigned char g_scene_ending;
+unsigned long g_camera[1];
 unsigned char g_8C27CAAC[4];            /* nothing refers to it */
 SHORT2 g_8C27CAB0;
-short g_8C27CAB4;                       /* what the camera shows: top, bottom, left, right */
-short g_8C27CAB6;
-short g_8C27CAB8;
-short g_8C27CABA;
+short g_view_top;                       /* what the camera shows: top, bottom, left, right */
+short g_view_bottom;
+short g_view_left;
+short g_view_right;
 unsigned char g_8C27CABC[8];            /* nothing refers to it */
-unsigned long g_8C27CAC4[1];
+unsigned long g_camera_corner[1];
 short g_8C27CAC8;
 unsigned char g_8C27CACA[6];            /* nothing refers to it */
-short g_8C27CAD0;
+short g_camera_entrance;
 short g_8C27CAD2;
 unsigned char g_8C27CAD4[2];            /* nothing refers to it */
 char g_8C27CAD6;
 unsigned char g_8C27CAD7[133];          /* nothing refers to it */
-unsigned char g_8C27CB5C;
-unsigned char g_8C27CB5D;
-unsigned char g_8C27CB5E;
-unsigned char g_8C27CB5F;
+unsigned char g_sides_new;
+unsigned char g_sides_playing;
+unsigned char g_sides_out;
+unsigned char g_side_joined;
 unsigned char g_8C27CB60[1];            /* nothing refers to it */
 unsigned char g_8C27CB61;
-unsigned char g_8C27CB62;
-unsigned char g_8C27CB63;
-unsigned short g_8C27CB64;
-short g_8C27CB66;
+unsigned char g_credits_new_now;
+unsigned char g_credits_new;
+unsigned short g_scene_number;
+short g_scene_number_before;
 unsigned char g_8C27CB68[4];
-unsigned char g_8C27CB6C[4];
-unsigned char g_8C27CB70;
+unsigned char g_player_states[4];
+unsigned char g_sides_count;
 char g_8C27CB71;
-unsigned char g_8C27CB72[4];
+unsigned char g_continues_used[4];
 unsigned char g_8C27CB76[2];            /* nothing refers to it */
-short g_8C27CB78[6];
-long g_8C27CB84;
+short g_round_timer[6];
+long g_frame_count;
 unsigned char g_8C27CB88[4];            /* nothing refers to it */
-long g_8C27CB8C;
-long g_8C27CB90;
-unsigned long g_8C27CB94;
-long g_8C27CB98;
+long g_round_end_wait;
+long g_round_frames;
+unsigned long g_frame_start;
+long g_round_load_step;
 short g_8C27CB9C;
 unsigned char g_8C27CB9E[6];            /* nothing refers to it */
-PLAYER g_8C27CBA4[1];
-unsigned char g_8C27CD9C[1512];
-unsigned char g_8C27D384[4];
-unsigned char g_8C27D388;
-float g_8C27D38C;
+PLAYER g_teams[1];
+unsigned char g_second_team[1512];
+unsigned char g_name_entry_wanted[4];
+unsigned char g_fade_flags;
+float g_fade_level;
 unsigned char g_8C27D390;
-short g_8C27D392;
-unsigned char g_8C27D394;
+short g_round_balance;
+unsigned char g_round_won_by;
 unsigned long g_8C27D398;
 unsigned long g_8C27D39C;
 unsigned char g_8C27D3A0[4];            /* nothing refers to it */
-RNDPOS g_8C27D3A4;
+RNDPOS g_script_area;
 
-void f_8C0948FC(void)
+void level_from_setting(void)
 {
-    switch (g_8C369E13) {
+    switch (g_setting_wins_limit) {
     case 0:
-        g_8C27CA96 = -1;
+        g_wins_limit = -1;
         break;
     case 1:
-        g_8C27CA96 = 10;
+        g_wins_limit = 10;
         break;
     case 2:
-        g_8C27CA96 = 20;
+        g_wins_limit = 20;
         break;
     case 3:
-        g_8C27CA96 = 30;
+        g_wins_limit = 30;
         break;
     case 4:
-        g_8C27CA96 = 1;
+        g_wins_limit = 1;
         break;
     }
 }
 
-void f_8C094958(long n)
+void combo_moves_clear(long n)
 {
     long i;
     PLAYER *p;
 
-    p = &g_8C27CBA4[n];
+    p = &g_teams[n];
     for (i = 0; i < 11; i++) {
         p->h[i].w0 = 0;
         p->h[i].w2 = 0;
@@ -412,12 +412,12 @@ void f_8C094958(long n)
     }
 }
 
-void f_8C0949D0(long n)
+void player_counts_clear(long n)
 {
     long i;
     PLAYER *p;
 
-    p = &g_8C27CBA4[n];
+    p = &g_teams[n];
     p->b492 = 255;
     p->w452 = 0;
     for (i = 0; i < 5; i++) {
@@ -454,29 +454,29 @@ void f_8C0949D0(long n)
     p->b492 = 0;
 }
 
-void f_8C094B72(void)
+void players_nothing(void)
 {
     unsigned char i;
 
     for (i = 0; i < 4; i++) {
-        f_8C094B9E(i);
+        player_nothing(i);
     }
 }
 
-void f_8C094B9E(unsigned char n)
+void player_nothing(unsigned char n)
 {
 }
 
-void f_8C094BAC(long a, unsigned char b)
+void player_nothing_b(long a, unsigned char b)
 {
 }
 
-void f_8C094BBC(unsigned char n)
+void player_nothing_c(unsigned char n)
 {
 }
 
 /* a player's record, as new */
-void f_8C094BCA(long n)
+void player_reset(long n)
 {
     long unused;
     long i;
@@ -484,31 +484,31 @@ void f_8C094BCA(long n)
     PLAYER *p;
     PLCHAR *c;
 
-    p = &g_8C27CBA4[n];
+    p = &g_teams[n];
     p->b0 = 0;
-    p->b1 = 0;
+    p->on_floor = 0;
     p->b2 = 0;
     p->b3 = 0;
     p->b4 = 255;
-    p->b6 = 255;
-    p->b7 = 0;
+    p->won = 255;
+    p->hits = 0;
     p->b8 = 0;
     p->b9 = 0;
     p->l12 = 0;
     p->b16 = 0;
-    p->w18 = 0;
-    p->w20 = 0;
+    p->script_flags = 0;
+    p->wins = 0;
     p->w22 = 0;
     p->w24 = 0;
     p->w26 = 0;
-    p->l68 = 0;
-    p->l72 = 0;
-    p->l76 = 0;
+    p->score = 0;
+    p->combo_bonus = 0;
+    p->score_total = 0;
     p->b80 = 0;
-    p->b5 = 3;
-    p->b43 = 0;
-    p->l84 = 0;
-    p->l88 = 0;
+    p->members = 3;
+    p->won_how = 0;
+    p->floor_task = 0;
+    p->side_task = 0;
     for (i = 0; i < 4; i++) {
         p->w28[i] = 0;
     }
@@ -535,40 +535,40 @@ void f_8C094BCA(long n)
         c->b25 = 0;
         c->w26 = 0;
         c->w28 = 0;
-        p->b40[i] = 255;
-        p->l92[i] = 0;
-        p->l104[i] = 0;
-        p->l240[i] = 0;
+        p->order[i] = 255;
+        p->controls[i] = 0;
+        p->tasks[i] = 0;
+        p->afterimages[i] = 0;
     }
     for (j = 0; j < 6; j++) {
-        p->l128[j] = 0;
-        p->l152[j] = 0;
+        p->helper_controls[j] = 0;
+        p->helpers[j] = 0;
     }
     for (j = 0; j < 8; j++) {
-        p->l176[j] = 0;
-        p->l208[j] = 0;
+        p->bullet_controls[j] = 0;
+        p->bullets[j] = 0;
     }
     for (j = 0; j < 2; j++) {
-        p->l56[j] = 0;
+        p->gauge[j] = 0;
         p->b64[j] = 0;
     }
-    f_8C094958(n);
-    f_8C0949D0(n);
-    p->b498 = 0;
+    combo_moves_clear(n);
+    player_counts_clear(n);
+    p->special_finishes = 0;
     p->l500 = 0;
 }
 
-void f_8C094E78(long n)
+void player_out(long n)
 {
     PLAYER *p;
 
-    p = &g_8C27CBA4[n];
-    p->b10 = 0;
-    f_8C094BCA(n);
+    p = &g_teams[n];
+    p->played_by = 0;
+    player_reset(n);
 }
 
 /* all four, as new */
-void f_8C094E9E(void)
+void players_reset(void)
 {
     long i;
     long unused;
@@ -576,14 +576,14 @@ void f_8C094E9E(void)
 
     for (i = 0; i < 4; i++) {
         g_8C27CB68[i] = 0;
-        g_8C27CB6C[i] = 0;
-        g_8C27CB72[i] = 0;
-        f_8C094E78(i);
+        g_player_states[i] = 0;
+        g_continues_used[i] = 0;
+        player_out(i);
     }
 }
 
 /* a set of numbered flags, 32 to a long */
-long f_8C094EE4(unsigned long *bits, unsigned short n)
+long bit_is_set(unsigned long *bits, unsigned short n)
 {
     long bit;
     unsigned long word;
@@ -597,7 +597,7 @@ long f_8C094EE4(unsigned long *bits, unsigned short n)
     }
 }
 
-void f_8C094F46(unsigned long *bits, unsigned short n)
+void bit_set(unsigned long *bits, unsigned short n)
 {
     long bit;
     unsigned long word;
@@ -607,7 +607,7 @@ void f_8C094F46(unsigned long *bits, unsigned short n)
     bits[word] |= 1 << bit;
 }
 
-void f_8C094F8E(unsigned long *bits, unsigned short n)
+void bit_clear(unsigned long *bits, unsigned short n)
 {
     long bit;
     unsigned long word;
@@ -618,17 +618,17 @@ void f_8C094F8E(unsigned long *bits, unsigned short n)
 }
 
 /* timing a stretch of code */
-void f_8C094FD8(void)
+void stopwatch_start(void)
 {
     g_8C27D398 = syTmrGetCount();
 }
 
-void f_8C094FF4(void)
+void stopwatch_stop(void)
 {
     g_8C27D39C = syTmrGetCount();
 }
 
-void f_8C095010(void)
+void stopwatch_print(void)
 {
     unsigned long t;
 
@@ -638,29 +638,29 @@ void f_8C095010(void)
 }
 
 /* milliseconds since the frame's mark */
-float f_8C095064(void)
+float frame_time_ms(void)
 {
     unsigned long now;
     unsigned long d;
     float r;
 
     now = syTmrGetCount();
-    d = syTmrDiffCount(g_8C27CB94, now);
+    d = syTmrDiffCount(g_frame_start, now);
     d = syTmrCountToMicro(d);
     r = (float)d / 1000.0f;
     return r;
 }
 
 /* go to another part of the game */
-void f_8C0950CC(short n)
+void scene_number_set(short n)
 {
-    g_8C27CB66 = g_8C27CB64;
-    g_8C27CB64 = n;
-    g_8C27CAA4 = 0;
+    g_scene_number_before = g_scene_number;
+    g_scene_number = n;
+    g_scene_ending = 0;
 }
 
 /* something that must not happen: stop here */
-void f_8C0950EE(void)
+void halt(void)
 {
     long x;
 
@@ -670,7 +670,7 @@ void f_8C0950EE(void)
 }
 
 /* 8.8 fixed point to float */
-float f_8C095110(unsigned short n)
+float fixed8_to_float(unsigned short n)
 {
     float r;
     unsigned char b[2];
@@ -682,7 +682,7 @@ float f_8C095110(unsigned short n)
 }
 
 /* float to 16.16 */
-long f_8C095156(float f)
+long to_fixed(float f)
 {
     long r;
 
@@ -691,7 +691,7 @@ long f_8C095156(float f)
 }
 
 /* 16.16 to float */
-float f_8C095180(long n)
+float fixed_to_float(long n)
 {
     float r;
     long unused;
@@ -701,7 +701,7 @@ float f_8C095180(long n)
 }
 
 /* a signed 8.8 number as a signed 16.8 one */
-long f_8C0951A8(short n)
+long fixed8_widen(short n)
 {
     long r;
 
@@ -712,72 +712,72 @@ long f_8C0951A8(short n)
     return r;
 }
 
-void f_8C09520E(TASK *t);
-void f_8C0952B0(TASK *t);
+void board_error_restart(TASK *t);
+void coin_error_show(TASK *t);
 
-void f_8C0951D8(TASK *t)
+void board_error_start(TASK *t)
 {
-    f_8C079850();
-    f_8C0A0906();
+    tasks_clear();
+    sounds_cut_all();
     njSetBackColor(0, 0, 0);
-    f_8C0950CC(5);
-    f_8C079B32(f_8C09520E, t);
+    scene_number_set(5);
+    task_set(board_error_restart, t);
 }
 
-void f_8C09520E(TASK *t)
+void board_error_restart(TASK *t)
 {
     sxSysStop();
-    f_8C0D9D60();
-    f_8C079B32(f_8C0CDB98, t);
+    game_reset_keep_screen();
+    task_set(scene_after_stage, t);
     return;
 }
 
 /* the coin mechanism failed */
-void f_8C09525C(TASK *t)
+void coin_error_start(TASK *t)
 {
-    f_8C079850();
-    f_8C0A0906();
+    tasks_clear();
+    sounds_cut_all();
     njSetBackColor(0, 0, 0);
-    f_8C0950CC(6);
-    f_8C0C86E4();
-    f_8C079B32(f_8C0952B0, t);
+    scene_number_set(6);
+    fixed_font_palette();
+    task_set(coin_error_show, t);
 }
 
-void f_8C0952B0(TASK *t)
+void coin_error_show(TASK *t)
 {
-    f_8C0C8758(-1);
-    f_8C0C8774(15, 16, "COIN ERROR");
+    fixed_font_color(-1);
+    fixed_font_print(15, 16, "COIN ERROR");
 }
 
-void f_8C0952DA(void)
+void players_state_keep(void)
 {
     unsigned char i;
 
-    for (i = 0; i < g_8C27CB70; i++) {
-        g_8C27CB68[i] = g_8C27CB6C[i];
+    for (i = 0; i < g_sides_count; i++) {
+        g_8C27CB68[i] = g_player_states[i];
     }
 }
 
-void f_8C095324(unsigned char n)
+void continue_count(unsigned char n)
 {
-    if ((1 << n) & g_8C27CB5E) {
-        g_8C27CB72[n]++;
+    if ((1 << n) & g_sides_out) {
+        g_continues_used[n]++;
     }
 }
 
-void f_8C09535C(unsigned char n)
+void other_player_mark(unsigned char n)
 {
     unsigned char b;
 
-    if ((g_8C27CB5E & 3) == 3) {
-        b = g_8C27CB5E;
+    if ((g_sides_out & 3) == 3) {
+        b = g_sides_out;
         b &= ~(1 << n);
-        g_8C27CA8C |= b;
+        g_join_notices |= b;
     }
 }
 
 /* once a frame: count the time of those playing and tell the board who is playing */
-void f_8C095398(void)
+void play_time_frame(void)
 {
     SX_SETTING set;
     char cr[48];
@@ -789,8 +789,8 @@ void f_8C095398(void)
     sxCreditGetSetting(&set);
     sxCreditGet(cr);
     for (j = 0; j < 4; j++) {
-        if ((1 << j) & g_8C27CB5D) {
-            p = &g_8C27CBA4[j];
+        if ((1 << j) & g_sides_playing) {
+            p = &g_teams[j];
             if (p->l416 < 0xFFFFFFFF) {
                 p->l416++;
             } else {
@@ -799,9 +799,9 @@ void f_8C095398(void)
         }
     }
     for (i = 0; i < 4; i++) {
-        st = g_8C27CB6C[i];
+        st = g_player_states[i];
         if (set.b1 == 0) {
-            if (g_8C27CB6C[i] != g_8C27CB68[i]) {
+            if (g_player_states[i] != g_8C27CB68[i]) {
                 switch (st) {
                 case 0:
                     break;
@@ -821,7 +821,7 @@ void f_8C095398(void)
                 }
             }
         } else {
-            if (g_8C27CB6C[i] != g_8C27CB68[i]) {
+            if (g_player_states[i] != g_8C27CB68[i]) {
                 switch (st) {
                 case 0:
                     break;
@@ -844,149 +844,149 @@ void f_8C095398(void)
     }
 }
 
-void f_8C095568(void)
+void players_all_out(void)
 {
     long i;
 
-    if (g_8C27CB5D) {
-        g_8C27CB5E = g_8C27CB5D;
+    if (g_sides_playing) {
+        g_sides_out = g_sides_playing;
     }
-    g_8C27CB5D = 0;
-    g_8C27CB5C = 0;
+    g_sides_playing = 0;
+    g_sides_new = 0;
     g_8C27CB61 = 0;
-    for (i = 0; i < g_8C27CB70; i++) {
-        g_8C27CBA4[i].b10 = 0;
+    for (i = 0; i < g_sides_count; i++) {
+        g_teams[i].played_by = 0;
     }
 }
 
-void f_8C0955CA(void)
+void players_state_reset(void)
 {
     unsigned char i;
 
-    for (i = 0; i < g_8C27CB70; i++) {
-        f_8C0956E4(i);
+    for (i = 0; i < g_sides_count; i++) {
+        player_state0(i);
     }
 }
 
-void f_8C095600(void)
+void players_out_state2(void)
 {
     unsigned char i;
 
-    for (i = 0; i < g_8C27CB70; i++) {
-        if ((1 << i) & g_8C27CB5E) {
-            g_8C27CA8C &= ~(1 << i);
-            g_8C27CA8C &= ~(1 << (i + 2));
-            f_8C095718(i);
+    for (i = 0; i < g_sides_count; i++) {
+        if ((1 << i) & g_sides_out) {
+            g_join_notices &= ~(1 << i);
+            g_join_notices &= ~(1 << (i + 2));
+            player_state2(i);
         }
     }
 }
 
-void f_8C095668(void)
+void players_out_state3(void)
 {
     unsigned char i;
 
-    for (i = 0; i < g_8C27CB70; i++) {
-        if ((1 << i) & g_8C27CB5E) {
-            g_8C27CA8C &= ~(1 << i);
-            g_8C27CA8C &= ~(1 << (i + 2));
-            f_8C095732(i);
+    for (i = 0; i < g_sides_count; i++) {
+        if ((1 << i) & g_sides_out) {
+            g_join_notices &= ~(1 << i);
+            g_join_notices &= ~(1 << (i + 2));
+            player_state3(i);
         }
     }
 }
 
 /* a player's state for the board: 0 out, 2 and 3 playing */
-void f_8C0956E4(unsigned char n)
+void player_state0(unsigned char n)
 {
-    g_8C27CB6C[n] = 0;
-    g_8C27CB5E &= ~(1 << n);
+    g_player_states[n] = 0;
+    g_sides_out &= ~(1 << n);
 }
 
-void f_8C095718(unsigned char n)
+void player_state2(unsigned char n)
 {
-    g_8C27CB6C[n] = 2;
+    g_player_states[n] = 2;
 }
 
-void f_8C095732(unsigned char n)
+void player_state3(unsigned char n)
 {
-    g_8C27CB6C[n] = 3;
+    g_player_states[n] = 3;
 }
 
-void f_8C095750(void)
+void join_allow(void)
 {
-    g_8C27CA88 &= 0xFC;
-    g_8C27CA89 &= 0xFC;
+    g_credits_hidden &= 0xFC;
+    g_join_forbidden &= 0xFC;
 }
 
-void f_8C09576C(unsigned char n)
+void join_allow_side(unsigned char n)
 {
     unsigned char m;
 
-    g_8C27CA88 &= 0xFC;
+    g_credits_hidden &= 0xFC;
     m = 1 << n;
-    g_8C27CA89 &= ~m;
+    g_join_forbidden &= ~m;
 }
 
-void f_8C0957A0(void)
+void join_allow_quiet(void)
 {
-    g_8C27CA88 |= 2;
-    g_8C27CA88 &= 0xFE;
-    g_8C27CA89 &= 0xFC;
+    g_credits_hidden |= 2;
+    g_credits_hidden &= 0xFE;
+    g_join_forbidden &= 0xFC;
 }
 
-void f_8C0957C4(unsigned char n)
+void join_allow_side_quiet(unsigned char n)
 {
     unsigned char m;
 
-    g_8C27CA88 |= 2;
-    g_8C27CA88 &= 0xFE;
+    g_credits_hidden |= 2;
+    g_credits_hidden &= 0xFE;
     m = 1 << n;
-    g_8C27CA89 &= ~m;
+    g_join_forbidden &= ~m;
 }
 
-void f_8C095800(void)
+void join_forbid(void)
 {
-    g_8C27CA88 &= 0xFC;
-    g_8C27CA89 |= 3;
+    g_credits_hidden &= 0xFC;
+    g_join_forbidden |= 3;
 }
 
-void f_8C095814(void)
+void join_forbid_quiet(void)
 {
-    g_8C27CA88 |= 2;
-    g_8C27CA88 &= 0xFE;
-    if ((g_8C27CB64 & 0xFF00) == 0x300) {
-        g_8C27CA89 |= 3;
+    g_credits_hidden |= 2;
+    g_credits_hidden &= 0xFE;
+    if ((g_scene_number & 0xFF00) == 0x300) {
+        g_join_forbidden |= 3;
     }
 }
 
 /* give a new record to those who asked for one */
-void f_8C095854(void)
+void players_give_records(void)
 {
     long i;
 
     for (i = 0; i < 4; i++) {
-        if ((1 << i) & g_8C27CB5C) {
-            f_8C094BCA(i);
-            g_8C27CB5C &= ~(1 << i);
+        if ((1 << i) & g_sides_new) {
+            player_reset(i);
+            g_sides_new &= ~(1 << i);
         }
     }
 }
 
-void f_8C0958A0(long n)
+void player_count_win_kind(long n)
 {
     long unused;
     PLAYER *p;
 
-    p = &g_8C27CBA4[n];
-    p->w28[p->b43]++;
+    p = &g_teams[n];
+    p->w28[p->won_how]++;
 }
 
-void f_8C0958D4(long n, long who)
+void player_count_member(long n, long who)
 {
     long unused;
     PLAYER *p;
 
-    p = &g_8C27CBA4[n];
-    if (p->b1 == who) {
+    p = &g_teams[n];
+    if (p->on_floor == who) {
         p->w36++;
     } else {
         p->w38++;
@@ -994,7 +994,7 @@ void f_8C0958D4(long n, long who)
 }
 
 /* count how a round ended for the fighter's player */
-void f_8C095918(FTR *o, long win)
+void player_count_round(FTR *o, long win)
 {
     long unused;
     PLAYER *p;
@@ -1003,9 +1003,9 @@ void f_8C095918(FTR *o, long win)
     long b;
 
     k = 0;
-    port = (o->l220 & 12) >> 2;
+    port = (o->id & 12) >> 2;
     b = o->b1258;
-    p = &g_8C27CBA4[port];
+    p = &g_teams[port];
     if (win) {
         switch (o->b1004) {
         case 0:
@@ -1052,11 +1052,11 @@ void f_8C095918(FTR *o, long win)
         }
     }
     p->h[k].w0++;
-    p->h[k].w2 = p->b7;
+    p->h[k].w2 = p->hits;
 }
 
 /* compare n bytes */
-char f_8C095A46(char *a, char *b, unsigned char n)
+char memory_compare(char *a, char *b, unsigned char n)
 {
     char *pa;
     char *pb;
@@ -1074,7 +1074,7 @@ char f_8C095A46(char *a, char *b, unsigned char n)
     return 0;
 }
 
-void f_8C095AA0(TASK *t)
+void partner_frame(TASK *t)
 {
     FTR *o;
     short w;
@@ -1083,31 +1083,31 @@ void f_8C095AA0(TASK *t)
     o->fl[2] &= 0xFDFFFFFF;
     o->fl2[0] &= ~32;
     o->fl2[0] &= ~128;
-    f_8C0A4A78(o);
-    f_8C0B08A0(o);
-    if (o->w1504 & 0x8000) {
-        f_8C0B15DC(t);
+    fighter_check_facing(o);
+    partner_throws_frame(o);
+    if (o->end_flags & 0x8000) {
+        bullet_control_end(t);
         return;
     }
-    w = f_8C09DF02(o);
+    w = script_wait_action(o);
     if (w != -1) {
-        o->w240 = w;
-        f_8C06EAE4(o);
+        o->new_action = w;
+        action_start_own(o);
     }
-    if (o->w242 != 0xFFFF) {
-        o->w240 = o->w242;
-        f_8C06EAE4(o);
+    if (o->queued_action != 0xFFFF) {
+        o->new_action = o->queued_action;
+        action_start_own(o);
     }
 }
 
-/* a fighter's inputs, as new */
-void f_8C095B80(FTR *o)
+/* the state of a fighter's script, as new */
+void script_state_clear(FTR *o)
 {
     unsigned char i;
     INPUTS *q;
 
     q = &o->in;
-    o->w242 = 0xFFFF;
+    o->queued_action = 0xFFFF;
     q->w74 = 0;
     for (i = 0; i < 13; i++) {
         q->w36[i] = 0;
@@ -1145,13 +1145,13 @@ void f_8C095B80(FTR *o)
 }
 
 /* the same, keeping what is being held */
-void f_8C095D36(FTR *o)
+void script_state_restart(FTR *o)
 {
     long i;
     INPUTS *q;
 
     q = &o->in;
-    o->w242 = 0xFFFF;
+    o->queued_action = 0xFFFF;
     q->b72 = 3;
     q->l8 = 0;
     q->l12 = 0;
@@ -1172,7 +1172,7 @@ void f_8C095D36(FTR *o)
     }
 }
 
-void f_8C095E1C(FTR *o)
+void script_state_restart2(FTR *o)
 {
     unsigned char i;
     INPUTS *q;
@@ -1180,7 +1180,7 @@ void f_8C095E1C(FTR *o)
 
     o2 = o;
     q = &o->in;
-    o->w242 = 0xFFFF;
+    o->queued_action = 0xFFFF;
     q->w74 = 0;
     for (i = 0; i < 13; i++) {
         q->w36[i] = 0;
@@ -1217,7 +1217,7 @@ void f_8C095E1C(FTR *o)
     }
 }
 
-void f_8C095FD6(FTR *o)
+void script_state_mark(FTR *o)
 {
     o->in.l8 = o->in.l12;
     o->in.b72 &= ~4;
@@ -1225,17 +1225,17 @@ void f_8C095FD6(FTR *o)
     o->in.w20 = 0;
 }
 
-unsigned short *f_8C0BC8E8(short id, long a);
+unsigned short *character_script_table(short id, long a);
 
 /* the n-th entry of one of a character's tables */
-char *f_8C096016(short id, long a, long n)
+char *character_script_entry(short id, long a, long n)
 {
     char *q;
     unsigned short *p;
     unsigned short cnt;
     unsigned long off;
 
-    p = f_8C0BC8E8(id, a);
+    p = character_script_table(id, a);
     cnt = *p++;
     off = p[n];
     p += cnt;
@@ -1244,15 +1244,15 @@ char *f_8C096016(short id, long a, long n)
     return q;
 }
 
-void f_8C06EDDC(FTR *o);
-void f_8C0B1370(FTR *o, long a);
-void f_8C082712(FTR *o, TASK *t);
-long f_8C0991BE(unsigned short *p, FTR *o, TASK *t);
-void f_8C09E974(FTR *o);
-unsigned short *f_8C0BC976(unsigned long fl, short id, unsigned char b);
-void f_8C0B162C(TASK *t);
-void f_8C0B1788(TASK *t);
-FTR *f_8C096792(FTR *o);
+void action_start_plain(FTR *o);
+void partner_follow(FTR *o, long a);
+void motion_hold_flags(FTR *o, TASK *t);
+long script_body_frame(unsigned short *p, FTR *o, TASK *t);
+void script_waits_restart(FTR *o);
+unsigned short *character_script(unsigned long fl, short id, unsigned char b);
+void bullet_end(TASK *t);
+void effect_end(TASK *t);
+FTR *fighter_owner(FTR *o);
 typedef struct {
     short x;
     short y;
@@ -1274,16 +1274,16 @@ typedef struct {
     unsigned char *data;
     unsigned char *mdata;
 } STAGE;
-extern STAGE g_8C2179A0;
-unsigned short f_8C09660A(FTR *o);
-unsigned short f_8C0966B2(FTR *o);
-unsigned short f_8C096722(FTR *o);
-TASK *f_8C0D0C60(unsigned long fl, unsigned char b);
-FTR *f_8C0A3806(unsigned long fl);
-long (*g_8C12B0B0[157])(unsigned short *p, FTR *o, TASK *t);
+extern STAGE g_stage;
+unsigned short stage_size_passed(FTR *o);
+unsigned short stage_edges_passed(FTR *o);
+unsigned short screen_edges_passed(FTR *o);
+TASK *helper_body_task(unsigned long fl, unsigned char b);
+FTR *fighter_of(unsigned long fl);
+long (*g_script_commands[157])(unsigned short *p, FTR *o, TASK *t);
 
 /* a fighter's task while the machine drives it: run its script */
-void f_8C096074(TASK *t)
+void script_fighter_frame(TASK *t)
 {
     unsigned char i;
     MOTST *st;
@@ -1308,46 +1308,46 @@ void f_8C096074(TASK *t)
     p24 = 0;
     l16 = 0;
     o = t->l16;
-    if (o->l220 & 0x01803000) {
-        f_8C0A4A78(o);
-        w = f_8C09DF02(o);
+    if (o->id & 0x01803000) {
+        fighter_check_facing(o);
+        w = script_wait_action(o);
         if (w != -1) {
-            o->w240 = w;
-            f_8C06EDDC(o);
-        } else if (o->w242 != 0xFFFF) {
-            o->w240 = o->w242;
-            o->w242 = 0xFFFF;
-            f_8C06EDDC(o);
+            o->new_action = w;
+            action_start_plain(o);
+        } else if (o->queued_action != 0xFFFF) {
+            o->new_action = o->queued_action;
+            o->queued_action = 0xFFFF;
+            action_start_plain(o);
         }
     }
-    if (o->l220 & 0x01E03C00) {
+    if (o->id & 0x01E03C00) {
         if (t->w32 == 0) {
-            f_8C0B1370(o, o->l1524);
+            partner_follow(o, o->l1524);
         }
     }
-    f_8C082712(o, t);
+    motion_hold_flags(o, t);
     o->in.b72 &= 31;
     if (o->mot.l8 & 0x49200) {
-        f_8C0991BE(0, o, t);
+        script_body_frame(0, o, t);
     } else if ((o->fl[2] & 0x08000000) && !(o->fl2[0] & 32)) {
-        f_8C0991BE(0, o, t);
+        script_body_frame(0, o, t);
     } else {
         o->in.b72 |= 32;
-        o->w242 = 0xFFFF;
+        o->queued_action = 0xFFFF;
         st = &o->mot;
         b = o->in.b72;
-        f_8C09E974(o);
+        script_waits_restart(o);
         if (o->in.b72 & 1) {
-            p24 = (char *)f_8C0BC976(o->l220, o->w234, o->b247);
+            p24 = (char *)character_script(o->id, o->chr, o->form);
             cnt = *(unsigned short *)p24;
-            if (o->w236 < cnt) {
+            if (o->action < cnt) {
                 p24 += 4;
-                p24 += o->w236 * 4;
+                p24 += o->action * 4;
                 p24 += 2;
                 w30 = *(unsigned short *)p24;
                 o->w1154 = w30;
             }
-            o->in.l8 = (unsigned short *)f_8C096016(o->w234, o->l220, o->w1154);
+            o->in.l8 = (unsigned short *)character_script_entry(o->chr, o->id, o->w1154);
             o->in.l12 = o->in.l8;
             o->in.b72 &= 254;
             o->in.w20 = 0;
@@ -1370,15 +1370,15 @@ void f_8C096074(TASK *t)
             if ((cmd & 0xF000) == 0xA000) {
                 cmd &= 0xFFF;
             } else {
-                f_8C0950EE();
+                halt();
             }
-            r = g_8C12B0B0[cmd](p, o, t);
+            r = g_script_commands[cmd](p, o, t);
             p += r & 15;
             if ((r & 240) == 32) {
-                if (o->l220 & 0x600C00) {
-                    f_8C0B162C(t);
-                } else if (o->l220 & 0x01803000) {
-                    f_8C0B1788(t);
+                if (o->id & 0x600C00) {
+                    bullet_end(t);
+                } else if (o->id & 0x01803000) {
+                    effect_end(t);
                 }
                 return;
             }
@@ -1396,22 +1396,22 @@ void f_8C096074(TASK *t)
         }
         o->in.w20++;
     }
-    if (o->l220 & 0x300) {
+    if (o->id & 0x300) {
         o->b1001 = 0;
-    } else if (o->l220 & 0x608C00) {
-        other = f_8C096792(o);
+    } else if (o->id & 0x608C00) {
+        other = fighter_owner(o);
         other->b1001 |= o->b1001;
     }
     return;
 }
 
 /* where a fighter is out of: the screen (1-8), the stage (16-128), the stage and its size */
-unsigned short f_8C0965A4(FTR *o)
+unsigned short all_edges_passed(FTR *o)
 {
     unsigned short r;
 
     r = 0;
-    r = f_8C0966B2(o) | f_8C096722(o) | f_8C09660A(o);
+    r = stage_edges_passed(o) | screen_edges_passed(o) | stage_size_passed(o);
     if (!(r & 240)) {
         o->in.b72 |= 8;
     }
@@ -1421,223 +1421,223 @@ unsigned short f_8C0965A4(FTR *o)
     return r;
 }
 
-unsigned short f_8C09660A(FTR *o)
+unsigned short stage_size_passed(FTR *o)
 {
     unsigned short r;
 
     r = 0;
-    if (o->y < g_8C2179A0.top - g_8C2179A0.h) {
+    if (o->y < g_stage.top - g_stage.h) {
         r |= 0x1000;
     }
-    if (o->y > g_8C2179A0.bottom + g_8C2179A0.h) {
+    if (o->y > g_stage.bottom + g_stage.h) {
         r |= 0x2000;
     }
-    if (o->x < g_8C2179A0.left - g_8C2179A0.w) {
+    if (o->x < g_stage.left - g_stage.w) {
         r |= 0x4000;
     }
-    if (o->x > g_8C2179A0.right + g_8C2179A0.w) {
+    if (o->x > g_stage.right + g_stage.w) {
         r |= 0x8000;
     }
     return r;
 }
 
-unsigned short f_8C0966B2(FTR *o)
+unsigned short stage_edges_passed(FTR *o)
 {
     unsigned short r;
 
     r = 0;
-    if (o->y < g_8C2179A0.top) {
+    if (o->y < g_stage.top) {
         r |= 16;
     }
-    if (o->y > g_8C2179A0.bottom) {
+    if (o->y > g_stage.bottom) {
         r |= 32;
     }
-    if (o->x < g_8C2179A0.left) {
+    if (o->x < g_stage.left) {
         r |= 64;
     }
-    if (o->x > g_8C2179A0.right) {
+    if (o->x > g_stage.right) {
         r |= 128;
     }
     return r;
 }
 
-unsigned short f_8C096722(FTR *o)
+unsigned short screen_edges_passed(FTR *o)
 {
     unsigned short r;
 
     r = 0;
-    if (o->y < g_8C27CAB4) {
+    if (o->y < g_view_top) {
         r |= 1;
     }
-    if (o->y > g_8C27CAB6) {
+    if (o->y > g_view_bottom) {
         r |= 2;
     }
-    if (o->x < g_8C27CAB8) {
+    if (o->x < g_view_left) {
         r |= 4;
     }
-    if (o->x > g_8C27CABA) {
+    if (o->x > g_view_right) {
         r |= 8;
     }
     return r;
 }
 
 /* the fighter a helper belongs to */
-FTR *f_8C096792(FTR *o)
+FTR *fighter_owner(FTR *o)
 {
     TASK *q;
     FTR *r;
 
-    if (o->l220 & 0x01E00000) {
-        q = f_8C0D0C60(o->l220, o->b1521);
+    if (o->id & 0x01E00000) {
+        q = helper_body_task(o->id, o->helper_slot);
         r = q->l16;
     } else {
-        r = f_8C0A3806(o->l220);
+        r = fighter_of(o->id);
     }
     return r;
 }
 
-TASK *f_8C0A377A(unsigned long fl);
-TASK *f_8C0B16D4(TASK *parent, unsigned long fl, void (*fn)(TASK *t), short a, short b, FTR *o);
-float f_8C08D170(unsigned long fl, unsigned char row);
+TASK *member_task_of(unsigned long fl);
+TASK *effect_start(TASK *parent, unsigned long fl, void (*fn)(TASK *t), short a, short b, FTR *o);
+float depth_next(unsigned long fl, unsigned char row);
 
 /* make something that runs a script: a helper of a fighter's, in front of it or behind */
-long f_8C0967F0(short act, short front, unsigned short kind, short a, short b, FTR *o)
+long helper_object_start(short act, short front, unsigned short kind, short a, short b, FTR *o)
 {
     TASK *nt;
     FTR *n;
     TASK *parent;
 
-    if (o->l220 & 0x01E08000) {
-        parent = f_8C0D0C60(o->l220, o->b1521);
+    if (o->id & 0x01E08000) {
+        parent = helper_body_task(o->id, o->helper_slot);
         if (front) {
-            nt = f_8C0B16D4(parent, 0x01000000, f_8C096074, a, b, o);
+            nt = effect_start(parent, 0x01000000, script_fighter_frame, a, b, o);
         } else {
-            nt = f_8C0B16D4(parent, 0x00800000, f_8C096074, a, b, o);
+            nt = effect_start(parent, 0x00800000, script_fighter_frame, a, b, o);
         }
     } else {
-        parent = f_8C0A377A(o->l220);
+        parent = member_task_of(o->id);
         if (front) {
-            nt = f_8C0B16D4(parent, 0x2000, f_8C096074, a, b, o);
+            nt = effect_start(parent, 0x2000, script_fighter_frame, a, b, o);
         } else {
-            nt = f_8C0B16D4(parent, 0x1000, f_8C096074, a, b, o);
+            nt = effect_start(parent, 0x1000, script_fighter_frame, a, b, o);
         }
     }
     if (nt) {
         n = nt->l16;
-        n->w240 = act;
+        n->new_action = act;
         n->in.l0 = a;
         n->in.l4 = b;
         switch (kind) {
         case 0:
-            if (o->l220 & 0x300) {
+            if (o->id & 0x300) {
                 n->b8 = 1;
             } else {
                 n->b8 = o->b8;
             }
-            n->z = f_8C08D170(n->l220, n->b8);
+            n->z = depth_next(n->id, n->b8);
             break;
         case 1:
-            if (o->l220 & 0x300) {
+            if (o->id & 0x300) {
                 n->b8 = 130;
             } else {
                 n->b8 = o->b8 | 128;
             }
-            n->z = f_8C08D170(n->l220, n->b8);
+            n->z = depth_next(n->id, n->b8);
             break;
         case 2:
             n->b8 = 3;
-            n->z = f_8C08D170(n->l220, n->b8);
+            n->z = depth_next(n->id, n->b8);
             break;
         case 3:
             n->b8 = 4;
-            n->z = f_8C08D170(n->l220, n->b8);
+            n->z = depth_next(n->id, n->b8);
             break;
         case 4:
             n->b8 = 5;
-            n->z = f_8C08D170(n->l220, n->b8);
+            n->z = depth_next(n->id, n->b8);
             break;
         case 5:
             n->b8 = 6;
-            n->z = f_8C08D170(n->l220, n->b8);
+            n->z = depth_next(n->id, n->b8);
             break;
         default:
             break;
         }
-        f_8C06EDDC(n);
+        action_start_plain(n);
         return 1;
     }
     return 0;
 }
 
 /* the same for one that takes hits: it gets the task that ends it too */
-TASK *f_8C0B13FC(TASK *parent, unsigned long fl, void (*end)(TASK *t), void (*fn)(TASK *t), short a, short b, FTR *o);
+TASK *bullet_start(TASK *parent, unsigned long fl, void (*end)(TASK *t), void (*fn)(TASK *t), short a, short b, FTR *o);
 
-long f_8C096AB0(short act, short front, unsigned short kind, short a, short b, short c, FTR *o)
+long helper_object_start_hitting(short act, short front, unsigned short kind, short a, short b, short c, FTR *o)
 {
     TASK *nt;
     FTR *n;
     FTR *pf;
     TASK *parent;
 
-    if (o->l220 & 0x01E08000) {
-        parent = f_8C0D0C60(o->l220, o->b1521);
+    if (o->id & 0x01E08000) {
+        parent = helper_body_task(o->id, o->helper_slot);
         if (front) {
-            nt = f_8C0B13FC(parent, 0x00400000, f_8C095AA0, f_8C096074, a, b, o);
+            nt = bullet_start(parent, 0x00400000, partner_frame, script_fighter_frame, a, b, o);
         } else {
-            nt = f_8C0B13FC(parent, 0x00200000, f_8C095AA0, f_8C096074, a, b, o);
+            nt = bullet_start(parent, 0x00200000, partner_frame, script_fighter_frame, a, b, o);
         }
     } else {
-        parent = f_8C0A377A(o->l220);
+        parent = member_task_of(o->id);
         if (front) {
-            nt = f_8C0B13FC(parent, 0x800, f_8C095AA0, f_8C096074, a, b, o);
+            nt = bullet_start(parent, 0x800, partner_frame, script_fighter_frame, a, b, o);
         } else {
-            nt = f_8C0B13FC(parent, 0x400, f_8C095AA0, f_8C096074, a, b, o);
+            nt = bullet_start(parent, 0x400, partner_frame, script_fighter_frame, a, b, o);
         }
     }
     if (nt) {
         n = nt->l16;
-        n->w240 = act;
+        n->new_action = act;
         n->in.l0 = a;
         n->in.l4 = b;
         n->b1520 = c;
         switch (kind) {
         case 0:
-            if (o->l220 & 0x300) {
+            if (o->id & 0x300) {
                 n->b8 = 1;
             } else {
                 n->b8 = o->b8;
             }
-            n->z = f_8C08D170(n->l220, n->b8);
+            n->z = depth_next(n->id, n->b8);
             break;
         case 1:
-            if (o->l220 & 0x300) {
+            if (o->id & 0x300) {
                 n->b8 = 130;
             } else {
                 n->b8 = o->b8 | 128;
             }
-            n->z = f_8C08D170(n->l220, n->b8);
+            n->z = depth_next(n->id, n->b8);
             break;
         case 2:
             n->b8 = 3;
-            n->z = f_8C08D170(n->l220, n->b8);
+            n->z = depth_next(n->id, n->b8);
             break;
         case 3:
             n->b8 = 4;
-            n->z = f_8C08D170(n->l220, n->b8);
+            n->z = depth_next(n->id, n->b8);
             break;
         case 4:
             n->b8 = 5;
-            n->z = f_8C08D170(n->l220, n->b8);
+            n->z = depth_next(n->id, n->b8);
             break;
         case 5:
             n->b8 = 6;
-            n->z = f_8C08D170(n->l220, n->b8);
+            n->z = depth_next(n->id, n->b8);
             break;
         default:
             break;
         }
         n->fl2[2] |= 32;
-        f_8C06EAE4(n);
+        action_start_own(n);
         n->b1000 = 0;
         pf = parent->l16;
         n->b1001 = pf->b1000;
@@ -1647,7 +1647,7 @@ long f_8C096AB0(short act, short front, unsigned short kind, short a, short b, s
 }
 
 /* the angle of a direction, in degrees, by its quarter */
-float f_8C096DC2(float x, float y)
+float angle_of(float x, float y)
 {
     long q;
     float r;
@@ -1678,7 +1678,7 @@ float f_8C096DC2(float x, float y)
 }
 
 /* an angle as the one in its first quarter */
-float f_8C096F44(float a)
+float angle_first_quarter(float a)
 {
     long q;
     float r;
@@ -1701,7 +1701,7 @@ float f_8C096F44(float a)
 }
 
 /* its quarter */
-long f_8C096FD6(float a)
+long angle_quarter(float a)
 {
     long q;
 
@@ -1719,7 +1719,7 @@ long f_8C096FD6(float a)
 }
 
 /* an angle brought into 0-360 */
-float f_8C097050(float a)
+float angle_wrap(float a)
 {
     float r;
 
@@ -1736,7 +1736,7 @@ float f_8C097050(float a)
 float njSqrt(float f);
 
 /* set something going toward its target */
-long f_8C0970C0(FTR *o, TASK *t)
+long aim_at_target(FTR *o, TASK *t)
 {
     long unused;
     float speed;
@@ -1765,7 +1765,7 @@ long f_8C0970C0(FTR *o, TASK *t)
     } else {
         dist = njSqrt(dx * dx + dy * dy);
         if (dist != 0.0f) {
-            fl = o->b140;
+            fl = o->flips;
             if (dist <= speed) {
                 speed = dist;
             }
@@ -1777,19 +1777,19 @@ long f_8C0970C0(FTR *o, TASK *t)
             } else {
                 v = -vx;
             }
-            o->vx = f_8C095156(v);
+            o->vx = to_fixed(v);
             if (fl & 1) {
                 v = vy;
             } else {
                 v = -vy;
             }
-            o->vy = f_8C095156(v);
+            o->vy = to_fixed(v);
         } else {
             o->vx = 0;
             o->vy = 0x10000;
         }
     }
-    o->ang = f_8C096DC2(dx, dy);
+    o->ang = angle_of(dx, dy);
     o->l32 = 0;
     o->l36 = 0;
     o->b48 = 0;
@@ -1811,7 +1811,7 @@ float njCos(long a);
 float njSin(long a);
 
 /* turn something toward its target, no more than it may turn at once */
-long f_8C0972BC(FTR *o, TASK *t)
+long turn_to_target(FTR *o, TASK *t)
 {
     long unused;
     float speed;
@@ -1839,16 +1839,16 @@ long f_8C0972BC(FTR *o, TASK *t)
     speed += (float)(unsigned short)l36 / 65536.0f;
     dx = (float)(tx - o->x);
     dy = (float)(ty - o->y);
-    want = f_8C096DC2(dx, dy);
+    want = angle_of(dx, dy);
     d[0] = o->ang - want;
     d[1] = want - o->ang;
-    hi = f_8C097050(o->ang + o->turn2);
+    hi = angle_wrap(o->ang + o->turn2);
     if (want <= hi) {
-        lo = f_8C097050(o->ang + o->turn);
+        lo = angle_wrap(o->ang + o->turn);
         if (want <= lo) {
             dist = njSqrt(dx * dx + dy * dy);
             if (dist != 0.0f) {
-                fl = o->b140;
+                fl = o->flips;
                 if (dist <= speed) {
                     speed = dist;
                 }
@@ -1857,21 +1857,21 @@ long f_8C0972BC(FTR *o, TASK *t)
                 } else {
                     v = -(dx / dist * speed / 2.0f);
                 }
-                o->vx = f_8C095156(v);
+                o->vx = to_fixed(v);
                 if (fl & 1) {
                     v = dy / dist * speed / 2.0f;
                 } else {
                     v = -(dy / dist * speed / 2.0f);
                 }
-                o->vy = f_8C095156(v);
+                o->vy = to_fixed(v);
             } else {
                 o->vx = 0;
                 o->vy = 0x10000;
             }
-            o->ang = f_8C096DC2(dx, dy);
+            o->ang = angle_of(dx, dy);
         } else {
-            a16 = f_8C096F44(lo);
-            q = f_8C096FD6(lo);
+            a16 = angle_first_quarter(lo);
+            q = angle_quarter(lo);
             dx = speed * njCos((long)a16);
             dy = speed * njSin((long)a16);
             switch (q) {
@@ -1888,29 +1888,29 @@ long f_8C0972BC(FTR *o, TASK *t)
                 dy = -dy;
                 break;
             }
-            fl = o->b140;
+            fl = o->flips;
             if (fl & 2) {
                 v = dx;
             } else {
                 v = -dx;
             }
-            o->vx = f_8C095156(v);
+            o->vx = to_fixed(v);
             if (fl & 1) {
                 v = dy;
             } else {
                 v = -dy;
             }
-            o->vy = f_8C095156(v);
+            o->vy = to_fixed(v);
             o->ang = lo;
         }
     }
-    hi = f_8C097050(o->ang - o->turn2);
+    hi = angle_wrap(o->ang - o->turn2);
     if (hi <= want) {
-        lo = f_8C097050(o->ang - o->turn);
+        lo = angle_wrap(o->ang - o->turn);
         if (lo <= want) {
             dist = njSqrt(dx * dx + dy * dy);
             if (dist != 0.0f) {
-                fl = o->b140;
+                fl = o->flips;
                 if (dist <= speed) {
                     speed = dist;
                 }
@@ -1919,21 +1919,21 @@ long f_8C0972BC(FTR *o, TASK *t)
                 } else {
                     v = -(dx / dist * speed / 2.0f);
                 }
-                o->vx = f_8C095156(v);
+                o->vx = to_fixed(v);
                 if (fl & 1) {
                     v = dy / dist * speed / 2.0f;
                 } else {
                     v = -(dy / dist * speed / 2.0f);
                 }
-                o->vy = f_8C095156(v);
+                o->vy = to_fixed(v);
             } else {
                 o->vx = 0;
                 o->vy = 0x10000;
             }
-            o->ang = f_8C096DC2(dx, dy);
+            o->ang = angle_of(dx, dy);
         } else {
-            a16 = f_8C096F44(lo);
-            q = f_8C096FD6(lo);
+            a16 = angle_first_quarter(lo);
+            q = angle_quarter(lo);
             dx = speed * njCos((long)a16);
             dy = speed * njSin((long)a16);
             switch (q) {
@@ -1950,19 +1950,19 @@ long f_8C0972BC(FTR *o, TASK *t)
                 dy = -dy;
                 break;
             }
-            fl = o->b140;
+            fl = o->flips;
             if (fl & 2) {
                 v = dx;
             } else {
                 v = -dx;
             }
-            o->vx = f_8C095156(v);
+            o->vx = to_fixed(v);
             if (fl & 1) {
                 v = dy;
             } else {
                 v = -dy;
             }
-            o->vy = f_8C095156(v);
+            o->vy = to_fixed(v);
             o->ang = lo;
         }
     }
@@ -1982,20 +1982,20 @@ long f_8C0972BC(FTR *o, TASK *t)
     }
     return 0;
 }
-extern LIMITS g_8C217998;       /* the stage's limits for these */
-TASK *f_8C0A37B8(unsigned long fl);
+extern LIMITS g_stage_limits;       /* the stage's limits for these */
+TASK *rival_task_of(unsigned long fl);
 extern long (*g_8C131A70[])(FTR *o);
 
 /* going down and within m of the bottom (of the stage or of the screen) */
-long f_8C097924(FTR *o, short stage, unsigned short m)
+long near_bottom(FTR *o, short stage, unsigned short m)
 {
     if (o->vy < 0) {
         if (stage) {
-            if (o->y >= g_8C217998.bottom - m) {
+            if (o->y >= g_stage_limits.bottom - m) {
                 return 1;
             }
         } else {
-            if (o->y >= g_8C27CA80.bottom - m) {
+            if (o->y >= g_screen_limits.bottom - m) {
                 return 1;
             }
         }
@@ -2004,25 +2004,25 @@ long f_8C097924(FTR *o, short stage, unsigned short m)
 }
 
 /* within m of the edge behind it */
-long f_8C09798E(FTR *o, short stage, unsigned short m)
+long near_edge_behind(FTR *o, short stage, unsigned short m)
 {
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         if (stage) {
-            if (o->x <= g_8C217998.left + m) {
+            if (o->x <= g_stage_limits.left + m) {
                 return 1;
             }
         } else {
-            if (o->x <= g_8C27CA80.left + m) {
+            if (o->x <= g_screen_limits.left + m) {
                 return 1;
             }
         }
     } else {
         if (stage) {
-            if (o->x >= g_8C217998.right - m) {
+            if (o->x >= g_stage_limits.right - m) {
                 return 1;
             }
         } else {
-            if (o->x >= g_8C27CA80.right - m) {
+            if (o->x >= g_screen_limits.right - m) {
                 return 1;
             }
         }
@@ -2031,25 +2031,25 @@ long f_8C09798E(FTR *o, short stage, unsigned short m)
 }
 
 /* within m of the edge ahead */
-long f_8C097A48(FTR *o, short stage, unsigned short m)
+long near_edge_ahead(FTR *o, short stage, unsigned short m)
 {
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         if (stage) {
-            if (o->x >= g_8C217998.right - m) {
+            if (o->x >= g_stage_limits.right - m) {
                 return 1;
             }
         } else {
-            if (o->x >= g_8C27CA80.right - m) {
+            if (o->x >= g_screen_limits.right - m) {
                 return 1;
             }
         }
     } else {
         if (stage) {
-            if (o->x <= g_8C217998.left + m) {
+            if (o->x <= g_stage_limits.left + m) {
                 return 1;
             }
         } else {
-            if (o->x <= g_8C27CA80.left + m) {
+            if (o->x <= g_screen_limits.left + m) {
                 return 1;
             }
         }
@@ -2058,15 +2058,15 @@ long f_8C097A48(FTR *o, short stage, unsigned short m)
 }
 
 /* going up and within m of the top */
-long f_8C097B00(FTR *o, short stage, unsigned short m)
+long near_top(FTR *o, short stage, unsigned short m)
 {
     if (o->vy > 0) {
         if (stage) {
-            if (o->y <= g_8C217998.top + m) {
+            if (o->y <= g_stage_limits.top + m) {
                 return 1;
             }
         } else {
-            if (o->y <= g_8C27CA80.top + m) {
+            if (o->y <= g_screen_limits.top + m) {
                 return 1;
             }
         }
@@ -2075,7 +2075,7 @@ long f_8C097B00(FTR *o, short stage, unsigned short m)
 }
 
 /* the other fighter is between it and a point ahead */
-long f_8C097B6A(FTR *o, unsigned short *p)
+long rival_is_between(FTR *o, unsigned short *p)
 {
     short w14;
     short d;
@@ -2086,9 +2086,9 @@ long f_8C097B6A(FTR *o, unsigned short *p)
 
     w14 = *p++;
     d = (float)*p++ * o->scale;
-    t = f_8C0A37B8(o->l220);
+    t = rival_task_of(o->id);
     other = t->l16;
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         x = o->x + d;
     } else {
         x = o->x - d;
@@ -2106,7 +2106,7 @@ long f_8C097B6A(FTR *o, unsigned short *p)
 }
 
 /* the other fighter is that far ahead (or, with a negative distance, that near) */
-long f_8C097C3E(FTR *o, unsigned short *p)
+long rival_is_at(FTR *o, unsigned short *p)
 {
     short w54;
     short d;
@@ -2117,9 +2117,9 @@ long f_8C097C3E(FTR *o, unsigned short *p)
 
     w54 = *p++;
     d = (float)*p++ * o->scale;
-    t = f_8C0A37B8(o->l220);
+    t = rival_task_of(o->id);
     other = t->l16;
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         dist = other->x - o->x;
     } else {
         dist = o->x - other->x;
@@ -2137,17 +2137,17 @@ long f_8C097C3E(FTR *o, unsigned short *p)
 }
 
 /* ask for an action, or for the script to end */
-long f_8C097D08(FTR *o, unsigned short act)
+long script_ask_action(FTR *o, unsigned short act)
 {
     if (act != 0xFFFF) {
-        o->w242 = act;
+        o->queued_action = act;
     } else {
         o->in.b72 |= 4;
     }
     return 1;
 }
 
-long f_8C097D4C(FTR *o, long n)
+long script_call(FTR *o, long n)
 {
     long r;
 
@@ -2156,7 +2156,7 @@ long f_8C097D4C(FTR *o, long n)
 }
 
 /* compare two numbers the way a script asks */
-long f_8C097D7C(long a, long b, long op)
+long script_compare(long a, long b, long op)
 {
     switch (op) {
     case 0:
@@ -2197,31 +2197,31 @@ long f_8C097D7C(long a, long b, long op)
     return 0;
 }
 
-void f_8C0825E4(unsigned short n, MOTST *st);
+void motion_set(unsigned short n, MOTST *st);
 
 /* ---- the script's commands: each gets where its arguments are, the thing and its task, and
  * says how many words it used (and, from 16 up, that the script stops here) ---- */
 
 /* the action to take next */
-long f_8C097E38(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action(unsigned short *p, FTR *o, TASK *t)
 {
-    o->w242 = *p;
+    o->queued_action = *p;
     return 1;
 }
 
-long f_8C097E5A(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_motion(unsigned short *p, FTR *o, TASK *t)
 {
     MOTST *st;
 
     if (o->in.b72 & 2) {
         st = &o->mot;
-        f_8C0825E4(*p, st);
+        motion_set(*p, st);
     }
     return 1;
 }
 
 /* make a helper */
-long f_8C097EA0(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_helper(unsigned short *p, FTR *o, TASK *t)
 {
     short act;
     short front;
@@ -2236,13 +2236,13 @@ long f_8C097EA0(unsigned short *p, FTR *o, TASK *t)
         kind = *p++;
         a = (float)*p++ * o->scale;
         b = (float)*p++ * o->scale2;
-        f_8C0967F0(act, front, kind, a, b, o);
+        helper_object_start(act, front, kind, a, b, o);
     }
     return 5;
 }
 
 /* make one that takes hits */
-long f_8C097F58(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_helper_hitting(unsigned short *p, FTR *o, TASK *t)
 {
     short act;
     short front;
@@ -2258,69 +2258,69 @@ long f_8C097F58(unsigned short *p, FTR *o, TASK *t)
         a = (float)*p++ * o->scale;
         b = (float)*p++ * o->scale2;
         c = *p++;
-        f_8C096AB0(act, front, kind, a, b, c, o);
+        helper_object_start_hitting(act, front, kind, a, b, c, o);
     }
     return 6;
 }
 
 /* what the script waits for: which, and its number */
-long f_8C098024(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait0(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.l32 |= 1;
     o->in.w36[0] = *p++;
     return 1;
 }
 
-long f_8C09805A(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait1(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.l32 |= 2;
     o->in.w36[1] = *p++;
     return 1;
 }
 
-long f_8C098094(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait2(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.l32 |= 4;
     o->in.w36[2] = *p++;
     return 1;
 }
 
-long f_8C0980CE(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait3(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.l32 |= 8;
     o->in.w36[3] = *p++;
     return 1;
 }
 
-long f_8C098104(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_none8(unsigned short *p, FTR *o, TASK *t)
 {
     return 0;
 }
 
-void f_8C0DB530(unsigned long port, short n);
+void side_mark_set(unsigned long port, short n);
 
-long f_8C09811A(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_side_mark(unsigned short *p, FTR *o, TASK *t)
 {
     short n;
 
     n = *p++;
-    f_8C0DB530((o->l220 & 12) >> 2, n);
+    side_mark_set((o->id & 12) >> 2, n);
     return 1;
 }
 
-long f_8C098160(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait4(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.l32 |= 16;
     o->in.w36[4] = *p++;
     return 1;
 }
 
-extern unsigned long g_8C35AB38[];  /* debug switches: 0x800 draw what the scripts test */
-void f_8C093654(float w, unsigned long col, long a, float *pts, float z, long n);
+extern unsigned long g_debug_bits[];  /* debug switches: 0x800 draw what the scripts test */
+void draw_line_strip(float w, unsigned long col, long a, float *pts, float z, long n);
 
 /* wait for the other fighter between here and a point ahead (the test is made elsewhere;
  * here only the debug drawing of the stretch) */
-long f_8C098196(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait_rival_between(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     short d;
@@ -2334,31 +2334,31 @@ long f_8C098196(unsigned short *p, FTR *o, TASK *t)
     o->in.l136[0] = p;
     act = *p++;
     d = (float)*p++ * o->scale;
-    tk = f_8C0A37B8(o->l220);
+    tk = rival_task_of(o->id);
     other = tk->l16;
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         x = o->x + d;
     } else {
         x = o->x - d;
     }
-    if (g_8C35AB38[0] & 0x800) {
+    if (g_debug_bits[0] & 0x800) {
         pt[0] = (float)o->x;
         pt[2] = (float)o->x;
         pt[4] = (float)x;
         pt[6] = (float)x;
         pt[8] = (float)o->x;
-        pt[1] = (float)g_8C2179A0.top;
-        pt[3] = (float)g_8C2179A0.bottom;
-        pt[5] = (float)g_8C2179A0.bottom;
-        pt[7] = (float)g_8C2179A0.top;
-        pt[9] = (float)g_8C2179A0.top;
-        f_8C093654(1.0f, 0xFFFF00, 0, pt, o->z, 5);
+        pt[1] = (float)g_stage.top;
+        pt[3] = (float)g_stage.bottom;
+        pt[5] = (float)g_stage.bottom;
+        pt[7] = (float)g_stage.top;
+        pt[9] = (float)g_stage.top;
+        draw_line_strip(1.0f, 0xFFFF00, 0, pt, o->z, 5);
     }
     return 2;
 }
 
 /* take an action once the other fighter is that far ahead */
-long f_8C098320(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait_rival_at(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     short d;
@@ -2371,23 +2371,23 @@ long f_8C098320(unsigned short *p, FTR *o, TASK *t)
     o->in.l136[1] = p;
     act = *p++;
     d = (float)*p++ * o->scale;
-    tk = f_8C0A37B8(o->l220);
+    tk = rival_task_of(o->id);
     other = tk->l16;
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         dist = other->x - o->x;
     } else {
         dist = o->x - other->x;
     }
     if (d < 0) {
         if (dist <= d) {
-            f_8C097D08(o, act);
+            script_ask_action(o, act);
         }
     } else {
         if (dist >= d) {
-            f_8C097D08(o, act);
+            script_ask_action(o, act);
         }
     }
-    if (g_8C35AB38[0] & 0x800) {
+    if (g_debug_bits[0] & 0x800) {
         pt[0] = (float)o->x;
         pt[2] = (float)o->x;
         pt[4] = (float)o->x + (float)d * o->scale;
@@ -2398,21 +2398,21 @@ long f_8C098320(unsigned short *p, FTR *o, TASK *t)
         pt[5] = (float)o->y + (float)d * o->scale2;
         pt[7] = (float)o->y;
         pt[9] = (float)o->y;
-        f_8C093654(1.0f, 0xFFFF00, 0, pt, o->z, 5);
+        draw_line_strip(1.0f, 0xFFFF00, 0, pt, o->z, 5);
     }
     return 2;
 }
 
-long f_8C098510(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_count_restart(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.w16[0] = 0;
     return 0;
 }
 
-FTR *f_8C0A3836(unsigned long fl);
+FTR *rival_of(unsigned long fl);
 
 /* put it at a place counted from its owner, the way the owner faces */
-long f_8C098530(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_place_from_owner(unsigned short *p, FTR *o, TASK *t)
 {
     short dx;
     short dy;
@@ -2420,29 +2420,29 @@ long f_8C098530(unsigned short *p, FTR *o, TASK *t)
 
     dx = (float)*p++ * o->scale;
     dy = (float)*p++ * o->scale2;
-    own = f_8C096792(o);
-    if (own->b140 & 2) {
+    own = fighter_owner(o);
+    if (own->flips & 2) {
         o->x = own->x + o->in.l0 + dx;
-        o->l72 = 0;
+        o->frac_x = 0;
     } else {
         o->x = own->x - o->in.l0 - dx;
-        o->l72 = 0;
+        o->frac_x = 0;
     }
-    if (own->b140 & 1) {
+    if (own->flips & 1) {
         o->y = own->y + o->in.l4 + dy;
-        o->l76 = 0;
+        o->frac_y = 0;
     } else {
         o->y = own->y - o->in.l4 - dy;
-        o->l76 = 0;
+        o->frac_y = 0;
     }
-    o->w60 = o->x;
-    o->w62 = o->y;
+    o->base_x = o->x;
+    o->base_y = o->y;
     o->in.b72 |= 128;
     return 2;
 }
 
 /* the same from the other fighter */
-long f_8C098664(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_place_from_rival(unsigned short *p, FTR *o, TASK *t)
 {
     short dx;
     short dy;
@@ -2451,31 +2451,31 @@ long f_8C098664(unsigned short *p, FTR *o, TASK *t)
 
     dx = (float)*p++ * o->scale;
     dy = (float)*p++ * o->scale2;
-    own = f_8C0A3836(o->l220);
-    if (own->b140 & 2) {
+    own = rival_of(o->id);
+    if (own->flips & 2) {
         o->x = own->x + o->in.l0 + dx;
-        o->l72 = 0;
+        o->frac_x = 0;
     } else {
         o->x = own->x - o->in.l0 - dx;
-        o->l72 = 0;
+        o->frac_x = 0;
     }
-    if (own->b140 & 1) {
+    if (own->flips & 1) {
         o->y = own->y + o->in.l4 + dy;
-        o->l76 = 0;
+        o->frac_y = 0;
     } else {
         o->y = own->y - o->in.l4 - dy;
-        o->l76 = 0;
+        o->frac_y = 0;
     }
-    o->w60 = o->x;
-    o->w62 = o->y;
+    o->base_x = o->x;
+    o->base_y = o->y;
     o->in.b72 |= 128;
     return 2;
 }
 
-void f_8C0B6DB0(unsigned long fl, long a, long b, long c, long d, long e);
-short f_8C083904(MOTST *st);
+void afterimage_on(unsigned long fl, long a, long b, long c, long d, long e);
+short motion_is_over(MOTST *st);
 
-long f_8C09879C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_flag64(unsigned short *p, FTR *o, TASK *t)
 {
     if (o->in.b72 & 2) {
         o->in.b72 |= 64;
@@ -2483,7 +2483,7 @@ long f_8C09879C(unsigned short *p, FTR *o, TASK *t)
     return 0;
 }
 
-long f_8C0987CC(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_set_w62(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.w62 = *p++;
     o->in.w62 |= 0xF000;
@@ -2491,28 +2491,28 @@ long f_8C0987CC(unsigned short *p, FTR *o, TASK *t)
 }
 
 /* call one of the game's own routines, the first time through */
-long f_8C098804(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_call_once(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short n;
 
     if (o->in.b72 & 2) {
         n = *p++;
-        f_8C097D4C(o, n);
+        script_call(o, n);
     }
     return 1;
 }
 
 /* the same every frame */
-long f_8C098846(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_call(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short n;
 
     n = *p++;
-    f_8C097D4C(o, n);
+    script_call(o, n);
     return 1;
 }
 
-long f_8C09887A(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_afterimage(unsigned short *p, FTR *o, TASK *t)
 {
     long a;
     long b;
@@ -2524,31 +2524,31 @@ long f_8C09887A(unsigned short *p, FTR *o, TASK *t)
         b = *p++;
         c = *p++;
         d = *p++;
-        f_8C0B6DB0(o->l220, a, b, c, d, 0);
+        afterimage_on(o->id, a, b, c, d, 0);
         o->fl2[0] |= 0x200;
     }
     return 4;
 }
 
-long f_8C098912(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_afterimage_mark_off(unsigned short *p, FTR *o, TASK *t)
 {
     o->fl2[0] &= ~0x200;
     return 0;
 }
 
-long f_8C09893C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_escape_bit_on(unsigned short *p, FTR *o, TASK *t)
 {
     o->w932 |= 16;
     return 0;
 }
 
-long f_8C098960(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_escape_bit_off(unsigned short *p, FTR *o, TASK *t)
 {
     o->w932 &= ~16;
     return 0;
 }
 
-long f_8C098988(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_command_held(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short n;
 
@@ -2561,13 +2561,13 @@ long f_8C098988(unsigned short *p, FTR *o, TASK *t)
     return 1;
 }
 
-long f_8C0989C8(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_skip25(unsigned short *p, FTR *o, TASK *t)
 {
     return 1;
 }
 
 /* take an action once its motion has reached a frame */
-long f_8C0989DE(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_at_frame(unsigned short *p, FTR *o, TASK *t)
 {
     MOTST *st;
     unsigned short act;
@@ -2579,16 +2579,16 @@ long f_8C0989DE(unsigned short *p, FTR *o, TASK *t)
         n--;
     }
     st = &o->mot;
-    if (f_8C083904(st)) {
+    if (motion_is_over(st)) {
         if (n <= st->b19) {
-            f_8C097D08(o, act);
+            script_ask_action(o, act);
         }
     }
     return 2;
 }
 
 /* take an action on a frame with one of these marks */
-long f_8C098A54(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_at_mark(unsigned short *p, FTR *o, TASK *t)
 {
     MOTST *st;
     unsigned short act;
@@ -2598,13 +2598,13 @@ long f_8C098A54(unsigned short *p, FTR *o, TASK *t)
     n = *p++;
     st = &o->mot;
     if (o->mot.b25 & n) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 2;
 }
 
 /* eight waits of one kind, each with its own slot: two numbers and a height */
-long f_8C098AAE(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait_height1(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.t[1].a = *p++;
     o->in.t[1].b = *p++;
@@ -2613,7 +2613,7 @@ long f_8C098AAE(unsigned short *p, FTR *o, TASK *t)
     return 3;
 }
 
-long f_8C098B1C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait_height5(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.t[5].a = *p++;
     o->in.t[5].b = *p++;
@@ -2622,7 +2622,7 @@ long f_8C098B1C(unsigned short *p, FTR *o, TASK *t)
     return 3;
 }
 
-long f_8C098B8A(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait_height3(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.t[3].a = *p++;
     o->in.t[3].b = *p++;
@@ -2631,7 +2631,7 @@ long f_8C098B8A(unsigned short *p, FTR *o, TASK *t)
     return 3;
 }
 
-long f_8C098BF8(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait_height7(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.t[7].a = *p++;
     o->in.t[7].b = *p++;
@@ -2640,7 +2640,7 @@ long f_8C098BF8(unsigned short *p, FTR *o, TASK *t)
     return 3;
 }
 
-long f_8C098C68(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait_height2(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.t[2].a = *p++;
     o->in.t[2].b = *p++;
@@ -2649,7 +2649,7 @@ long f_8C098C68(unsigned short *p, FTR *o, TASK *t)
     return 3;
 }
 
-long f_8C098CD6(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait_height6(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.t[6].a = *p++;
     o->in.t[6].b = *p++;
@@ -2658,7 +2658,7 @@ long f_8C098CD6(unsigned short *p, FTR *o, TASK *t)
     return 3;
 }
 
-long f_8C098D44(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait_height0(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.t[0].a = *p++;
     o->in.t[0].b = *p++;
@@ -2667,7 +2667,7 @@ long f_8C098D44(unsigned short *p, FTR *o, TASK *t)
     return 3;
 }
 
-long f_8C098DB2(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait_height4(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.t[4].a = *p++;
     o->in.t[4].b = *p++;
@@ -2677,7 +2677,7 @@ long f_8C098DB2(unsigned short *p, FTR *o, TASK *t)
 }
 
 /* take an action once it has run that many frames */
-long f_8C098E20(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_after(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     unsigned short n;
@@ -2685,27 +2685,27 @@ long f_8C098E20(unsigned short *p, FTR *o, TASK *t)
     act = *p++;
     n = *p++;
     if (o->in.w16[0] >= n) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 2;
 }
 
 /* take an action if its owner was hit */
-long f_8C098E74(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_owner_hit(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     FTR *own;
 
     act = *p++;
-    own = f_8C096792(o);
+    own = fighter_owner(o);
     if (own->fl2[0] & 32) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 1;
 }
 
 /* take an action when two of its numbers compare as asked */
-long f_8C098EC4(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_position(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     unsigned short w52;
@@ -2725,12 +2725,12 @@ long f_8C098EC4(unsigned short *p, FTR *o, TASK *t)
     dx = (float)*p++ * o->scale;
     opy = *p++;
     dy = (float)*p++ * o->scale2;
-    rx = f_8C097D7C(o->in.w64, dx, opx);
-    ry = f_8C097D7C(o->in.w66, dy, opy);
+    rx = script_compare(o->in.w64, dx, opx);
+    ry = script_compare(o->in.w66, dy, opy);
     if (rx && ry) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
-    if (g_8C35AB38[0] & 0x800) {
+    if (g_debug_bits[0] & 0x800) {
         pt[0] = (float)o->x;
         pt[2] = (float)o->x;
         pt[4] = (float)o->x + (float)dx * o->scale;
@@ -2741,13 +2741,13 @@ long f_8C098EC4(unsigned short *p, FTR *o, TASK *t)
         pt[5] = (float)o->y + (float)dy * o->scale2;
         pt[7] = (float)o->y;
         pt[9] = (float)o->y;
-        f_8C093654(1.0f, 0xFFFF00, 0, pt, o->z, 5);
+        draw_line_strip(1.0f, 0xFFFF00, 0, pt, o->z, 5);
     }
     return 6;
 }
 
 /* take an action when it is out of the stage, or of the screen */
-long f_8C0990E4(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_out(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     short stage;
@@ -2757,94 +2757,94 @@ long f_8C0990E4(unsigned short *p, FTR *o, TASK *t)
     act = *p++;
     stage = *p++;
     if (stage) {
-        r = f_8C0966B2(o);
+        r = stage_edges_passed(o);
         if (r) {
-            f_8C097D08(o, act);
+            script_ask_action(o, act);
         }
     } else {
-        r = f_8C096722(o);
+        r = screen_edges_passed(o);
         if (r) {
-            f_8C097D08(o, act);
+            script_ask_action(o, act);
         }
     }
     return 2;
 }
 
 /* the script waits here until next frame */
-long f_8C099166(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait_frame(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.l12 = p;
     if (o->in.b72 & 4) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     } else {
         o->in.b72 &= ~2;
     }
     return 16;
 }
 
-void f_8C082616(FTR *o, TASK *t);
-void f_8C0844FC(FTR *o, MOTST *st, unsigned char fl);
-void f_8C084A34(char *x);
-void f_8C0824B8(FTR *o);
-void f_8C08258C(FTR *o);
-void f_8C08D898(FTR *o);
-void f_8C076808(FTR *o);
-void f_8C0B1804(FTR *o);
-void f_8C078F80(FTR *o);
-void f_8C079230(FTR *o);
+void motion_frame(FTR *o, TASK *t);
+void movement_frame(FTR *o, MOTST *st, unsigned char fl);
+void shake_frame(char *x);
+void queued_effects_start(FTR *o);
+void queued_sounds_play(FTR *o);
+void draw_list_add(FTR *o);
+void fighter_systems_frame(FTR *o);
+void box_list_add(FTR *o);
+void fighter_voice_frame(FTR *o);
+void voice_script_frame(FTR *o);
 
 /* a frame of something that runs a script: move it, play its motion, and unless it has
  * left, draw it and let it hit */
-long f_8C0991BE(unsigned short *p, FTR *o, TASK *t)
+long script_body_frame(unsigned short *p, FTR *o, TASK *t)
 {
     short dx;
     short dy;
     FTR *own;
     unsigned short w;
 
-    if (o->l220 & 0x01402800) {
-        own = f_8C096792(o);
+    if (o->id & 0x01402800) {
+        own = fighter_owner(o);
         if (own->fl[2] & 0x08000000) {
             o->mot.l8 |= 0x18000;
         } else {
             o->mot.l8 &= 0xFFFE7FFF;
         }
     }
-    f_8C082616(o, t);
+    motion_frame(o, t);
     dx = o->x - o->in.w68;
     dy = o->y - o->in.w70;
     o->in.w64 += dx;
     o->in.w66 += dy;
-    f_8C0844FC(o, &o->mot, o->b140);
-    f_8C084A34(&o->x1528[0]);
-    if (o->l220 & 0x01E03C00) {
-        o->in.w74 = f_8C0965A4(o);
+    movement_frame(o, &o->mot, o->flips);
+    shake_frame(&o->x1528[0]);
+    if (o->id & 0x01E03C00) {
+        o->in.w74 = all_edges_passed(o);
     } else {
         o->in.w74 = 0;
     }
     o->in.w62 &= 4095;
     w = o->in.w74 & ~o->in.w62;
     if (w) {
-        if (o->w242 != 0xFFFF) {
+        if (o->queued_action != 0xFFFF) {
             return 0;
         }
         return 32;
     } else {
-        f_8C0965A4(o);
-        f_8C0824B8(o);
-        f_8C08258C(o);
-        f_8C08D898(o);
-        f_8C076808(o);
-        f_8C0B1804(o);
-        f_8C078F80(o);
-        f_8C079230(o);
+        all_edges_passed(o);
+        queued_effects_start(o);
+        queued_sounds_play(o);
+        draw_list_add(o);
+        fighter_systems_frame(o);
+        box_list_add(o);
+        fighter_voice_frame(o);
+        voice_script_frame(o);
         return 0;
     }
     return 0;
 }
 
 /* take an action when its speed passes a value: across down to it, up to it; then up and down */
-long f_8C0993B6(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_vx_down_to(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     long v;
@@ -2852,12 +2852,12 @@ long f_8C0993B6(unsigned short *p, FTR *o, TASK *t)
     act = *p++;
     v = *p << 16;
     if (o->vx <= v) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 2;
 }
 
-long f_8C099404(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_vx_up_to(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     long v;
@@ -2865,12 +2865,12 @@ long f_8C099404(unsigned short *p, FTR *o, TASK *t)
     act = *p++;
     v = *p << 16;
     if (o->vx >= v) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 2;
 }
 
-long f_8C099450(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_vy_down_to(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     long v;
@@ -2878,12 +2878,12 @@ long f_8C099450(unsigned short *p, FTR *o, TASK *t)
     act = *p++;
     v = *p << 16;
     if (o->vy <= v) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 2;
 }
 
-long f_8C09949C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_vy_up_to(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     long v;
@@ -2891,13 +2891,13 @@ long f_8C09949C(unsigned short *p, FTR *o, TASK *t)
     act = *p++;
     v = *p << 16;
     if (o->vy >= v) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 2;
 }
 
 /* one of four actions, each with its chance out of 256 */
-long f_8C0994E8(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_random(unsigned short *p, FTR *o, TASK *t)
 {
     short no[4];
     short w[4];
@@ -2924,15 +2924,15 @@ long f_8C0994E8(unsigned short *p, FTR *o, TASK *t)
         }
     }
     v = i & 3;
-    o->w242 = no[v];
+    o->queued_action = no[v];
     return 6;
 }
 
-FTR *f_8C0D0514(unsigned long fl, short n);
-void f_8C0DC65A(FTR *o, unsigned long v);
+FTR *helper_work(unsigned long fl, short n);
+void effects_begin(FTR *o, unsigned long v);
 
 /* give an action to one of its owner's other helpers */
-long f_8C0995EE(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_helper_action(unsigned short *p, FTR *o, TASK *t)
 {
     short n;
     short act;
@@ -2941,36 +2941,36 @@ long f_8C0995EE(unsigned short *p, FTR *o, TASK *t)
     if (o->in.b72 & 2) {
         n = *p++;
         act = *p++;
-        q = f_8C0D0514(o->l220, n);
-        q->w242 = act;
+        q = helper_work(o->id, n);
+        q->queued_action = act;
     }
     return 2;
 }
 
-long f_8C099654(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_end_helper(unsigned short *p, FTR *o, TASK *t)
 {
-    if (o->l220 & 0x01E73C00) {
+    if (o->id & 0x01E73C00) {
         return 32;
     }
     return 0;
 }
 
-long f_8C099684(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_form(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *own;
 
-    if (o->l220 & 0x01E03C00) {
-        own = f_8C096792(o);
-        own->b247 = *p++;
+    if (o->id & 0x01E03C00) {
+        own = fighter_owner(o);
+        own->form = *p++;
         own->fl2[0] |= 64;
     } else {
-        o->b247 = *p++;
+        o->form = *p++;
         o->fl2[0] |= 64;
     }
     return 1;
 }
 
-long f_8C099704(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_effects_begin(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *own;
     FTR *who;
@@ -2987,21 +2987,21 @@ long f_8C099704(unsigned short *p, FTR *o, TASK *t)
             who = o;
             break;
         case 1:
-            who = f_8C0A3836(o->l220);
+            who = rival_of(o->id);
             break;
         }
-        if (o->l220 & 0x01E03C00) {
-            own = f_8C096792(who);
-            f_8C0DC65A(own, v);
+        if (o->id & 0x01E03C00) {
+            own = fighter_owner(who);
+            effects_begin(own, v);
         } else {
-            f_8C0DC65A(who, v);
+            effects_begin(who, v);
         }
     }
     return 3;
 }
 
 /* put it at a height counted from the bottom of the stage, or of the screen */
-long f_8C0997CC(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_height(unsigned short *p, FTR *o, TASK *t)
 {
     short y;
     short stage;
@@ -3010,16 +3010,16 @@ long f_8C0997CC(unsigned short *p, FTR *o, TASK *t)
     stage = *p++;
     y = *p++ * o->scale2;
     if (stage) {
-        o->y = g_8C217998.bottom + y;
+        o->y = g_stage_limits.bottom + y;
     } else {
-        o->y = g_8C27CA80.bottom + y;
+        o->y = g_screen_limits.bottom + y;
     }
-    o->l76 = 0;
+    o->frac_y = 0;
     return 2;
 }
 
 /* its four numbers: set, add, take away, and take an action on a comparison */
-long f_8C099846(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_var_set(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short i;
     short v;
@@ -3030,7 +3030,7 @@ long f_8C099846(unsigned short *p, FTR *o, TASK *t)
     return 2;
 }
 
-long f_8C099886(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_var_add(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short i;
     short v;
@@ -3041,7 +3041,7 @@ long f_8C099886(unsigned short *p, FTR *o, TASK *t)
     return 2;
 }
 
-long f_8C0998CA(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_var_sub(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short i;
     short v;
@@ -3052,7 +3052,7 @@ long f_8C0998CA(unsigned short *p, FTR *o, TASK *t)
     return 2;
 }
 
-long f_8C09990E(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_var(unsigned short *p, FTR *o, TASK *t)
 {
     short no;
     unsigned short i;
@@ -3065,41 +3065,41 @@ long f_8C09990E(unsigned short *p, FTR *o, TASK *t)
     i = *p++;
     a = *p++;
     b = *p++;
-    if (r = f_8C097D7C(o->in.w22[i], a, b)) {
-        f_8C097D08(o, no);
+    if (r = script_compare(o->in.w22[i], a, b)) {
+        script_ask_action(o, no);
     }
     return 4;
 }
 
 /* take an action on a mark of its owner's motion */
-long f_8C0999A8(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_owner_motion_over(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     FTR *own;
 
     act = *p++;
-    own = f_8C096792(o);
+    own = fighter_owner(o);
     if (own->mot.l8 & 16) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 1;
 }
 
-long f_8C0999F8(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_owner_stepped(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     FTR *own;
 
     act = *p++;
-    own = f_8C096792(o);
+    own = fighter_owner(o);
     if (own->mot.l8 & 32) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 1;
 }
 
 /* the same on its owner's numbers */
-long f_8C099A48(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_owner_var_set(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *own;
     unsigned short i;
@@ -3107,12 +3107,12 @@ long f_8C099A48(unsigned short *p, FTR *o, TASK *t)
 
     i = *p++;
     v = *p++;
-    own = f_8C096792(o);
+    own = fighter_owner(o);
     own->in.w22[i] = v;
     return 2;
 }
 
-long f_8C099A9C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_owner_var_add(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *own;
     unsigned short i;
@@ -3120,12 +3120,12 @@ long f_8C099A9C(unsigned short *p, FTR *o, TASK *t)
 
     i = *p++;
     v = *p++;
-    own = f_8C096792(o);
+    own = fighter_owner(o);
     own->in.w22[i] += v;
     return 2;
 }
 
-long f_8C099AF4(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_owner_var_sub(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *own;
     unsigned short i;
@@ -3133,12 +3133,12 @@ long f_8C099AF4(unsigned short *p, FTR *o, TASK *t)
 
     i = *p++;
     v = *p++;
-    own = f_8C096792(o);
+    own = fighter_owner(o);
     own->in.w22[i] -= v;
     return 2;
 }
 
-long f_8C099B4C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_owner_var(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *own;
     short no;
@@ -3152,18 +3152,18 @@ long f_8C099B4C(unsigned short *p, FTR *o, TASK *t)
     i = *p++;
     a = *p++;
     b = *p++;
-    own = f_8C096792(o);
-    if (r = f_8C097D7C(own->in.w22[i], a, b)) {
-        f_8C097D08(o, no);
+    own = fighter_owner(o);
+    if (r = script_compare(own->in.w22[i], a, b)) {
+        script_ask_action(o, no);
     }
     return 4;
 }
 
-void f_8C0A4B3C(FTR *o);
+void fighter_turn(FTR *o);
 
 /* put it at a place: from the corner of the stage or of the screen, from where it is, and
  * both again the way it faces */
-long f_8C099BF4(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_place_once(unsigned short *p, FTR *o, TASK *t)
 {
     short stage;
     unsigned short k;
@@ -3178,15 +3178,15 @@ long f_8C099BF4(unsigned short *p, FTR *o, TASK *t)
         switch (k) {
         case 0:
             if (stage) {
-                o->x = g_8C217998.left + dx;
-                o->y = g_8C217998.bottom - dy;
-                o->l72 = 0;
-                o->l76 = 0;
+                o->x = g_stage_limits.left + dx;
+                o->y = g_stage_limits.bottom - dy;
+                o->frac_x = 0;
+                o->frac_y = 0;
             } else {
-                o->x = g_8C27CA80.left + dx;
-                o->y = g_8C27CA80.bottom - dy;
-                o->l72 = 0;
-                o->l76 = 0;
+                o->x = g_screen_limits.left + dx;
+                o->y = g_screen_limits.bottom - dy;
+                o->frac_x = 0;
+                o->frac_y = 0;
             }
             break;
         case 1:
@@ -3195,40 +3195,40 @@ long f_8C099BF4(unsigned short *p, FTR *o, TASK *t)
             break;
         case 2:
             if (stage) {
-                if (o->b140 & 2) {
-                    o->x = g_8C217998.left + dx;
+                if (o->flips & 2) {
+                    o->x = g_stage_limits.left + dx;
                 } else {
-                    o->x = g_8C217998.right - dx;
+                    o->x = g_stage_limits.right - dx;
                 }
-                if (o->b140 & 1) {
-                    o->y = g_8C217998.top + dy;
+                if (o->flips & 1) {
+                    o->y = g_stage_limits.top + dy;
                 } else {
-                    o->y = g_8C217998.bottom - dy;
+                    o->y = g_stage_limits.bottom - dy;
                 }
-                o->l72 = 0;
-                o->l76 = 0;
+                o->frac_x = 0;
+                o->frac_y = 0;
             } else {
-                if (o->b140 & 2) {
-                    o->x = g_8C27CA80.left + dx;
+                if (o->flips & 2) {
+                    o->x = g_screen_limits.left + dx;
                 } else {
-                    o->x = g_8C27CA80.right - dx;
+                    o->x = g_screen_limits.right - dx;
                 }
-                if (o->b140 & 1) {
-                    o->y = g_8C27CA80.top + dy;
+                if (o->flips & 1) {
+                    o->y = g_screen_limits.top + dy;
                 } else {
-                    o->y = g_8C27CA80.bottom - dy;
+                    o->y = g_screen_limits.bottom - dy;
                 }
-                o->l72 = 0;
-                o->l76 = 0;
+                o->frac_x = 0;
+                o->frac_y = 0;
             }
             break;
         case 3:
-            if (o->b140 & 2) {
+            if (o->flips & 2) {
                 o->x += dx;
             } else {
                 o->x -= dx;
             }
-            if (o->b140 & 1) {
+            if (o->flips & 1) {
                 o->y += dy;
             } else {
                 o->y -= dy;
@@ -3239,16 +3239,16 @@ long f_8C099BF4(unsigned short *p, FTR *o, TASK *t)
     return 4;
 }
 
-long f_8C099E34(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_turn(unsigned short *p, FTR *o, TASK *t)
 {
     if (o->in.b72 & 2) {
-        f_8C0A4B3C(o);
+        fighter_turn(o);
     }
     return 0;
 }
 
 /* take an action on a frame of its owner's motion with one of these marks */
-long f_8C099E6C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_owner_mark(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *own;
     long unused;
@@ -3257,15 +3257,15 @@ long f_8C099E6C(unsigned short *p, FTR *o, TASK *t)
 
     act = *p++;
     n = *p++;
-    own = f_8C096792(o);
+    own = fighter_owner(o);
     if (own->mot.b25 & n) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 2;
 }
 
 /* put it where its owner or the other fighter is, across and up, each its own way */
-long f_8C099ED0(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_place_by_fighter(unsigned short *p, FTR *o, TASK *t)
 {
     short w34;
     short w32;
@@ -3290,58 +3290,58 @@ long f_8C099ED0(unsigned short *p, FTR *o, TASK *t)
         case 0:
             break;
         case 1:
-            own = f_8C096792(o);
+            own = fighter_owner(o);
             o->x = own->x;
-            o->l72 = 0;
+            o->frac_x = 0;
             break;
         case 2:
-            other = f_8C0A3836(o->l220);
+            other = rival_of(o->id);
             o->x = other->x;
-            o->l72 = 0;
+            o->frac_x = 0;
             break;
         case 3:
-            own = f_8C096792(o);
-            if (o->b140 & 2) {
+            own = fighter_owner(o);
+            if (o->flips & 2) {
                 o->x += -own->y + 672;
             } else {
                 o->x -= -own->y + 672;
             }
-            o->l72 = 0;
+            o->frac_x = 0;
             break;
         case 4:
-            mid = (g_8C217998.right - g_8C217998.left) / 2;
+            mid = (g_stage_limits.right - g_stage_limits.left) / 2;
             d = mid - o->x;
             o->x = mid + d;
-            o->l72 = 0;
+            o->frac_x = 0;
             break;
         }
         switch (ky) {
         case 0:
             break;
         case 1:
-            own = f_8C096792(o);
+            own = fighter_owner(o);
             o->y = own->y;
-            o->l76 = 0;
+            o->frac_y = 0;
             break;
         case 2:
-            other = f_8C0A3836(o->l220);
+            other = rival_of(o->id);
             o->y = other->y;
-            o->l76 = 0;
+            o->frac_y = 0;
             break;
         case 3:
-            own = f_8C096792(o);
-            if (own->b140 & 2) {
-                o->y += own->x - g_8C27CAB8;
+            own = fighter_owner(o);
+            if (own->flips & 2) {
+                o->y += own->x - g_view_left;
             } else {
-                o->y += g_8C27CABA - own->x;
+                o->y += g_view_right - own->x;
             }
-            o->l76 = 0;
+            o->frac_y = 0;
             break;
         case 4:
-            midy = (g_8C217998.bottom - g_8C217998.top) / 2;
+            midy = (g_stage_limits.bottom - g_stage_limits.top) / 2;
             d = midy - o->y;
             o->y = midy + d;
-            o->l76 = 0;
+            o->frac_y = 0;
             break;
         }
     }
@@ -3349,14 +3349,14 @@ long f_8C099ED0(unsigned short *p, FTR *o, TASK *t)
 }
 
 /* end the script */
-long f_8C09A126(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_end(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.b72 |= 4;
     return 0;
 }
 
 /* how it moves toward its target: its speed; with how it speeds up; with a limit */
-long f_8C09A14A(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_aim_speed(unsigned short *p, FTR *o, TASK *t)
 {
     short a;
     unsigned short b;
@@ -3374,7 +3374,7 @@ long f_8C09A14A(unsigned short *p, FTR *o, TASK *t)
         o->turn2 = 0.0f;
         o->w132 = 0;
         o->w134 = 0;
-        if (o->b140 & 2) {
+        if (o->flips & 2) {
             o->ang = 0.0f;
         } else {
             o->ang = 180.0f;
@@ -3383,7 +3383,7 @@ long f_8C09A14A(unsigned short *p, FTR *o, TASK *t)
     return 2;
 }
 
-long f_8C09A210(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_aim_speed_accel(unsigned short *p, FTR *o, TASK *t)
 {
     short a;
     short unused;
@@ -3404,7 +3404,7 @@ long f_8C09A210(unsigned short *p, FTR *o, TASK *t)
         o->turn2 = 0.0f;
         o->w132 = 0;
         o->w134 = 0;
-        if (o->b140 & 2) {
+        if (o->flips & 2) {
             o->ang = 0.0f;
         } else {
             o->ang = 180.0f;
@@ -3413,7 +3413,7 @@ long f_8C09A210(unsigned short *p, FTR *o, TASK *t)
     return 3;
 }
 
-long f_8C09A2E8(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_aim_speed_limit(unsigned short *p, FTR *o, TASK *t)
 {
     short a;
     short unused;
@@ -3434,7 +3434,7 @@ long f_8C09A2E8(unsigned short *p, FTR *o, TASK *t)
         o->turn2 = 0.0f;
         o->w132 = 0;
         o->w134 = 0;
-        if (o->b140 & 2) {
+        if (o->flips & 2) {
             o->ang = 0.0f;
         } else {
             o->ang = 180.0f;
@@ -3444,12 +3444,12 @@ long f_8C09A2E8(unsigned short *p, FTR *o, TASK *t)
 }
 
 /* where it heads and how far it may turn */
-long f_8C09A3C0(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_aim_angle(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short a;
 
     a = *p++;
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         o->ang = (float)a;
     } else if (a > 180) {
         o->ang = (float)(360 - a % 180);
@@ -3461,7 +3461,7 @@ long f_8C09A3C0(unsigned short *p, FTR *o, TASK *t)
     return 3;
 }
 
-long f_8C09A48C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_aim_offset(unsigned short *p, FTR *o, TASK *t)
 {
     o->w132 = *p++;
     o->w134 = *p++;
@@ -3470,7 +3470,7 @@ long f_8C09A48C(unsigned short *p, FTR *o, TASK *t)
 
 /* go toward a point counted from its owner, or from the other fighter; then the same
  * turning toward it */
-long f_8C09A4C6(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_aim_owner(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *who;
     long unused1[4];
@@ -3480,8 +3480,8 @@ long f_8C09A4C6(unsigned short *p, FTR *o, TASK *t)
     short y;
     long unused3[2];
 
-    who = f_8C096792(o);
-    fl = who->b140;
+    who = fighter_owner(o);
+    fl = who->flips;
     x = who->x;
     y = who->y;
     if (fl & 2) {
@@ -3496,11 +3496,11 @@ long f_8C09A4C6(unsigned short *p, FTR *o, TASK *t)
     }
     o->tx = x;
     o->ty = y;
-    f_8C0970C0(o, t);
+    aim_at_target(o, t);
     return 0;
 }
 
-long f_8C09A5D0(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_aim_rival(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *who;
     long unused1[3];
@@ -3510,8 +3510,8 @@ long f_8C09A5D0(unsigned short *p, FTR *o, TASK *t)
     short y;
     long unused3[2];
 
-    who = f_8C0A3836(o->l220);
-    fl = who->b140;
+    who = rival_of(o->id);
+    fl = who->flips;
     x = who->x;
     y = who->y;
     if (fl & 2) {
@@ -3526,11 +3526,11 @@ long f_8C09A5D0(unsigned short *p, FTR *o, TASK *t)
     }
     o->tx = x;
     o->ty = y;
-    f_8C0970C0(o, t);
+    aim_at_target(o, t);
     return 0;
 }
 
-long f_8C09A6E0(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_turn_to_owner(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *who;
     long unused1[5];
@@ -3539,8 +3539,8 @@ long f_8C09A6E0(unsigned short *p, FTR *o, TASK *t)
     short y;
     long unused3[4];
 
-    who = f_8C096792(o);
-    fl = who->b140;
+    who = fighter_owner(o);
+    fl = who->flips;
     x = who->x;
     y = who->y;
     if (fl & 2) {
@@ -3555,11 +3555,11 @@ long f_8C09A6E0(unsigned short *p, FTR *o, TASK *t)
     }
     o->tx = x;
     o->ty = y;
-    f_8C0972BC(o, t);
+    turn_to_target(o, t);
     return 0;
 }
 
-long f_8C09A7E8(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_turn_to_rival(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *who;
     long unused1[5];
@@ -3568,8 +3568,8 @@ long f_8C09A7E8(unsigned short *p, FTR *o, TASK *t)
     short y;
     long unused3[4];
 
-    who = f_8C0A3836(o->l220);
-    fl = who->b140;
+    who = rival_of(o->id);
+    fl = who->flips;
     x = who->x;
     y = who->y;
     if (fl & 2) {
@@ -3584,13 +3584,13 @@ long f_8C09A7E8(unsigned short *p, FTR *o, TASK *t)
     }
     o->tx = x;
     o->ty = y;
-    f_8C0972BC(o, t);
+    turn_to_target(o, t);
     return 0;
 }
 
-void f_8C0B11FE(unsigned long fl, long n, unsigned long fl2);
+void partner_hand_over(unsigned long fl, long n, unsigned long fl2);
 
-long f_8C09A8F8(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_b927_on(unsigned short *p, FTR *o, TASK *t)
 {
     short n;
 
@@ -3599,7 +3599,7 @@ long f_8C09A8F8(unsigned short *p, FTR *o, TASK *t)
     return 1;
 }
 
-long f_8C09A92C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_b927_off(unsigned short *p, FTR *o, TASK *t)
 {
     short n;
 
@@ -3609,7 +3609,7 @@ long f_8C09A92C(unsigned short *p, FTR *o, TASK *t)
 }
 
 /* take an action if it was made with a number that small */
-long f_8C09A962(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_number(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     unsigned short n;
@@ -3617,30 +3617,30 @@ long f_8C09A962(unsigned short *p, FTR *o, TASK *t)
     act = *p++;
     n = *p++;
     if (o->b1520 <= n) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 2;
 }
 
 /* change sides: it is now the other player's */
-long f_8C09A9B8(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_change_sides(unsigned short *p, FTR *o, TASK *t)
 {
     TASK *tk;
     FTR *other;
     long unused[4];
 
-    tk = f_8C0A37B8(o->l220);
+    tk = rival_task_of(o->id);
     other = tk->l16;
-    if (o->l220 & 0x600C00) {
-        f_8C0B11FE(o->l220, o->b1508, other->l220);
+    if (o->id & 0x600C00) {
+        partner_hand_over(o->id, o->slot, other->id);
     } else {
-        o->l220 = (o->l220 & ~12) | (other->l220 & 12);
+        o->id = (o->id & ~12) | (other->id & 12);
     }
     return 0;
 }
 
 /* take an action when its owner's body is within a box around a point ahead (or is not) */
-long f_8C09AA3C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_owner_in_box(unsigned short *p, FTR *o, TASK *t)
 {
     long unused;
     FTR *own;
@@ -3669,25 +3669,25 @@ long f_8C09AA3C(unsigned short *p, FTR *o, TASK *t)
     w = (float)*p++ * o->scale;
     h = (float)*p++ * o->scale2;
     k = *p++;
-    own = f_8C096792(o);
+    own = fighter_owner(o);
     ow = (float)own->b855 * own->scale;
     oh = (float)own->b856 * own->scale2;
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         cx = (float)o->x + (float)dx * o->scale;
     } else {
         cx = (float)o->x - (float)dx * o->scale;
     }
-    if (o->b140 & 1) {
+    if (o->flips & 1) {
         cy = (float)o->y + (float)dy * o->scale2;
     } else {
         cy = (float)o->y - (float)dy * o->scale2;
     }
-    if (own->b140 & 2) {
+    if (own->flips & 2) {
         ox = (float)own->x + (float)own->w848 * own->scale;
     } else {
         ox = (float)own->x - (float)own->w848 * own->scale;
     }
-    if (own->b140 & 1) {
+    if (own->flips & 1) {
         oy = (float)own->y + (float)own->w850 * own->scale2;
     } else {
         oy = (float)own->y - (float)own->w850 * own->scale2;
@@ -3698,11 +3698,11 @@ long f_8C09AA3C(unsigned short *p, FTR *o, TASK *t)
         r = 1;
     }
     if (k == 0 && r == 1) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     } else if (k == 1 && r == 0) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
-    if (g_8C35AB38[0] & 0x800) {
+    if (g_debug_bits[0] & 0x800) {
         pt[0] = (float)(cx - w);
         pt[2] = (float)(cx - w);
         pt[4] = (float)(cx + w);
@@ -3713,13 +3713,13 @@ long f_8C09AA3C(unsigned short *p, FTR *o, TASK *t)
         pt[5] = (float)(cy + h);
         pt[7] = (float)(cy - h);
         pt[9] = (float)(cy - h);
-        f_8C093654(1.0f, 0xFFFF00, 0, pt, o->z, 5);
+        draw_line_strip(1.0f, 0xFFFF00, 0, pt, o->z, 5);
     }
     return 6;
 }
 
 /* the same with the other fighter's body */
-long f_8C09AE84(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_rival_in_box(unsigned short *p, FTR *o, TASK *t)
 {
     TASK *tk;
     FTR *other;
@@ -3746,16 +3746,16 @@ long f_8C09AE84(unsigned short *p, FTR *o, TASK *t)
     w = (float)*p++ * o->scale;
     h = (float)*p++ * o->scale;
     k = *p++;
-    tk = f_8C0A37B8(o->l220);
+    tk = rival_task_of(o->id);
     other = tk->l16;
     ow = (float)other->b855 * other->scale;
     oh = (float)other->b856 * other->scale2;
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         cx = o->x + dx;
     } else {
         cx = o->x - dx;
     }
-    if (o->b140 & 1) {
+    if (o->flips & 1) {
         cy = o->y + dy;
     } else {
         cy = o->y - dy;
@@ -3766,11 +3766,11 @@ long f_8C09AE84(unsigned short *p, FTR *o, TASK *t)
         r = 1;
     }
     if (k == 0 && r == 1) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     } else if (k == 1 && r == 0) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
-    if (g_8C35AB38[0] & 0x800) {
+    if (g_debug_bits[0] & 0x800) {
         pt[0] = (float)(cx - w);
         pt[2] = (float)(cx - w);
         pt[4] = (float)(cx + w);
@@ -3781,26 +3781,26 @@ long f_8C09AE84(unsigned short *p, FTR *o, TASK *t)
         pt[5] = (float)(cy + h);
         pt[7] = (float)(cy - h);
         pt[9] = (float)(cy - h);
-        f_8C093654(1.0f, 0xFFFF00, 0, pt, o->z, 5);
+        draw_line_strip(1.0f, 0xFFFF00, 0, pt, o->z, 5);
     }
     return 6;
 }
 
-long f_8C09B1AC(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait5(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.l32 |= 32;
     o->in.w36[5] = *p++;
     return 1;
 }
 
-long f_8C09B1E2(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait6(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.l32 |= 64;
     o->in.w36[6] = *p++;
     return 1;
 }
 
-long f_8C09B218(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait7(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.l32 |= 128;
     o->in.w36[7] = *p++;
@@ -3808,7 +3808,7 @@ long f_8C09B218(unsigned short *p, FTR *o, TASK *t)
 }
 
 /* take an action when its owner is between it and a point ahead */
-long f_8C09B250(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_owner_between(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     short d;
@@ -3819,39 +3819,39 @@ long f_8C09B250(unsigned short *p, FTR *o, TASK *t)
 
     act = *p++;
     d = (float)*p++ * o->scale;
-    own = f_8C096792(o);
-    if (o->b140 & 2) {
+    own = fighter_owner(o);
+    if (o->flips & 2) {
         x = o->x + d;
     } else {
         x = o->x - d;
     }
     if (x < o->x) {
         if (x <= own->x && o->x >= own->x) {
-            f_8C097D08(o, act);
+            script_ask_action(o, act);
         }
     } else {
         if (o->x <= own->x && x >= own->x) {
-            f_8C097D08(o, act);
+            script_ask_action(o, act);
         }
     }
-    if (g_8C35AB38[0] & 0x800) {
+    if (g_debug_bits[0] & 0x800) {
         pt[0] = (float)o->x;
         pt[2] = (float)o->x;
         pt[4] = (float)x;
         pt[6] = (float)x;
         pt[8] = (float)o->x;
-        pt[1] = (float)g_8C2179A0.top;
-        pt[3] = (float)g_8C2179A0.bottom;
-        pt[5] = (float)g_8C2179A0.bottom;
-        pt[7] = (float)g_8C2179A0.top;
-        pt[9] = (float)g_8C2179A0.top;
-        f_8C093654(1.0f, 0xFFFF00, 0, pt, o->z, 5);
+        pt[1] = (float)g_stage.top;
+        pt[3] = (float)g_stage.bottom;
+        pt[5] = (float)g_stage.bottom;
+        pt[7] = (float)g_stage.top;
+        pt[9] = (float)g_stage.top;
+        draw_line_strip(1.0f, 0xFFFF00, 0, pt, o->z, 5);
     }
     return 2;
 }
 
 /* take an action when its owner is that far ahead (or, with a negative distance, that near) */
-long f_8C09B3F4(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_owner_at(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short act;
     short d;
@@ -3861,22 +3861,22 @@ long f_8C09B3F4(unsigned short *p, FTR *o, TASK *t)
 
     act = *p++;
     d = (float)*p++ * o->scale;
-    own = f_8C096792(o);
-    if (o->b140 & 2) {
+    own = fighter_owner(o);
+    if (o->flips & 2) {
         dist = own->x - o->x;
     } else {
         dist = o->x - own->x;
     }
     if (d < 0) {
         if (dist <= d) {
-            f_8C097D08(o, act);
+            script_ask_action(o, act);
         }
     } else {
         if (dist >= d) {
-            f_8C097D08(o, act);
+            script_ask_action(o, act);
         }
     }
-    if (g_8C35AB38[0] & 0x800) {
+    if (g_debug_bits[0] & 0x800) {
         pt[0] = (float)o->x;
         pt[2] = (float)o->x;
         pt[4] = (float)(o->x + d);
@@ -3887,7 +3887,7 @@ long f_8C09B3F4(unsigned short *p, FTR *o, TASK *t)
         pt[5] = (float)(o->y + d);
         pt[7] = (float)o->y;
         pt[9] = (float)o->y;
-        f_8C093654(1.0f, 0xFFFF00, 0, pt, o->z, 5);
+        draw_line_strip(1.0f, 0xFFFF00, 0, pt, o->z, 5);
     }
     return 2;
 }
@@ -3899,27 +3899,27 @@ typedef struct {
     unsigned short w32;
     unsigned short w34;
 } SIDE;
-SIDE *f_8C0A36EA(unsigned long fl);
+SIDE *side_work_of(unsigned long fl);
 
-long f_8C09B58C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_side_bits_on(unsigned short *p, FTR *o, TASK *t)
 {
     SIDE *s;
 
-    s = f_8C0A36EA(o->l220);
+    s = side_work_of(o->id);
     s->w32 |= *p++;
     return 1;
 }
 
-long f_8C09B5D0(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_side_bits_off(unsigned short *p, FTR *o, TASK *t)
 {
     SIDE *s;
 
-    s = f_8C0A36EA(o->l220);
+    s = side_work_of(o->id);
     s->w34 |= *p++;
     return 1;
 }
 
-long f_8C09B614(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_side_bits(unsigned short *p, FTR *o, TASK *t)
 {
     SIDE *s;
     unsigned short act;
@@ -3927,35 +3927,35 @@ long f_8C09B614(unsigned short *p, FTR *o, TASK *t)
 
     act = *p++;
     n = *p++;
-    s = f_8C0A36EA(o->l220);
+    s = side_work_of(o->id);
     if (s->w30 & n) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 2;
 }
 
-long f_8C09B678(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_call_once2(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short n;
 
     if (o->in.b72 & 2) {
         n = *p++;
-        f_8C097D4C(o, n);
+        script_call(o, n);
     }
     return 1;
 }
 
-long f_8C09B6C0(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_call2(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short n;
 
     n = *p++;
-    f_8C097D4C(o, n);
+    script_call(o, n);
     return 1;
 }
 
 /* go on here next frame, or start again from the top */
-long f_8C09B6FC(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_loop_from_here(unsigned short *p, FTR *o, TASK *t)
 {
     if (o->in.b72 & 4) {
         o->in.l8 = p;
@@ -3967,7 +3967,7 @@ long f_8C09B6FC(unsigned short *p, FTR *o, TASK *t)
     return 16;
 }
 
-long f_8C09B756(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_loops_clear(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.w64 = 0;
     o->in.w66 = 0;
@@ -3976,14 +3976,14 @@ long f_8C09B756(unsigned short *p, FTR *o, TASK *t)
     return 0;
 }
 
-long f_8C09B794(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_fl1_bit0_off(unsigned short *p, FTR *o, TASK *t)
 {
     o->fl[1] &= ~1;
     return 0;
 }
 
 /* take an action when a number of its player's fighter compares as asked */
-long f_8C09B7BA(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_member_number(unsigned short *p, FTR *o, TASK *t)
 {
     long port;
     long ch;
@@ -3993,59 +3993,59 @@ long f_8C09B7BA(unsigned short *p, FTR *o, TASK *t)
     unsigned short b;
 
     r = 0;
-    port = (o->l220 & 12) >> 2;
-    ch = (o->l220 & 48) >> 4;
+    port = (o->id & 12) >> 2;
+    ch = (o->id & 48) >> 4;
     act = *p++;
     a = *p++;
     b = *p++;
-    if (r = f_8C097D7C(g_8C27CBA4[port].c[ch].w8, a, b)) {
-        f_8C097D08(o, act);
+    if (r = script_compare(g_teams[port].c[ch].w8, a, b)) {
+        script_ask_action(o, act);
     }
     return 3;
 }
 
-long f_8C09B860(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_motion_bit19_on(unsigned short *p, FTR *o, TASK *t)
 {
     o->mot.l8 |= 0x80000;
     return 0;
 }
 
-long f_8C09B892(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_motion_bit19_off(unsigned short *p, FTR *o, TASK *t)
 {
     o->mot.l8 &= ~0x80000;
     return 0;
 }
 
-void f_8C0B6E26(unsigned long fl);
+void afterimage_off(unsigned long fl);
 
-long f_8C09B8BC(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_afterimage_off(unsigned short *p, FTR *o, TASK *t)
 {
-    f_8C0B6E26(o->l220);
+    afterimage_off(o->id);
     return 0;
 }
 
-long f_8C09B8EC(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_area_set(unsigned short *p, FTR *o, TASK *t)
 {
-    g_8C27D3A4.x = *p++;
-    g_8C27D3A4.y = *p++;
-    g_8C27D3A4.w4 = *p++;
-    g_8C27D3A4.w6 = *p++;
-    g_8C27D3A4.b8 = *(char *)p++;
+    g_script_area.x = *p++;
+    g_script_area.y = *p++;
+    g_script_area.w4 = *p++;
+    g_script_area.w6 = *p++;
+    g_script_area.b8 = *(char *)p++;
     return 5;
 }
 
-long f_8C09B95C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_area_set2(unsigned short *p, FTR *o, TASK *t)
 {
-    g_8C27D3A4.x = *p++;
-    g_8C27D3A4.y = *p++;
-    g_8C27D3A4.w4 = *p++;
-    g_8C27D3A4.w6 = *p++;
-    g_8C27D3A4.b8 = *(char *)p++;
+    g_script_area.x = *p++;
+    g_script_area.y = *p++;
+    g_script_area.w4 = *p++;
+    g_script_area.w6 = *p++;
+    g_script_area.b8 = *(char *)p++;
     return 5;
 }
 
 /* make one of two helpers, at random, somewhere at random in the area set above */
-long f_8C09B9CC(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_helper_random(unsigned short *p, FTR *o, TASK *t)
 {
     long i;
     long dx;
@@ -4064,17 +4064,17 @@ long f_8C09B9CC(unsigned short *p, FTR *o, TASK *t)
         a[1] = *p++;
         kind[1] = *p++;
         i = rand() * 6.103515625e-05f;
-        dx = (long)((float)rand() * g_8C27D3A4.w4 * 6.103515625e-05f) - g_8C27D3A4.w4;
-        dy = (long)((float)rand() * g_8C27D3A4.w6 * 6.103515625e-05f) - g_8C27D3A4.w6;
-        x = g_8C27D3A4.x + (short)dx;
-        y = g_8C27D3A4.y + dy;
-        f_8C0967F0(no[i], a[i], kind[i], x, y, o);
+        dx = (long)((float)rand() * g_script_area.w4 * 6.103515625e-05f) - g_script_area.w4;
+        dy = (long)((float)rand() * g_script_area.w6 * 6.103515625e-05f) - g_script_area.w6;
+        x = g_script_area.x + (short)dx;
+        y = g_script_area.y + dy;
+        helper_object_start(no[i], a[i], kind[i], x, y, o);
     }
     return 6;
 }
 
 /* the same for helpers that take hits */
-long f_8C09BB18(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_helper_hitting_random(unsigned short *p, FTR *o, TASK *t)
 {
     long i;
     long dx;
@@ -4096,20 +4096,20 @@ long f_8C09BB18(unsigned short *p, FTR *o, TASK *t)
         kind[1] = *p++;
         c[1] = *p++;
         i = rand() * 6.103515625e-05f;
-        dx = (long)((float)rand() * g_8C27D3A4.w4 * 6.103515625e-05f) - g_8C27D3A4.w4;
-        dy = (long)((float)rand() * g_8C27D3A4.w6 * 6.103515625e-05f) - g_8C27D3A4.w6;
-        x = g_8C27D3A4.x + (short)dx;
-        y = g_8C27D3A4.y + dy;
-        f_8C096AB0(no[i], a[i], kind[i], x, y, c[i], o);
+        dx = (long)((float)rand() * g_script_area.w4 * 6.103515625e-05f) - g_script_area.w4;
+        dy = (long)((float)rand() * g_script_area.w6 * 6.103515625e-05f) - g_script_area.w6;
+        x = g_script_area.x + (short)dx;
+        y = g_script_area.y + dy;
+        helper_object_start_hitting(no[i], a[i], kind[i], x, y, c[i], o);
     }
     return 8;
 }
 
-long f_8C0A3BBE(long port);
-unsigned char f_8C0A3644(unsigned long fl);
+long team_members_left(long port);
+unsigned char rival_side_of(unsigned long fl);
 
 /* take an action when a number of its player (or of the other player) compares as asked */
-long f_8C09BC90(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_members_left(unsigned short *p, FTR *o, TASK *t)
 {
     long port;
     short act;
@@ -4119,18 +4119,18 @@ long f_8C09BC90(unsigned short *p, FTR *o, TASK *t)
     unsigned short r;
 
     r = 0;
-    port = (o->l220 & 12) >> 2;
-    v = f_8C0A3BBE(port);
+    port = (o->id & 12) >> 2;
+    v = team_members_left(port);
     act = *p++;
     a = *p++;
     b = *p++;
-    if (r = f_8C097D7C(v, a, b)) {
-        f_8C097D08(o, act);
+    if (r = script_compare(v, a, b)) {
+        script_ask_action(o, act);
     }
     return 3;
 }
 
-long f_8C09BD28(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_rival_members_left(unsigned short *p, FTR *o, TASK *t)
 {
     long port;
     short act;
@@ -4140,24 +4140,24 @@ long f_8C09BD28(unsigned short *p, FTR *o, TASK *t)
     unsigned short r;
 
     r = 0;
-    port = f_8C0A3644(o->l220);
-    v = f_8C0A3BBE(port);
+    port = rival_side_of(o->id);
+    v = team_members_left(port);
     act = *p++;
     a = *p++;
     b = *p++;
-    if (r = f_8C097D7C(v, a, b)) {
-        f_8C097D08(o, act);
+    if (r = script_compare(v, a, b)) {
+        script_ask_action(o, act);
     }
     return 3;
 }
 
-unsigned char f_8C0B6388(long id, char b, short c);
-void f_8C07BBA4(long port, long n);
-void f_8C07BBE0(long port, long n);
-char f_8C0A4B16(FTR *o);
-short f_8C0A3A60(long port);
+unsigned char motion_state_flags(long id, char b, short c);
+void pad_lock(long port, long n);
+void pad_unlock(long port, long n);
+char fighter_faces_away(FTR *o);
+short team_life(long port);
 
-long f_8C09BDC2(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_camera_offset(unsigned short *p, FTR *o, TASK *t)
 {
     g_8C27CAB0.a = (short)*p++ << 1;
     g_8C27CAB0.b = (short)*p++ << 1;
@@ -4165,31 +4165,31 @@ long f_8C09BDC2(unsigned short *p, FTR *o, TASK *t)
 }
 
 /* take an action on a flag of its player's record; set it */
-long f_8C09BE06(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_player_flag(unsigned short *p, FTR *o, TASK *t)
 {
     long port;
     short act;
 
     act = *p++;
-    port = (o->l220 & 12) >> 2;
-    if (g_8C27CBA4[port].w18 & 1) {
-        f_8C097D08(o, act);
+    port = (o->id & 12) >> 2;
+    if (g_teams[port].script_flags & 1) {
+        script_ask_action(o, act);
     }
     return 1;
 }
 
-long f_8C09BE64(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_player_flag2_on(unsigned short *p, FTR *o, TASK *t)
 {
     long port;
 
-    port = (o->l220 & 12) >> 2;
-    g_8C27CBA4[port].w18 |= 2;
+    port = (o->id & 12) >> 2;
+    g_teams[port].script_flags |= 2;
     return 0;
 }
 
 /* one of three actions for its owner by what the owner is doing (in the air, crouching,
  * standing), if the owner is in one of the states asked for */
-long f_8C09BEA0(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_owner_action_by_stance(unsigned short *p, FTR *o, TASK *t)
 {
     short unused;
     short act2;
@@ -4209,7 +4209,7 @@ long f_8C09BEA0(unsigned short *p, FTR *o, TASK *t)
     act1 = *p++;
     act2 = *p++;
     mask = *p++;
-    own = f_8C096792(o);
+    own = fighter_owner(o);
     if (mask == 0 || mask == 1) {
         hit = 1;
     } else {
@@ -4218,7 +4218,7 @@ long f_8C09BEA0(unsigned short *p, FTR *o, TASK *t)
         }
         if ((mask & 2)) {
             if (!(own->fl[2] & 1)) {
-                k = f_8C0B6388((unsigned short)own->w234, own->b247, own->w236);
+                k = motion_state_flags((unsigned short)own->chr, own->form, own->action);
                 if (k == 0) {
                     got |= 2;
                 }
@@ -4232,20 +4232,20 @@ long f_8C09BEA0(unsigned short *p, FTR *o, TASK *t)
         }
         if ((mask & 8)) {
             if (!(own->fl[2] & 1)) {
-                k = f_8C0B6388((unsigned short)own->w234, own->b247, own->w236);
+                k = motion_state_flags((unsigned short)own->chr, own->form, own->action);
                 if (k == 80) {
                     got |= 8;
                 }
             }
         }
         if ((mask & 16) && !(own->fl[2] & 1)) {
-            k = f_8C0B6388((unsigned short)own->w234, own->b247, own->w236);
+            k = motion_state_flags((unsigned short)own->chr, own->form, own->action);
             if (k == 48) {
                 got |= 16;
             }
         }
         if ((mask & 32) && !(own->fl[2] & 1)) {
-            k = f_8C0B6388((unsigned short)own->w234, own->b247, own->w236);
+            k = motion_state_flags((unsigned short)own->chr, own->form, own->action);
             if (k == 64) {
                 got |= 32;
             }
@@ -4261,47 +4261,47 @@ long f_8C09BEA0(unsigned short *p, FTR *o, TASK *t)
     }
     if (hit) {
         if (own->fl[1] & 0x2000) {
-            f_8C097D08(own, act2);
+            script_ask_action(own, act2);
         } else if (own->fl[0] & 8) {
-            f_8C097D08(own, act1);
+            script_ask_action(own, act1);
         } else {
-            f_8C097D08(own, act0);
+            script_ask_action(own, act0);
         }
     }
     return 4;
 }
 
-long f_8C09C0D4(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_pad_lock(unsigned short *p, FTR *o, TASK *t)
 {
     long port;
 
-    port = (o->l220 & 12) >> 2;
-    f_8C07BBA4(port, 16);
+    port = (o->id & 12) >> 2;
+    pad_lock(port, 16);
     return 0;
 }
 
-long f_8C09C10C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_pad_unlock(unsigned short *p, FTR *o, TASK *t)
 {
     long port;
 
-    port = (o->l220 & 12) >> 2;
-    f_8C07BBE0(port, 16);
+    port = (o->id & 12) >> 2;
+    pad_unlock(port, 16);
     return 0;
 }
 
-long f_8C09C144(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_faces_away(unsigned short *p, FTR *o, TASK *t)
 {
     short act;
 
     act = *p++;
-    if (f_8C0A4B16(o)) {
-        f_8C097D08(o, act);
+    if (fighter_faces_away(o)) {
+        script_ask_action(o, act);
     }
     return 1;
 }
 
 /* the same tests on the other fighter's numbers */
-long f_8C09C190(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_rival_number(unsigned short *p, FTR *o, TASK *t)
 {
     long port;
     long ch;
@@ -4312,19 +4312,19 @@ long f_8C09C190(unsigned short *p, FTR *o, TASK *t)
     unsigned short b;
 
     r = 0;
-    other = f_8C0A3836(o->l220);
-    port = (other->l220 & 12) >> 2;
-    ch = (other->l220 & 48) >> 4;
+    other = rival_of(o->id);
+    port = (other->id & 12) >> 2;
+    ch = (other->id & 48) >> 4;
     act = *p++;
     a = *p++;
     b = *p++;
-    if (r = f_8C097D7C(g_8C27CBA4[port].c[ch].w8, a, b)) {
-        f_8C097D08(o, act);
+    if (r = script_compare(g_teams[port].c[ch].w8, a, b)) {
+        script_ask_action(o, act);
     }
     return 3;
 }
 
-long f_8C09C254(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_team_life(unsigned short *p, FTR *o, TASK *t)
 {
     long port;
     long ch;
@@ -4335,19 +4335,19 @@ long f_8C09C254(unsigned short *p, FTR *o, TASK *t)
     unsigned short b;
 
     r = 0;
-    port = (o->l220 & 12) >> 2;
-    ch = (o->l220 & 48) >> 4;
+    port = (o->id & 12) >> 2;
+    ch = (o->id & 48) >> 4;
     act = *p++;
     a = *p++;
     b = *p++;
-    v = f_8C0A3A60(port);
-    if (r = f_8C097D7C(v, a, b)) {
-        f_8C097D08(o, act);
+    v = team_life(port);
+    if (r = script_compare(v, a, b)) {
+        script_ask_action(o, act);
     }
     return 3;
 }
 
-long f_8C09C2F8(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_rival_team_life(unsigned short *p, FTR *o, TASK *t)
 {
     long port;
     long ch;
@@ -4362,19 +4362,19 @@ long f_8C09C2F8(unsigned short *p, FTR *o, TASK *t)
     act = *p++;
     a = *p++;
     b = *p++;
-    other = f_8C0A3836(o->l220);
-    port = (other->l220 & 12) >> 2;
-    ch = (other->l220 & 48) >> 4;
-    v = f_8C0A3A60(port);
-    if (r = f_8C097D7C(v, a, b)) {
-        f_8C097D08(o, act);
+    other = rival_of(o->id);
+    port = (other->id & 12) >> 2;
+    ch = (other->id & 48) >> 4;
+    v = team_life(port);
+    if (r = script_compare(v, a, b)) {
+        script_ask_action(o, act);
     }
     return 3;
 }
 
 /* the same on a number of one of its player's fighters: 0 the other two together, 1 or 2 the
  * one in that place of the team */
-long f_8C09C3AC(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_mate_number(unsigned short *p, FTR *o, TASK *t)
 {
     long port;
     long ch;
@@ -4387,8 +4387,8 @@ long f_8C09C3AC(unsigned short *p, FTR *o, TASK *t)
     unsigned short b;
 
     r = 0;
-    port = (o->l220 & 12) >> 2;
-    ch = (o->l220 & 48) >> 4;
+    port = (o->id & 12) >> 2;
+    ch = (o->id & 48) >> 4;
     act = *p++;
     a = *p++;
     b = *p++;
@@ -4397,27 +4397,27 @@ long f_8C09C3AC(unsigned short *p, FTR *o, TASK *t)
     case 0:
         v = 0;
         for (i = 1; i < 3; i++) {
-            ch = g_8C27CBA4[port].b40[i];
-            v += g_8C27CBA4[port].c[ch].w8;
+            ch = g_teams[port].order[i];
+            v += g_teams[port].c[ch].w8;
         }
         break;
     case 1:
-        ch = g_8C27CBA4[port].b40[1];
-        v = g_8C27CBA4[port].c[ch].w8;
+        ch = g_teams[port].order[1];
+        v = g_teams[port].c[ch].w8;
         break;
     case 2:
-        ch = g_8C27CBA4[port].b40[2];
-        v = g_8C27CBA4[port].c[ch].w8;
+        ch = g_teams[port].order[2];
+        v = g_teams[port].c[ch].w8;
         break;
     }
-    if (r = f_8C097D7C(v, a, b)) {
-        f_8C097D08(o, act);
+    if (r = script_compare(v, a, b)) {
+        script_ask_action(o, act);
     }
     return 4;
 }
 
 /* the same on the other player's fighters */
-long f_8C09C524(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_rival_mate_number(unsigned short *p, FTR *o, TASK *t)
 {
     long port;
     long ch;
@@ -4430,36 +4430,36 @@ long f_8C09C524(unsigned short *p, FTR *o, TASK *t)
     unsigned short k;
 
     r = 0;
-    other = f_8C0A3836(o->l220);
-    port = (other->l220 & 12) >> 2;
-    ch = (other->l220 & 48) >> 4;
+    other = rival_of(o->id);
+    port = (other->id & 12) >> 2;
+    ch = (other->id & 48) >> 4;
     act = *p++;
     a = *p++;
     b = *p++;
     k = *p++;
     switch (k) {
     case 0:
-        ch = g_8C27CBA4[port].b40[1];
-        v = g_8C27CBA4[port].c[ch].w8;
-        ch = g_8C27CBA4[port].b40[2];
-        v += g_8C27CBA4[port].c[ch].w8;
+        ch = g_teams[port].order[1];
+        v = g_teams[port].c[ch].w8;
+        ch = g_teams[port].order[2];
+        v += g_teams[port].c[ch].w8;
         break;
     case 1:
-        ch = g_8C27CBA4[port].b40[1];
-        v = g_8C27CBA4[port].c[ch].w8;
+        ch = g_teams[port].order[1];
+        v = g_teams[port].c[ch].w8;
         break;
     case 2:
-        ch = g_8C27CBA4[port].b40[2];
-        v = g_8C27CBA4[port].c[ch].w8;
+        ch = g_teams[port].order[2];
+        v = g_teams[port].c[ch].w8;
         break;
     }
-    if (r = f_8C097D7C(v, a, b)) {
-        f_8C097D08(o, act);
+    if (r = script_compare(v, a, b)) {
+        script_ask_action(o, act);
     }
     return 4;
 }
 
-long f_8C09C6B8(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_time(unsigned short *p, FTR *o, TASK *t)
 {
     short act;
     unsigned short a;
@@ -4470,15 +4470,15 @@ long f_8C09C6B8(unsigned short *p, FTR *o, TASK *t)
     act = *p++;
     a = *p++;
     b = *p++;
-    if (r = f_8C097D7C(g_8C27CB78[0], a, b)) {
-        f_8C097D08(o, act);
+    if (r = script_compare(g_round_timer[0], a, b)) {
+        script_ask_action(o, act);
     }
     return 3;
 }
 
 /* take an action when where it stands, from the corner of the stage or of the screen,
  * compares as asked across and up */
-long f_8C09C734(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_place(unsigned short *p, FTR *o, TASK *t)
 {
     short act;
     short stage;
@@ -4503,22 +4503,22 @@ long f_8C09C734(unsigned short *p, FTR *o, TASK *t)
     opy = *p++;
     dy = (short)*p++ << 1;
     if (stage) {
-        x = o->x - g_8C217998.left;
-        y = g_8C217998.bottom - o->y;
+        x = o->x - g_stage_limits.left;
+        y = g_stage_limits.bottom - o->y;
     } else {
-        x = o->x - g_8C27CA80.left;
-        y = g_8C27CA80.bottom - o->y;
+        x = o->x - g_screen_limits.left;
+        y = g_screen_limits.bottom - o->y;
     }
-    rx = f_8C097D7C(x, dx, opx);
-    ry = f_8C097D7C(y, dy, opy);
+    rx = script_compare(x, dx, opx);
+    ry = script_compare(y, dy, opy);
     if (rx && ry) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 6;
 }
 
 /* take an action once it has run a number of frames chosen at random between two */
-long f_8C09C844(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_after_random(unsigned short *p, FTR *o, TASK *t)
 {
     short no;
     short w4;
@@ -4532,12 +4532,12 @@ long f_8C09C844(unsigned short *p, FTR *o, TASK *t)
         o->in.w16[1] = lo + (long)((float)rand() * (hi - lo) * 3.0517578125e-05f);
     }
     if ((unsigned long)o->in.w16[0] >= o->in.w16[1]) {
-        f_8C097D08(o, no);
+        script_ask_action(o, no);
     }
     return 3;
 }
 
-long f_8C09C8F8(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait8(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.l32 |= 256;
     o->in.w36[8] = *p++;
@@ -4545,7 +4545,7 @@ long f_8C09C8F8(unsigned short *p, FTR *o, TASK *t)
 }
 
 /* its numbers at random: set, add, take away; then its owner's */
-long f_8C09C936(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_var_set_random(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short i;
     unsigned short m;
@@ -4556,7 +4556,7 @@ long f_8C09C936(unsigned short *p, FTR *o, TASK *t)
     return 2;
 }
 
-long f_8C09C9AA(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_var_add_random(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short i;
     unsigned short m;
@@ -4567,7 +4567,7 @@ long f_8C09C9AA(unsigned short *p, FTR *o, TASK *t)
     return 2;
 }
 
-long f_8C09CA2A(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_var_sub_random(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short i;
     unsigned short m;
@@ -4578,9 +4578,9 @@ long f_8C09CA2A(unsigned short *p, FTR *o, TASK *t)
     return 2;
 }
 
-FTR *f_8C079830(TASK *t);
+FTR *task_parent_work(TASK *t);
 
-long f_8C09CAAA(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_owner_var_set_random(unsigned short *p, FTR *o, TASK *t)
 {
     long unused;
     FTR *po;
@@ -4589,12 +4589,12 @@ long f_8C09CAAA(unsigned short *p, FTR *o, TASK *t)
 
     i = *p++;
     m = *p++;
-    po = f_8C079830(t);
+    po = task_parent_work(t);
     po->in.w22[i] = (float)rand() * m * 3.0517578125e-05f;
     return 2;
 }
 
-long f_8C09CB2A(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_owner_var_add_random(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *po;
     unsigned short i;
@@ -4602,12 +4602,12 @@ long f_8C09CB2A(unsigned short *p, FTR *o, TASK *t)
 
     i = *p++;
     m = *p++;
-    po = f_8C079830(t);
+    po = task_parent_work(t);
     po->in.w22[i] += (float)rand() * m * 3.0517578125e-05f;
     return 2;
 }
 
-long f_8C09CBB6(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_owner_var_sub_random(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *po;
     unsigned short i;
@@ -4615,30 +4615,30 @@ long f_8C09CBB6(unsigned short *p, FTR *o, TASK *t)
 
     i = *p++;
     m = *p++;
-    po = f_8C079830(t);
+    po = task_parent_work(t);
     po->in.w22[i] -= (float)rand() * m * 3.0517578125e-05f;
     return 2;
 }
 
 /* turn it round, or back */
-long f_8C09CC42(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_face(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short k;
 
     k = *p++;
     switch (k) {
     case 0:
-        o->b140 |= 2;
+        o->flips |= 2;
         break;
     case 1:
-        o->b140 &= ~2;
+        o->flips &= ~2;
         break;
     }
     return 1;
 }
 
 /* take an action when its owner was hit by a given move */
-long f_8C09CC98(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_owner_hit_by(unsigned short *p, FTR *o, TASK *t)
 {
     short act;
     short n;
@@ -4646,15 +4646,15 @@ long f_8C09CC98(unsigned short *p, FTR *o, TASK *t)
 
     act = *p++;
     n = *p++;
-    own = f_8C096792(o);
-    if ((own->fl2[0] & 32) && (short)own->w236 == n) {
-        f_8C097D08(o, act);
+    own = fighter_owner(o);
+    if ((own->fl2[0] & 32) && (short)own->action == n) {
+        script_ask_action(o, act);
     }
     return 2;
 }
 
 /* take an action once it has reached its target (across, up, or both) */
-long f_8C09CD04(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_on_target(unsigned short *p, FTR *o, TASK *t)
 {
     short act;
 
@@ -4662,17 +4662,17 @@ long f_8C09CD04(unsigned short *p, FTR *o, TASK *t)
     switch (o->b100) {
     case 0:
         if (o->tx == o->x && o->ty == o->y) {
-            f_8C097D08(o, act);
+            script_ask_action(o, act);
         }
         break;
     case 1:
         if (o->tx == o->x) {
-            f_8C097D08(o, act);
+            script_ask_action(o, act);
         }
         break;
     case 2:
         if (o->ty == o->y) {
-            f_8C097D08(o, act);
+            script_ask_action(o, act);
         }
         break;
     }
@@ -4680,7 +4680,7 @@ long f_8C09CD04(unsigned short *p, FTR *o, TASK *t)
 }
 
 /* take an action while its owner (or the other fighter) is guarding */
-long f_8C09CDB4(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_guarding(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *who;
     short act;
@@ -4689,31 +4689,31 @@ long f_8C09CDB4(unsigned short *p, FTR *o, TASK *t)
     act = *p++;
     k = *p++;
     if (k) {
-        who = f_8C0A3836(o->l220);
+        who = rival_of(o->id);
     } else {
-        who = f_8C0A3806(o->l220);
+        who = fighter_of(o->id);
     }
     if (who->fl[0] & 0x6000) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 2;
 }
 
-long f_8C09CE2C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_aim_run(unsigned short *p, FTR *o, TASK *t)
 {
-    f_8C0970C0(o, t);
+    aim_at_target(o, t);
     return 0;
 }
 
-long f_8C09CE64(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_turn_run(unsigned short *p, FTR *o, TASK *t)
 {
-    f_8C0972BC(o, t);
+    turn_to_target(o, t);
     return 0;
 }
 
 /* add to one of the numbers of its owner (or of the other fighter): always, the first time
  * through, or every m frames */
-long f_8C09CE90(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_fighter_number_add(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short kind;
     short v;
@@ -4730,9 +4730,9 @@ long f_8C09CE90(unsigned short *p, FTR *o, TASK *t)
     m = *p++;
     sel = *p++;
     if (sel) {
-        who = f_8C0A3836(o->l220);
+        who = rival_of(o->id);
     } else {
-        who = f_8C0A3806(o->l220);
+        who = fighter_of(o->id);
     }
     if (o->in.b72 & 2) {
     }
@@ -4777,7 +4777,7 @@ long f_8C09CE90(unsigned short *p, FTR *o, TASK *t)
 }
 
 /* put one of its owner's other helpers at a place counted from the owner */
-long f_8C09D024(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_helper_place(unsigned short *p, FTR *o, TASK *t)
 {
     short n;
     short dx;
@@ -4789,41 +4789,41 @@ long f_8C09D024(unsigned short *p, FTR *o, TASK *t)
         n = *p++;
         dx = *p++;
         dy = *p++;
-        own = f_8C096792(o);
-        q = f_8C0D0514(o->l220, n);
-        if (own->b140 & 2) {
+        own = fighter_owner(o);
+        q = helper_work(o->id, n);
+        if (own->flips & 2) {
             q->x = (float)own->x + (float)dx * own->scale;
         } else {
             q->x = (float)own->x - (float)dx * own->scale;
         }
-        if (own->b140 & 1) {
+        if (own->flips & 1) {
             q->y = (float)own->y + (float)dy * own->scale2;
         } else {
             q->y = (float)own->y - (float)dy * own->scale2;
         }
-        q->l72 = 0;
-        q->l76 = 0;
+        q->frac_x = 0;
+        q->frac_y = 0;
     }
     return 3;
 }
 
-long f_8C09D164(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait10(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.l32 |= 1024;
     o->in.w36[10] = *p++;
     return 1;
 }
 
-long f_8C09D19C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_wait9(unsigned short *p, FTR *o, TASK *t)
 {
     o->in.l32 |= 512;
     o->in.w36[9] = *p++;
     return 1;
 }
 
-void f_8C0DCAA8(FTR *o, unsigned long v);
+void effects_end(FTR *o, unsigned long v);
 
-long f_8C09D1D4(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_effects_end(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *own;
     FTR *who;
@@ -4839,21 +4839,21 @@ long f_8C09D1D4(unsigned short *p, FTR *o, TASK *t)
             who = o;
             break;
         case 1:
-            who = f_8C0A3836(o->l220);
+            who = rival_of(o->id);
             break;
         }
-        if (o->l220 & 0x01E03C00) {
-            own = f_8C096792(who);
-            f_8C0DCAA8(own, v);
+        if (o->id & 0x01E03C00) {
+            own = fighter_owner(who);
+            effects_end(own, v);
         } else {
-            f_8C0DCAA8(who, v);
+            effects_end(who, v);
         }
     }
     return 3;
 }
 
 /* stop moving toward its target */
-long f_8C09D298(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_aim_stop(unsigned short *p, FTR *o, TASK *t)
 {
     if (o->in.b72 & 2) {
         o->b101 = 0;
@@ -4871,24 +4871,24 @@ long f_8C09D298(unsigned short *p, FTR *o, TASK *t)
 }
 
 /* the motion's colour effects (motion.c): which, toward which player, and their numbers */
-void f_8C084038(long a, long b, short c, short d, FTR *o);
+void movement_command(long a, long b, short c, short d, FTR *o);
 
-long f_8C09D312(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_move_stop(unsigned short *p, FTR *o, TASK *t)
 {
     short k;
 
     if (o->in.b72 & 2) {
         k = *p++;
         if (k) {
-            f_8C084038(2, 1, 0, 0, o);
+            movement_command(2, 1, 0, 0, o);
         } else {
-            f_8C084038(1, 1, 0, 0, o);
+            movement_command(1, 1, 0, 0, o);
         }
     }
     return 1;
 }
 
-long f_8C09D380(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_move_speed(unsigned short *p, FTR *o, TASK *t)
 {
     short k;
     short n;
@@ -4897,15 +4897,15 @@ long f_8C09D380(unsigned short *p, FTR *o, TASK *t)
         k = *p++;
         n = *p++;
         if (k) {
-            f_8C084038(2, 3, n, 0, o);
+            movement_command(2, 3, n, 0, o);
         } else {
-            f_8C084038(1, 3, n, 0, o);
+            movement_command(1, 3, n, 0, o);
         }
     }
     return 2;
 }
 
-long f_8C09D400(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_move_speed_accel(unsigned short *p, FTR *o, TASK *t)
 {
     short k;
     short unused;
@@ -4917,15 +4917,15 @@ long f_8C09D400(unsigned short *p, FTR *o, TASK *t)
         n = *p++;
         m = *p++;
         if (k) {
-            f_8C084038(2, 4, n, m, o);
+            movement_command(2, 4, n, m, o);
         } else {
-            f_8C084038(1, 4, n, m, o);
+            movement_command(1, 4, n, m, o);
         }
     }
     return 3;
 }
 
-long f_8C09D494(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_move_speed_to(unsigned short *p, FTR *o, TASK *t)
 {
     short k;
     short unused;
@@ -4937,9 +4937,9 @@ long f_8C09D494(unsigned short *p, FTR *o, TASK *t)
         n = *p++;
         m = *p++;
         if (k) {
-            f_8C084038(2, 6, n, m, o);
+            movement_command(2, 6, n, m, o);
         } else {
-            f_8C084038(1, 6, n, m, o);
+            movement_command(1, 6, n, m, o);
         }
     }
     return 3;
@@ -4947,7 +4947,7 @@ long f_8C09D494(unsigned short *p, FTR *o, TASK *t)
 
 /* set its target: from the corner of the stage or of the screen, from where it is, and both
  * again the way it faces */
-long f_8C09D528(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_target_set(unsigned short *p, FTR *o, TASK *t)
 {
     short stage;
     unsigned short k;
@@ -4961,11 +4961,11 @@ long f_8C09D528(unsigned short *p, FTR *o, TASK *t)
     switch (k) {
     case 0:
         if (stage) {
-            o->tx = g_8C217998.left + dx;
-            o->ty = g_8C217998.bottom - dy;
+            o->tx = g_stage_limits.left + dx;
+            o->ty = g_stage_limits.bottom - dy;
         } else {
-            o->tx = g_8C27CA80.left + dx;
-            o->ty = g_8C27CA80.bottom - dy;
+            o->tx = g_screen_limits.left + dx;
+            o->ty = g_screen_limits.bottom - dy;
         }
         break;
     case 1:
@@ -4974,36 +4974,36 @@ long f_8C09D528(unsigned short *p, FTR *o, TASK *t)
         break;
     case 2:
         if (stage) {
-            if (o->b140 & 2) {
-                o->tx = g_8C217998.left + dx;
+            if (o->flips & 2) {
+                o->tx = g_stage_limits.left + dx;
             } else {
-                o->tx = g_8C217998.right - dx;
+                o->tx = g_stage_limits.right - dx;
             }
-            if (o->b140 & 1) {
-                o->ty = g_8C217998.top + dy;
+            if (o->flips & 1) {
+                o->ty = g_stage_limits.top + dy;
             } else {
-                o->ty = g_8C217998.bottom - dy;
+                o->ty = g_stage_limits.bottom - dy;
             }
         } else {
-            if (o->b140 & 2) {
-                o->tx = g_8C27CA80.left + dx;
+            if (o->flips & 2) {
+                o->tx = g_screen_limits.left + dx;
             } else {
-                o->tx = g_8C27CA80.right - dx;
+                o->tx = g_screen_limits.right - dx;
             }
-            if (o->b140 & 1) {
-                o->ty = g_8C27CA80.top + dy;
+            if (o->flips & 1) {
+                o->ty = g_screen_limits.top + dy;
             } else {
-                o->ty = g_8C27CA80.bottom - dy;
+                o->ty = g_screen_limits.bottom - dy;
             }
         }
         break;
     case 3:
-        if (o->b140 & 2) {
+        if (o->flips & 2) {
             o->tx = o->x + dx;
         } else {
             o->tx = o->x - dx;
         }
-        if (o->b140 & 1) {
+        if (o->flips & 1) {
             o->ty = o->y + dy;
         } else {
             o->ty = o->y - dy;
@@ -5014,7 +5014,7 @@ long f_8C09D528(unsigned short *p, FTR *o, TASK *t)
 }
 
 /* take an action while its owner (or the other fighter) is in the air */
-long f_8C09D774(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_in_air(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *who;
     short act;
@@ -5023,18 +5023,18 @@ long f_8C09D774(unsigned short *p, FTR *o, TASK *t)
     act = *p++;
     k = *p++;
     if (k) {
-        who = f_8C0A3836(o->l220);
+        who = rival_of(o->id);
     } else {
-        who = f_8C0A3806(o->l220);
+        who = fighter_of(o->id);
     }
     if (who->fl[0] & 0x20000) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 2;
 }
 
 /* which way it faces across and up: leave, clear or set */
-long f_8C09D7FC(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_facing_flags(unsigned short *p, FTR *o, TASK *t)
 {
     unsigned short a;
     unsigned short b;
@@ -5045,44 +5045,44 @@ long f_8C09D7FC(unsigned short *p, FTR *o, TASK *t)
     case 0:
         break;
     case 1:
-        o->b140 &= ~8;
+        o->flips &= ~8;
         break;
     case 2:
-        o->b140 |= 8;
+        o->flips |= 8;
         break;
     }
     switch (b) {
     case 0:
         break;
     case 1:
-        o->b140 &= ~4;
+        o->flips &= ~4;
         break;
     case 2:
-        o->b140 |= 4;
+        o->flips |= 4;
         break;
     }
     return 2;
 }
 
-long f_8C09D8A2(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_fighter_bits_on(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *who;
 
-    who = f_8C0A3806(o->l220);
+    who = fighter_of(o->id);
     who->w1158 |= *p++;
     return 1;
 }
 
-long f_8C09D8E8(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_fighter_bits_off(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *who;
 
-    who = f_8C0A3806(o->l220);
+    who = fighter_of(o->id);
     who->w1160 |= *p++;
     return 1;
 }
 
-long f_8C09D92C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_action_fighter_bits(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *who;
     short act;
@@ -5090,64 +5090,64 @@ long f_8C09D92C(unsigned short *p, FTR *o, TASK *t)
 
     act = *p++;
     m = *p++;
-    who = f_8C0A3806(o->l220);
+    who = fighter_of(o->id);
     if (who->w1156 & m) {
-        f_8C097D08(o, act);
+        script_ask_action(o, act);
     }
     return 2;
 }
 
 /* put it at an edge: behind it, then ahead of it (of the stage or of the screen) */
-long f_8C09D994(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_place_edge_behind(unsigned short *p, FTR *o, TASK *t)
 {
     short stage;
     short d;
 
     stage = *p++;
     d = *p++;
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         if (stage) {
-            o->x = g_8C217998.right - d;
+            o->x = g_stage_limits.right - d;
         } else {
-            o->x = g_8C27CA80.right - d;
+            o->x = g_screen_limits.right - d;
         }
     } else {
         if (stage) {
-            o->x = g_8C217998.left + d;
+            o->x = g_stage_limits.left + d;
         } else {
-            o->x = g_8C27CA80.left + d;
+            o->x = g_screen_limits.left + d;
         }
     }
-    o->l72 = 0;
+    o->frac_x = 0;
     return 2;
 }
 
-long f_8C09DA30(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_place_edge_ahead(unsigned short *p, FTR *o, TASK *t)
 {
     short stage;
     short d;
 
     stage = *p++;
     d = *p++;
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         if (stage) {
-            o->x = g_8C217998.left + d;
+            o->x = g_stage_limits.left + d;
         } else {
-            o->x = g_8C27CA80.left + d;
+            o->x = g_screen_limits.left + d;
         }
     } else {
         if (stage) {
-            o->x = g_8C217998.right - d;
+            o->x = g_stage_limits.right - d;
         } else {
-            o->x = g_8C27CA80.right - d;
+            o->x = g_screen_limits.right - d;
         }
     }
-    o->l72 = 0;
+    o->frac_x = 0;
     return 2;
 }
 
 /* going up: put it at the top */
-long f_8C09DACC(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_place_top(unsigned short *p, FTR *o, TASK *t)
 {
     short stage;
     short d;
@@ -5156,28 +5156,28 @@ long f_8C09DACC(unsigned short *p, FTR *o, TASK *t)
     d = *p++;
     if (o->vy > 0) {
         if (stage) {
-            o->y = g_8C217998.top + d;
+            o->y = g_stage_limits.top + d;
         } else {
-            o->y = g_8C27CA80.top + d;
+            o->y = g_screen_limits.top + d;
         }
     }
-    o->l76 = 0;
+    o->frac_y = 0;
     return 2;
 }
 
 /* face the way its fighter faces */
-long f_8C09DB36(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_face_as_fighter(unsigned short *p, FTR *o, TASK *t)
 {
     FTR *who;
 
-    who = f_8C0A3806(o->l220);
-    o->b140 &= 0xFC;
-    o->b140 |= who->b140 & 3;
+    who = fighter_of(o->id);
+    o->flips &= 0xFC;
+    o->flips |= who->flips & 3;
     return 0;
 }
 
 /* numbers of its player's fighter */
-long f_8C09DB8C(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_member_number_add(unsigned short *p, FTR *o, TASK *t)
 {
     short a;
     short b;
@@ -5187,9 +5187,9 @@ long f_8C09DB8C(unsigned short *p, FTR *o, TASK *t)
 
     a = *p++;
     b = *p++;
-    port = (o->l220 & 12) >> 2;
-    ch = (o->l220 & 48) >> 4;
-    c = &g_8C27CBA4[port].c[ch];
+    port = (o->id & 12) >> 2;
+    ch = (o->id & 48) >> 4;
+    c = &g_teams[port].c[ch];
     if (a) {
         c->b24 = a - 1;
     }
@@ -5202,7 +5202,7 @@ long f_8C09DB8C(unsigned short *p, FTR *o, TASK *t)
 }
 
 /* the same, every frame */
-long f_8C09DC38(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_place(unsigned short *p, FTR *o, TASK *t)
 {
     short stage;
     unsigned short k;
@@ -5216,15 +5216,15 @@ long f_8C09DC38(unsigned short *p, FTR *o, TASK *t)
     switch (k) {
     case 0:
         if (stage) {
-            o->x = g_8C217998.left + dx;
-            o->y = g_8C217998.bottom - dy;
-            o->l72 = 0;
-            o->l76 = 0;
+            o->x = g_stage_limits.left + dx;
+            o->y = g_stage_limits.bottom - dy;
+            o->frac_x = 0;
+            o->frac_y = 0;
         } else {
-            o->x = g_8C27CA80.left + dx;
-            o->y = g_8C27CA80.bottom - dy;
-            o->l72 = 0;
-            o->l76 = 0;
+            o->x = g_screen_limits.left + dx;
+            o->y = g_screen_limits.bottom - dy;
+            o->frac_x = 0;
+            o->frac_y = 0;
         }
         break;
     case 1:
@@ -5233,40 +5233,40 @@ long f_8C09DC38(unsigned short *p, FTR *o, TASK *t)
         break;
     case 2:
         if (stage) {
-            if (o->b140 & 2) {
-                o->x = g_8C217998.left + dx;
+            if (o->flips & 2) {
+                o->x = g_stage_limits.left + dx;
             } else {
-                o->x = g_8C217998.right - dx;
+                o->x = g_stage_limits.right - dx;
             }
-            if (o->b140 & 1) {
-                o->y = g_8C217998.top + dy;
+            if (o->flips & 1) {
+                o->y = g_stage_limits.top + dy;
             } else {
-                o->y = g_8C217998.bottom - dy;
+                o->y = g_stage_limits.bottom - dy;
             }
-            o->l72 = 0;
-            o->l76 = 0;
+            o->frac_x = 0;
+            o->frac_y = 0;
         } else {
-            if (o->b140 & 2) {
-                o->x = g_8C27CA80.left + dx;
+            if (o->flips & 2) {
+                o->x = g_screen_limits.left + dx;
             } else {
-                o->x = g_8C27CA80.right - dx;
+                o->x = g_screen_limits.right - dx;
             }
-            if (o->b140 & 1) {
-                o->y = g_8C27CA80.top + dy;
+            if (o->flips & 1) {
+                o->y = g_screen_limits.top + dy;
             } else {
-                o->y = g_8C27CA80.bottom - dy;
+                o->y = g_screen_limits.bottom - dy;
             }
-            o->l72 = 0;
-            o->l76 = 0;
+            o->frac_x = 0;
+            o->frac_y = 0;
         }
         break;
     case 3:
-        if (o->b140 & 2) {
+        if (o->flips & 2) {
             o->x += dx;
         } else {
             o->x -= dx;
         }
-        if (o->b140 & 1) {
+        if (o->flips & 1) {
             o->y += dy;
         } else {
             o->y -= dy;
@@ -5276,40 +5276,40 @@ long f_8C09DC38(unsigned short *p, FTR *o, TASK *t)
     return 4;
 }
 
-long f_8C09DE68(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_flips32(unsigned short *p, FTR *o, TASK *t)
 {
     short n;
 
     n = *p;
     if (p) {
-        o->b140 |= 32;
+        o->flips |= 32;
     } else {
-        o->b140 &= ~32;
+        o->flips &= ~32;
     }
     return 1;
 }
 
-long f_8C09DEAA(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_flips16(unsigned short *p, FTR *o, TASK *t)
 {
     short n;
 
     n = *p;
     if (p) {
-        o->b140 |= 16;
+        o->flips |= 16;
     } else {
-        o->b140 &= ~16;
+        o->flips &= ~16;
     }
     return 1;
 }
 
 /* a command that does nothing; it is not in the table */
-long f_8C09DEEC(unsigned short *p, FTR *o, TASK *t)
+long script_cmd_unused(unsigned short *p, FTR *o, TASK *t)
 {
     return 0;
 }
 
 /* the action a script's waits ask for now, if any of them is met: -1 if none */
-short f_8C09DF02(FTR *o)
+short script_wait_action(FTR *o)
 {
     FTR *f;
     FTR *own;
@@ -5324,8 +5324,8 @@ short f_8C09DF02(FTR *o)
     f->in.l32 &= 2047;
     f->in.w124 &= 255;
     f->in.l128[1] = 0;
-    own = f_8C096792(f);
-    if (f->l220 & 0x01E0BC00) {
+    own = fighter_owner(f);
+    if (f->id & 0x01E0BC00) {
         if ((f->in.l32 & 16)) {
             if ((own->fl[2] & 1)) {
                 r = f->in.w36[4];
@@ -5453,7 +5453,7 @@ short f_8C09DF02(FTR *o)
     }
     if (f->in.l128[0] & 1) {
         q = f->in.l136[0];
-        if (f_8C097B6A(f, q)) {
+        if (rival_is_between(f, q)) {
             r = *q;
             if (r == 0xFFFF) {
                 f->in.l128[1] |= 1;
@@ -5465,7 +5465,7 @@ short f_8C09DF02(FTR *o)
     }
     if (f->in.l128[0] & 2) {
         q = f->in.l136[1];
-        if (f_8C097C3E(f, q)) {
+        if (rival_is_at(f, q)) {
             r = *q;
             if (r == 0xFFFF) {
                 f->in.l128[1] |= 2;
@@ -5479,7 +5479,7 @@ short f_8C09DF02(FTR *o)
         r = f->in.t[0].a;
         a = f->in.t[0].b;
         b = f->in.t[0].c;
-        if (f_8C097B00(f, a, b)) {
+        if (near_top(f, a, b)) {
             if (r == 0xFFFF) {
                 f->in.w124 |= 256;
             } else {
@@ -5492,7 +5492,7 @@ short f_8C09DF02(FTR *o)
         r = f->in.t[1].a;
         a = f->in.t[1].b;
         b = f->in.t[1].c;
-        if (f_8C097924(f, a, b)) {
+        if (near_bottom(f, a, b)) {
             if (r == 0xFFFF) {
                 f->in.w124 |= 512;
             } else {
@@ -5505,7 +5505,7 @@ short f_8C09DF02(FTR *o)
         r = f->in.t[2].a;
         a = f->in.t[2].b;
         b = f->in.t[2].c;
-        if (f_8C09798E(f, a, b)) {
+        if (near_edge_behind(f, a, b)) {
             if (r == 0xFFFF) {
                 f->in.w124 |= 1024;
             } else {
@@ -5518,7 +5518,7 @@ short f_8C09DF02(FTR *o)
         r = f->in.t[3].a;
         a = f->in.t[3].b;
         b = f->in.t[3].c;
-        if (f_8C097A48(f, a, b)) {
+        if (near_edge_ahead(f, a, b)) {
             if (r == 0xFFFF) {
                 f->in.w124 |= 2048;
             } else {
@@ -5531,8 +5531,8 @@ short f_8C09DF02(FTR *o)
         r = f->in.t[4].a;
         a = f->in.t[4].b;
         b = f->in.t[4].c;
-        other = f_8C0A3836(f->l220);
-        if (f_8C097B00(other, a, b)) {
+        other = rival_of(f->id);
+        if (near_top(other, a, b)) {
             if (r == 0xFFFF) {
                 f->in.w124 |= 4096;
             } else {
@@ -5545,8 +5545,8 @@ short f_8C09DF02(FTR *o)
         r = f->in.t[5].a;
         a = f->in.t[5].b;
         b = f->in.t[5].c;
-        other = f_8C0A3836(f->l220);
-        if (f_8C097924(other, a, b)) {
+        other = rival_of(f->id);
+        if (near_bottom(other, a, b)) {
             if (r == 0xFFFF) {
                 f->in.w124 |= 8192;
             } else {
@@ -5559,8 +5559,8 @@ short f_8C09DF02(FTR *o)
         r = f->in.t[6].a;
         a = f->in.t[6].b;
         b = f->in.t[6].c;
-        other = f_8C0A3836(f->l220);
-        if (f_8C09798E(other, a, b)) {
+        other = rival_of(f->id);
+        if (near_edge_behind(other, a, b)) {
             if (r == 0xFFFF) {
                 f->in.w124 |= 16384;
             } else {
@@ -5573,8 +5573,8 @@ short f_8C09DF02(FTR *o)
         r = f->in.t[7].a;
         a = f->in.t[7].b;
         b = f->in.t[7].c;
-        other = f_8C0A3836(f->l220);
-        if (f_8C097A48(other, a, b)) {
+        other = rival_of(f->id);
+        if (near_edge_ahead(other, a, b)) {
             if (r == 0xFFFF) {
                 f->in.w124 |= 32768;
             } else {
@@ -5587,107 +5587,107 @@ short f_8C09DF02(FTR *o)
 }
 
 /* a wait that was met with no action ends the script's wait: start it again from there */
-void f_8C09E974(FTR *o)
+void script_waits_restart(FTR *o)
 {
     if (o->in.l32 & 0x200000) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.l32 & 0x400000) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.l32 & 0x800000) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.l32 & 0x1000000) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.l32 & 0x20000) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.l32 & 0x40000) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.l32 & 0x80000) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.l32 & 0x100000) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.l32 & 0x2000000) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.w124 & 256) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.w124 & 512) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.w124 & 1024) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.w124 & 2048) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.w124 & 4096) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.w124 & 8192) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.w124 & 16384) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.w124 & 32768) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.l128[1] & 1) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
     if (o->in.l128[1] & 2) {
-        f_8C095FD6(o);
+        script_state_mark(o);
     }
 }
 
 /* the script's commands, by number */
-long (*g_8C12B0B0[157])(unsigned short *p, FTR *o, TASK *t) = {
-    f_8C097E38, f_8C097E5A, f_8C097EA0, f_8C097F58,
-    f_8C098024, f_8C09805A, f_8C098094, f_8C0980CE,
-    f_8C098104, f_8C09811A, f_8C098160, f_8C098196,
-    f_8C098320, f_8C098510, f_8C098530, f_8C098664,
-    f_8C09879C, f_8C0987CC, f_8C098804, f_8C098846,
-    f_8C09887A, f_8C098912, f_8C09893C, f_8C098960,
-    f_8C098988, f_8C0989C8, f_8C0989DE, f_8C098A54,
-    f_8C098AAE, f_8C098B1C, f_8C098B8A, f_8C098C68,
-    f_8C098BF8, f_8C098CD6, f_8C098D44, f_8C098DB2,
-    f_8C098E20, f_8C098E74, f_8C098EC4, f_8C0990E4,
-    f_8C099166, f_8C0991BE, f_8C0993B6, f_8C099404,
-    f_8C099450, f_8C09949C, f_8C0994E8, f_8C0995EE,
-    f_8C099654, f_8C099684, f_8C099704, f_8C0997CC,
-    f_8C099846, f_8C099886, f_8C0998CA, f_8C09990E,
-    f_8C0999A8, f_8C0999F8, f_8C099A48, f_8C099A9C,
-    f_8C099AF4, f_8C099B4C, f_8C099BF4, f_8C099E34,
-    f_8C099E6C, f_8C099ED0, f_8C09A126, f_8C09A14A,
-    f_8C09A210, f_8C09A2E8, f_8C09A3C0, f_8C09A48C,
-    f_8C09A4C6, f_8C09A5D0, f_8C09A6E0, f_8C09A7E8,
-    f_8C09A8F8, f_8C09A92C, f_8C09A962, f_8C09A9B8,
-    f_8C09AA3C, f_8C09AE84, f_8C09B1AC, f_8C09B1E2,
-    f_8C09B218, f_8C09B250, f_8C09B3F4, f_8C09B58C,
-    f_8C09B5D0, f_8C09B614, f_8C09B678, f_8C09B6C0,
-    f_8C09B6FC, f_8C09B756, f_8C09B794, f_8C09B7BA,
-    f_8C09B860, f_8C09B892, f_8C09B8BC, f_8C09B8EC,
-    f_8C09B95C, f_8C09B9CC, f_8C09BB18, f_8C09BC90,
-    f_8C09BD28, f_8C09BDC2, f_8C09BE06, f_8C09BE64,
-    f_8C09BEA0, f_8C09C0D4, f_8C09C10C, f_8C09C144,
-    f_8C09C190, f_8C09C254, f_8C09C2F8, f_8C09C3AC,
-    f_8C09C524, f_8C09C6B8, f_8C09C734, f_8C09C844,
-    f_8C09C8F8, f_8C09C936, f_8C09C9AA, f_8C09CA2A,
-    f_8C09CAAA, f_8C09CB2A, f_8C09CBB6, f_8C09CC42,
-    f_8C09CC98, f_8C09CD04, f_8C09CDB4, f_8C09CE2C,
-    f_8C09CE64, f_8C09CE90, f_8C09D024, f_8C09D164,
-    f_8C09D19C, f_8C09D1D4, f_8C09D298, f_8C09D312,
-    f_8C09D380, f_8C09D400, f_8C09D494, f_8C09D528,
-    f_8C09D774, f_8C09D7FC, f_8C09D8A2, f_8C09D8E8,
-    f_8C09D92C, f_8C09D994, f_8C09DA30, f_8C09DACC,
-    f_8C09DB36, f_8C09DB8C, f_8C09DC38, f_8C09DE68,
-    f_8C09DEAA,
+long (*g_script_commands[157])(unsigned short *p, FTR *o, TASK *t) = {
+    script_cmd_action, script_cmd_motion, script_cmd_helper, script_cmd_helper_hitting,
+    script_cmd_wait0, script_cmd_wait1, script_cmd_wait2, script_cmd_wait3,
+    script_cmd_none8, script_cmd_side_mark, script_cmd_wait4, script_cmd_wait_rival_between,
+    script_cmd_wait_rival_at, script_cmd_count_restart, script_cmd_place_from_owner, script_cmd_place_from_rival,
+    script_cmd_flag64, script_cmd_set_w62, script_cmd_call_once, script_cmd_call,
+    script_cmd_afterimage, script_cmd_afterimage_mark_off, script_cmd_escape_bit_on, script_cmd_escape_bit_off,
+    script_cmd_command_held, script_cmd_skip25, script_cmd_action_at_frame, script_cmd_action_at_mark,
+    script_cmd_wait_height1, script_cmd_wait_height5, script_cmd_wait_height3, script_cmd_wait_height2,
+    script_cmd_wait_height7, script_cmd_wait_height6, script_cmd_wait_height0, script_cmd_wait_height4,
+    script_cmd_action_after, script_cmd_action_owner_hit, script_cmd_action_position, script_cmd_action_out,
+    script_cmd_wait_frame, script_body_frame, script_cmd_action_vx_down_to, script_cmd_action_vx_up_to,
+    script_cmd_action_vy_down_to, script_cmd_action_vy_up_to, script_cmd_action_random, script_cmd_helper_action,
+    script_cmd_end_helper, script_cmd_form, script_cmd_effects_begin, script_cmd_height,
+    script_cmd_var_set, script_cmd_var_add, script_cmd_var_sub, script_cmd_action_var,
+    script_cmd_action_owner_motion_over, script_cmd_action_owner_stepped, script_cmd_owner_var_set, script_cmd_owner_var_add,
+    script_cmd_owner_var_sub, script_cmd_action_owner_var, script_cmd_place_once, script_cmd_turn,
+    script_cmd_action_owner_mark, script_cmd_place_by_fighter, script_cmd_end, script_cmd_aim_speed,
+    script_cmd_aim_speed_accel, script_cmd_aim_speed_limit, script_cmd_aim_angle, script_cmd_aim_offset,
+    script_cmd_aim_owner, script_cmd_aim_rival, script_cmd_turn_to_owner, script_cmd_turn_to_rival,
+    script_cmd_b927_on, script_cmd_b927_off, script_cmd_action_number, script_cmd_change_sides,
+    script_cmd_action_owner_in_box, script_cmd_action_rival_in_box, script_cmd_wait5, script_cmd_wait6,
+    script_cmd_wait7, script_cmd_action_owner_between, script_cmd_action_owner_at, script_cmd_side_bits_on,
+    script_cmd_side_bits_off, script_cmd_action_side_bits, script_cmd_call_once2, script_cmd_call2,
+    script_cmd_loop_from_here, script_cmd_loops_clear, script_cmd_fl1_bit0_off, script_cmd_action_member_number,
+    script_cmd_motion_bit19_on, script_cmd_motion_bit19_off, script_cmd_afterimage_off, script_cmd_area_set,
+    script_cmd_area_set2, script_cmd_helper_random, script_cmd_helper_hitting_random, script_cmd_action_members_left,
+    script_cmd_action_rival_members_left, script_cmd_camera_offset, script_cmd_action_player_flag, script_cmd_player_flag2_on,
+    script_cmd_owner_action_by_stance, script_cmd_pad_lock, script_cmd_pad_unlock, script_cmd_action_faces_away,
+    script_cmd_action_rival_number, script_cmd_action_team_life, script_cmd_action_rival_team_life, script_cmd_action_mate_number,
+    script_cmd_action_rival_mate_number, script_cmd_action_time, script_cmd_action_place, script_cmd_action_after_random,
+    script_cmd_wait8, script_cmd_var_set_random, script_cmd_var_add_random, script_cmd_var_sub_random,
+    script_cmd_owner_var_set_random, script_cmd_owner_var_add_random, script_cmd_owner_var_sub_random, script_cmd_face,
+    script_cmd_action_owner_hit_by, script_cmd_action_on_target, script_cmd_action_guarding, script_cmd_aim_run,
+    script_cmd_turn_run, script_cmd_fighter_number_add, script_cmd_helper_place, script_cmd_wait10,
+    script_cmd_wait9, script_cmd_effects_end, script_cmd_aim_stop, script_cmd_move_stop,
+    script_cmd_move_speed, script_cmd_move_speed_accel, script_cmd_move_speed_to, script_cmd_target_set,
+    script_cmd_action_in_air, script_cmd_facing_flags, script_cmd_fighter_bits_on, script_cmd_fighter_bits_off,
+    script_cmd_action_fighter_bits, script_cmd_place_edge_behind, script_cmd_place_edge_ahead, script_cmd_place_top,
+    script_cmd_face_as_fighter, script_cmd_member_number_add, script_cmd_place, script_cmd_flips32,
+    script_cmd_flips16,
 };

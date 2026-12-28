@@ -6,12 +6,16 @@ original: varios archivos leen como una sola estructura lo que en otro son varia
 Uso: portlayout.py NM EJECUTABLE
 """
 import re, subprocess, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import names
 
 at = {}
 for l in subprocess.run([sys.argv[1], sys.argv[2]], capture_output=True, text=True).stdout.splitlines():
-    m = re.match(r"([0-9a-f]+) \w _?g_(8C[0-9A-F]{6})$", l)
-    if m and int(m[2], 16) >= 0x8C189020:
-        at[int(m[2], 16)] = int(m[1], 16)
+    m = re.match(r"([0-9a-f]+) \w _?(g_\w+)$", l)
+    if m and (names.address(m[2], "g") or 0) >= 0x8C189020:
+        at[names.address(m[2], "g")] = int(m[1], 16)
 base = min(at)
 bad = [a for a in sorted(at) if at[a] - at[base] != a - base]
 print(f"variables en RAM: {len(at)}; fuera de su sitio: {len(bad)}")

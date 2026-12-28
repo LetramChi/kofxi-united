@@ -16,45 +16,45 @@ extern R_302AE0 D_003D3C44;
 extern R_302AE0 D_003D3C50;
 extern R_302AE0 D_003D3C5C;
 extern s32 D_003D3EE8[];
-extern s32 D_01DDE7E8;
-extern s32 D_01DDEA64;
-extern s32 D_01DDEA68;
+extern s32 g_menu_fade;
+extern s32 g_gallery_page;
+extern s32 g_gallery_cursor;
 extern s32 D_01DDEA74;
-extern s32 D_01DDEA78;
-extern u8 D_01DDE818;
+extern s32 g_gallery_kind;
+extern u8 g_menu_step;
 
-extern s32 func_0032FD40(void);
-extern void func_00301600(s32);
-extern void func_00301AE0(s32, s32);
-extern void func_00302AE0(R_302AE0 *, s32, s32);
-extern void func_00302E50(R_302AE0 *, s32, s32, s32, s32, s32);
-extern void func_00302EA0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_00340E10(void);
-extern void func_003417F0(s32);
-extern void func_00341CC0(void);
+extern s32 menu_fade_in_step(void);
+extern void menu_pages_setup_main(s32);
+extern void menu_page_load(s32, s32);
+extern void menu_part_draw(R_302AE0 *, s32, s32);
+extern void menu_part_draw_stretched_alpha(R_302AE0 *, s32, s32, s32, s32, s32);
+extern void menu_quad_add(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void gallery_picture_view_task(void);
+extern void gallery_picture_open(s32);
+extern void gallery_picture_move(void);
 
 /* 0x340E10 */
-void func_00340E10(void) {
-    if (D_01DDE818 == 0) {
-        D_01DDE818++;
-        func_00301AE0(0, 1);
-        func_00301600(4);
-        func_00302EA0(0, -16, -1, 0x280, 0x1E0, 0, 0, 16, 16, (u8)D_01DDE7E8, 0, 0);
-    } else if (D_01DDE818 == 1) {
-        func_003417F0(D_01DDEA68 + D_01DDEA64 * D_003D3EE8[D_01DDEA78]);
-        D_01DDE7E8 = 0xFF;
-        D_01DDE818++;
-        func_0032FD40();
+void gallery_picture_view_task(void) {
+    if (g_menu_step == 0) {
+        g_menu_step++;
+        menu_page_load(0, 1);
+        menu_pages_setup_main(4);
+        menu_quad_add(0, -16, -1, 0x280, 0x1E0, 0, 0, 16, 16, (u8)g_menu_fade, 0, 0);
+    } else if (g_menu_step == 1) {
+        gallery_picture_open(g_gallery_cursor + g_gallery_page * D_003D3EE8[g_gallery_kind]);
+        g_menu_fade = 0xFF;
+        g_menu_step++;
+        menu_fade_in_step();
     } else {
-        func_00341CC0();
+        gallery_picture_move();
         if (D_01DDEA74) {
-            func_00302E50(&D_003D3C5C, 0, 0x17C, 0x280, 0x40, 0xA0);
-            func_00302AE0(&D_003D3C38, 0, 0x17C);
-            func_00302AE0(&D_003D3C44, 0xC0, 0x17C);
-            func_00302AE0(&D_003D3C50, 0x1C0, 0x17C);
+            menu_part_draw_stretched_alpha(&D_003D3C5C, 0, 0x17C, 0x280, 0x40, 0xA0);
+            menu_part_draw(&D_003D3C38, 0, 0x17C);
+            menu_part_draw(&D_003D3C44, 0xC0, 0x17C);
+            menu_part_draw(&D_003D3C50, 0x1C0, 0x17C);
         }
-        if (D_01DDE818 == 2 && func_0032FD40()) {
-            D_01DDE818 = 3;
+        if (g_menu_step == 2 && menu_fade_in_step()) {
+            g_menu_step = 3;
         }
     }
 }

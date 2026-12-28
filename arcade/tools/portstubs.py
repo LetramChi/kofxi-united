@@ -32,7 +32,7 @@ def main():
     # lo que falta es lo que pide el juego: las demas funciones de la biblioteca de C son del port
     need = symbols([o for o in objs if Path(o).parent.name != "port"], nm)[0]
     have = symbols(objs, nm)[1]
-    us = "_" if any(x.startswith("_f_8C") for x in have) else ""        # Windows antepone un _
+    us = "_" if "_game_frame" in have else ""        # Windows antepone un _
     al = [(r[0], r[1], r[2]) for r in csv.reader(open(ROOT / "config/aliases.tsv"), delimiter="\t")
           if r and not r[0].startswith("#")]
     out.with_suffix(".ld").write_text("".join(f"{us}{n} = {us}{i} + {o};\n" for n, i, o in al))

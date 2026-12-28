@@ -33,6 +33,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fmatch  # noqa: E402
+import names  # noqa: E402
 from elfsections import rename, place_data, undefined  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -115,9 +116,8 @@ def addresses():
     return out
 
 
-def address_of(name, names):
-    m = re.match(r'func_([0-9A-Fa-f]{8})(?:_\d+)?$', name)
-    return int(m.group(1), 16) if m else names.get(name)
+def address_of(name, known):
+    return names.address(name, known)
 
 
 def source_sizes():
@@ -262,7 +262,7 @@ def main(argv):
     if not os.path.isdir(binutils):
         binutils = ''
     plan = []
-    names = addresses()
+    known = addresses()
     by_file = {}
     for source, start, end in units():
         by_file.setdefault(source, []).append((start, end))
@@ -274,7 +274,7 @@ def main(argv):
         for func, section, size in funcs:
             if func.startswith('double_seen'):
                 continue            # only there for its effect on the compiler: it takes no room in the executable
-            addr = address_of(func, names)
+            addr = address_of(func, known)
             if addr is None:
                 sys.exit('%s: %s has no address (name it in config/symbol_addrs.txt)' % (source, func))
             placed.append((addr, func, section, size))
@@ -292,7 +292,7 @@ def main(argv):
             if not inside or not end - (0x80 if end == CODE_END else 16) < last <= end:
                 sys.exit('%s: its functions from %08X end at %08X, the range ends at %08X' % (source, start, last, end))
             plan.append((start, end, obj, source, [f[2] for f in inside]))
-        data, defined = place_data(data, {f[1]: f[0] for f in placed}, original_word, original_bytes, names)
+        data, defined = place_data(data, {f[1]: f[0] for f in placed}, original_word, original_bytes, known)
         wrong = ['  %s (%s): %s' % (n, '%08X' % a if a else '?', p) for n, a, p in defined if p]
         if wrong and os.environ.get('LIST'):       # all of them at once
             print('%s:\n%s' % (source, '\n'.join(wrong)), file=open(os.environ['LIST'], 'a'))
@@ -352,14 +352,13 @@ def main(argv):
     with open(os.path.join(B, 'link.ld'), 'w') as f:
         f.write(script)
     if plan:
-        # an address the C names (D_00403150, func_001A4740) and no assembly does
+        # an address the C names (D_00403150, card_message_picture_load) and no assembly does
         used = set()
         for o in sorted(set(p[2] for k, p in pieces if k == 'c')):
             used |= undefined(open(o, 'rb').read())
         with open(os.path.join(B, 'c_syms.ld'), 'w') as f:
             for n in sorted(used):
-                m = re.match(r'(?:func|D)_([0-9A-F]{8})(?:_\w+)?$', n)
-                a = names.get(n) or (int(m.group(1), 16) if m else None)
+                a = address_of(n, known)
                 if a:
                     f.write('PROVIDE(%s = 0x%X);\n' % (n, a))
         extra += ['-T', os.path.relpath(os.path.join(B, 'c_syms.ld'), ROOT)]

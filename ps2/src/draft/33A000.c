@@ -32,142 +32,142 @@ extern P_33A9B0 D_009BDB57[];
 extern T_33AC10 teams[];
 extern s16 D_009BDB66;
 extern s16 D_009BDDAE;
-extern s32 D_0092F0F8;
-extern s32 D_009B6DC0;
-extern s32 D_01D4D918;
+extern s32 g_stage_objects_count;
+extern s32 g_draw_list_count;
+extern s32 g_round_flags;
 extern s32 D_01DDE8D0;
 extern s32 D_01DDE8D8;
 extern s32 jtbl_01D11D40;
-extern s8 D_009BDAB8;
+extern s8 g_player_states;
 extern s8 D_009BDAB9;
 extern s8 D_009BDB53[];
 extern s8 D_009BDB5A;
 extern s8 D_009BDCAA[];
 extern s8 D_009BDDA2;
 extern s8 sides_in_play;
-extern u8 D_009BDAE0;
-extern u8 D_009CB240;
-extern u8 D_009CB241;
-extern u8 D_009CB243;
-extern u8 D_009CB244;
-extern u8 D_009CB288;
-extern u8 D_009E9748;
+extern u8 g_credits_hidden;
+extern u8 g_practice_control;
+extern u8 g_practice_dummy_action;
+extern u8 g_practice_counter;
+extern u8 g_practice_life;
+extern u8 g_autosave;
+extern u8 g_practice_side;
 extern u8 game_mode;
 
-extern s32 func_0014CC60();
-extern s32 func_0014D1F0();
-extern s32 func_00155A10();
-extern s32 func_00156350(s8 *, s32 (*)());
-extern s32 func_001A0430();
-extern s32 func_001A0910();
-extern s32 func_001A0B80(s32);
-extern s32 func_001A1C70();
-extern s32 func_001A4B00();
-extern s32 func_00305940();
-extern s32 func_00306FE0(s32);
-extern s32 func_0032C7D0();
-extern s32 func_0032FC40();
-extern s32 func_0033A220(void);
-extern s32 func_0033A390();
-extern s32 func_0033A5F0();
-extern s32 func_0033A6F0();
-extern s32 func_0033A750();
-extern s32 func_0033A790();
-extern s32 func_0033A8D0();
-extern s32 func_0033A950();
-extern s32 func_0033AD30();
-extern s32 func_0033BA10();
-extern s32 func_0033BA40();
+extern s32 music_stop();
+extern s32 sounds_cut_all();
+extern s32 tasks_clear();
+extern s32 task_set_with_next(s8 *, s32 (*)());
+extern s32 players_reset();
+extern s32 players_all_out();
+extern s32 player_state0(s32);
+extern s32 game_variables_reset();
+extern s32 heap_reset();
+extern s32 pause_end();
+extern s32 main_menu_cursor_to_mode(s32);
+extern s32 files_forget_all();
+extern s32 main_menu_start_keep_cursor();
+extern s32 practice_setting_apply(void);
+extern s32 practice_setting_changed();
+extern s32 sides_buttons_and_streaks_clear();
+extern s32 practice_round_restart();
+extern s32 practice_stage_changed();
+extern s32 practice_cpu_apply();
+extern s32 practice_gauges_apply();
+extern s32 practice_life_apply();
+extern s32 practice_stage_load();
+extern s32 command_play_clear();
+extern s32 practice_hook_none();
 extern s32 njSetBackColor(s32, s32, s32);
 extern s32 task_set(s8 *);
-extern u8 func_00189E50(u32);
-extern u8 func_0033A9B0(O_33A9B0 *, PRE_134970 *, u8);
-extern u8 func_0033AAA0(O_33A9B0 *, u8);
-extern void func_00130B80();
-extern void func_002FF690();
-extern void func_0033A290(void);
-extern void func_0033A510(void);
-extern void func_0033AB40(void);
-extern void func_0033AC10(void);
+extern u8 rival_side_of(u32);
+extern u8 practice_counter_reaction(O_33A9B0 *, PRE_134970 *, u8);
+extern u8 practice_counter_throw(O_33A9B0 *, u8);
+extern void select_begin_mode();
+extern void autosave_start();
+extern void practice_quit_to_menu(void);
+extern void practice_to_select(void);
+extern void practice_life_after_hit(void);
+extern void practice_life_refill(void);
 
 /* 0x33A220 */
-s32 func_0033A220(void) {
-    func_0033A790();
-    func_0033A8D0();
-    func_0033A950();
-    func_0033AD30();
-    func_0033BA40();
+s32 practice_setting_apply(void) {
+    practice_cpu_apply();
+    practice_gauges_apply();
+    practice_life_apply();
+    practice_stage_load();
+    practice_hook_none();
     D_01DDE8D8 = 0;
     D_01DDE8D0 = 0;
-    if (func_0033A750() != 0) {
-        func_0033A6F0();
+    if (practice_stage_changed() != 0) {
+        practice_round_restart();
     }
-    func_00305940();
+    pause_end();
     return 1;
 }
 
 /* 0x33A290 */
-void func_0033A290(void) {
+void practice_quit_to_menu(void) {
     s32 temp_a0;
 
-    func_0033BA10();
-    func_00155A10();
-    func_001A4B00();
-    func_0032C7D0();
-    func_0014D1F0();
-    func_0014CC60();
-    func_001A0430();
-    func_0033A5F0();
-    D_009BDAE0 |= 2;
-    func_001A0B80(0);
-    func_001A0B80(1);
-    func_00305940();
-    D_009B6DC0 = 0;
-    D_0092F0F8 = 0;
-    temp_a0 = D_01D4D918;
-    D_01D4D918 = temp_a0 & ~4;
-    func_00306FE0(temp_a0);
-    func_001A1C70();
-    if ((D_009CB288 != 0) && (func_0033A390() != 0)) {
-        func_00156350((s8 *)func_002FF690, func_0032FC40);
+    command_play_clear();
+    tasks_clear();
+    heap_reset();
+    files_forget_all();
+    sounds_cut_all();
+    music_stop();
+    players_reset();
+    sides_buttons_and_streaks_clear();
+    g_credits_hidden |= 2;
+    player_state0(0);
+    player_state0(1);
+    pause_end();
+    g_draw_list_count = 0;
+    g_stage_objects_count = 0;
+    temp_a0 = g_round_flags;
+    g_round_flags = temp_a0 & ~4;
+    main_menu_cursor_to_mode(temp_a0);
+    game_variables_reset();
+    if ((g_autosave != 0) && (practice_setting_changed() != 0)) {
+        task_set_with_next((s8 *)autosave_start, main_menu_start_keep_cursor);
         return;
     }
-    func_0032FC40();
+    main_menu_start_keep_cursor();
 }
 
 /* 0x33A510 */
-void func_0033A510(void) {
-    func_001A4B00();
-    func_0032C7D0();
-    func_001A0910();
-    func_001A0430();
+void practice_to_select(void) {
+    heap_reset();
+    files_forget_all();
+    players_all_out();
+    players_reset();
     D_009BDAB9 = 1;
-    D_009BDAB8 = 1;
+    g_player_states = 1;
     D_009BDDA2 = 1;
     D_009BDB5A = 1;
     D_009BDDAE = 0;
     D_009BDB66 = 0;
     sides_in_play = 3;
-    func_0033A5F0();
-    func_0033BA10();
+    sides_buttons_and_streaks_clear();
+    command_play_clear();
     D_01DDE8D8 = 0;
     D_01DDE8D0 = 0;
-    func_00155A10();
-    func_0014D1F0();
-    task_set((s8 *)func_00130B80);
-    func_00305940();
+    tasks_clear();
+    sounds_cut_all();
+    task_set((s8 *)select_begin_mode);
+    pause_end();
     jtbl_01D11D40 = 0;
     njSetBackColor(0, 0, 0);
-    D_009B6DC0 = 0;
-    D_0092F0F8 = 0;
+    g_draw_list_count = 0;
+    g_stage_objects_count = 0;
 }
 
 /* 0x33A9B0 */
-u8 func_0033A9B0(O_33A9B0 *o, PRE_134970 *w, u8 v) {
+u8 practice_counter_reaction(O_33A9B0 *o, PRE_134970 *w, u8 v) {
     if (game_mode != 8) {
         return v;
     }
-    if (D_009CB240 != 2 && D_009CB241 != 0xB && D_009CB243 == 1 && D_009BDB57[func_00189E50(o->f)].on == 0) {
+    if (g_practice_control != 2 && g_practice_dummy_action != 0xB && g_practice_counter == 1 && D_009BDB57[rival_side_of(o->f)].on == 0) {
         if (v > 4) {
             v = w->b = 6;
         } else {
@@ -183,28 +183,28 @@ u8 func_0033A9B0(O_33A9B0 *o, PRE_134970 *w, u8 v) {
 }
 
 /* 0x33AAA0 */
-u8 func_0033AAA0(O_33A9B0 *o, u8 v) {
+u8 practice_counter_throw(O_33A9B0 *o, u8 v) {
     if (game_mode != 8) {
         return v;
     }
-    if (D_009CB240 != 2 && D_009CB241 != 0xB && D_009CB243 == 1 && D_009BDB57[(o->f & 0xC) >> 2].on == 0) {
+    if (g_practice_control != 2 && g_practice_dummy_action != 0xB && g_practice_counter == 1 && D_009BDB57[(o->f & 0xC) >> 2].on == 0) {
         v = 6;
     }
     return v;
 }
 
 /* 0x33AB40 */
-void func_0033AB40(void) {
+void practice_life_after_hit(void) {
     s32 temp_a2;
 
     if (game_mode == 8) {
-        switch (D_009CB244) {
+        switch (g_practice_life) {
         case 2:
             D_01DDE8D8 = 0x3C;
             return;
         case 3:
-            if ((D_009CB240 == 0) && (D_009CB241 != 0xB)) {
-                temp_a2 = (s8)(D_009E9748 ^ 1) * 0x248;
+            if ((g_practice_control == 0) && (g_practice_dummy_action != 0xB)) {
+                temp_a2 = (s8)(g_practice_side ^ 1) * 0x248;
                 *(s16 *)((*(s8 *)(D_009BDB53 + temp_a2) << 5) + (D_009BDCAA + temp_a2)) = -1;
             }
             break;
@@ -212,10 +212,14 @@ void func_0033AB40(void) {
     }
 }
 
+#ifdef KOFXI_PORT
+extern void port_practice_life(void);        /* port/src/practice.c */
+#endif
+
 /* 0x33AC10 */
-void func_0033AC10(void) {
+void practice_life_refill(void) {
     s8 i;
-    if (D_009CB244 != 3) {
+    if (g_practice_life != 3) {
         T_33AC10 *t = teams;
         for (i = 0; i < 2; ++t) {
             0 [t->m].y = 0x70;
@@ -237,9 +241,12 @@ void func_0033AC10(void) {
                 t += 1;
             }
         }
-        if ((D_009CB240 == 0) && (D_009CB241 != 0xB)) {
-            i = D_009E9748 ^ 1;
+        if ((g_practice_control == 0) && (g_practice_dummy_action != 0xB)) {
+            i = g_practice_side ^ 1;
             teams[i].last[teams[i].m].y = -1;
         }
     }
+#ifdef KOFXI_PORT
+    port_practice_life();
+#endif
 }

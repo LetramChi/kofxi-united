@@ -13,10 +13,10 @@ typedef struct {
 
 typedef struct {
     char unk0[220];
-    unsigned int l220;          /* 220: its id: bits 2-3 the side, bits 4-5 its place in the team */
+    unsigned int id;            /* 220: its id: bits 2-3 the side, bits 4-5 its place in the team */
     char unk224[966];
     RPT g;                      /* 1190 */
-    unsigned char b1264;        /* 1264: 128 = out of the round */
+    unsigned char round_flags;  /* 1264: 128 = out of the round */
     char unk1265[3];
 } OBJ;
 
@@ -35,15 +35,15 @@ typedef struct {
 } PLAYER;
 
 extern PLAYER teams[];
-extern unsigned int D_01D4D918;
-extern unsigned char D_009E9780;
-extern unsigned char D_009E9748;
-extern unsigned char D_009CB244;
-extern unsigned char D_009CB240;
-extern unsigned char D_009CB241;
+extern unsigned int g_round_flags;
+extern unsigned char game_mode;
+extern unsigned char g_practice_side;
+extern unsigned char g_practice_life;
+extern unsigned char g_practice_control;
+extern unsigned char g_practice_dummy_action;
 
 /* the stun gauge fills back up */
-void func_00187CE0(OBJ *p)
+void guard_refill(OBJ *p)
 {
     short v;
     int port;
@@ -52,18 +52,18 @@ void func_00187CE0(OBJ *p)
     MEMBER *mb;
     RPT *s;
 
-    port = (p->l220 & 12) >> 2;
-    slot = (p->l220 & 48) >> 4;
+    port = (p->id & 12) >> 2;
+    slot = (p->id & 48) >> 4;
     pl = &teams[port];
     mb = &pl->team[slot];
     s = &p->g;
-    if (p->b1264 & 128) {
+    if (p->round_flags & 128) {
         return;
     }
-    if (D_01D4D918 & 0x10100) {
+    if (g_round_flags & 0x10100) {
         return;
     }
-    if (D_009E9780 == 8 && port != D_009E9748 && D_009CB244 == 3 && D_009CB240 == 0 && D_009CB241 != 11) {
+    if (game_mode == 8 && port != g_practice_side && g_practice_life == 3 && g_practice_control == 0 && g_practice_dummy_action != 11) {
         mb->w14 = -1;
         return;
     }

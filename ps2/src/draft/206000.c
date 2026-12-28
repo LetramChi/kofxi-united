@@ -3,23 +3,23 @@
 
 #include "game/types.h"
 
-extern s32 D_01C09BF8;
-extern s8 D_009BF240[];
+extern s32 g_colorset;
+extern s8 g_character_palettes[];
 extern u8 D_009CB281;
 
-extern s32 func_00127088(s32, s32, u32);
-extern void func_00206190(u16 *, u16 *, s32, s32, s32);
-extern void func_002062C0(s32);
-extern void func_00206B30(s32, s32, s32, s32, s32, u8);
-extern void func_0032E0F0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0032E360(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0032E5E0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0032EA10(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0032EE30(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0032F250(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern s32 game_memcmp(s32, s32, u32);
+extern void colors_shift_rgb(u16 *, u16 *, s32, s32, s32);
+extern void colorset_changed(s32);
+extern void colorset_cell_draw_large(s32, s32, s32, s32, s32, u8);
+extern void cell_quad_4bit(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void cell_quad_colored(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void cell_quad_blend(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void cell_quad_blend_2(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void cell_quad_blend_3(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void cell_quad_shadow(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
 
 /* 0x206190 */
-void func_00206190(u16 *s, u16 *d, s32 dr, s32 dg, s32 db) {
+void colors_shift_rgb(u16 *s, u16 *d, s32 dr, s32 dg, s32 db) {
     s32 i;
     s32 n;
     s8 r;
@@ -45,12 +45,12 @@ void func_00206190(u16 *s, u16 *d, s32 dr, s32 dg, s32 db) {
 }
 
 /* 0x2062C0 */
-void func_002062C0(s32 arg0) {
-    func_00127088(D_01C09BF8 + 0x8E, (s32)(D_009BF240 + (arg0 << 0xA)), 0x400U);
+void colorset_changed(s32 arg0) {
+    game_memcmp(g_colorset + 0x8E, (s32)(g_character_palettes + (arg0 << 0xA)), 0x400U);
 }
 
 /* 0x206B30 */
-void func_00206B30(s32 x, s32 y, s32 w, s32 h, s32 a, u8 fl) {
+void colorset_cell_draw_large(s32 x, s32 y, s32 w, s32 h, s32 a, u8 fl) {
     s32 x2 = x + (w * 16);
     s32 y2 = y + (h * 16);
     s32 u0;
@@ -109,22 +109,22 @@ void func_00206B30(s32 x, s32 y, s32 w, s32 h, s32 a, u8 fl) {
     a = (a + 1) >> 1;
     switch (D_009CB281) {
     case 0:
-        func_0032E0F0(x, y, x2, y2, u0, n, u1, v1, 0x80, 0x80, 0x80, a);
+        cell_quad_4bit(x, y, x2, y2, u0, n, u1, v1, 0x80, 0x80, 0x80, a);
         break;
     case 1:
-        func_0032E360(x, y, x2, y2, u0, n, u1, v1, 0x80, 0x80, 0x80, a);
+        cell_quad_colored(x, y, x2, y2, u0, n, u1, v1, 0x80, 0x80, 0x80, a);
         break;
     case 2:
-        func_0032E5E0(x, y, x2, y2, u0, n, u1, v1, 0x80, 0x80, 0x80, a);
+        cell_quad_blend(x, y, x2, y2, u0, n, u1, v1, 0x80, 0x80, 0x80, a);
         break;
     case 3:
-        func_0032EA10(x, y, x2, y2, u0, n, u1, v1, 0x80, 0x80, 0x80, a);
+        cell_quad_blend_2(x, y, x2, y2, u0, n, u1, v1, 0x80, 0x80, 0x80, a);
         break;
     case 4:
-        func_0032EE30(x, y, x2, y2, u0, n, u1, v1, 0x80, 0x80, 0x80, a);
+        cell_quad_blend_3(x, y, x2, y2, u0, n, u1, v1, 0x80, 0x80, 0x80, a);
         break;
     case 5:
-        func_0032F250(x, y, x2, y2, u0, n, u1, v1, 0x80, 0x80, 0x80, a);
+        cell_quad_shadow(x, y, x2, y2, u0, n, u1, v1, 0x80, 0x80, 0x80, a);
         break;
     }
 }

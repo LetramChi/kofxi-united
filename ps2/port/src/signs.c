@@ -6,6 +6,7 @@
 #include <string.h>
 #include "signs.h"
 #include "hd.h"
+#include "portraits.h"
 
 #define LETTERS 19
 #define EDGE_MAX 8                      /* dots of edge, at the most */
@@ -98,6 +99,7 @@ void signs_look(const void *picture)
     if (w < 64 || h < 64 || w > 1024 || h > 1024) return;
     whole = t; whole_w = w; whole_h = h;
     if ((i = hd_large(w, h, deep ? deep_dot : signs_dot))) { if (!hd_kept(i - 1) || i - 1 == HD_HOW) tiles_of(i - 1, t, w, h, deep); return; }
+    if (w == 128 && h == 128 && !deep) { portrait_team_soon(portrait_team_look(signs_dot)); return; }
     if (signs_ready() || w != 1024 || h != 1024 || deep) return;
     /* each number has white in its first and last columns, and none beside them */
     for (i = 0; i < 10; i++)

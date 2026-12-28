@@ -12,6 +12,7 @@
 #include "gfx.h"
 #include "window.h"
 #include "options.h"
+#include "net.h"
 #include "gpu.h"
 #include "over.h"
 #include "report.h"
@@ -282,6 +283,8 @@ static short queue[QUEUE][1024][2];
 
 /* Windows may take more than half a second to wake the sound: it is done while the graphics card is made
  * ready. The thread stays: some drivers close what was opened by one that ends */
+static HANDLE asked_for;
+static volatile unsigned put_in, given;     /* frames: the ones asked for, and the ones that Windows has */
 static DWORD WINAPI sound_open(void *p)
 {
     HWAVEOUT w;
@@ -295,23 +298,32 @@ static DWORD WINAPI sound_open(void *p)
         waveOutPrepareHeader(w, &head[i], sizeof head[i]);
         head[i].dwFlags |= WHDR_DONE;
     }
+    if (!(asked_for = CreateEventA(0, 0, 0, 0))) return 0;
     MemoryBarrier();
     wave = w;
-    Sleep(INFINITE);
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+    for (;;) {                          /* and it is the one who gives them to Windows: with headphones that are plugged in waveOutWrite took 144 ms, and the fight waited, in both PCs */
+        WaitForSingleObject(asked_for, INFINITE);
+        while (given != put_in) {
+            WAVEHDR *h = &head[given % QUEUE];
+            if (waveOutWrite(w, h, sizeof *h)) h->dwFlags |= WHDR_DONE;     /* the device is gone */
+            given++;
+        }
+    }
     return 0;
 }
 
 static void sound_put(const short *data, int n)
 {
-    static int next;
-    WAVEHDR *h = &head[next];
+    WAVEHDR *h = &head[put_in % QUEUE];
 
     if (!(h->dwFlags & WHDR_DONE)) return;
     if (data) memcpy(h->lpData, data, n * 4); else memset(h->lpData, 0, n * 4);
     h->dwBufferLength = n * 4;
     h->dwFlags &= ~WHDR_DONE;
-    if (waveOutWrite(wave, h, sizeof *h)) h->dwFlags |= WHDR_DONE;     /* the device is gone */
-    next = (next + 1) % QUEUE;
+    MemoryBarrier();
+    put_in++;
+    SetEvent(asked_for);
 }
 
 /* The sound card's clock is not the one that paces the frames: the answer is how many samples more
@@ -452,6 +464,12 @@ FILE *window_pick(int what)
     o.lpstrFile = name;
     o.nMaxFile = sizeof name / sizeof name[0];
     o.lpstrTitle = what == PICK_ROM ? L"Choose your ROM set: kofxi.zip" : L"Choose your PS2 disc image: The King of Fighters XI, Japan (SLPS-25660)";
+#ifdef KOFXI_UNITED
+    if (what == PICK_ROM && united->only_ready) {       /* NETPLAY asks */
+        o.lpstrFilter = L"Zip files\0*.zip\0All files\0*.*\0";
+        o.lpstrTitle = L"Choose your copy of the game: The King of Fighters XI, Atomiswave";
+    }
+#endif
     o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
     return GetOpenFileNameW(&o) ? _wfopen(name, L"rb") : 0;
 }
@@ -740,7 +758,8 @@ void window_show(void)
         WCHAR title[80];
         if (second.QuadPart) {
             fps = (int)((frames * hz.QuadPart + (now.QuadPart - second.QuadPart) / 2) / (now.QuadPart - second.QuadPart));
-            if (!options.show_fps || full) wsprintfW(title, L"The King of Fighters XI");
+            if (*net_says() && !net_plays()) wsprintfW(title, L"The King of Fighters XI - %S", net_says());
+            else if (!options.show_fps || full) wsprintfW(title, L"The King of Fighters XI");
             else wsprintfW(title, L"The King of Fighters XI - %d fps", fps);
             SetWindowTextW(win, title);
             if (card_on && !options.resolution && !options.speed && !window_paused && fps < 57 && gpu_most > 1) {     /* too much for this card */
@@ -750,7 +769,7 @@ void window_show(void)
         second = now;
         frames = 0;
     }
-    next.QuadPart += (LONGLONG)(hz.QuadPart / 59.94);
+    next.QuadPart += (LONGLONG)(hz.QuadPart / 59.94 * net_pace());
     for (;;) {
         LONGLONG left;
         QueryPerformanceCounter(&now);

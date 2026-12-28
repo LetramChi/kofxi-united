@@ -3,24 +3,24 @@
 
 #include "game/types.h"
 
-extern s32 (*D_01DFBE80)(void);
+extern s32 (*g_task_shared)(void);
 extern s32 D_01DFBE84;
-extern u16 D_01DFBE90;
-extern u16 D_01DFBE92;
+extern u16 g_task_count;
+extern u16 g_task_count2;
 extern void (*D_01DFBE88)(void);
 
-extern void func_00345CF0(void);
-extern void func_00346C60(u16);
+extern void network_state_wait(void);
+extern void network_failure(u16);
 extern void task_set_next(void (*)(void));
 
 /* 0x345CF0 */
-void func_00345CF0(void) {
-    if (D_01DFBE84 != D_01DFBE80()) {
+void network_state_wait(void) {
+    if (D_01DFBE84 != g_task_shared()) {
         task_set_next(D_01DFBE88);
         return;
     }
-    (*(volatile u16 *)(s32)&D_01DFBE90)--;
-    if (*(volatile u16 *)(s32)&D_01DFBE90 == 0) {
-        func_00346C60(D_01DFBE92);
+    (*(volatile u16 *)(s32)&g_task_count)--;
+    if (*(volatile u16 *)(s32)&g_task_count == 0) {
+        network_failure(g_task_count2);
     }
 }

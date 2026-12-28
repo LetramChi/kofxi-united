@@ -7,8 +7,9 @@ that plays the two.** It is not an emulator.
   both share the options, the training tools and the controls.
 - **The same picture and sound in both,** with the best of each: the arcade's 480 lines, and the disc's 48,000 Hz music.
 - **HD text,** redrawn sharp, up to 3840 x 2880.
-- **Training in any fight:** frame meter, hitboxes, damage and stun, and a dummy that records.
-- **Event mode** in the arcade version, with REMATCH after each match.
+- **Training in any fight:** frame meter, hitboxes, damage and stun; and in PRACTICE, a dummy that records.
+- **Netplay with rollback,** by internet or at home, with a six letter code: no account, no VPN, no ports to open by hand.
+- **Event mode** in the arcade version, with sets to 3, 5 or 10 and REMATCH after each match, and **replays** you can take over.
 - **Two matching decompilations:** the C gives back SNK's own programs, byte for byte.
 
 | PlayStation 2 | Its main menu, with `ATOMISWAVE` |
@@ -54,8 +55,25 @@ The program is not signed, so Windows may show a warning.
 | Coin (arcade), SELECT (PlayStation 2) | 5 | BACK | SHARE |
 | Options | F1 | GUIDE | PS |
 
+In the menus of the PlayStation 2 version, A (cross) accepts and B (circle) goes back; `CONFIRM BUTTON` in F1, `GAME`, makes it the other way, as in the console.
 All of them can be changed in F1, `CONTROLS`. F1, `HELP`, `HOTKEYS` has the rest. [arcade/PLAYING.md](arcade/PLAYING.md) is the whole
 guide; it is written for the arcade version, and most of it is the same in the other.
+
+### Play online
+
+In the main menu, `NETPLAY`. It is the arcade version, in event mode, so both players need the disc image and `kofxi.zip`, and the same release of this program.
+
+| One creates the room | The other one enters the code |
+|---|---|
+| `CREATE ROOM`, with left and right for the set. The code is copied by itself: send it | `ENTER CODE`: type it or paste it |
+
+![A room, with its code](docs/images/netplay.jpg)
+
+- The fight starts by itself. While you wait you can go to `PRACTICE`: the room stays open.
+- `WHO CAN JOIN` has to say `ANYONE WITH THE CODE`. If it says `ONLY THIS NETWORK`, that PC has not reached the code server.
+- If Windows asks about the firewall, allow it in both.
+- The two PCs talk directly to each other, ciphered. The code server only introduces them. As in any direct connection, each one could find out the other's IP address; the game never shows it.
+- Some networks do not let two PCs connect directly, mobile data above all. The game says so. Try with the other one creating the room, or with another connection.
 
 ### For frontends
 
@@ -82,44 +100,53 @@ program.
 |---|---|
 | ![The options](docs/images/f1-menu.jpg) | ![REMATCH, order, leader, characters or exit](docs/images/arcade-event.jpg) |
 
-HD text, off and on:
+PRACTICE, with its new pages:
 
-![The same frame without and with HD text](docs/images/hd-text.jpg)
+![The page DUMMY of PRACTICE](docs/images/practice.jpg)
+
+The original texts (FILTER OFF) and the HD ones:
+
+![The same frame with the original texts and with the HD ones](docs/images/hd-text.jpg)
 
 **In both versions**
 
 - The same F1 menu, with the options shared: language, characters, resolution and training.
 - Picture by the graphics card (Direct3D 12, Vulkan or OpenGL) at up to 3840 x 2880, or as the window asks. 4:3, or 16:9 with
   panels at the sides for the teams and what each player presses.
-- HD text: the fight's signs, names, menus and small letters redrawn sharp, with straight lines and curves.
+- HD text: the fight's signs, names, menus, small letters, winners' phrases, HOW TO PLAY, the challenges, the gallery and the skill list redrawn sharp, with straight lines and curves.
+- HD faces in the select screen, and the logo: made from your own files, on your PC, the first time (a minute or two, in the background; 71 MB in `data/hd`).
 - The best sound of each version in the two: the disc's 48,000 Hz music, the cartridge's effects of the fighters and the board's echo.
 - English and Spanish, by Vans, besides Japanese.
 - Training in any fight: a frame meter, hitboxes, the damage and stun of each combo, input history, slow motion and frame by frame,
-  a point to go back to, and life, power, skill and stun as you want them.
-- A dummy that guards, escapes throws, rolls and hits back, with four recordings.
+  and a point to go back to.
 - Hidden and boss characters from the start, a team with repeated characters, and the stage you choose.
-- Xbox, PlayStation and Switch gamepads and sticks, with a quick remap and a tester.
+- Xbox, PlayStation and Switch gamepads and sticks, with a quick remap and a tester. TYPE A or TYPE B for the buttons, or your own. Gamepads and headphones can be plugged and unplugged while you play.
+- One window for the two versions: going from one to the other does not close it.
 
 **Arcade (Atomiswave)**
 
-- **Event mode**, for tournaments and for two friends: no coins, and after each match both choose between REMATCH, the order,
-  the leader, other characters or EXIT.
+- **Netplay** with rollback (GekkoNet), in event mode: rooms by code, in one network or by internet, the delay chosen from the ping, sets to 3, 5 or 10 and rematches without leaving, and PRACTICE while you wait. Every fight is kept as a replay.
+- **Event mode**, for tournaments and for two friends: no coins, sets to 3, 5 or 10, and after each match both choose between REMATCH,
+  the order, the leader, other characters or EXIT.
 - The seven fighters of the PlayStation 2 version, when its disc is there: Mai, Robert, Mr. Big, Geese, Tung, Hotaru and EX Kyo.
-- Replays of the fights: back and forward, and you can take the controls in the middle of one.
+- REPLAYS, in the main menu: the fights of NETPLAY, by sets, and the ones offline if you want. Back and forward, and you can take the controls in the middle of one.
 - Free play, and the board's most used settings in the menu.
 
 **PlayStation 2**
 
 - **The picture of the arcade:** its 480 lines whole. The console drew 448 and lost the 16 at the top and the 16 at the bottom.
+- PRACTICE with two more pages: a dummy that guards, escapes throws, rolls, comes out of a stun as fast as you want and hits back, with four
+  recordings; and life, power, skill and stun as you want them, with the rules of either version.
+- The skill list in the language you choose, with the names players use; and what each challenge asks for, in English and Spanish.
+- EXIT GAME in the main menu, and CONFIRM BUTTON: cross, as it comes, or circle.
 - The arcade's Yuri when GAME VERSION is ARCADE, and the arcade's HOW TO PLAY.
 - It starts after SNK's logo and loads your save without asking. The gallery is open from the start.
 - The hits at 24,000 Hz, which are on the disc and the console did not use.
 
 ### Not there yet
 
-- Netplay.
+- Netplay for networks that do not allow a direct connection, and spectators.
 - The event mode and the replays in the PlayStation 2 version.
-- HD text in the arcade's CONTINUE and GAME OVER screens, the bonuses and the victory phrases.
 - Systems other than Windows.
 
 ## Build
@@ -142,8 +169,10 @@ set and Sega's SDK ([arcade/BUILDING.md](arcade/BUILDING.md)), and `make check-p
 | `arcade/` | the Atomiswave version: its C, the board's library, its tools and its PC port |
 | `ps2/` | the PlayStation 2 version: its C, its tools, its PC port and the program that joins the two |
 | `port/` | what the two PC ports have in common |
+| `server/` | the code server of the netplay, and how to put it on Cloudflare |
 
 Each folder has its own README and documents. [ps2/docs/port.md](ps2/docs/port.md) describes the program with both games.
+[docs/netplay.md](docs/netplay.md) explains how the rollback netplay is made, step by step, for other games too.
 
 ## Contributing
 

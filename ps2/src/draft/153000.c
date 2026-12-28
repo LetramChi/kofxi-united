@@ -16,44 +16,44 @@ typedef struct {
 } HD_153640;
 
 extern HD_153640 *D_0092EF70;
-extern s32 D_0092EF60;
+extern s32 g_stage_file;
 extern s32 D_0092EF68;
 extern s8 *D_0092EF78;
 extern s8 *D_0092EF80;
 extern s8 *D_0092EF88;
-extern s8 D_0035E7B8[];
+extern s8 g_stage_textures[];
 extern s8 D_003DD118[];
 extern s8 D_003DD130[];
-extern s8 D_0092F340;
+extern s8 g_stage_loaded;
 extern void *D_0092EF58;
-extern void *D_01D31E50;
+extern void *g_scene3d_file;
 
-extern s32 func_00153640(void);
-extern s32 func_001537D0(void);
-extern s32 func_0032C8B0(s32, s32);
+extern s32 stage_picture_file_load(void);
+extern s32 stage_3d_file_load(void);
+extern s32 file_part(s32, s32);
 extern s32 sprintf(s8 *, s8 *, ...);
 extern void *syMalloc(s32);
-extern void func_001A40D0(s8 *, void *, s32);
-extern void func_00309710(void);
-extern void func_003225E0(void *, s32, void *, s32, s32);
-extern void func_0032C890(s32, void *);
+extern void disc_file_read_checked(s8 *, void *, s32);
+extern void scene3d_load(void);
+extern void movie_add_with_tables(void *, s32, void *, s32, s32);
+extern void file_slot_set(s32, void *);
 
 /* 0x153640 */
-s32 func_00153640(void) {
+s32 stage_picture_file_load(void) {
     s8 nm[0x20];
     u32 i;
     HD_153640 *p;
     u32 n;
-    sprintf(nm, D_003DD118, D_0092F340);
+    sprintf(nm, D_003DD118, g_stage_loaded);
     D_0092EF58 = syMalloc(0x380000);
-    func_001A40D0(nm, D_0092EF58, 0x380000);
-    func_0032C890(4, D_0092EF58);
-    D_0092EF70 = (HD_153640 *)func_0032C8B0(4, 0);
-    D_0092EF68 = func_0032C8B0(4, 1);
-    if (D_0092F340 == 4) {
-        D_0092EF60 = func_0032C8B0(4, 2);
+    disc_file_read_checked(nm, D_0092EF58, 0x380000);
+    file_slot_set(4, D_0092EF58);
+    D_0092EF70 = (HD_153640 *)file_part(4, 0);
+    D_0092EF68 = file_part(4, 1);
+    if (g_stage_loaded == 4) {
+        g_stage_file = file_part(4, 2);
     } else {
-        D_0092EF60 = 0;
+        g_stage_file = 0;
     }
     p = D_0092EF70;
     n = p->n;
@@ -70,7 +70,7 @@ s32 func_00153640(void) {
             D_0092EF78 = ((s8 *)p) + o;
             break;
         case 3:
-            func_003225E0(p, 3, D_0035E7B8, 1, 0x100);
+            movie_add_with_tables(p, 3, g_stage_textures, 1, 0x100);
             break;
         }
     }
@@ -78,11 +78,11 @@ s32 func_00153640(void) {
 }
 
 /* 0x1537D0 */
-s32 func_001537D0(void) {
+s32 stage_3d_file_load(void) {
     s8 nm[0x20];
-    sprintf(nm, D_003DD130, D_0092F340 - 8);
-    D_01D31E50 = syMalloc(0x380000);
-    func_001A40D0(nm, D_01D31E50, 0x380000);
-    func_00309710();
+    sprintf(nm, D_003DD130, g_stage_loaded - 8);
+    g_scene3d_file = syMalloc(0x380000);
+    disc_file_read_checked(nm, g_scene3d_file, 0x380000);
+    scene3d_load();
     return 1;
 }

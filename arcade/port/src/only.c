@@ -13,7 +13,7 @@ int training_join(void)
 
     if (replay_playing()) return 0;
     one = training_people() & 1, two = training_people() >> 1;
-    if (g_8C27CB64 == 0x303 && one && two) return 0;
+    if (g_scene_number == 0x303 && one && two) return 0;
     who_joins = two && !one ? 0 : 1;
     joining = 40;
     return 1;
@@ -28,7 +28,7 @@ void game_input(void)
     if (joining < 8) port_pad[who_joins] |= 0x8000;
 }
 
-long f_8C0617A4(long clip, long slot);  /* exdir.c: that clip is on; 7 SUPERCANCEL, 8 DREAMCANCEL */
+long clip_is_playing(long clip, long slot);  /* exdir.c: that clip is on; 7 SUPERCANCEL, 8 DREAMCANCEL */
 
 void game_signs(FIGHT_SIGNS *to)
 {
@@ -38,7 +38,7 @@ void game_signs(FIGHT_SIGNS *to)
     if (!to) return;
     gfx_signs(seen);
     for (i = 0; i < 2; i++) to->combo[i] = seen[i].combo, to->counter[i] = seen[i].counter;
-    to->across = f_8C0617A4(7, 2) || f_8C0617A4(8, 2);
+    to->across = clip_is_playing(7, 2) || clip_is_playing(8, 2);
 }
 
 /* stage.c asks which one: 0 to 8 */

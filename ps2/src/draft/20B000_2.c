@@ -12,12 +12,12 @@ typedef struct {
     u16 next;
 } PIECE_204890;
 
-extern void func_0020B020(s32, s32, s32, s32, u32, s32, s32, s32, s32, s32);
-extern void func_0020B9B0(s32, s32, s32, PIECE_204890 *);
+extern void menu_sprite_piece_draw_now(s32, s32, s32, s32, u32, s32, s32, s32, s32, s32);
+extern void menu_sprite_draw_now_alpha(s32, s32, s32, PIECE_204890 *);
 
 /* 0x20B9B0 */
-void func_0020B9B0(s32 x, s32 y, s32 c, PIECE_204890 *r) {
-    func_0020B020(x, y, r->w, r->h, c, r->page, r->u, r->v, r->w, r->h);
+void menu_sprite_draw_now_alpha(s32 x, s32 y, s32 c, PIECE_204890 *r) {
+    menu_sprite_piece_draw_now(x, y, r->w, r->h, c, r->page, r->u, r->v, r->w, r->h);
     while (r->next) {
         if (r->next & 1) {
             x += r->w;
@@ -25,6 +25,6 @@ void func_0020B9B0(s32 x, s32 y, s32 c, PIECE_204890 *r) {
             y += r->h;
         }
         r++;
-        func_0020B020(x, y, r->w, r->h, c, r->page, r->u, r->v, r->w, r->h);
+        menu_sprite_piece_draw_now(x, y, r->w, r->h, c, r->page, r->u, r->v, r->w, r->h);
     }
 }

@@ -10,29 +10,29 @@ typedef struct {
 
 extern s8 D_00405640[];
 extern s8 D_00405658[];
-extern u8 D_009BA220;
-extern void *D_01D11DB8;
+extern u8 g_demo_over;
+extern void *g_full_picture;
 
-extern K_358140 *func_00155B50(void (*)(K_358140 *), s8 *, s32, s32, s32);
+extern K_358140 *task_start(void (*)(K_358140 *), s8 *, s32, s32, s32);
 extern s32 sprintf(s8 *, s8 *, ...);
 extern void *syMalloc(s32);
-extern void func_00155A10(void);
-extern void func_00155DA0(void (*)(K_358140 *), void *);
-extern void func_001A3DB0(s8 *, void *);
-extern void func_00358140(void *);
-extern void func_003582D0(K_358140 *);
-extern void func_00358350(K_358140 *);
+extern void tasks_clear(void);
+extern void object_set_function(void (*)(K_358140 *), void *);
+extern void disc_file_read(s8 *, void *);
+extern void unlock_complete_picture_show(void *);
+extern void unlock_complete_picture_wait(K_358140 *);
+extern void unlock_picture_task(K_358140 *);
 
 /* 0x358140 */
-void func_00358140(void *a) {
+void unlock_complete_picture_show(void *a) {
     s8 b[0x40];
     K_358140 *t;
-    func_00155A10();
-    D_01D11DB8 = syMalloc(0x140000);
+    tasks_clear();
+    g_full_picture = syMalloc(0x140000);
     sprintf(b, D_00405640, 0x10);
-    func_001A3DB0(b, D_01D11DB8);
-    t = func_00155B50(func_00358350, D_00405658, 2, 4, 0);
+    disc_file_read(b, g_full_picture);
+    t = task_start(unlock_picture_task, D_00405658, 2, 4, 0);
     *t->w = 0;
-    D_009BA220 = 0;
-    func_00155DA0(func_003582D0, a);
+    g_demo_over = 0;
+    object_set_function(unlock_complete_picture_wait, a);
 }

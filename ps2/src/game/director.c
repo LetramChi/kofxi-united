@@ -86,50 +86,50 @@ typedef struct {
     char unk228[88];
 } SPRITE_WORK;
 
-void func_0018F420(void *p);
+void free_and_clear(void *p);
 void syMemSet(void *p, unsigned char c, unsigned int n);
-TASK *func_00155B50(void (*func)(void), const char *name, int a, int b, int c);
-void func_00327CF0(void);
-void func_00327F10(void);
-int func_00327CA0(unsigned short a, unsigned short b, int c);
+TASK *task_start(void (*func)(void), const char *name, int a, int b, int c);
+void clip_ctrl_task(void);
+void clip_sprite_task(void);
+int clip_script_piece(unsigned short a, unsigned short b, int c);
 
 /* the file's variables, in the order they have in RAM (8C1892DC-8C18EF14) */
-int D_01DCF028[3];
-SLOT D_01DCF040[3];
-int D_01DCF018[3];
-unsigned short D_01DCF010;
-ENTRY D_01DCD810[256];
-CTRL D_01DCC410[256];
-SPRITE D_01DC9410[512];
+int g_movie_first_entry[3];
+SLOT g_movies[3];
+int g_movie_first_sprite[3];
+unsigned short g_clip_entries_count;
+ENTRY g_clip_entries[256];
+CTRL g_clip_ctrls[256];
+SPRITE g_clip_sprites[512];
 
-unsigned short func_00321F70(int slot)
+unsigned short movie_first_clip(int slot)
 {
-    return D_01DCF028[slot];
+    return g_movie_first_entry[slot];
 }
 
-CTRL *func_00321F90(int i, int slot)
-{
-    unsigned short base;
-
-    base = func_00321F70(slot);
-    return &D_01DCC410[base + i];
-}
-
-ENTRY *func_00321FE0(int i, int slot)
+CTRL *clip_ctrl(int i, int slot)
 {
     unsigned short base;
 
-    base = func_00321F70(slot);
-    return &D_01DCD810[base + i];
+    base = movie_first_clip(slot);
+    return &g_clip_ctrls[base + i];
 }
 
-void func_00322030(void)
+ENTRY *clip_entry(int i, int slot)
+{
+    unsigned short base;
+
+    base = movie_first_clip(slot);
+    return &g_clip_entries[base + i];
+}
+
+void movies_clear(void)
 {
     int i;
     ENTRY *p;
 
-    D_01DCF010 = 0;
-    for (p = D_01DCD810, i = 0; i < 256; p++, i++) {
+    g_clip_entries_count = 0;
+    for (p = g_clip_entries, i = 0; i < 256; p++, i++) {
         p->a = 0;
         p->f = 0;
         p->b = 0;
@@ -138,14 +138,14 @@ void func_00322030(void)
         p->e = 0;
     }
     for (i = 0; i < 3; i++) {
-        D_01DCF040[i].data = 0;
-        D_01DCF040[i].loaded = -1;
-        D_01DCF028[i] = 0;
-        D_01DCF018[i] = 0;
+        g_movies[i].data = 0;
+        g_movies[i].loaded = -1;
+        g_movie_first_entry[i] = 0;
+        g_movie_first_sprite[i] = 0;
     }
 }
 
-void func_003221B0(int *data, int start, int b, int d, int f, int slot, int count)
+void movie_add(int *data, int start, int b, int d, int f, int slot, int count)
 {
     int i;
     int k;
@@ -155,10 +155,10 @@ void func_003221B0(int *data, int start, int b, int d, int f, int slot, int coun
     int off;
 
     base = (int)data;
-    D_01DCF040[slot].data = data;
-    D_01DCF040[slot].loaded = 1;
-    D_01DCF028[slot] = D_01DCF010;
-    D_01DCF018[slot] = count;
+    g_movies[slot].data = data;
+    g_movies[slot].loaded = 1;
+    g_movie_first_entry[slot] = g_clip_entries_count;
+    g_movie_first_sprite[slot] = count;
     n = *data++;
     if (start > n) {
         start = n;
@@ -166,16 +166,16 @@ void func_003221B0(int *data, int start, int b, int d, int f, int slot, int coun
     for (i = start; i < n; i++) {
         w = data[i];
         off = w & 0xFFFFFF;
-        k = D_01DCF010;
-        D_01DCD810[k].a = (int *)(base + off);
-        D_01DCD810[k].f = f;
-        D_01DCD810[k].b = b;
-        D_01DCD810[k].d = d;
-        D_01DCF010++;
+        k = g_clip_entries_count;
+        g_clip_entries[k].a = (int *)(base + off);
+        g_clip_entries[k].f = f;
+        g_clip_entries[k].b = b;
+        g_clip_entries[k].d = d;
+        g_clip_entries_count++;
     }
 }
 
-void func_003225E0(int *data, int start, int b, int slot, int count)
+void movie_add_with_tables(int *data, int start, int b, int slot, int count)
 {
     int i;
     int k;
@@ -187,14 +187,14 @@ void func_003225E0(int *data, int start, int b, int slot, int count)
     int o1;
 
     base = (int)data;
-    D_01DCF040[slot].data = data;
+    g_movies[slot].data = data;
     if (start == 0) {
-        D_01DCF040[slot].loaded = 1;
+        g_movies[slot].loaded = 1;
     } else {
-        D_01DCF040[slot].loaded = 0;
+        g_movies[slot].loaded = 0;
     }
-    D_01DCF028[slot] = D_01DCF010;
-    D_01DCF018[slot] = count;
+    g_movie_first_entry[slot] = g_clip_entries_count;
+    g_movie_first_sprite[slot] = count;
     n = *data++;
     w = data[start];
     o1 = w & 0xFFFFFF;
@@ -203,41 +203,41 @@ void func_003225E0(int *data, int start, int b, int slot, int count)
     for (i = start + 2; i < n; i++) {
         w = data[i];
         off = w & 0xFFFFFF;
-        k = D_01DCF010;
-        D_01DCD810[k].a = (int *)(base + off);
-        D_01DCD810[k].f = base + o2 + 2;
-        D_01DCD810[k].b = b;
-        D_01DCD810[k].d = base + o1 + 2;
-        D_01DCF010++;
+        k = g_clip_entries_count;
+        g_clip_entries[k].a = (int *)(base + off);
+        g_clip_entries[k].f = base + o2 + 2;
+        g_clip_entries[k].b = b;
+        g_clip_entries[k].d = base + o1 + 2;
+        g_clip_entries_count++;
     }
 }
 
-void func_00322A70(void)
+void movies_free(void)
 {
     int i;
 
     for (i = 0; i < 3; i++) {
-        if (D_01DCF040[i].loaded) {
-            func_0018F420(&D_01DCF040[i]);
+        if (g_movies[i].loaded) {
+            free_and_clear(&g_movies[i]);
         } else {
-            D_01DCF040[i].data = 0;
+            g_movies[i].data = 0;
         }
     }
 }
 
-unsigned short func_00322AE0(int slot)
+unsigned short movie_sprite_base(int slot)
 {
-    return D_01DCF018[slot];
+    return g_movie_first_sprite[slot];
 }
 
-void func_00322B00(CTRL *p)
+void clip_ctrl_clear(CTRL *p)
 {
     syMemSet(p, 0, 20);
     p->f16 = 0xFFFF;
     return;
 }
 
-void func_00322B40(SPRITE *p)
+void clip_sprite_clear(SPRITE *p)
 {
     p->c = 255;
     p->b = 255;
@@ -246,43 +246,43 @@ void func_00322B40(SPRITE *p)
     return;
 }
 
-void func_00322B60(void)
+void clips_reset(void)
 {
     int i;
     float z;
 
     z = 1.0f;
     for (i = 0; i < 256; i++) {
-        func_00322B00(&D_01DCC410[i]);
+        clip_ctrl_clear(&g_clip_ctrls[i]);
     }
     for (i = 0; i < 512; i++) {
-        func_00322B40(&D_01DC9410[i]);
-        D_01DC9410[i].z = z;
+        clip_sprite_clear(&g_clip_sprites[i]);
+        g_clip_sprites[i].z = z;
         z += 0.01f;
     }
 }
 
-void func_00322C00(unsigned short first, unsigned short last, float z0, float dz)
+void clip_sprites_depth(unsigned short first, unsigned short last, float z0, float dz)
 {
     int i;
     int k;
 
     k = 0;
     for (i = first; i <= last; i++) {
-        D_01DC9410[i].z = dz * k + z0;
+        g_clip_sprites[i].z = dz * k + z0;
         k++;
     }
 }
 
-float func_00322E60(int i, int slot)
+float clip_depth(int i, int slot)
 {
     int base = 0;
 
-    base = (unsigned short)func_00322AE0(slot);
-    return D_01DC9410[base + i].z;
+    base = (unsigned short)movie_sprite_base(slot);
+    return g_clip_sprites[base + i].z;
 }
 
-void func_00322EB0(unsigned short n, float z0, float dz, int unused, int slot)
+void clip_set_depth(unsigned short n, float z0, float dz, int unused, int slot)
 {
     int i;
     int *t;
@@ -297,38 +297,38 @@ void func_00322EB0(unsigned short n, float z0, float dz, int unused, int slot)
     last = 0;
     base = 0;
     k = 0;
-    e = func_00321FE0(n, slot);
+    e = clip_entry(n, slot);
     t = e->a;
     first = ((short *)t)[2];
     last = ((short *)t)[3];
     third = ((short *)t)[4];
-    base = (unsigned short)func_00322AE0(slot);
+    base = (unsigned short)movie_sprite_base(slot);
     for (i = first; i <= last; i++) {
-        D_01DC9410[i + base].z = dz * k + z0;
+        g_clip_sprites[i + base].z = dz * k + z0;
         k++;
     }
 }
 
-float func_003234F0(int unused, int i)
+float clip_sprite_depth(int unused, int i)
 {
     float z;
 
-    z = D_01DC9410[i].z;
+    z = g_clip_sprites[i].z;
     return z;
 }
 
-void func_00323510(int i, int v, int slot)
+void clip_hide(int i, int v, int slot)
 {
     CTRL *e;
 
-    e = func_00321F90(i, slot);
+    e = clip_ctrl(i, slot);
     e->f10 = v;
     return;
 }
 
-void func_00323780(int i, int slot);
+void clip_sprites_stop(int i, int slot);
 
-int func_00323540(int i, TASK *task, int slot)
+int clip_ctrl_set_task(int i, TASK *task, int slot)
 {
     TASK *old;
     CTRL_WORK *w;
@@ -336,8 +336,8 @@ int func_00323540(int i, TASK *task, int slot)
     ENTRY *f;
     unsigned short *t;
 
-    e = func_00321F90(i, slot);
-    f = func_00321FE0(i, slot);
+    e = clip_ctrl(i, slot);
+    f = clip_entry(i, slot);
     old = e->task;
     e->task = task;
     e->flag = 0;
@@ -348,25 +348,25 @@ int func_00323540(int i, TASK *task, int slot)
     if (old) {
         w = old->work;
         w->flags |= 64;
-        func_00323780(i, slot);
+        clip_sprites_stop(i, slot);
         return -1;
     }
     return 0;
 }
 
-int func_003235F0(int i, int n, TASK *task, int slot)
+int clip_sprite_set_task(int i, int n, TASK *task, int slot)
 {
     TASK *old;
     SPRITE_WORK *w;
     CTRL *e;
 
-    e = func_00321F90(i, slot);
-    old = D_01DC9410[n].task;
-    D_01DC9410[n].task = task;
-    D_01DC9410[n].b = slot;
-    D_01DC9410[n].c = i;
-    D_01DC9410[n].flag = 1;
-    D_01DC9410[n].f20 = (unsigned short)(e->f18 - 1);
+    e = clip_ctrl(i, slot);
+    old = g_clip_sprites[n].task;
+    g_clip_sprites[n].task = task;
+    g_clip_sprites[n].b = slot;
+    g_clip_sprites[n].c = i;
+    g_clip_sprites[n].flag = 1;
+    g_clip_sprites[n].f20 = (unsigned short)(e->f18 - 1);
     if (old) {
         w = old->work;
         w->sub.f12 |= 64;
@@ -376,7 +376,7 @@ int func_003235F0(int i, int n, TASK *task, int slot)
 }
 
 /* everything off: each task told to end (bit 6 of its flags) */
-void func_003236D0(void)
+void clips_stop_all(void)
 {
     int i;
     TASK *task;
@@ -385,134 +385,134 @@ void func_003236D0(void)
     CTRL_WORK *cw;
 
     for (i = 0; i < 512; i++) {
-        task = D_01DC9410[i].task;
+        task = g_clip_sprites[i].task;
         if (task) {
             sw = task->work;
             sw->sub.f12 |= 64;
         }
-        func_00322B40(&D_01DC9410[i]);
+        clip_sprite_clear(&g_clip_sprites[i]);
     }
     for (i = 0; i < 256; i++) {
-        task = D_01DCC410[i].task;
+        task = g_clip_ctrls[i].task;
         if (task) {
             cw = task->work;
             cw->flags |= 64;
         }
-        func_00322B00(&D_01DCC410[i]);
+        clip_ctrl_clear(&g_clip_ctrls[i]);
     }
 }
 
 /* the sprites of one control line off */
-void func_00323780(int i, int slot)
+void clip_sprites_stop(int i, int slot)
 {
     int n;
     TASK *task;
     SPRITE_WORK *w;
 
     for (n = 0; n < 512; n++) {
-        if (D_01DC9410[n].c == i && D_01DC9410[n].b == slot) {
-            task = D_01DC9410[n].task;
+        if (g_clip_sprites[n].c == i && g_clip_sprites[n].b == slot) {
+            task = g_clip_sprites[n].task;
             if (task) {
                 w = task->work;
                 w->sub.f12 |= 64;
             }
-            func_00322B40(&D_01DC9410[n]);
+            clip_sprite_clear(&g_clip_sprites[n]);
         }
     }
 }
 
-void func_00323820(int i, int v6, int v8, int slot)
+void clip_move(int i, int v6, int v8, int slot)
 {
     CTRL *e;
 
-    e = func_00321F90(i, slot);
+    e = clip_ctrl(i, slot);
     e->f6 = v6;
     e->f8 = v8;
 }
 
-unsigned short func_00323860(int i, int slot)
+unsigned short clip_mark(int i, int slot)
 {
     CTRL *e;
 
-    if ((e = func_00321F90(i, slot)) != 0) {
+    if ((e = clip_ctrl(i, slot)) != 0) {
         return (short)e->f16;
     }
     return 0xFFFF;
 }
 
-TASK *func_00323890(int i, int v24, int slot)
+TASK *clip_play(int i, int v24, int slot)
 {
     TASK *task;
     CTRL_WORK *w;
     ENTRY *f;
 
     task = 0;
-    f = func_00321FE0(i, slot);
+    f = clip_entry(i, slot);
     if (f->a) {
-        task = func_00155B50(func_00327CF0, "Director Ctrl", 64, 32, 0);
+        task = task_start(clip_ctrl_task, "Director Ctrl", 64, 32, 0);
         if (task) {
             w = task->work;
             w->f18 = i;
             w->f16 = 0;
-            w->l4 = func_00327CA0(w->f18, w->f16, slot);
+            w->l4 = clip_script_piece(w->f18, w->f16, slot);
             w->l8 = w->l4;
             w->flags = 0;
             w->f14 = 0;
             w->f24 = v24;
             w->f26 = 0;
             w->f20 = slot;
-            w->f22 = func_00322AE0(slot);
+            w->f22 = movie_sprite_base(slot);
             w->f28 = -1;
-            func_00323540(i, task, slot);
+            clip_ctrl_set_task(i, task, slot);
         }
     }
     return task;
 }
 
-void func_00323980(int i, int slot)
+void clip_stop(int i, int slot)
 {
     TASK *old;
     CTRL_WORK *w;
     int unused;
     CTRL *e;
 
-    e = func_00321F90(i, slot);
+    e = clip_ctrl(i, slot);
     old = e->task;
     e->task = 0;
     e->flag = 0;
     if (old) {
         w = old->work;
         w->flags |= 64;
-        func_00323780(i, slot);
+        clip_sprites_stop(i, slot);
     }
     return;
 }
 
-void func_00323AD0(int i, int n, SPRITE_SUB *s, int slot);
+void clip_sprite_script(int i, int n, SPRITE_SUB *s, int slot);
 
-void func_003239E0(int i, int n, int slot, int v224, int v226, int v220)
+void clip_sprite_start(int i, int n, int slot, int v224, int v226, int v220)
 {
     TASK *task;
     SPRITE_WORK *w;
 
-    task = func_00155B50(func_00327F10, "Director Sprite", 64, 316, 0);
+    task = task_start(clip_sprite_task, "Director Sprite", 64, 316, 0);
     if (task) {
         w = task->work;
-        w->z = func_003234F0(i, slot);
-        func_00323AD0(i, n, &w->sub, v220);
+        w->z = clip_sprite_depth(i, slot);
+        clip_sprite_script(i, n, &w->sub, v220);
         w->f224 = v224;
         w->f226 = v226;
         w->f222 = slot;
         w->f220 = v220;
-        func_003235F0(i, slot, task, v220);
+        clip_sprite_set_task(i, slot, task, v220);
     }
 }
 
-void func_00323AD0(int i, int n, SPRITE_SUB *s, int slot)
+void clip_sprite_script(int i, int n, SPRITE_SUB *s, int slot)
 {
     ENTRY *f;
 
-    f = func_00321FE0(i, slot);
+    f = clip_entry(i, slot);
     s->f12 = 4;
     s->l8 = 0;
     s->f16 = n;
@@ -522,13 +522,13 @@ void func_00323AD0(int i, int n, SPRITE_SUB *s, int slot)
     s->f14 = 0;
 }
 
-int func_00323B40(int i, int slot)
+int clip_is_over(int i, int slot)
 {
     TASK *task;
     int unused;
     CTRL *e;
 
-    e = func_00321F90(i, slot);
+    e = clip_ctrl(i, slot);
     task = e->task;
     if (task) {
         if (e->flag) {
@@ -539,12 +539,12 @@ int func_00323B40(int i, int slot)
     return 1;
 }
 
-int func_00323B70(int i, int slot)
+int clip_is_playing(int i, int slot)
 {
     TASK *task;
     CTRL *e;
 
-    e = func_00321F90(i, slot);
+    e = clip_ctrl(i, slot);
     task = e->task;
     if (task) {
         return 1;

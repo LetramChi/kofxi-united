@@ -85,13 +85,14 @@ int gl_open(int n)
     return card_open(&card_gl, n);
 }
 
-static void gl_texture(int slot, int w, int h, const u32 *dots)
+static void gl_texture(int slot, int w, int h, int y, int rows, const u32 *dots)
 {
     glBindTexture(GL_TEXTURE_2D, slots[slot]);
     if (!dots) { glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0), slot_w[slot] = slot_h[slot] = 1; return; }     /* nobody wants it */
-    if (slot_w[slot] == w && slot_h[slot] == h) { glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, dots); return; }
+    if (slot_w[slot] == w && slot_h[slot] == h) { glTexSubImage2D(GL_TEXTURE_2D, 0, 0, y, w, rows, GL_RGBA, GL_UNSIGNED_BYTE, dots); return; }
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST), glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, dots);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rows == h ? dots : 0);
+    if (rows != h) glTexSubImage2D(GL_TEXTURE_2D, 0, 0, y, w, rows, GL_RGBA, GL_UNSIGNED_BYTE, dots);
     slot_w[slot] = w, slot_h[slot] = h;
 }
 

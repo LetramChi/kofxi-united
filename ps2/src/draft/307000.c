@@ -24,8 +24,8 @@ typedef struct {
     f32 w;
 } V_307B90;
 
-extern int *D_01D11DC0;
-extern s32 D_009E9728;
+extern int *g_picture_packet_at;
+extern s32 g_soft_reset_off;
 extern s32 D_01D34720;
 extern s32 D_01D34728;
 extern s32 D_01D34730;
@@ -41,7 +41,7 @@ extern s32 D_01D34778;
 extern s32 D_01D34780;
 extern s32 D_01D34788;
 extern s32 D_01D34790;
-extern s32 D_01D347A0;
+extern s32 g_scene3d_lists;
 extern s32 D_01D347A4;
 extern s32 D_01D347A8;
 extern s32 D_01D347AC;
@@ -60,98 +60,98 @@ extern s8 D_01D34F40[];
 extern s8 D_01D351C0[];
 extern s8 D_01D35990[];
 extern s8 D_01D36280[];
-extern s8 D_01D37890[];
-extern u8 D_0092F35B;
-extern u8 D_009E95C0;
-extern u8 D_009E9730;
-extern u8 D_01DDE818;
+extern s8 g_scene3d_nodes[];
+extern u8 g_game_settings;
+extern u8 g_command_play_mode;
+extern u8 g_pause_side;
+extern u8 g_menu_step;
 extern u8 game_mode;
 extern unsigned char D_01D11D48;
-extern unsigned short D_01D11DB0;
-extern void *D_01D11DB8;
+extern unsigned short g_full_picture_tiles;
+extern void *g_full_picture;
 
 extern /* a square of 128 by 128 of the picture: the GIF packet, its registers and the two corners (texture, colour and
           place) */
     void
-    func_00307390(int, int);
-extern O_307A00 *func_00307A00(L_307A00 *, s8 *, s32);
-extern s32 func_00155DA0(s8 *, s32);
-extern s32 func_00307040(s32);
-extern s32 func_003076D0();
-extern s32 func_00336A10(s32, s8);
+    full_picture_tile_draw(int, int);
+extern O_307A00 *scene3d_motion_find(L_307A00 *, s8 *, s32);
+extern s32 object_set_function(s8 *, s32);
+extern s32 command_list_character(s32);
+extern s32 full_picture_draw();
+extern s32 menu_button_alone_of(s32, s8);
 extern s32 logos_show();
 extern s32 memset(s8 *, s32, s32);
 extern s32 sprintf(s8 *, s8 *, ...);
 extern s32 strcmp(s8 *, s8 *);
-extern u16 func_001A3420(s32, s32, s32);
-extern void func_00103A48(s8 *, s8 *, V_307B90 *);
-extern void func_00103CC0(s8 *);
-extern void func_0014E3F0(s32, s32);
-extern void func_001A3DB0(s8 *, void *);
-extern void func_003058E0(void);
-extern void func_00305940(void);
-extern void func_003059E0(void (*)(void));
-extern void func_00306C90(void);
-extern void func_00307170(void);
-extern void func_003079B0(void);
-extern void func_00307A90(void);
-extern void func_00307B90(void);
-extern void func_00312140(void);
-extern void func_003121B0(void);
-extern void func_003122A0(void);
+extern u16 pads_pressed(s32, s32, s32);
+extern void sceVu0TransMatrix(s8 *, s8 *, V_307B90 *);
+extern void sceVu0UnitMatrix(s8 *);
+extern void sound_play(s32, s32);
+extern void disc_file_read(s8 *, void *);
+extern void pause_command_list_back(void);
+extern void pause_end(void);
+extern void pause_function_set(void (*)(void));
+extern void pause_menu_reopen(void);
+extern void command_list_run(void);
+extern void full_picture_draw_task(void);
+extern void scene3d_lists_clear(void);
+extern void scene3d_scene_clear(void);
+extern void command_list_page_next(void);
+extern void command_list_page_previous(void);
+extern void command_list_draw_ask(void);
 extern void logo_load(s32);
 extern void scene_next();
 extern void task_logos(s32);
 
 /* 0x307040 */
-s32 func_00307040(s32 arg0) {
+s32 command_list_character(s32 arg0) {
     s32 temp_a2;
     u32 var_v0;
 
     temp_a2 = 0x248 * arg0;
     var_v0 = *(u8 *)((temp_a2 + D_009BDC9D) + (*(u8 *)(D_009BDB53 + temp_a2) << 5));
-    if ((u8)D_0092F35B == 1) {
+    if ((u8)g_game_settings == 1) {
         var_v0 += 0x30;
     }
     return var_v0;
 }
 
 /* 0x307170 */
-void func_00307170(void) {
-    u16 k = func_001A3420(D_009E9730, 0, 0);
+void command_list_run(void) {
+    u16 k = pads_pressed(g_pause_side, 0, 0);
     if (k & 0x20) {
-        func_0014E3F0(0x125, 0);
-        func_00312140();
+        sound_play(0x125, 0);
+        command_list_page_next();
     } else if (k & 0x80) {
-        func_0014E3F0(0x125, 0);
-        func_003121B0();
+        sound_play(0x125, 0);
+        command_list_page_previous();
     }
-    func_003122A0();
+    command_list_draw_ask();
     if (game_mode == 8) {
         if (k & 1) {
-            func_0014E3F0(0x13E, 0);
-            func_003058E0();
+            sound_play(0x13E, 0);
+            pause_command_list_back();
             return;
         }
-        if (func_00336A10(0x4000, D_009E9730 + 1)) {
-            func_0014E3F0(0x13E, 0);
-            func_003058E0();
+        if (menu_button_alone_of(0x4000, g_pause_side + 1)) {
+            sound_play(0x13E, 0);
+            pause_command_list_back();
         }
-    } else if (D_009E95C0 == 1 || D_009E95C0 == 2) {
+    } else if (g_command_play_mode == 1 || g_command_play_mode == 2) {
         if (k & 1) {
-            func_0014E3F0(0x13E, 0);
-            func_003058E0();
-        } else if (func_00336A10(0x4000, D_009E9730 + 1)) {
-            func_0014E3F0(0x13E, 0);
-            func_003058E0();
+            sound_play(0x13E, 0);
+            pause_command_list_back();
+        } else if (menu_button_alone_of(0x4000, g_pause_side + 1)) {
+            sound_play(0x13E, 0);
+            pause_command_list_back();
         }
     } else {
         if (k & 8) {
-            func_00305940();
-        } else if (func_00336A10(0x4000, D_009E9730 + 1)) {
-            func_0014E3F0(0x13E, 0);
-            D_01DDE818 = 0;
-            func_003059E0(func_00306C90);
+            pause_end();
+        } else if (menu_button_alone_of(0x4000, g_pause_side + 1)) {
+            sound_play(0x13E, 0);
+            g_menu_step = 0;
+            pause_function_set(pause_menu_reopen);
         }
     }
 }
@@ -160,66 +160,66 @@ void func_00307170(void) {
 void logo_load(s32 n) {
     s8 b[0x100];
     sprintf(b, D_004035B0, n);
-    func_001A3DB0(b, D_01D11DB8);
+    disc_file_read(b, g_full_picture);
 }
 
 /* 0x307390 */
 /* a square of 128 by 128 of the picture: the GIF packet, its registers and the two corners (texture coordinates, colour
  * and place) */
-void func_00307390(int a, int b) {
-    ((long *)D_01D11DC0)[0] = 0x1000000000000004;
-    ((long *)D_01D11DC0)[1] = 0xE;
-    ((long *)D_01D11DC0)[2] = 0;
-    ((long *)D_01D11DC0)[3] = 0x3F;
-    ((long *)D_01D11DC0)[4] = 0x20000005DC010000 | ((long)((D_01D11DB0 * 512) + 0x3480));
-    ((long *)D_01D11DC0)[5] = 6;
-    ((long *)D_01D11DC0)[6] = 0;
-    ((long *)D_01D11DC0)[7] = 0x14;
-    ((long *)D_01D11DC0)[8] = 5;
-    ((long *)D_01D11DC0)[9] = 8;
-    ((long *)D_01D11DC0)[10] = 0x60AB400000008001;
-    ((long *)D_01D11DC0)[11] = 0x413413;
-    D_01D11DC0[24] = 0;
-    D_01D11DC0[25] = 0;
-    D_01D11DC0[26] = 0;
-    *(((int *)D_01D11DC0) + 27) = 0;
-    D_01D11DC0[28] = 0x80;
-    D_01D11DC0[29] = 0x80;
-    D_01D11DC0[30] = 0x80;
-    D_01D11DC0[31] = D_01D11D48;
-    D_01D11DC0[32] = (a << 11) + 0x6C00;
-    D_01D11DC0[33] = (b << 11) + 0x7200;
-    D_01D11DC0[34] = 0x100;
-    D_01D11DC0[35] = 0;
-    ((int *)D_01D11DC0)[36] = 0x800;
-    D_01D11DC0[37] = 0x800;
-    D_01D11DC0[38] = 0;
-    D_01D11DC0[39] = 0;
-    D_01D11DC0[40] = 0x80;
-    D_01D11DC0[41] = 0x80;
-    D_01D11DC0[42] = 0x80;
-    ((int *)D_01D11DC0)[43] = D_01D11D48;
-    D_01D11DC0[44] = ((a + 1) << 11) + 0x6C00;
-    D_01D11DC0[45] = ((b + 1) << 11) + 0x7200;
-    D_01D11DC0[46] = 0x100;
-    D_01D11DC0[47] = 0;
-    D_01D11DC0 += 48;
+void full_picture_tile_draw(int a, int b) {
+    ((long *)g_picture_packet_at)[0] = 0x1000000000000004;
+    ((long *)g_picture_packet_at)[1] = 0xE;
+    ((long *)g_picture_packet_at)[2] = 0;
+    ((long *)g_picture_packet_at)[3] = 0x3F;
+    ((long *)g_picture_packet_at)[4] = 0x20000005DC010000 | ((long)((g_full_picture_tiles * 512) + 0x3480));
+    ((long *)g_picture_packet_at)[5] = 6;
+    ((long *)g_picture_packet_at)[6] = 0;
+    ((long *)g_picture_packet_at)[7] = 0x14;
+    ((long *)g_picture_packet_at)[8] = 5;
+    ((long *)g_picture_packet_at)[9] = 8;
+    ((long *)g_picture_packet_at)[10] = 0x60AB400000008001;
+    ((long *)g_picture_packet_at)[11] = 0x413413;
+    g_picture_packet_at[24] = 0;
+    g_picture_packet_at[25] = 0;
+    g_picture_packet_at[26] = 0;
+    *(((int *)g_picture_packet_at) + 27) = 0;
+    g_picture_packet_at[28] = 0x80;
+    g_picture_packet_at[29] = 0x80;
+    g_picture_packet_at[30] = 0x80;
+    g_picture_packet_at[31] = D_01D11D48;
+    g_picture_packet_at[32] = (a << 11) + 0x6C00;
+    g_picture_packet_at[33] = (b << 11) + 0x7200;
+    g_picture_packet_at[34] = 0x100;
+    g_picture_packet_at[35] = 0;
+    ((int *)g_picture_packet_at)[36] = 0x800;
+    g_picture_packet_at[37] = 0x800;
+    g_picture_packet_at[38] = 0;
+    g_picture_packet_at[39] = 0;
+    g_picture_packet_at[40] = 0x80;
+    g_picture_packet_at[41] = 0x80;
+    g_picture_packet_at[42] = 0x80;
+    ((int *)g_picture_packet_at)[43] = D_01D11D48;
+    g_picture_packet_at[44] = ((a + 1) << 11) + 0x6C00;
+    g_picture_packet_at[45] = ((b + 1) << 11) + 0x7200;
+    g_picture_packet_at[46] = 0x100;
+    g_picture_packet_at[47] = 0;
+    g_picture_packet_at += 48;
 }
 
 /* 0x3079B0 */
-void func_003079B0(void) {
-    func_003076D0();
+void full_picture_draw_task(void) {
+    full_picture_draw();
 }
 
 /* 0x3079C0 */
 void task_logos(s32 arg0) {
     logos_show();
-    D_009E9728 = 0;
-    func_00155DA0((s8 *)scene_next, arg0);
+    g_soft_reset_off = 0;
+    object_set_function((s8 *)scene_next, arg0);
 }
 
 /* 0x307A00 */
-O_307A00 *func_00307A00(L_307A00 *l, s8 *s, s32 k) {
+O_307A00 *scene3d_motion_find(L_307A00 *l, s8 *s, s32 k) {
     N_307A00 *n;
     for (n = l->first; n; n = n->next) {
         if (strcmp(n->o->name, s) == 0) {
@@ -234,8 +234,8 @@ O_307A00 *func_00307A00(L_307A00 *l, s8 *s, s32 k) {
 }
 
 /* 0x307A90 */
-void func_00307A90(void) {
-    D_01D347A0 = 0;
+void scene3d_lists_clear(void) {
+    g_scene3d_lists = 0;
     D_01D347A4 = 0;
     D_01D347A8 = 0;
     D_01D347AC = 0;
@@ -243,7 +243,7 @@ void func_00307A90(void) {
     D_01D347B4 = 0;
     D_01D347B8 = 0;
     D_01D347BC = 0;
-    memset(D_01D37890, 0, 0x16080);
+    memset(g_scene3d_nodes, 0, 0x16080);
     memset(D_01D36280, 0, 0x1608);
     memset(D_01D35990, 0, 0x8E8);
     memset(D_01D351C0, 0, 0x7D0);
@@ -254,7 +254,7 @@ void func_00307A90(void) {
 }
 
 /* 0x307B90 */
-void func_00307B90(void) {
+void scene3d_scene_clear(void) {
     V_307B90 v;
     D_01D34790 = 0;
     D_01D34788 = -1;
@@ -271,10 +271,10 @@ void func_00307B90(void) {
     D_01D34730 = 0;
     D_01D34728 = 0;
     D_01D34720 = 0;
-    func_00103CC0(D_01D31E70);
+    sceVu0UnitMatrix(D_01D31E70);
     v.x = 0.0f;
     v.y = 0.0f;
     v.z = 1.0f;
     v.w = 1.0f;
-    func_00103A48(D_01D31E70, D_01D31E70, &v);
+    sceVu0TransMatrix(D_01D31E70, D_01D31E70, &v);
 }

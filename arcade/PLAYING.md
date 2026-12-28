@@ -26,7 +26,7 @@ Windows may say that the program is unknown, because it is not signed.
 | Coin | 5 | BACK | SHARE (CREATE) |
 
 Player 2 uses the second gamepad (keyboard: 2 to start, 6 for a coin). `CONTROLS` changes any of them:
-`DEVICE` is the gamepad of each player, `QUICK REMAP` asks for the buttons in order, START and COIN too, on a drawing of the panel (`BUTTON LAYOUT`, for each player: `TYPE A`, A C E over B D, the official one; `TYPE B`, A B E over C D. It is only how it is drawn),
+`DEVICE` is the gamepad of each player, `QUICK REMAP` asks for the buttons in order, START and COIN too, on a drawing of the panel (`BUTTON LAYOUT`, for each player: `TYPE A`, A C E over B D, the official one; `TYPE B`, A B E over C D. `CUSTOM` when they are in any other order: see `CHANGE BUTTONS`),
 and `CHANGE BUTTONS` has each key and button. In `QUICK REMAP`, holding START (or Esc) stops, and
 holding BACK (or F2) leaves that one as it was; a touch sets them like any other button. `TEST CONTROLLER` shows what each player sends to the game.
 
@@ -80,7 +80,7 @@ Esc; the stick, A and B; or the mouse. All of it is kept in `kofxi.ini`. It open
 | Enter | START of 1P, if no key of the controls is Enter |
 | F4 | the frame meter |
 | F5, F8 | keep the training point, and go back to it |
-| F6, F9 | with the dummy on: record what it does (F6 again ends), and play it (F9 again stops) |
+| F6, F9 | in PRACTICE, of the PlayStation 2 version: record what it does (F6 again ends), and play it (F9 again stops) |
 | Backspace | both fighters back to where a fight begins; with left or right held, to that corner (left: 1P has its back to it; right: 2P). `CONTROLS`, `CHANGE BUTTONS`, `START POSITIONS` gives it to a gamepad's button. It changes nothing else: neither life nor who fights |
 | F7 | the hitboxes |
 | F10 | pause, without the menu |
@@ -93,36 +93,43 @@ Esc; the stick, A and B; or the mouse. All of it is kept in `kofxi.ini`. It open
 |---|---|
 | FRAME METER | `BELOW`, over the power bars, or `ABOVE`, under the life bars. A cell a frame for each fighter: green, startup; red, it hits; blue, recovery; yellow, it was hit; orange, a hit it guarded holds it; grey, it jumps, runs or rolls; dark, nothing. A red line under a cell: what it threw can hit. A darker cell: the hit stops only that one. The frames in which both are stopped, and a super's flash, are not counted. In numbers, its last move: `STARTUP`, up to the first frame that hits, that one too; `ACTIVE`, `3(13)3` is twice 3 with 13 between them; `RECOVERY`; and `HIT`, `GUARDED` or `DOWN` with how many frames before the other one it can act (+) or after (-) |
 | HITBOXES | of the two that fight and of what they throw, only the boxes in use. Red: it hits. Blue: it can be hit. Pink: a throw. Dark yellow: it makes the other one guard. Green: the body, that pushes. The white cross is where each one stands. No blue: nothing can hit it. They are drawn over the finished picture, no FILTER touches them, and F7 also works in the pause (F10): F12 goes frame by frame |
-| Training point | it is always there: F5 keeps that moment of the fight and F8 goes back to it, as many times as you want, also from the next fights. With a gamepad, one button (L3, `CONTROLS`, `CHANGE BUTTONS` changes it), if any option of `TRAINING` or `DUMMY` is on: held half a second keeps it, a touch goes back. The same buttons give the same result, chance and all. What was sounding is not heard again; the music goes on. It is lost when the game closes or restarts, and does not work in the event mode |
+| Training point | it is always there: F5 keeps that moment of the fight and F8 goes back to it, as many times as you want, also from the next fights. With a gamepad, one button (L3, `CONTROLS`, `CHANGE BUTTONS` changes it), if any option of `TRAINING` is on: held half a second keeps it, a touch goes back. The same buttons give the same result, chance and all. What was sounding is not heard again; the music goes on. It is lost when the game closes or restarts, and does not work in the event mode |
 | INPUT HISTORY | what each one presses, and for how many frames: `AT THE SIDES`, with the 16:9 shape, or `ALWAYS` |
 | GAME SPEED | 75%, 50% or 25%, without sound. It is not kept for the next time |
 | DAMAGE AND STUN | under HIT COMBO, the life and the stun that the combo takes. It comes and goes with it, and is always there; only when the game writes `COUNTER!` it goes under that. It comes on (`COMBOS`). `EVERY HIT` shows single ones too. A life bar and the stun gauge are 112 each. It is what the game really takes: the same combo changes a little by chance, and it takes less on a fighter with little life |
 
-### Dummy
-
-| | |
-|---|---|
-| DUMMY | the computer does not fight: it stands, crouches or jumps, also forward or back. With two players it is 2P (1P with SWAP CONTROLS), while nobody touches its controls. With it `OFF`, what says `-----` does nothing |
-| GUARD | `OFF`; `GUARD`, only as it stands: crouching attacks hit it if it stands, jumping ones if it crouches; `ALL GUARD`, high or low, everything that can be guarded; `RANDOM`, as `GUARD`, half of the attacks; `AFTER FIRST HIT`, everything once it has been hit: if it guards, the combo was not one, and it says how many frames there were to guard; `ALL RANDOM`, as `ALL GUARD`, half of the attacks. It cannot guard throws, nor in the air |
-| THROW ESCAPE | `ALWAYS`, or `RANDOM`, half of them: it escapes the throws that the game lets escape, in the first frame it can |
-| UKEMI | the roll of A + B as it falls: `BACK`, `FORWARD`, or `RANDOM` (either, or none). Only when the game allows it: after some moves nobody can |
-| COUNTER HIT | the first hit of each combo enters as a counter, with the game's own `COUNTER!`, its damage and its reaction |
-| SLOT | which of the four recordings F6 records and F9 plays. While it records your controls move the dummy, from the first thing you press and up to 20 seconds. With a gamepad, one button (R3, `CONTROLS`, `CHANGE BUTTONS` changes it): held half a second it records, a touch ends or plays. They stay in `saves/recordings.bin` |
-| PLAYBACK | `ONCE`; `REPEATS` until F9; `RANDOM`, one after another, any of the four each time. Going back to the training point, what was playing begins again |
-| REVERSAL | the dummy plays the recording once in the first frame it can act: `WAKING UP`, `AFTER GUARD`, `AFTER A HIT`, or `ALWAYS`. Which one, as SLOT and PLAYBACK say. Record only the move: its button has to come in the first second; if not, or if it jumps first, the recording plays from its beginning. It says in which frame the move came out, from the first one it could |
 | SWAP CONTROLS | the controls of 1P move 2P, and the other way round. It is not kept for the next time. Not against the computer: there is nobody to move |
 | THE OTHER PLAYER JOINS | puts a credit and presses START for the side that nobody plays |
+| CHARACTER SELECT | leaves the fight, to choose the characters again |
 
-### Practice, in `TRAINING` too
+### PRACTICE
+
+It is in the main menu, in the PlayStation 2 version, and serves for both: `GAME VERSION`, in its third page, has the rules of either. START opens its menu; L1 and R1 go from a page to another. The
+first page is the game's own. What is chosen in the other two is kept in `kofxi.ini`.
+
+**DUMMY**
 
 | | |
 |---|---|
-| LIFE | `RECOVERS`, for both teams or only for one: hits take it as in any fight, but nobody is beaten, and shortly after the combo it is full again. A combo that takes more than there is leaves the bar empty and goes on; the numbers say how much it took |
-| LIFE OF 1P, LIFE OF 2P | how much life each one of the team has: it changes at once, and is so when each fight begins. With LIFE `NORMAL` they are beaten with it, to end a fight sooner; with `RECOVERS`, it is what comes back, to see if a combo would finish. `ONE HIT`: the first one beats it. Not in the event mode |
-| GAUGES | the supers', the round stocks of the shifts, and the one that crushes the guard. `RECOVERS`: spent as in any fight, and full again shortly after the combo, so what can be done here can be done in a fight. `ALWAYS FULL`: never spent. For both teams or only for one |
-| STUN | OFF: nobody is ever stunned, to practise long combos; or only one of the teams. ON, as in the arcade |
-| TIME STOP | the fight's clock stands still |
-| CHARACTER SELECT | leaves the fight, to choose the characters again. With the dummy on you choose your team, and then with the same controls the dummy's, that is now 2P. If not, those who play choose, and the computer takes another team |
+| GUARD TYPE | `NORMAL`: as GUARD, in the first page. `GUARD`, only as it stands; `ALL GUARD`, high or low, everything that can be guarded; `RANDOM` and `ALL RANDOM`, half of the attacks; `AFTER FIRST HIT`, everything once it has been hit: if it guards, the combo was not one, and it says how many frames there were to guard. It cannot guard throws, nor in the air |
+| THROW ESCAPE | `ALWAYS`, or `RANDOM`, half of them: it escapes the throws that the game lets escape, in the first frame it can |
+| UKEMI | the roll of A + B as it falls: `BACK`, `FORWARD`, or `RANDOM` (either, or none). Only when the game allows it: after some moves nobody can |
+| STUN RECOVERY | how soon it comes out of a stun: `NORMAL`, 5 seconds; `FAST`, 2.5, as who presses without rest; `INSTANT` |
+| SLOT | which of the four recordings. They stay in `saves` |
+| RECORDING STARTS | with the `FIRST MOVE`, or after a count: then what is not pressed is recorded too |
+| RECORD | your controls move the dummy, up to 20 seconds. START or F6 ends it. In the fight, F6 records too, and so does one button of the gamepad (R3, `CONTROLS`, `CHANGE BUTTONS` changes it): held half a second it records, a touch ends or plays |
+| PLAYBACK, PLAY | `ONCE`; `REPEATS`, until F9; `RANDOM`, any of the four each time |
+| REVERSAL | the dummy plays the slot once in the first frame it can act: `WAKING UP`, `AFTER GUARD`, `AFTER A HIT`, or `ALWAYS`. Record only the move: its button has to come in the first second. It says in which frame the move came out, from the first one it could |
+
+**FIGHT**
+
+| | |
+|---|---|
+| GAME VERSION | `ARCADE` or `ARRANGE`. It changes at the character select |
+| LIFE OF 1P, LIFE OF 2P | what each one begins with, and comes back to after a combo |
+| POWER, SKILL, GUARD GAUGE | the bars of the supers, of the shifts, and the one that crushes the guard. `RECOVERS`: spent as in any fight, and full again shortly after the combo |
+| STUN | `OFF`: nobody is ever stunned, to practise long combos; or only one of the two |
+| LEADER DESPERATION | who may do it. It costs the same power |
 
 ### Around the picture
 
@@ -150,15 +157,14 @@ If a graphics driver brings the game down when it starts, the next time it start
 
 ### Replays
 
-With `REPLAYS`, `SAVE REPLAYS` on (it comes off), each fight is kept when it ends, in the folder `replays`: some 20 KB each,
-and the last 100. The list says when it was, who won and how long it took; under it, the teams, in the order they fought.
-Enter twice sees it: the game there is now is left. Delete twice deletes it.
+`REPLAYS`, in the main menu, has the fights of the arcade version. `SAVE`, there, says which ones are kept, in the folder `replays`: `ONLINE ONLY`, as it comes; `OFFLINE ONLY`; `ALL FIGHTS`; or `OFF`. The last 400, a few KB each.
+A set of NETPLAY is one row: accept shows its fights. Accept sees one; SELECT, or Delete, twice, deletes it, or all the set.
 
 While it goes, with the control of any of the two:
 
 | | |
 |---|---|
-| Left | five seconds back; held, further |
+| Left | five seconds back; held, further. A bar shows where it is and each KO |
 | Right, held | faster |
 | Up | to the next KO, three seconds before it. If it is far it takes some seconds; START stays where it is |
 | Down | from the beginning |
@@ -174,8 +180,7 @@ there again.
 The files can be given to somebody else: put them in the same folder. If one has a character of the PS2 version, who sees it
 needs them too. If in some PC it were not the same fight, the game says so: please send that file and `kofxi.log`.
 
-A fight is not kept if it is not a real one: with the `DUMMY`, with an option for life, gauges, stun or time, or after going
-back to a training point or to the start positions; nor if it is left before its end.
+A fight is not kept if it is not a real one: after going back to a training point or to the start positions; nor if it is left before its end.
 
 ### Only in the file
 
@@ -186,8 +191,6 @@ What is seldom changed is not in the menu, only in `kofxi.ini`. Change it with t
 | `graphics_card` | in laptops with two: `INTEGRATED` or `DEDICATED`. With OpenGL, Windows' own settings decide |
 | `window_height` | 480, 720, 960, 1080 or 1440. For it to count, `window_width` and `window_lines` at 0 |
 | `player_labels`, `team_names` | `OFF` takes them from the side panels |
-| `power`, `skill`, `guard_gauge` | each gauge on its own. The menu then says `EACH ITS OWN` |
-| `recording_begins` | what the dummy learns begins with the `FIRST MOVE`, or `IN 1 SECOND` (2, 3) after F6: then what is not pressed is recorded too |
 | `time_to_choose` | in the event mode: `10 SECONDS`, 20 or 30 |
 | `reverb` | `OFF`: without the board's, in some shouts and big hits |
 | `gamepads` | `XINPUT ONLY`, if DS4Windows or Steam show the same gamepad twice; `ALL` as it comes |
@@ -201,8 +204,8 @@ are the last two).
 
 ### Event mode
 
-For tournaments and for two friends. It is in `GAME`, `EVENT MODE`, OFF as it comes. With it one START puts both players in, no
-coins are needed, and nobody goes on against the computer. After each match a screen shows the wins of each side, its
+For tournaments and for two friends. It is in `GAME`, `EVENT MODE`, OFF as it comes; NETPLAY is always in it. With it one START puts both players in, no
+coins are needed, and nobody goes on against the computer. `SET` is who wins 3, 5 or 10 fights first (`FT3`, `FT5`, `FT10`), with its score under the clock; `CASUAL` has no end. After each match a screen shows the wins of each side, its
 average and its streak, and both choose:
 
 | | |
@@ -214,7 +217,9 @@ average and its streak, and both choose:
 | EXIT | the game over, whatever the other player chose |
 
 If they choose different things, the one lower in the list is done. If only one chooses before the time ends
-(20 seconds), it is done; if nobody does, the game is over. The wins are counted until then.
+(20 seconds), it is done; if nobody does, the game is over. The wins are counted until then. When a set ends there is only `NEW SET`, that goes to the character select, or `EXIT`.
+
+To play it with somebody else by internet: [Play online](../README.md#play-online).
 
 ### Hidden characters
 

@@ -47,7 +47,7 @@ typedef struct {
     u8 d;
 } M_1A3DB0;
 
-extern F_1A3DB0 D_00366DE0[];
+extern F_1A3DB0 g_disc_files[];
 extern M_1A36F0 iop_module_table[];
 extern Q_1A3240 D_009CB258[];
 extern R_1A3130 D_009BE8D0[];
@@ -58,7 +58,7 @@ extern s16 D_00366418[];
 extern s16 D_00366428[];
 extern s32 D_009BEA38;
 extern s32 D_009BEA3C;
-extern s32 D_009E9478;
+extern s32 g_network_state;
 extern s32 D_009E97B0;
 extern s8 D_003DF440[];
 extern s8 D_003DF460[];
@@ -74,51 +74,51 @@ extern s8 D_003E6880[];
 extern s8 D_003E68A0[];
 extern s8 D_009BE8E0[];
 extern s8 D_009BE8E4[];
-extern s8 D_009E9480;
+extern s8 g_active_pad;
 extern u16 scene;
-extern u8 D_009CB240;
-extern u8 D_009E9490;
-extern u8 D_009E9748;
+extern u8 g_practice_control;
+extern u8 g_network_side;
+extern u8 g_practice_side;
 extern u8 game_mode;
 
-extern s32 func_0010CC90();
+extern s32 ps2_iSignalSema();
 extern s32 func_0010FEC8(void);
-extern s32 func_00114A18(s8 *, s32, s32, s32, s32, s32);
+extern s32 sceDevctl(s8 *, s32, s32, s32, s32, s32);
 extern s32 func_00115FE8(s8 *, s32, void *);
 extern s32 func_001164C8(void);
 extern s32 func_00116518(s8 *);
-extern s32 func_0011C3A8(s32, s32, void *, M_1A3DB0 *);
-extern s32 func_0011C658(void);
-extern s32 func_0011C860(s32 *);
-extern s32 func_001A3210(void);
-extern s32 func_001A3DB0(s8 *, u8 *);
+extern s32 sceCdRead(s32, s32, void *, M_1A3DB0 *);
+extern s32 sceCdGetError(void);
+extern s32 sceCdTrayReq(s32 *);
+extern s32 pad_missing(void);
+extern s32 disc_file_read(s8 *, u8 *);
 extern s32 netcnf_bind(void);
 extern s32 printf(s8 *, ...);
 extern s32 sprintf(s8 *, s8 *, ...);
 extern s32 strcmp(s8 *, s8 *);
-extern void func_0010CCA0(s32);
-extern void func_0010F948(s8 *, ...);
+extern void ps2_WaitSema(s32);
+extern void scePrintf(s8 *, ...);
 extern void func_001103A8(s32);
 extern void func_00111F08(void);
 extern void func_00115098(void);
 extern void func_00115778(void);
-extern void func_0011B970(s32);
+extern void sceCdSync(s32);
 extern void func_0011BC88(s32);
-extern void func_0011C188(s32);
+extern void sceCdDiskReady(s32);
 extern void func_0011C918(s32);
-extern void func_0014C6E0(void);
-extern void func_001A30F0(s32, s32);
-extern void func_001A3130(u8);
-extern void func_001A3240(s16, s8);
-extern void func_001A3C40(s32);
-extern void func_001A3D00(void);
-extern void func_001A3D10(void);
+extern void sound_main_frame(void);
+extern void vibration_start(s32, s32);
+extern void pad_state_clear(u8);
+extern void vibration_of_hit(s16, s8);
+extern void power_off_thread(s32);
+extern void power_off_handler(void);
+extern void power_off_setup(void);
 extern void func_0021EDA0(void);
 extern void func_002ECCB0(void);
 extern void iop_load_modules(void);
 
 /* 0x1A30F0 */
-void func_001A30F0(s32 arg0, s32 arg1) {
+void vibration_start(s32 arg0, s32 arg1) {
     s32 temp_a3;
 
     temp_a3 = (arg0 & 0xFF) * 0xA0;
@@ -127,12 +127,12 @@ void func_001A30F0(s32 arg0, s32 arg1) {
 }
 
 /* 0x1A3130 */
-void func_001A3130(u8 i) {
+void pad_state_clear(u8 i) {
     D_009BE8D0[i].y = D_009BE8D0[i].z = D_009BE8D0[i].x = 0;
 }
 
 /* 0x1A3210 */
-s32 func_001A3210(void) {
+s32 pad_missing(void) {
     if (D_009BEA38 == 0) {
         return 1;
     }
@@ -140,7 +140,7 @@ s32 func_001A3210(void) {
 }
 
 /* 0x1A3240 */
-void func_001A3240(s16 lv, s8 p) {
+void vibration_of_hit(s16 lv, s8 p) {
     R_1A3240 *r;
     if (lv >= 0) {
         switch (scene & 0xFF00) {
@@ -148,11 +148,11 @@ void func_001A3240(s16 lv, s8 p) {
             return;
         }
         if (game_mode == 8) {
-            if (D_009CB240 == 0) {
-                if (p != D_009E9748) {
+            if (g_practice_control == 0) {
+                if (p != g_practice_side) {
                     return;
                 }
-            } else if (D_009CB240 == 2) {
+            } else if (g_practice_control == 2) {
                 return;
             }
         } else {
@@ -160,15 +160,15 @@ void func_001A3240(s16 lv, s8 p) {
                 if (p) {
                     return;
                 }
-                p = D_009E9480;
+                p = g_active_pad;
             } else if (teams[p].k == 2) {
                 return;
             }
-            if (D_009E9478 & 0xFF000000) {
-                if (p != D_009E9490) {
+            if (g_network_state & 0xFF000000) {
+                if (p != g_network_side) {
                     return;
                 }
-                p = D_009E9480;
+                p = g_active_pad;
             }
         }
         r = &D_009BE8C0[p];
@@ -193,7 +193,7 @@ void func_001A3240(s16 lv, s8 p) {
 /* 0x1A36F0 */
 void iop_load_modules(void) {
     s8 m;
-    func_0010F948(D_003DF440);
+    scePrintf(D_003DF440);
     func_001103A8(0);
     func_0011BC88(0);
     while (!func_00116518(D_003DF460))
@@ -206,11 +206,11 @@ void iop_load_modules(void) {
     func_0011BC88(0);
     func_0011C918(2);
     func_00115098();
-    func_0011C188(0);
+    sceCdDiskReady(0);
     for (m = 0; iop_module_table[m].n[0]; m++) {
         if (iop_module_table[m].k == 1) {
             if (func_00115FE8(((s8 *)iop_module_table) + (m * 0x54), 0, 0) > 0) {
-                func_001A3D10();
+                power_off_setup();
             }
         } else if (iop_module_table[m].k == 2) {
             while (func_00115FE8(((s8 *)iop_module_table) + (m * 0x54), 0x5A, D_003DF480) < 0)
@@ -239,41 +239,41 @@ void iop_load_modules(void) {
     }
     while (netcnf_bind() < 0)
         ;
-    func_0010F948(D_003DF518);
+    scePrintf(D_003DF518);
 }
 
 /* 0x1A3C40 */
-void func_001A3C40(s32 a) {
+void power_off_thread(s32 a) {
     s32 e;
     while (1) {
-        func_0010CCA0(a);
-        if (!!(D_009E9478 & 0xFF000000)) {
+        ps2_WaitSema(a);
+        if (!!(g_network_state & 0xFF000000)) {
             func_002ECCB0();
         }
         func_0021EDA0();
         printf(D_003DF5F0);
-        while (func_00114A18(D_003DF610, 0x4402, 0, 0, 0, 0) < 0) {
+        while (sceDevctl(D_003DF610, 0x4402, 0, 0, 0, 0) < 0) {
         }
         func_0010FEC8();
         do {
-            while (!func_0011C860(&e)) {
+            while (!sceCdTrayReq(&e)) {
             }
         } while (e != 0);
     }
 }
 
 /* 0x1A3D00 */
-void func_001A3D00(void) {
-    func_0010CC90();
+void power_off_handler(void) {
+    ps2_iSignalSema();
 }
 
 /* 0x1A3DB0 */
-s32 func_001A3DB0(s8 *id, u8 *d) {
+s32 disc_file_read(s8 *id, u8 *d) {
     s8 nm[0x10C];
     M_1A3DB0 m;
     s32 i;
     s8 *p;
-    func_0014C6E0();
+    sound_main_frame();
     sprintf(nm, D_003E6860, id);
     for (p = nm; *p; p++) {
         if ((*p) == '/') {
@@ -285,7 +285,7 @@ s32 func_001A3DB0(s8 *id, u8 *d) {
     m.c = 0;
     for (m.b = 1;;) {
         for (i = 0; i < 920; i++) {
-            if (strcmp(nm, D_00366DE0[i].n) == 0) {
+            if (strcmp(nm, g_disc_files[i].n) == 0) {
                 goto found;
             }
         }
@@ -294,10 +294,10 @@ s32 func_001A3DB0(s8 *id, u8 *d) {
 found:
     printf(D_003E68A0);
     do {
-        func_0011C188(0);
-        while (func_0011C3A8(D_00366DE0[i].lsn, D_00366DE0[i].cnt, d, &m) == 0)
+        sceCdDiskReady(0);
+        while (sceCdRead(g_disc_files[i].lsn, g_disc_files[i].cnt, d, &m) == 0)
             ;
-        func_0011B970(0);
-    } while (func_0011C658());
-    return D_00366DE0[i].cnt * 2048;
+        sceCdSync(0);
+    } while (sceCdGetError());
+    return g_disc_files[i].cnt * 2048;
 }

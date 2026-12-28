@@ -10,62 +10,62 @@ float njRandom(void);         /* 0 to 1 */
 
 /* a fighter, as far as the computer looks at it */
 typedef struct FTR {
-    short w0;                   /* 0: x */
-    short w2;                   /* 2: y */
+    short x;                    /* 0: x */
+    short y;                    /* 2: y */
     char unk4[20];
-    int l24;                   /* 24: how fast it goes sideways */
-    int l28;                   /* 28: and up */
+    int vx;                    /* 24: how fast it goes sideways */
+    int vy;                    /* 28: and up */
     char unk32[108];
-    unsigned char b140;         /* 140: 2 facing left */
+    unsigned char flips;        /* 140: 2 facing left */
     char unk141[79];
-    unsigned int l220;         /* 220: who it is */
+    unsigned int id;           /* 220: who it is */
     char unk224[10];
-    unsigned short w234;        /* 234: the character */
-    unsigned short w236;                 /* 236: its move */
+    unsigned short chr;         /* 234: the character */
+    unsigned short action;               /* 236: its move */
     char unk238[9];
-    unsigned char b247;
+    unsigned char form;
     char unk248[268];
-    unsigned char b516;         /* 516: its condition: what it is doing */
+    unsigned char doing;        /* 516: its condition: what it is doing */
     char unk517[3];
-    unsigned char *p520;        /* 520: the script of the action it plays ("PlayNo") */
-    short w524;                 /* 524: "PlayTimer" */
+    unsigned char *cpu_script;  /* 520: the script of the action it plays ("PlayNo") */
+    short cpu_timer;            /* 524: "PlayTimer" */
     short w526;
-    unsigned char b528;         /* 528: how long it waits before the next action */
-    unsigned char b529;         /* 529: the wait's step */
+    unsigned char cpu_wait;     /* 528: how long it waits before the next action */
+    unsigned char cpu_wait_step; /* 529: the wait's step */
     char unk530[2];
-    int l532;                  /* 532: the command is new */
+    int cpu_new;               /* 532: the command is new */
     int l536;
     unsigned char b540;         /* 540: the command */
     char unk541[3];
-    int l544;                  /* 544: the wait is over */
+    int cpu_waited;            /* 544: the wait is over */
     unsigned short w548;
     unsigned short w550;
-    short w552;                 /* 552: frames since the command */
+    short cpu_since;            /* 552: frames since the command */
     short w554;
     short w556;
     char unk558[2];
     unsigned char *p560;        /* 560: the command that goes with another */
-    unsigned short w564;        /* 564: the conditions that failed */
+    unsigned short cpu_failed;  /* 564: the conditions that failed */
     char unk566[2];
-    unsigned int l568;         /* 568: the command's flags */
-    unsigned int l572;         /* 572: what it has reacted to already */
+    unsigned int cpu_flags;    /* 568: the command's flags */
+    unsigned int cpu_reacted;  /* 572: what it has reacted to already */
     short w576;                 /* 576: what it does about a shot */
-    short w578;                 /* 578: "ActionTimer" */
+    short cpu_action_timer;     /* 578: "ActionTimer" */
     short w580;
     short w582;                 /* 582: before it looks at the next shot */
-    unsigned short w584;                 /* 584: the buttons it holds */
-    unsigned short w586;        /* 586: and in which direction */
-    unsigned short w588;                 /* 588: the move it waits for */
+    unsigned short cpu_buttons;          /* 584: the buttons it holds */
+    unsigned short cpu_direction; /* 586: and in which direction */
+    unsigned short cpu_move;             /* 588: the move it waits for */
     char unk590[2];
     unsigned char *p592;
     unsigned char b596;
-    unsigned char b597;         /* 597: "Distance" */
-    unsigned short w598;        /* 598: "PackNo" */
-    unsigned short w600;        /* 600: "ActionNo" */
-    unsigned char b602;         /* 602: "D_Cond": what the other is doing */
-    unsigned char b603;         /* 603: "Level" */
+    unsigned char cpu_distance; /* 597: "Distance" */
+    unsigned short cpu_pack;    /* 598: "PackNo" */
+    unsigned short cpu_action;  /* 600: "ActionNo" */
+    unsigned char cpu_rival_doing; /* 602: "D_Cond": what the other is doing */
+    unsigned char cpu_level;    /* 603: "Level" */
     unsigned char b604;
-    unsigned char b605;         /* 605: the member to call */
+    unsigned char cpu_member;   /* 605: the member to call */
     unsigned char b606;
     unsigned char b607;
     unsigned char b608;
@@ -75,12 +75,12 @@ typedef struct FTR {
     unsigned char b641;         /* 641: the super's flags */
     unsigned char b642;
     char unk643[521];
-    unsigned int l1164;        /* 1164: what it is doing, in bits */
-    unsigned int l1168;
-    unsigned int l1172;        /* 1172: what is happening to it */
-    unsigned int l1176;
+    unsigned int flags0;       /* 1164: what it is doing, in bits */
+    unsigned int flags1;
+    unsigned int flags2;       /* 1172: what is happening to it */
+    unsigned int flags3;
     char unk1180[148];
-    unsigned int l1328;
+    unsigned int throw_flags;
 } FTR;
 
 typedef struct {
@@ -90,30 +90,30 @@ typedef struct {
 
 typedef struct {
     char b0;
-    signed char b1;             /* 1: the character */
+    signed char chr;            /* 1: the character */
     char unk2[6];
-    short w8;                   /* 8 */
+    short life;                 /* 8 */
     char unk10[22];
 } MEMB;
 
 /* a side */
 typedef struct {
     char b0;
-    unsigned char b1;            /* 1: who came in first */
+    unsigned char on_floor;      /* 1: who came in first */
     char b2;
     unsigned char b3;            /* 3: who is in */
     char b4;
-    unsigned char b5;            /* 5: how many */
+    unsigned char members;       /* 5: how many */
     char unk6[34];
-    unsigned char b40[3];        /* 40: their order */
+    unsigned char order[3];      /* 40: their order */
     char unk2B[5];
     short w46[4];                /* 46 */ /* +0x30 here */
-    int l56[2];                  /* 56: its power */
+    int gauge[2];                /* 56: its power */
     char unk40[56];
-    TASK *t104[3];              /* 104: its members' tasks */ /* +0x78 here */
+    TASK *tasks[3];             /* 104: its members' tasks */ /* +0x78 here */
     char unk84[36];
-    TASK *t152[6];               /* 152: its shots */ /* +0xA8 here */
-    char unkC0[64];
+    TASK *helpers[6];            /* 152: its shots */ /* +0xA8 here */
+    char bullet_controls[64];
     TASK *t208[8];               /* 208 */ /* +0x100 here */
     char unk120[44];
     MEMB m[3];                   /* 252 */ /* +0x14C here */
@@ -136,141 +136,141 @@ typedef struct {
 } EDGES;
 
 extern PSLOT teams[4];
-extern LIMITS D_0092F118;
-extern EDGES D_009BDB18;
-extern int D_009BA20C[];    /* the debug switches */
+extern LIMITS g_stage_limits;
+extern EDGES g_screen_limits;
+extern int g_debug_bits2[];    /* the debug switches */
 extern unsigned char g_8C35AB50[32];
 
 void njPrint(int loc, const char *fmt, ...);
-void f_8C0E322E(int mode, FTR *o, FTR *q);
-int func_00171AB0(unsigned int id);
-void func_0016A050(int port, unsigned short ch, int idx);
-int func_0016A220(int port, int ch, unsigned short m, unsigned short lv);
-unsigned short func_0016A650(int port, unsigned short ch, int idx, int which);
-int func_0016A6B0(FTR *o);
-unsigned char func_001601A0(void *a);
-unsigned short func_001421F0(FTR *o);
-FTR *func_0018A010(unsigned int id);
-short func_0018A210(unsigned int id);
-int func_0018A520(unsigned char side);
-unsigned char func_0018A8C0(FTR *o, unsigned char dir);
-unsigned char func_0018A9F0(FTR *o, unsigned char dir);
-unsigned char func_0018AB50(FTR *o, unsigned char dir);
-unsigned char func_0018B420(unsigned int id);
-int func_00183570(FTR *b, int s);
-int func_00183600(FTR *b, int s);
-int func_00183690(FTR *b, int s);
-void *func_0018DC80(unsigned int id, int ch, int n, int k);
-void *func_0018DCC0(unsigned char a, int k);
-void *func_0018DD20(unsigned char k);
+void cpu_debug_lines(int mode, FTR *o, FTR *q);
+int pad_of(unsigned int id);
+void cpu_command_feed(int port, unsigned short ch, int idx);
+int motion_feed(int port, int ch, unsigned short m, unsigned short lv);
+unsigned short command_field(int port, unsigned short ch, int idx, int which);
+int cpu_copy_command(FTR *o);
+unsigned char motion_is_over(void *a);
+unsigned short screen_edges_passed(FTR *o);
+FTR *rival_of(unsigned int id);
+short member_life(unsigned int id);
+int team_members_left(unsigned char side);
+unsigned char change_in_combo_allowed(FTR *o, unsigned char dir);
+unsigned char change_when_hit_allowed(FTR *o, unsigned char dir);
+unsigned char change_in_pose_allowed(FTR *o, unsigned char dir);
+unsigned char change_wait_over(unsigned int id);
+int throw_range_members(FTR *b, int s);
+int throw_range_helpers(FTR *b, int s);
+int throw_range_partners(FTR *b, int s);
+void *cpu_character_block(unsigned int id, int ch, int n, int k);
+void *cpu_odds_block(unsigned char a, int k);
+void *cpu_level_block(unsigned char k);
 int rand(void);                  /* the library's rand */
 
-void func_0013B890(FTR *o);
-int func_0013B910(FTR *o);
-int f_8C0E2890(int how, FTR *o);
-void func_0013BC90(FTR *o);
-int func_0013BCF0(FTR *o);
-int func_0013BE80(FTR *o);
-unsigned short func_0013C1E0(int all, FTR *o, TASK *t, int *near);
-int func_0013C2A0(FTR *o, FTR *b);
-void f_8C0E322E(int mode, FTR *o, FTR *q);
-void func_0013C3F0(FTR *o);
-void f_8C0E3C86(FTR *o);
-int func_0013C470(FTR *o);
-int func_0013C4D0(FTR *o);
-int func_0013C530(FTR *o);
-int func_0013C5A0(FTR *o);
-int func_0013C670(FTR *o);
-int func_0013C6F0(FTR *o);
-int func_0013C750(FTR *o);
-int func_0013C790(FTR *o);
-int func_0013C800(FTR *o);
-void func_0013C870(FTR *o);
-int func_0013C980(FTR *o, FTR *b);
-void func_0013CB60(FTR *o);
-void func_0013CC90(unsigned char c, FTR *o);
-int func_0013CD10(unsigned char c, FTR *o);
-void func_0013CD80(FTR *o, FTR *q);
-void func_0013CE20(FTR *o, FTR *q);
-void func_0013CEE0(FTR *o);
-void func_0013CF30(FTR *o);
-void func_0013CFA0(FTR *o);
-void func_0013D0C0(FTR *o);
-int func_0013D150(FTR *o, FTR *b);
-int func_0013D2D0(FTR *o, FTR *b);
-int func_0013D360(FTR *o, FTR *b, int n);
-void func_0013D420(FTR *o);
-int func_0013D4C0(unsigned char c);
-int func_0013D510(unsigned char c, int k);
-int func_0013D540(FTR *o);
-int func_0013D780(FTR *o);
-int func_0013D7E0(FTR *o);
-int func_0013D860(void);
-unsigned char func_0013D8C0(FTR *o, unsigned char *p);
-int func_0013DA20(FTR *o);
-int func_0013DB70(FTR *o, FTR *b);
-int func_0013DC70(FTR *o);
-int func_0013DD00(FTR *o);
-int func_0013DE30(FTR *o, FTR *b);
-int func_0013DF70(void);
-int func_0013E010(void);
-int func_0013E0B0(FTR *o);
-int func_0013E0F0(unsigned char c);
-int func_0013E170(void);
-int func_0013E1A0(void);
-int func_0013E1D0(FTR *o, FTR *b);
-int func_0013E200(int k);
-int func_0013E280(int k, int n);
-int func_0013E340(FTR *b);
-int func_0013E440(int n);
-int func_0013E4F0(void);
-unsigned char func_0013E540(FTR *o);
-unsigned char func_0013E5E0(FTR *o);
-unsigned char func_0013E6A0(unsigned char c);
-unsigned char func_0013E6C0(int side);
-unsigned char func_0013E6F0(FTR *o, FTR *q);
-int func_0013E750(unsigned char c, int k);
-int func_0013E7F0(FTR *o, unsigned char dir);
-int func_0013E850(FTR *o);
-int func_0013E8B0(FTR *o, FTR *q, int near, int far);
-void func_0013E9A0(FTR *o);
-int func_0013EB50(int n, FTR *o);
-int func_0013ED10(int n, FTR *o);
-int func_0013EDB0(int n, FTR *o);
-int func_0013EE70(int n, FTR *o);
-int func_0013EF70(int n, FTR *o);
-int func_0013F120(int n, FTR *o);
-int func_0013F360(int n, FTR *o);
-int func_0013F450(int n, FTR *o);
-int func_0013F570(int n, FTR *o);
-int func_0013F600(int n, FTR *o);
-int func_0013F680(void);
-int func_0013F6E0(FTR *o);
-void func_0013F8A0(FTR *o);
-int func_0013F9B0(FTR *o);
-void func_0013FA60(int n, FTR *o);
-void func_0013FAF0(int how, FTR *o);
-void func_00140350(int n, FTR *o);
-void func_00140580(int n, FTR *o);
-void func_00140740(int n, FTR *o);
-void f_8C0E7A14(int n, FTR *o);
-void func_00140750(int n, FTR *o);
-void func_001408F0(int n, FTR *o);
-void func_00140AB0(int n, FTR *o);
-void func_00140B10(int n, FTR *o);
-void func_00140C00(int n, FTR *o);
-void func_00140DD0(int n, FTR *o);
-void func_00140F40(int n, FTR *o);
-void func_00140F50(int n, FTR *o, int any);
-int func_001410D0(int k, int n, FTR *o);
-int func_00141230(int k, int n, FTR *o);
-int func_00141280(int k, int n, FTR *o);
-int func_00141340(int k, int n, FTR *o);
-int func_00141510(int k, int n, FTR *o);
-int func_00141830(int k, int n, FTR *o);
-int func_001418B0(int k, int n, FTR *o);
-int func_00141910(int k, int n, FTR *o);
-int func_00141980(int k, int n, FTR *o);
+void cpu_clear(FTR *o);
+int cpu_frame(FTR *o);
+int cpu_pick_action(int how, FTR *o);
+void cpu_script_restart(FTR *o);
+int cpu_react(FTR *o);
+int cpu_react_to_bullets(FTR *o);
+unsigned short cpu_bullet_ahead(int all, FTR *o, TASK *t, int *near);
+int cpu_react_to_bullet(FTR *o, FTR *b);
+void cpu_debug_lines(int mode, FTR *o, FTR *q);
+void cpu_guard_always(FTR *o);
+void cpu_guard_after_hit(FTR *o);
+int cpu_ask_odds1(FTR *o);
+int cpu_ask_odds2(FTR *o);
+int cpu_bullet_answer(FTR *o);
+int cpu_throw_answer(FTR *o);
+int cpu_jump_sometimes(FTR *o);
+int cpu_copy_sometimes(FTR *o);
+int cpu_roll_sometimes(FTR *o);
+int cpu_roll_forward(FTR *o);
+int cpu_roll_back(FTR *o);
+void cpu_member_to_call(FTR *o);
+int cpu_answer_attack(FTR *o, FTR *b);
+void cpu_pack_pick(FTR *o);
+void cpu_step_do(unsigned char c, FTR *o);
+int cpu_step_is_over(unsigned char c, FTR *o);
+void cpu_guard_kind_set(FTR *o, FTR *q);
+void cpu_guard_stick(FTR *o, FTR *q);
+void cpu_hold_buttons(FTR *o);
+void cpu_step_bullet_answer(FTR *o);
+void cpu_step_call_member(FTR *o);
+void cpu_step_keep_guard(FTR *o);
+int cpu_step_answer(FTR *o, FTR *b);
+int cpu_step_dodge(FTR *o, FTR *b);
+int cpu_come_near(FTR *o, FTR *b, int n);
+void cpu_step_punish(FTR *o);
+int cpu_step_kind(unsigned char c);
+int cpu_step_number(unsigned char c, int k);
+int cpu_level(FTR *o);
+int cpu_life_left(FTR *o);
+int cpu_life_against(FTR *o);
+int cpu_time_left(void);
+unsigned char cpu_stance(FTR *o, unsigned char *p);
+int cpu_distance_band(FTR *o);
+int cpu_distance_to(FTR *o, FTR *b);
+int cpu_situation(FTR *o);
+int cpu_rival_near(FTR *o);
+int cpu_attack_reaches(FTR *o, FTR *b);
+int cpu_pick_level(void);
+int cpu_pick_of_three(void);
+int cpu_way(FTR *o);
+int cpu_step_goes_back(unsigned char c);
+int cpu_stage(void);
+int cpu_difficulty(void);
+int cpu_guard_needed(FTR *o, FTR *b);
+int cpu_chance(int k);
+int cpu_pick(int k, int n);
+int cpu_guard_height_pick(FTR *b);
+int cpu_wait_time(int n);
+int cpu_odds_last(void);
+unsigned char cpu_rival_action(FTR *o);
+unsigned char cpu_rival_action_now(FTR *o);
+unsigned char attack_guard_kind(unsigned char c);
+unsigned char team_members_out(int side);
+unsigned char cpu_match_level(FTR *o, FTR *q);
+int cpu_step_is_kind(unsigned char c, int k);
+int cpu_change_possible(FTR *o, unsigned char dir);
+int cpu_change_in_combo_possible(FTR *o);
+int cpu_corner(FTR *o, FTR *q, int near, int far);
+void cpu_flags_note(FTR *o);
+int cpu_ask_result(int n, FTR *o);
+int cpu_ask_gauge(int n, FTR *o);
+int cpu_ask_member_ready(int n, FTR *o);
+int cpu_ask_chance(int n, FTR *o);
+int cpu_ask_life(int n, FTR *o);
+int cpu_ask_member(int n, FTR *o);
+int cpu_ask_time(int n, FTR *o);
+int cpu_ask_state(int n, FTR *o);
+int cpu_ask_combo(int n, FTR *o);
+int cpu_ask_waited(int n, FTR *o);
+int cpu_wait_of_level(void);
+int cpu_next_step_find(FTR *o);
+void cpu_next_step_early(FTR *o);
+int cpu_ask_next_kind(FTR *o);
+void cpu_step_stand(int n, FTR *o);
+void cpu_guard_keep(int how, FTR *o);
+void cpu_step_walk(int n, FTR *o);
+void cpu_step_jump(int n, FTR *o);
+void cpu_step_normal(int n, FTR *o);
+void cpu_step_normal_held(int n, FTR *o);
+void cpu_normal_input(int n, FTR *o);
+void cpu_step_button(int n, FTR *o);
+void cpu_step_until_distance(int n, FTR *o);
+void cpu_step_wait(int n, FTR *o);
+void cpu_step_special(int n, FTR *o);
+void cpu_step_random(int n, FTR *o);
+void cpu_step_none(int n, FTR *o);
+void cpu_step_repeat(int n, FTR *o, int any);
+int cpu_over_walk(int k, int n, FTR *o);
+int cpu_over_timer(int k, int n, FTR *o);
+int cpu_over_jump(int k, int n, FTR *o);
+int cpu_over_move(int k, int n, FTR *o);
+int cpu_over_distance(int k, int n, FTR *o);
+int cpu_over_state(int k, int n, FTR *o);
+int cpu_over_result(int k, int n, FTR *o);
+int cpu_over_ask(int k, int n, FTR *o);
+int cpu_over_end(int k, int n, FTR *o);
 
 /* the actions of a pack that each level chooses from */
 const unsigned char D_003DC750[8] = { 0, 1, 3, 5, 7, 9, 11, 12 };
@@ -363,35 +363,35 @@ const int D_003DCB70[20] = {
 };
 
 /* how each kind of command is played */
-void (*D_0035DCC0[20])(int n, FTR *o) = {
-    func_0013FA60, func_0013FAF0, func_00140350, func_00140580,
-    func_00140740, func_001408F0, func_00140AB0, func_00140B10,
-    func_00140F40, func_00140C00, func_00140DD0, func_00140F40,
-    func_00140F40, func_00140F40, func_00140F40, func_00140F40,
-    func_00140F40, func_00140F40, func_00140F40, func_00140F40,
+void (*g_cpu_steps[20])(int n, FTR *o) = {
+    cpu_step_stand, cpu_guard_keep, cpu_step_walk, cpu_step_jump,
+    cpu_step_normal, cpu_step_button, cpu_step_until_distance, cpu_step_wait,
+    cpu_step_none, cpu_step_special, cpu_step_random, cpu_step_none,
+    cpu_step_none, cpu_step_none, cpu_step_none, cpu_step_none,
+    cpu_step_none, cpu_step_none, cpu_step_none, cpu_step_none,
 };
 
 /* when it is over: 0 not yet, 1 yes, 2 yes and the next one starts at once */
-int (*D_0035DD10[20])(int k, int n, FTR *o) = {
-    func_001410D0, func_00141230, func_001410D0, func_00141280,
-    func_00141340, func_00141340, func_00141510, func_00141230,
-    func_00141830, func_00141340, func_00141340, func_00141910,
-    func_00141910, func_00141910, func_00141910, func_00141910,
-    func_001418B0, func_00141910, func_00141910, func_00141980,
+int (*g_cpu_steps_over[20])(int k, int n, FTR *o) = {
+    cpu_over_walk, cpu_over_timer, cpu_over_walk, cpu_over_jump,
+    cpu_over_move, cpu_over_move, cpu_over_distance, cpu_over_timer,
+    cpu_over_state, cpu_over_move, cpu_over_move, cpu_over_ask,
+    cpu_over_ask, cpu_over_ask, cpu_over_ask, cpu_over_ask,
+    cpu_over_result, cpu_over_ask, cpu_over_ask, cpu_over_end,
 };
 
 /* and those that only ask something */
-#define NONE ((int (*)(int, FTR *))func_00140F40)
-int (*D_0035DD60[20])(int n, FTR *o) = {
+#define NONE ((int (*)(int, FTR *))cpu_step_none)
+int (*g_cpu_asks[20])(int n, FTR *o) = {
     NONE, NONE, NONE, NONE,
     NONE, NONE, NONE, NONE,
-    func_0013F450, NONE, NONE, func_0013EDB0,
-    func_0013EE70, func_0013EF70, func_0013ED10, func_0013F120,
-    func_0013EB50, func_0013F360, func_0013F570, NONE,
+    cpu_ask_state, NONE, NONE, cpu_ask_member_ready,
+    cpu_ask_chance, cpu_ask_life, cpu_ask_gauge, cpu_ask_member,
+    cpu_ask_result, cpu_ask_time, cpu_ask_combo, NONE,
 };
-unsigned char D_00415C50 = 0;          /* the difficulty */
-unsigned char D_00415C58 = 0;          /* the stage */
-unsigned short D_00415C60 = 0;         /* the time left */
+unsigned char g_cpu_level_setting = 0;          /* the difficulty */
+unsigned char g_cpu_stage_setting = 0;          /* the stage */
+unsigned short g_cpu_time = 0;         /* the time left */
 char D_00415C68 = 0;                   /* what the test menu adds to the level */
 int g_8C131E30 = 0;
 int D_00415C70 = 0;
@@ -403,50 +403,50 @@ char D_00415C98 = 0;
 char D_00415CA0 = 0;
 
 /* the file's variables, in the order they have in RAM (8C36A294-8C36A320) */
-unsigned char D_00415CC0;               /* the grade */
-unsigned char D_00415CB8;               /* the guard */
-FTR *D_00415CB0;                        /* who it guards from */
+unsigned char g_cpu_grade;               /* the grade */
+unsigned char g_cpu_guard;               /* the guard */
+FTR *g_cpu_guard_from;                        /* who it guards from */
 FTR *D_00415CA8;                        /* the shot it has seen */
-int func_00336FE0(FTR *o);
-int func_003543F0(FTR *o);
+int practice_dummy_frame(FTR *o);
+int challenge_rival_frame(FTR *o);
 extern unsigned char D_0092F35A;
-extern unsigned char D_0092F35B;
+extern unsigned char g_game_settings;
 
-extern unsigned char D_009E9780;       /* the mode */
+extern unsigned char game_mode;       /* the mode */
 
-void func_0013B890(FTR *o)
+void cpu_clear(FTR *o)
 {
-    o->p520 = 0;
-    o->w524 = 0;
+    o->cpu_script = 0;
+    o->cpu_timer = 0;
     o->w526 = 0;
-    o->b528 = 0;
-    o->b529 = 0;
-    o->l532 = 1;
+    o->cpu_wait = 0;
+    o->cpu_wait_step = 0;
+    o->cpu_new = 1;
     o->l536 = 1;
     o->b540 = 255;
-    o->l544 = 0;
+    o->cpu_waited = 0;
     o->w548 = 0;
     o->w550 = 0;
     o->p560 = 0;
-    o->w564 = 0;
-    o->l568 = 0;
-    o->l572 = 0;
+    o->cpu_failed = 0;
+    o->cpu_flags = 0;
+    o->cpu_reacted = 0;
     o->w576 = 0;
-    o->w578 = 0;
+    o->cpu_action_timer = 0;
     o->w580 = 0;
-    o->w552 = 0;
+    o->cpu_since = 0;
     o->w554 = 0;
-    o->w584 = 0;
-    o->w586 = 0;
+    o->cpu_buttons = 0;
+    o->cpu_direction = 0;
     o->w556 = 0;
     o->b596 = 0;
-    o->w588 = 0;
+    o->cpu_move = 0;
     o->b606 = 0;
     o->b607 = 0;
     o->b608 = 0;
 }
 
-int func_0013B910(FTR *o)
+int cpu_frame(FTR *o)
 {
     int next;
     FTR *q;
@@ -460,190 +460,190 @@ int func_0013B910(FTR *o)
     if (!o) {
         return 0;
     }
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (!q) {
         return 0;
     }
-    side = (q->l220 & 12) >> 2;
-    mine = (o->l220 & 12) >> 2;
-    if (o->l1176 & 64 && o->b606 != o->b247) {
-        func_0013B890(o);
-        o->b606 = o->b247;
+    side = (q->id & 12) >> 2;
+    mine = (o->id & 12) >> 2;
+    if (o->flags3 & 64 && o->b606 != o->form) {
+        cpu_clear(o);
+        o->b606 = o->form;
     }
-    if (!func_00336FE0(o)) {
+    if (!practice_dummy_frame(o)) {
         return 0;
     }
-    if (!func_003543F0(o)) {
+    if (!challenge_rival_frame(o)) {
         return 0;
     }
-    o->w578++;
+    o->cpu_action_timer++;
     next = 0;
-    o->l572 &= ~65536;
-    D_00415CC0 = func_0013D540(o);
+    o->cpu_reacted &= ~65536;
+    g_cpu_grade = cpu_level(o);
     if (!g_8C131E30) {
     }
-    if (o->l1172 & 1 || o->l1164 & 8192) {
-        o->l568 |= 32;
+    if (o->flags2 & 1 || o->flags0 & 8192) {
+        o->cpu_flags |= 32;
     }
-    if (o->l1172 & 1) {
-        if (!(o->l572 & 0x40000)) {
-            o->p520 = 0;
-            o->l572 |= 0x40000;
+    if (o->flags2 & 1) {
+        if (!(o->cpu_reacted & 0x40000)) {
+            o->cpu_script = 0;
+            o->cpu_reacted |= 0x40000;
         }
     } else {
-        o->l572 &= ~0x40000;
+        o->cpu_reacted &= ~0x40000;
     }
-    if (o->l1164 & 8192 && func_001421F0(o)) {
-        o->p520 = 0;
+    if (o->flags0 & 8192 && screen_edges_passed(o)) {
+        o->cpu_script = 0;
     }
-    if (func_0013BCF0(o)) {
-        o->w584 = 0;
-        o->w586 = 0;
+    if (cpu_react(o)) {
+        o->cpu_buttons = 0;
+        o->cpu_direction = 0;
         return 0;
     }
-    if (!(o->l568 & 64) && func_0013BE80(o)) {
-        o->w584 = 0;
-        o->w586 = 0;
+    if (!(o->cpu_flags & 64) && cpu_react_to_bullets(o)) {
+        o->cpu_buttons = 0;
+        o->cpu_direction = 0;
         return 0;
     }
-    if (o->w578 > 2400) {
+    if (o->cpu_action_timer > 2400) {
         next = 1;
     }
-    if (!o->p520) {
+    if (!o->cpu_script) {
         next = 1;
-    } else if (o->p520[0] == 255) {
+    } else if (o->cpu_script[0] == 255) {
         next = 1;
     }
     if (next) {
-        switch (o->b529) {
+        switch (o->cpu_wait_step) {
         case 0:
-            wait = func_0013F680();
+            wait = cpu_wait_of_level();
             if (wait < 0) {
                 wait = 0;
             }
-            o->b528 = wait;
-            o->b529 = 1;
+            o->cpu_wait = wait;
+            o->cpu_wait_step = 1;
         case 1:
-            if (o->b528) {
-                o->b528--;
+            if (o->cpu_wait) {
+                o->cpu_wait--;
                 return 0;
             }
-            o->b529 = 2;
+            o->cpu_wait_step = 2;
         case 2:
-            if (!(o->l1168 & 2) || o->l1164 & 8192 || o->l1172 & 1 || o->l1172 & 512) {
-                func_0013CB60(o);
-                func_0013BC90(o);
+            if (!(o->flags1 & 2) || o->flags0 & 8192 || o->flags2 & 1 || o->flags2 & 512) {
+                cpu_pack_pick(o);
+                cpu_script_restart(o);
             } else {
                 return 0;
             }
             break;
         }
     }
-    func_0013E9A0(o);
+    cpu_flags_note(o);
     n = 0;
     do {
         again = 0;
         if (n > 10) {
             break;
         }
-        if (!o->p520) {
+        if (!o->cpu_script) {
             o->b540 = 255;
         } else {
-            o->b540 = o->p520[0];
+            o->b540 = o->cpu_script[0];
         }
-        func_0013CC90(o->b540, o);
-        r = func_0013CD10(o->b540, o);
+        cpu_step_do(o->b540, o);
+        r = cpu_step_is_over(o->b540, o);
         if (r) {
-            if (o->p520) {
-                o->p520++;
+            if (o->cpu_script) {
+                o->cpu_script++;
                 n++;
                 if (r == 2) {
                     again = 1;
                 }
             }
             o->w550 = 0;
-            o->w580 = o->w578;
-            o->w578 = 0;
+            o->w580 = o->cpu_action_timer;
+            o->cpu_action_timer = 0;
         }
     } while (again);
-    func_0013CEE0(o);
+    cpu_hold_buttons(o);
     return 0;
 }
 
-void func_0013BC90(FTR *o)
+void cpu_script_restart(FTR *o)
 {
-    o->w580 = o->w578;
-    o->w578 = 0;
-    o->b529 = 0;
+    o->w580 = o->cpu_action_timer;
+    o->cpu_action_timer = 0;
+    o->cpu_wait_step = 0;
     o->w550 = 0;
-    o->l568 = 0;
-    o->w564 = 0;
-    o->l532 = 1;
+    o->cpu_flags = 0;
+    o->cpu_failed = 0;
+    o->cpu_new = 1;
     o->w556 = 0;
-    o->w588 = 0;
-    o->l572 &= ~0x20000;
-    o->w552 = 0;
+    o->cpu_move = 0;
+    o->cpu_reacted &= ~0x20000;
+    o->cpu_since = 0;
     o->w554 = 0;
-    o->w584 = 0;
-    o->w586 = 0;
+    o->cpu_buttons = 0;
+    o->cpu_direction = 0;
     o->b607 = 0;
     o->b608 = 0;
 }
 
-int func_0013BCF0(FTR *o)
+int cpu_react(FTR *o)
 {
     FTR *q;
     int side;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 1;
     }
-    side = (q->l220 & 12) >> 2;
-    if (q->l1176 & 16384) {
-        if (!(o->l572 & 2) && o->l1172 & 1) {
-            o->l572 |= 2;
-            if (func_0013C6F0(o) != 0) {
+    side = (q->id & 12) >> 2;
+    if (q->flags3 & 16384) {
+        if (!(o->cpu_reacted & 2) && o->flags2 & 1) {
+            o->cpu_reacted |= 2;
+            if (cpu_copy_sometimes(o) != 0) {
             }
         }
-        o->p520 = 0;
+        o->cpu_script = 0;
         return 1;
     }
-    o->l572 &= ~2;
-    if (o->l1176 & 8192) {
-        if (!(o->l572 & 1) && o->l28 < 0) {
-            o->l572 |= 1;
-            if (func_0013C750(o) != 0) {
+    o->cpu_reacted &= ~2;
+    if (o->flags3 & 8192) {
+        if (!(o->cpu_reacted & 1) && o->vy < 0) {
+            o->cpu_reacted |= 1;
+            if (cpu_roll_sometimes(o) != 0) {
             }
         }
-        o->p520 = 0;
+        o->cpu_script = 0;
         return 1;
     }
-    o->l572 &= ~1;
-    if (o->l1172 & 128) {
-        if (func_0013C670(o) != 0) {
+    o->cpu_reacted &= ~1;
+    if (o->flags2 & 128) {
+        if (cpu_jump_sometimes(o) != 0) {
         }
         return 1;
     }
     if (D_00415C70 != 0) {
-        if (o->l1172 & 1 || o->l1172 & 1024) {
-            if (!(o->l572 & 16384)) {
-                o->l572 |= 16384;
-                func_0013C870(o);
+        if (o->flags2 & 1 || o->flags2 & 1024) {
+            if (!(o->cpu_reacted & 16384)) {
+                o->cpu_reacted |= 16384;
+                cpu_member_to_call(o);
             }
-            if (o->l572 & 32768) {
-                func_0013CFA0(o);
+            if (o->cpu_reacted & 32768) {
+                cpu_step_call_member(o);
                 return 1;
             }
         } else {
-            o->l572 &= ~16384;
-            o->l572 &= ~32768;
+            o->cpu_reacted &= ~16384;
+            o->cpu_reacted &= ~32768;
         }
     }
     return 0;
 }
 
-int func_0013BE80(FTR *o)
+int cpu_react_to_bullets(FTR *o)
 {
     FTR *q;
     int side;
@@ -652,82 +652,82 @@ int func_0013BE80(FTR *o)
     int near;
     int r;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 1;
     }
-    side = (q->l220 & 12) >> 2;
+    side = (q->id & 12) >> 2;
     near = 0;
     for (i = 0; i < 6; i++) {
-        t = teams[side].t152[i];
-        if (func_0013C1E0(1, o, t, &near)) {
+        t = teams[side].helpers[i];
+        if (cpu_bullet_ahead(1, o, t, &near)) {
             return 1;
         }
     }
-    for (i = 0; i < (D_0092F35B == 1 ? 8 : 16); i++) {
+    for (i = 0; i < (g_game_settings == 1 ? 8 : 16); i++) {
         t = teams[side].t208[i];
-        if (func_0013C1E0(0, o, t, &near)) {
+        if (cpu_bullet_ahead(0, o, t, &near)) {
             return 1;
         }
     }
     if (near == 0) {
-        o->l572 &= ~16;
-        o->l572 &= ~32;
-        o->l572 &= ~64;
+        o->cpu_reacted &= ~16;
+        o->cpu_reacted &= ~32;
+        o->cpu_reacted &= ~64;
     }
-    if ((q->b516 >= 120 && q->b516 <= 127) || (q->b516 >= 140 && q->b516 <= 150) || (q->b516 >= 176 && q->b516 <= 181) || (q->b516 >= 216 && q->b516 <= 221)) {
-        o->l572 |= 2048;
+    if ((q->doing >= 120 && q->doing <= 127) || (q->doing >= 140 && q->doing <= 150) || (q->doing >= 176 && q->doing <= 181) || (q->doing >= 216 && q->doing <= 221)) {
+        o->cpu_reacted |= 2048;
     } else {
-        o->l572 &= ~2048;
+        o->cpu_reacted &= ~2048;
     }
-    if (func_00183570(o, side) != 0) {
-        if (!(o->l1172 & 512)) {
+    if (throw_range_members(o, side) != 0) {
+        if (!(o->flags2 & 512)) {
             r = 0;
-            if (!(o->l572 & 256)) {
-                o->l572 |= 256;
-                r = func_0013C470(o);
-            } else if (q->l1176 & 128) {
-                r = func_0013C4D0(o);
+            if (!(o->cpu_reacted & 256)) {
+                o->cpu_reacted |= 256;
+                r = cpu_ask_odds1(o);
+            } else if (q->flags3 & 128) {
+                r = cpu_ask_odds2(o);
             }
             if (r != 0) {
-                func_0013D420(o);
+                cpu_step_punish(o);
                 return 1;
             }
         }
     } else {
-        o->l572 &= ~512;
-        o->l572 &= ~1024;
-        o->l572 &= ~256;
+        o->cpu_reacted &= ~512;
+        o->cpu_reacted &= ~1024;
+        o->cpu_reacted &= ~256;
     }
-    if (o->l1172 & 1024) {
-        if (!(o->l572 & 4)) {
-            o->l572 |= 4;
-            if (func_0013C530(o) != 0) {
-                o->l572 |= 8;
+    if (o->flags2 & 1024) {
+        if (!(o->cpu_reacted & 4)) {
+            o->cpu_reacted |= 4;
+            if (cpu_bullet_answer(o) != 0) {
+                o->cpu_reacted |= 8;
             }
         }
-        if (o->l572 & 8) {
-            func_0013CF30(o);
+        if (o->cpu_reacted & 8) {
+            cpu_step_bullet_answer(o);
         }
-        o->p520 = 0;
+        o->cpu_script = 0;
     } else {
-        o->l572 &= ~4;
-        o->l572 &= ~8;
+        o->cpu_reacted &= ~4;
+        o->cpu_reacted &= ~8;
     }
-    if (o->l572 & 1024) {
-        func_0013D0C0(o);
+    if (o->cpu_reacted & 1024) {
+        cpu_step_keep_guard(o);
     }
-    if (o->l1172 & 512) {
-        o->l572 |= 512;
-        if (q->l1176 & 128 && func_0013C5A0(o) != 0) {
-            o->p520 = 0;
+    if (o->flags2 & 512) {
+        o->cpu_reacted |= 512;
+        if (q->flags3 & 128 && cpu_throw_answer(o) != 0) {
+            o->cpu_script = 0;
         }
         return 1;
     }
     return 0;
 }
 
-unsigned short func_0013C1E0(int all, FTR *o, TASK *t, int *near)
+unsigned short cpu_bullet_ahead(int all, FTR *o, TASK *t, int *near)
 {
     FTR *b;
 
@@ -738,19 +738,19 @@ unsigned short func_0013C1E0(int all, FTR *o, TASK *t, int *near)
     if (b == 0) {
         return 0;
     }
-    if (!(b->l1168 & 1)) {
+    if (!(b->flags1 & 1)) {
         return 0;
     }
-    if (o->b140 & 2) {
-        if (o->w0 > b->w0) {
+    if (o->flips & 2) {
+        if (o->x > b->x) {
             return 0;
         }
-    } else if (o->w0 < b->w0) {
+    } else if (o->x < b->x) {
         return 0;
     }
     *near = 1;
-    o->l572 |= 4;
-    if (func_0013C2A0(o, b) != 0) {
+    o->cpu_reacted |= 4;
+    if (cpu_react_to_bullet(o, b) != 0) {
         if (all == 0) {
         } else {
         }
@@ -759,112 +759,112 @@ unsigned short func_0013C1E0(int all, FTR *o, TASK *t, int *near)
     return 0;
 }
 
-int func_0013C2A0(FTR *o, FTR *b)
+int cpu_react_to_bullet(FTR *o, FTR *b)
 {
     int unk0[2];
 
     o->w582--;
-    if ((b->b516 >= 120 && b->b516 <= 127) || (b->b516 >= 140 && b->b516 <= 152) || (b->b516 >= 216 && b->b516 <= 221) || b->b516 == 191) {
-        o->l572 |= 2048;
+    if ((b->doing >= 120 && b->doing <= 127) || (b->doing >= 140 && b->doing <= 152) || (b->doing >= 216 && b->doing <= 221) || b->doing == 191) {
+        o->cpu_reacted |= 2048;
     } else {
-        o->l572 &= ~2048;
+        o->cpu_reacted &= ~2048;
     }
     D_00415CA8 = b;
-    if (!(o->l572 & 32)) {
+    if (!(o->cpu_reacted & 32)) {
         if (o->w582 <= 0) {
-            o->l572 &= ~16;
+            o->cpu_reacted &= ~16;
         }
-        if (!(o->l572 & 16)) {
-            o->l572 |= 16;
-            o->w582 = func_0013E4F0();
-            func_0013C980(o, b);
+        if (!(o->cpu_reacted & 16)) {
+            o->cpu_reacted |= 16;
+            o->w582 = cpu_odds_last();
+            cpu_answer_attack(o, b);
         }
     }
-    if (o->l572 & 32) {
+    if (o->cpu_reacted & 32) {
         if (o->w582 <= 0) {
-            o->l572 &= ~32;
+            o->cpu_reacted &= ~32;
         }
-        if (func_0013D150(o, b) != 0) {
+        if (cpu_step_answer(o, b) != 0) {
             return 1;
         }
     }
     return 0;
 }
 
-void func_0013C3F0(FTR *o)
+void cpu_guard_always(FTR *o)
 {
     FTR *q;
     int side;
     int mine;
     int unk0;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         PORT_ONLY(return 0;)
         return;
     }
-    side = (q->l220 & 12) >> 2;
-    mine = (o->l220 & 12) >> 2;
-    D_00415CB8 = 0;
-    D_00415CB0 = 0;
-    func_0013DA20(o);
-    if (D_009E9780 == 8) {
-        func_0013FAF0(0, o);
+    side = (q->id & 12) >> 2;
+    mine = (o->id & 12) >> 2;
+    g_cpu_guard = 0;
+    g_cpu_guard_from = 0;
+    cpu_distance_band(o);
+    if (game_mode == 8) {
+        cpu_guard_keep(0, o);
     } else {
-        func_0013FAF0(2, o);
+        cpu_guard_keep(2, o);
     }
 }
 
-int func_0013C470(FTR *o)
+int cpu_ask_odds1(FTR *o)
 {
     int unk8[4];
     FTR *q;
     int mine;
 
-    mine = (o->l220 & 12) >> 2;
-    q = func_0018A010(o->l220);
+    mine = (o->id & 12) >> 2;
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    if (o->l572 & 2048) {
+    if (o->cpu_reacted & 2048) {
         return 0;
     }
-    if (func_0013E200(1) == 0) {
+    if (cpu_chance(1) == 0) {
         return 0;
     }
     return 1;
 }
 
-int func_0013C4D0(FTR *o)
+int cpu_ask_odds2(FTR *o)
 {
     int unk8[4];
     FTR *q;
     int mine;
 
-    mine = (o->l220 & 12) >> 2;
-    q = func_0018A010(o->l220);
+    mine = (o->id & 12) >> 2;
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    if (o->l572 & 2048) {
+    if (o->cpu_reacted & 2048) {
         return 0;
     }
-    if (func_0013E200(2) == 0) {
+    if (cpu_chance(2) == 0) {
         return 0;
     }
     return 1;
 }
 
-int func_0013C530(FTR *o)
+int cpu_bullet_answer(FTR *o)
 {
     int unk8[2];
     int r;
     int unk0;
 
-    if (func_0013E200(3) == 0) {
+    if (cpu_chance(3) == 0) {
         return 0;
     }
-    r = func_0013E280(1, 3);
+    r = cpu_pick(1, 3);
     switch (r) {
     case 0:
         o->w576 = 0;
@@ -879,7 +879,7 @@ int func_0013C530(FTR *o)
     return 1;
 }
 
-int func_0013C5A0(FTR *o)
+int cpu_throw_answer(FTR *o)
 {
     int unk16[2];
     int r;
@@ -887,111 +887,111 @@ int func_0013C5A0(FTR *o)
     FTR *q;
     int side;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    side = (q->l220 & 12) >> 2;
-    if (o->l572 & 2048) {
+    side = (q->id & 12) >> 2;
+    if (o->cpu_reacted & 2048) {
         return 0;
     }
-    if (func_00183570(o, side) == 0) {
+    if (throw_range_members(o, side) == 0) {
         return 0;
     }
-    r = func_0013E280(2, 3);
+    r = cpu_pick(2, 3);
     switch (r) {
     case 0:
-        o->l572 &= ~1024;
+        o->cpu_reacted &= ~1024;
         break;
     case 1:
-        o->l572 |= 1024;
+        o->cpu_reacted |= 1024;
         break;
     case 2:
-        o->l572 &= ~1024;
+        o->cpu_reacted &= ~1024;
         return 0;
     }
     return 1;
 }
 
-int func_0013C670(FTR *o)
+int cpu_jump_sometimes(FTR *o)
 {
     int unk12;
     int r;
     int unk4;
     int port;
 
-    port = func_00171AB0(o->l220);
-    if (func_0013E200(0) == 0) {
+    port = pad_of(o->id);
+    if (cpu_chance(0) == 0) {
         return 0;
     }
     r = (int)(njRandom() * 8.0f);
-    func_0016A220(port, (r + 2), 0, 1);
+    motion_feed(port, (r + 2), 0, 1);
     return 1;
 }
 
-int func_0013C6F0(FTR *o)
+int cpu_copy_sometimes(FTR *o)
 {
     FTR *q;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    if (func_0013E200(6) == 0) {
+    if (cpu_chance(6) == 0) {
         return 0;
     }
-    func_0016A6B0(o);
+    cpu_copy_command(o);
     return 1;
 }
 
-int func_0013C750(FTR *o)
+int cpu_roll_sometimes(FTR *o)
 {
-    if (func_0013C790(o) != 0) {
+    if (cpu_roll_forward(o) != 0) {
         return 1;
     }
-    if (func_0013C800(o) != 0) {
+    if (cpu_roll_back(o) != 0) {
         return 1;
     }
     return 0;
 }
 
-int func_0013C790(FTR *o)
+int cpu_roll_forward(FTR *o)
 {
     int unk8[3];
     int port;
     FTR *q;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    port = func_00171AB0(o->l220);
-    if (func_0013E200(4) == 0) {
+    port = pad_of(o->id);
+    if (cpu_chance(4) == 0) {
         return 0;
     }
-    func_0016A220(port, 4, 768, 1);
+    motion_feed(port, 4, 768, 1);
     return 1;
 }
 
-int func_0013C800(FTR *o)
+int cpu_roll_back(FTR *o)
 {
     int unk8[3];
     int port;
     FTR *q;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    port = func_00171AB0(o->l220);
-    if (func_0013E200(5) == 0) {
+    port = pad_of(o->id);
+    if (cpu_chance(5) == 0) {
         return 0;
     }
-    func_0016A220(port, 8, 768, 1);
+    motion_feed(port, 8, 768, 1);
     return 1;
 }
 
-void func_0013C870(FTR *o)
+void cpu_member_to_call(FTR *o)
 {
     int side;
     int i;
@@ -1004,21 +1004,21 @@ void func_0013C870(FTR *o)
     if (r != 0) {
         return;
     }
-    side = (o->l220 & 12) >> 2;
+    side = (o->id & 12) >> 2;
     max = 0;
     best = teams[side].b3;
-    for (i = 0; i < teams[side].b5; i++) {
-        v = teams[side].m[teams[side].b40[i]].w8;
+    for (i = 0; i < teams[side].members; i++) {
+        v = teams[side].m[teams[side].order[i]].life;
         if (max < v) {
             max = v;
             best = i;
         }
     }
-    o->b605 = teams[side].b40[best];
-    o->l572 |= 32768;
+    o->cpu_member = teams[side].order[best];
+    o->cpu_reacted |= 32768;
 }
 
-int func_0013C980(FTR *o, FTR *b)
+int cpu_answer_attack(FTR *o, FTR *b)
 {
     int unk24[2];
     int r;
@@ -1028,51 +1028,51 @@ int func_0013C980(FTR *o, FTR *b)
     int type;
     int kind;
 
-    if (func_0013E200(7) == 0 && !(o->l572 & 8192)) {
+    if (cpu_chance(7) == 0 && !(o->cpu_reacted & 8192)) {
         return 0;
     }
-    r = func_0013E280(4, 3);
-    o->l572 |= 32;
+    r = cpu_pick(4, 3);
+    o->cpu_reacted |= 32;
     o->w582 = 500;
-    high = D_003DC970[b->b516];
-    type = D_003DC770[b->b516];
-    kind = D_003DCA70[b->b516];
+    high = D_003DC970[b->doing];
+    type = D_003DC770[b->doing];
+    kind = D_003DCA70[b->doing];
     switch (r) {
     case 0:
         if (kind == 5) {
-            o->l572 &= ~16;
-            o->l572 &= ~32;
-            o->l572 |= 8192;
+            o->cpu_reacted &= ~16;
+            o->cpu_reacted &= ~32;
+            o->cpu_reacted |= 8192;
             return 0;
         }
         o->w576 = 0;
         break;
     case 1:
         if (high == 4 || kind == 2 || kind == 9) {
-            o->l572 &= ~16;
-            o->l572 &= ~32;
-            o->l572 |= 8192;
+            o->cpu_reacted &= ~16;
+            o->cpu_reacted &= ~32;
+            o->cpu_reacted |= 8192;
             return 0;
         }
         o->w576 = 1;
         break;
     case 2:
         if (high == 4 || high == 3 || kind == 4 || type == 1 || kind == 8 || kind == 9) {
-            o->l572 &= ~16;
-            o->l572 &= ~32;
-            o->l572 |= 8192;
+            o->cpu_reacted &= ~16;
+            o->cpu_reacted &= ~32;
+            o->cpu_reacted |= 8192;
             return 0;
         }
-        o->l572 &= ~64;
-        n = func_0013E340(b);
+        o->cpu_reacted &= ~64;
+        n = cpu_guard_height_pick(b);
         o->w576 = n + 2;
         break;
     }
-    o->l572 &= ~8192;
+    o->cpu_reacted &= ~8192;
     return 1;
 }
 
-void func_0013CB60(FTR *o)
+void cpu_pack_pick(FTR *o)
 {
     int dist;
     FTR *q;
@@ -1083,154 +1083,154 @@ void func_0013CB60(FTR *o)
     int pack;
     int act;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return;
     }
-    cond = func_0013E540(o);
-    o->b602 = cond;
+    cond = cpu_rival_action(o);
+    o->cpu_rival_doing = cond;
     if (cond == 255) {
-        o->p520 = 0;
+        o->cpu_script = 0;
         return;
     }
-    dist = func_0013DA20(o);
-    p = func_0018DC80(o->l220, o->w234, o->b247, 4);
+    dist = cpu_distance_band(o);
+    p = cpu_character_block(o->id, o->chr, o->form, 4);
     if (p == 0) {
         return;
     }
     p += 2 + cond * 8 + dist;
     pack = p[0];
-    o->w598 = pack;
-    p = func_0018DC80(o->l220, o->w234, o->b247, 3);
+    o->cpu_pack = pack;
+    p = cpu_character_block(o->id, o->chr, o->form, 3);
     if (p == 0) {
         return;
     }
     p += pack * 24 + 2;
-    act = func_0013D8C0(o, p);
-    o->w600 = act;
-    tbl = func_0018DC80(o->l220, o->w234, o->b247, 5);
+    act = cpu_stance(o, p);
+    o->cpu_action = act;
+    tbl = cpu_character_block(o->id, o->chr, o->form, 5);
     if (tbl == 0) {
         return;
     }
     tbl += act + 1;
-    p = func_0018DC80(o->l220, o->w234, o->b247, 5);
+    p = cpu_character_block(o->id, o->chr, o->form, 5);
     if (p == 0) {
         return;
     }
     p += tbl[0];
-    o->p520 = p;
+    o->cpu_script = p;
 }
 
-void func_0013CC90(unsigned char c, FTR *o)
+void cpu_step_do(unsigned char c, FTR *o)
 {
     int k;
     int n;
 
-    k = func_0013D4C0(c);
-    n = func_0013D510(c, k);
-    if (o->w524 > 0) {
-        o->w524--;
+    k = cpu_step_kind(c);
+    n = cpu_step_number(c, k);
+    if (o->cpu_timer > 0) {
+        o->cpu_timer--;
     } else {
-        o->w524 = 0;
+        o->cpu_timer = 0;
     }
-    D_0035DCC0[k](n, o);
+    g_cpu_steps[k](n, o);
 }
 
-int func_0013CD10(unsigned char c, FTR *o)
+int cpu_step_is_over(unsigned char c, FTR *o)
 {
     int n;
     int k;
     int r;
 
-    k = func_0013D4C0(c);
-    n = func_0013D510(c, k);
-    r = D_0035DD10[k](k, n, o);
+    k = cpu_step_kind(c);
+    n = cpu_step_number(c, k);
+    r = g_cpu_steps_over[k](k, n, o);
     return r;
 }
 
-void func_0013CD80(FTR *o, FTR *q)
+void cpu_guard_kind_set(FTR *o, FTR *q)
 {
     int type;
 
     if (q == 0) {
-        q = func_0018A010(o->l220);
+        q = rival_of(o->id);
         if (q == 0) {
             return;
         }
     }
-    D_00415CB0 = q;
-    type = D_003DC770[q->b516];
+    g_cpu_guard_from = q;
+    type = D_003DC770[q->doing];
     switch (type) {
     case 1:
     case 2:
     case 3:
-        D_00415CB8 = 1;
+        g_cpu_guard = 1;
         break;
     case 4:
-        D_00415CB8 = 2;
+        g_cpu_guard = 2;
         break;
     default:
-        D_00415CB8 = 1;
+        g_cpu_guard = 1;
         break;
     }
 }
 
-void func_0013CE20(FTR *o, FTR *q)
+void cpu_guard_stick(FTR *o, FTR *q)
 {
     int type;
     int port;
 
-    o->l572 |= 128;
-    port = func_00171AB0(o->l220);
-    type = D_003DC770[q->b516];
+    o->cpu_reacted |= 128;
+    port = pad_of(o->id);
+    type = D_003DC770[q->doing];
     switch (type) {
     case 1:
     case 2:
     case 3:
-        func_0016A220(port, 8, 0, 1);
+        motion_feed(port, 8, 0, 1);
         break;
     case 4:
-        func_0016A220(port, 7, 0, 1);
+        motion_feed(port, 7, 0, 1);
         break;
     default:
-        func_0016A220(port, 8, 0, 1);
+        motion_feed(port, 8, 0, 1);
         break;
     }
 }
 
-void func_0013CEE0(FTR *o)
+void cpu_hold_buttons(FTR *o)
 {
     int port;
 
-    if (!o->w584 && !o->w586) {
+    if (!o->cpu_buttons && !o->cpu_direction) {
         return;
     }
-    port = func_00171AB0(o->l220);
-    func_0016A220(port, o->w586, o->w584, 1);
+    port = pad_of(o->id);
+    motion_feed(port, o->cpu_direction, o->cpu_buttons, 1);
 }
 
-void func_0013CF30(FTR *o)
+void cpu_step_bullet_answer(FTR *o)
 {
     int mine;
 
-    mine = (o->l220 & 12) >> 2;
+    mine = (o->id & 12) >> 2;
     switch (o->w576) {
     case 0:
-        o->l532 = 1;
-        func_00140740(8, o);
+        o->cpu_new = 1;
+        cpu_step_normal(8, o);
         break;
     case 1:
-        o->l532 = 1;
-        func_00140740(6, o);
+        o->cpu_new = 1;
+        cpu_step_normal(6, o);
         break;
     case 2:
-        o->l532 = 1;
-        func_00140740(7, o);
+        o->cpu_new = 1;
+        cpu_step_normal(7, o);
         break;
     }
 }
 
-void func_0013CFA0(FTR *o)
+void cpu_step_call_member(FTR *o)
 {
     int side;
     int at;
@@ -1239,9 +1239,9 @@ void func_0013CFA0(FTR *o)
 
     at = 0;
     none = 255;
-    side = (o->l220 & 12) >> 2;
-    for (i = 0; i < teams[side].b5; i++) {
-        if (teams[side].b40[i] == o->b605) {
+    side = (o->id & 12) >> 2;
+    for (i = 0; i < teams[side].members; i++) {
+        if (teams[side].order[i] == o->cpu_member) {
             at = i;
             break;
         }
@@ -1250,40 +1250,40 @@ void func_0013CFA0(FTR *o)
     case 0:
         return;
     case 1:
-        if (func_0013E7F0(o, 0) != 0) {
-            o->l532 = 1;
-            func_00140740(9, o);
+        if (cpu_change_possible(o, 0) != 0) {
+            o->cpu_new = 1;
+            cpu_step_normal(9, o);
         }
         break;
     case 2:
-        if (func_0013E7F0(o, 1) != 0) {
-            o->l532 = 1;
-            func_00140740(10, o);
+        if (cpu_change_possible(o, 1) != 0) {
+            o->cpu_new = 1;
+            cpu_step_normal(10, o);
         }
         break;
     }
 }
 
-void func_0013D0C0(FTR *o)
+void cpu_step_keep_guard(FTR *o)
 {
     FTR *q;
     int unk0[3];
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return;
     }
-    if (o->l572 & 128) {
-        func_0013FAF0(2, o);
+    if (o->cpu_reacted & 128) {
+        cpu_guard_keep(2, o);
     } else if (o->b540 == 11) {
-        func_0013FAF0(1, o);
+        cpu_guard_keep(1, o);
     } else {
-        func_0013FAF0(0, o);
+        cpu_guard_keep(0, o);
     }
-    o->l568 &= ~64;
+    o->cpu_flags &= ~64;
 }
 
-int func_0013D150(FTR *o, FTR *b)
+int cpu_step_answer(FTR *o, FTR *b)
 {
     int mine;
     int dist;
@@ -1292,43 +1292,43 @@ int func_0013D150(FTR *o, FTR *b)
     int cond;
     int unk0;
 
-    mine = (o->l220 & 12) >> 2;
-    dist = func_0013DB70(o, b);
-    cond = b->b516;
-    range = func_0013E1D0(o, b);
-    if (o->l572 & 2048) {
+    mine = (o->id & 12) >> 2;
+    dist = cpu_distance_to(o, b);
+    cond = b->doing;
+    range = cpu_guard_needed(o, b);
+    if (o->cpu_reacted & 2048) {
         return 0;
     }
-    if (func_0013DE30(o, b) == 0) {
+    if (cpu_attack_reaches(o, b) == 0) {
         return 0;
     }
     if (range < dist) {
         return 0;
     }
-    if (o->l1168 & 8192 && o->w524 == 0) {
-        o->l572 &= ~32;
+    if (o->flags1 & 8192 && o->cpu_timer == 0) {
+        o->cpu_reacted &= ~32;
         return 0;
     }
     switch (o->w576) {
     case 0:
-        o->l572 |= 512;
-        func_0013FAF0(2, o);
-        o->l568 &= ~64;
+        o->cpu_reacted |= 512;
+        cpu_guard_keep(2, o);
+        o->cpu_flags &= ~64;
         break;
     case 1:
-        if (func_0013D2D0(o, b) == 0) {
+        if (cpu_step_dodge(o, b) == 0) {
             return 0;
         }
         break;
     case 2:
     case 3:
-        if (func_0013D360(o, b, (o->w576 - 2)) == 0) {
+        if (cpu_come_near(o, b, (o->w576 - 2)) == 0) {
             return 0;
         }
         break;
     case 4:
     case 5:
-        if (func_0013D360(o, b, (o->w576 + 5)) == 0) {
+        if (cpu_come_near(o, b, (o->w576 + 5)) == 0) {
             return 0;
         }
         break;
@@ -1336,78 +1336,78 @@ int func_0013D150(FTR *o, FTR *b)
     return 1;
 }
 
-int func_0013D2D0(FTR *o, FTR *b)
+int cpu_step_dodge(FTR *o, FTR *b)
 {
     int dist;
 
-    dist = func_0013DB70(o, b);
+    dist = cpu_distance_to(o, b);
     if (dist < 1) {
-        o->l572 &= ~16;
-        o->l572 &= ~32;
-        o->l572 |= 8192;
+        o->cpu_reacted &= ~16;
+        o->cpu_reacted &= ~32;
+        o->cpu_reacted |= 8192;
         return 0;
     }
-    if (!(o->l572 & 64)) {
-        o->l572 |= 64;
-        o->l532 = 1;
-        func_00140740(3, o);
+    if (!(o->cpu_reacted & 64)) {
+        o->cpu_reacted |= 64;
+        o->cpu_new = 1;
+        cpu_step_normal(3, o);
     }
     return 1;
 }
 
-int func_0013D360(FTR *o, FTR *b, int n)
+int cpu_come_near(FTR *o, FTR *b, int n)
 {
     int dist;
 
-    dist = func_0013DB70(o, b);
+    dist = cpu_distance_to(o, b);
     if (dist < 1) {
-        o->l572 &= ~16;
-        o->l572 &= ~32;
-        o->l572 |= 8192;
+        o->cpu_reacted &= ~16;
+        o->cpu_reacted &= ~32;
+        o->cpu_reacted |= 8192;
         return 0;
     }
-    if (!(o->l572 & 64)) {
-        o->l572 |= 64;
-        o->w524 = 5;
-        o->l532 = 1;
+    if (!(o->cpu_reacted & 64)) {
+        o->cpu_reacted |= 64;
+        o->cpu_timer = 5;
+        o->cpu_new = 1;
     }
-    if (o->w524 > 0) {
-        o->w524--;
+    if (o->cpu_timer > 0) {
+        o->cpu_timer--;
     } else {
-        o->w524 = 0;
+        o->cpu_timer = 0;
     }
-    func_00140580(n, o);
-    if (!o->w524) {
-        o->l532 = 1;
+    cpu_step_jump(n, o);
+    if (!o->cpu_timer) {
+        o->cpu_new = 1;
     }
     return 1;
 }
 
-void func_0013D420(FTR *o)
+void cpu_step_punish(FTR *o)
 {
     int mine;
     int r;
 
-    mine = (o->l220 & 12) >> 2;
-    r = func_0013E280(3, 3);
+    mine = (o->id & 12) >> 2;
+    r = cpu_pick(3, 3);
     switch (r) {
     case 0:
-        o->l572 |= 1024;
-        func_0013FAF0(2, o);
-        o->l568 &= ~64;
+        o->cpu_reacted |= 1024;
+        cpu_guard_keep(2, o);
+        o->cpu_flags &= ~64;
         break;
     case 1:
-        o->l532 = 1;
-        func_00140740(3, o);
+        o->cpu_new = 1;
+        cpu_step_normal(3, o);
         break;
     case 2:
-        o->l532 = 1;
-        func_00140740(4, o);
+        o->cpu_new = 1;
+        cpu_step_normal(4, o);
         break;
     }
 }
 
-int func_0013D4C0(unsigned char c)
+int cpu_step_kind(unsigned char c)
 {
     int i;
 
@@ -1422,7 +1422,7 @@ int func_0013D4C0(unsigned char c)
     return i;
 }
 
-int func_0013D510(unsigned char c, int k)
+int cpu_step_number(unsigned char c, int k)
 {
     int r;
 
@@ -1437,7 +1437,7 @@ int func_0013D510(unsigned char c, int k)
     return r;
 }
 
-int func_0013D540(FTR *o)
+int cpu_level(FTR *o)
 {
     int grade;
     unsigned char *p;
@@ -1453,36 +1453,36 @@ int func_0013D540(FTR *o)
     int his;
     int match;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    side = (q->l220 & 12) >> 2;
-    mine = (o->l220 & 12) >> 2;
-    stage = func_0013E170();
-    level = func_0013E1A0();
-    life = func_0013D780(o);
-    lead = func_0013D7E0(o);
-    time = func_0013D860();
-    men = func_0013E6C0(mine);
-    his = func_0013E6C0(side);
-    match = func_0013E6F0(o, q);
+    side = (q->id & 12) >> 2;
+    mine = (o->id & 12) >> 2;
+    stage = cpu_stage();
+    level = cpu_difficulty();
+    life = cpu_life_left(o);
+    lead = cpu_life_against(o);
+    time = cpu_time_left();
+    men = team_members_out(mine);
+    his = team_members_out(side);
+    match = cpu_match_level(o, q);
     grade = 0;
-    p = func_0018DD20(0);
+    p = cpu_level_block(0);
     if (p == 0) {
         return 0;
     }
     p += level * 8 + stage;
     D_00415C78 = p[0];
     grade += (unsigned char)p[0];
-    p = func_0018DD20(1);
+    p = cpu_level_block(1);
     if (p == 0) {
         return 0;
     }
     p += stage;
     D_00415C80 = p[0];
     grade += (unsigned char)p[0];
-    p = func_0018DD20(2);
+    p = cpu_level_block(2);
     if (p == 0) {
         return 0;
     }
@@ -1492,7 +1492,7 @@ int func_0013D540(FTR *o)
     p += lead * 5;
     D_00415C88 += p[0];
     grade += (unsigned char)p[0];
-    p = func_0018DD20(3);
+    p = cpu_level_block(3);
     if (p == 0) {
         return 0;
     }
@@ -1502,7 +1502,7 @@ int func_0013D540(FTR *o)
     p += lead * 4;
     D_00415C90 += p[0];
     grade += (unsigned char)p[0];
-    p = func_0018DD20(4);
+    p = cpu_level_block(4);
     if (p == 0) {
         return 0;
     }
@@ -1518,11 +1518,11 @@ int func_0013D540(FTR *o)
 }
 
 /* in quarters: 0 nearly all, 3 almost none */
-int func_0013D780(FTR *o)
+int cpu_life_left(FTR *o)
 {
     int life;
 
-    life = func_0018A210(o->l220);
+    life = member_life(o->id);
     if (life >= 84) {
         return 0;
     } else if (life >= 56) {
@@ -1534,29 +1534,29 @@ int func_0013D780(FTR *o)
     }
 }
 
-int func_0013D7E0(FTR *o)
+int cpu_life_against(FTR *o)
 {
     FTR *q;
     int mine;
     int his;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 1;
     }
-    mine = (short)func_0018A210(o->l220);
-    his = (short)func_0018A210(q->l220);
+    mine = (short)member_life(o->id);
+    his = (short)member_life(q->id);
     if (mine > his) {
         return 1;
     }
     return 2;
 }
 
-int func_0013D860(void)
+int cpu_time_left(void)
 {
     int time;
 
-    time = D_00415C60;
+    time = g_cpu_time;
     if (time >= 50) {
         return 0;
     } else if (time >= 40) {
@@ -1570,7 +1570,7 @@ int func_0013D860(void)
     }
 }
 
-unsigned char func_0013D8C0(FTR *o, unsigned char *p)
+unsigned char cpu_stance(FTR *o, unsigned char *p)
 {
     int where;
     int n;
@@ -1578,16 +1578,16 @@ unsigned char func_0013D8C0(FTR *o, unsigned char *p)
     int r;
     int lv;
 
-    if (!(o->l1168 & 8192)) {
+    if (!(o->flags1 & 8192)) {
         where = 0;
-    } else if (o->l28 < 0) {
+    } else if (o->vy < 0) {
         where = 2;
     } else {
         where = 1;
     }
     switch (where) {
     case 0:
-        lv = func_0013DF70();
+        lv = cpu_pick_level();
         lv += D_00415C68;
         if (lv < 0) {
             lv = 0;
@@ -1595,21 +1595,21 @@ unsigned char func_0013D8C0(FTR *o, unsigned char *p)
         if (lv >= 8) {
             lv = 7;
         }
-        o->b603 = lv;
+        o->cpu_level = lv;
         p += D_003DC750[lv];
         n = 4;
         break;
     case 1:
-        lv = func_0013E010();
-        o->b603 = lv;
-        o->b603 |= 64;
+        lv = cpu_pick_of_three();
+        o->cpu_level = lv;
+        o->cpu_level |= 64;
         p += D_003DC758[lv];
         n = 2;
         break;
     case 2:
-        lv = func_0013E010();
-        o->b603 = lv;
-        o->b603 |= 128;
+        lv = cpu_pick_of_three();
+        o->cpu_level = lv;
+        o->cpu_level |= 128;
         p += D_003DC760[lv];
         n = 2;
         break;
@@ -1619,7 +1619,7 @@ unsigned char func_0013D8C0(FTR *o, unsigned char *p)
     return p[0];
 }
 
-int func_0013DA20(FTR *o)
+int cpu_distance_band(FTR *o)
 {
     int r;
     FTR *q;
@@ -1631,28 +1631,28 @@ int func_0013DA20(FTR *o)
     int near;
     int far;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    p = func_0018DC80(o->l220, o->w234, o->b247, 0);
+    p = cpu_character_block(o->id, o->chr, o->form, 0);
     if (p == 0) {
         return 0;
     }
-    p += q->w234 * 72;
+    p += q->chr * 72;
     near = p[60] * 2;
     far = p[66] * 2;
-    if ((r = func_0013E8B0(o, q, near, far)) != 0) {
-        o->b597 = r + 4;
+    if ((r = cpu_corner(o, q, near, far)) != 0) {
+        o->cpu_distance = r + 4;
         return r + 4;
     }
-    dist = (int)(game_fabsf((float)(q->w0 - o->w0)));
-    k = func_0013DC70(o);
-    p = func_0018DC80(o->l220, o->w234, o->b247, 0);
+    dist = (int)(game_fabsf((float)(q->x - o->x)));
+    k = cpu_situation(o);
+    p = cpu_character_block(o->id, o->chr, o->form, 0);
     if (p == 0) {
         return 0;
     }
-    p += q->w234 * 72;
+    p += q->chr * 72;
     p += k * 6;
     lim = 0;
     for (i = 0; i < 4; i++) {
@@ -1663,11 +1663,11 @@ int func_0013DA20(FTR *o)
         p++;
     }
     r = i;
-    o->b597 = r;
+    o->cpu_distance = r;
     return r;
 }
 
-int func_0013DB70(FTR *o, FTR *b)
+int cpu_distance_to(FTR *o, FTR *b)
 {
     int r;
     FTR *q;
@@ -1678,21 +1678,21 @@ int func_0013DB70(FTR *o, FTR *b)
     int i;
 
     r = 0;
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    dist = (int)(game_fabsf((float)(b->w0 - o->w0)));
-    if (!(o->l1168 & 8192)) {
+    dist = (int)(game_fabsf((float)(b->x - o->x)));
+    if (!(o->flags1 & 8192)) {
         k = 8;
     } else {
         k = 9;
     }
-    p = func_0018DC80(o->l220, o->w234, o->b247, 0);
+    p = cpu_character_block(o->id, o->chr, o->form, 0);
     if (p == 0) {
         return 0;
     }
-    p += q->w234 * 72;
+    p += q->chr * 72;
     p += k * 6;
     lim = 0;
     for (i = 0; i < 4; i++) {
@@ -1706,32 +1706,32 @@ int func_0013DB70(FTR *o, FTR *b)
     return r;
 }
 
-int func_0013DC70(FTR *o)
+int cpu_situation(FTR *o)
 {
     int k;
     int unk8[2];
     FTR *q;
     int side;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    side = (q->l220 & 12) >> 2;
+    side = (q->id & 12) >> 2;
     k = 0;
-    if (o->l1168 & 8192) {
+    if (o->flags1 & 8192) {
         k += 4;
     }
-    if (q->l1168 & 8192) {
+    if (q->flags1 & 8192) {
         k += 2;
     }
-    if (func_00183570(o, side) != 0) {
+    if (throw_range_members(o, side) != 0) {
         k++;
     }
     return k;
 }
 
-int func_0013DD00(FTR *o)
+int cpu_rival_near(FTR *o)
 {
     int unk28;
     FTR *q;
@@ -1742,34 +1742,34 @@ int func_0013DD00(FTR *o)
     int down;
     int y;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    k = func_0013DC70(o);
-    p = func_0018DC80(o->l220, o->w234, o->b247, 0);
+    k = cpu_situation(o);
+    p = cpu_character_block(o->id, o->chr, o->form, 0);
     if (p == 0) {
         return 0;
     }
-    p += q->w234 * 72;
+    p += q->chr * 72;
     p += k * 6;
     up = p[4] * 2;
     down = p[5] * 2;
     if (up == 0 && down == 0) {
         return 1;
     }
-    y = D_0092F118.ground - q->w2;
+    y = g_stage_limits.ground - q->y;
     if (k < 6) {
-        if (q->w2 <= (D_0092F118.ground - up) && q->w2 >= (D_0092F118.ground - down)) {
+        if (q->y <= (g_stage_limits.ground - up) && q->y >= (g_stage_limits.ground - down)) {
             return 1;
         }
-    } else if (q->w2 <= (o->w2 + up) && q->w2 >= (o->w2 - down)) {
+    } else if (q->y <= (o->y + up) && q->y >= (o->y - down)) {
         return 1;
     }
     return 0;
 }
 
-int func_0013DE30(FTR *o, FTR *b)
+int cpu_attack_reaches(FTR *o, FTR *b)
 {
     int unk24;
     FTR *q;
@@ -1779,20 +1779,20 @@ int func_0013DE30(FTR *o, FTR *b)
     int up;
     int down;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    if (!(o->l1168 & 8192)) {
+    if (!(o->flags1 & 8192)) {
         k = 8;
     } else {
         k = 9;
     }
-    p = func_0018DC80(o->l220, o->w234, o->b247, 0);
+    p = cpu_character_block(o->id, o->chr, o->form, 0);
     if (p == 0) {
         return 0;
     }
-    p += q->w234 * 72;
+    p += q->chr * 72;
     p += k * 6;
     up = p[4] * 2;
     down = p[5] * 2;
@@ -1800,27 +1800,27 @@ int func_0013DE30(FTR *o, FTR *b)
         return 1;
     }
     if (k == 8) {
-        if (b->w2 <= (D_0092F118.ground - up) && b->w2 >= (D_0092F118.ground - down)) {
+        if (b->y <= (g_stage_limits.ground - up) && b->y >= (g_stage_limits.ground - down)) {
             return 1;
         }
-    } else if (b->w2 <= (o->w2 + up) && b->w2 >= (o->w2 - down)) {
+    } else if (b->y <= (o->y + up) && b->y >= (o->y - down)) {
         return 1;
     }
     return 0;
 }
 
-int func_0013DF70(void)
+int cpu_pick_level(void)
 {
     unsigned char *p;
     int r;
     int sum;
     int i;
 
-    p = func_0018DD20(7);
+    p = cpu_level_block(7);
     if (p == 0) {
         return 0;
     }
-    p += D_00415CC0 * 8;
+    p += g_cpu_grade * 8;
     r = (int)((float)njRandom() * 255.0f);
     sum = 0;
     for (i = 0; i < 8; i++) {
@@ -1836,18 +1836,18 @@ int func_0013DF70(void)
     return i;
 }
 
-int func_0013E010(void)
+int cpu_pick_of_three(void)
 {
     unsigned char *p;
     int r;
     int sum;
     int i;
 
-    p = func_0018DD20(8);
+    p = cpu_level_block(8);
     if (p == 0) {
         return 0;
     }
-    p += D_00415CC0 * 3;
+    p += g_cpu_grade * 3;
     r = (int)((float)njRandom() * 255.0f);
     sum = 0;
     for (i = 0; i < 3; i++) {
@@ -1863,26 +1863,26 @@ int func_0013E010(void)
     return i;
 }
 
-int func_0013E0B0(FTR *o)
+int cpu_way(FTR *o)
 {
     int unk0[2];
 
-    if (o->l1164 & 0x20000000) {
+    if (o->flags0 & 0x20000000) {
         return 0;
     }
-    if (o->l1164 & 0x40000000) {
+    if (o->flags0 & 0x40000000) {
         return 1;
     }
     return 2;
 }
 
-int func_0013E0F0(unsigned char c)
+int cpu_step_goes_back(unsigned char c)
 {
     int n;
     int k;
 
-    if (func_0013E750(c, 2) != 0) {
-        n = func_0013D510(c, 2);
+    if (cpu_step_is_kind(c, 2) != 0) {
+        n = cpu_step_number(c, 2);
         k = n / 5;
         if (k == 1 || k == 3) {
             return 1;
@@ -1892,29 +1892,29 @@ int func_0013E0F0(unsigned char c)
     return 2;
 }
 
-int func_0013E170(void)
+int cpu_stage(void)
 {
-    if (D_00415C58 > 7) {
-        D_00415C58 = 7;
+    if (g_cpu_stage_setting > 7) {
+        g_cpu_stage_setting = 7;
     }
-    return D_00415C58;
+    return g_cpu_stage_setting;
 }
 
-int func_0013E1A0(void)
+int cpu_difficulty(void)
 {
-    if (D_00415C50 > 7) {
-        D_00415C50 = 7;
+    if (g_cpu_level_setting > 7) {
+        g_cpu_level_setting = 7;
     }
-    return D_00415C50;
+    return g_cpu_level_setting;
 }
 
-int func_0013E1D0(FTR *o, FTR *b)
+int cpu_guard_needed(FTR *o, FTR *b)
 {
     int r;
     int unk4;
     int cond;
 
-    cond = b->b516;
+    cond = b->doing;
     r = D_003DC870[cond];
     if (r == 0) {
         r = 3;
@@ -1922,17 +1922,17 @@ int func_0013E1D0(FTR *o, FTR *b)
     return r;
 }
 
-int func_0013E200(int k)
+int cpu_chance(int k)
 {
     unsigned char *p;
     int r;
     int lim;
 
-    p = func_0018DCC0(255, 0);
+    p = cpu_odds_block(255, 0);
     if (p == 0) {
         return 0;
     }
-    p += D_00415CC0 * 9 + k;
+    p += g_cpu_grade * 9 + k;
     r = (int)(njRandom() * 256.0f);
     lim = p[0];
     if (r > lim) {
@@ -1941,18 +1941,18 @@ int func_0013E200(int k)
     return 1;
 }
 
-int func_0013E280(int k, int n)
+int cpu_pick(int k, int n)
 {
     unsigned char *p;
     int r;
     int sum;
     int i;
 
-    p = func_0018DCC0(255, k);
+    p = cpu_odds_block(255, k);
     if (p == 0) {
         return 0;
     }
-    p += D_00415CC0 * n;
+    p += g_cpu_grade * n;
     r = (int)(njRandom() * 256.0f);
     sum = 0;
     for (i = 0; i < n; i++) {
@@ -1968,7 +1968,7 @@ int func_0013E280(int k, int n)
     return i;
 }
 
-int func_0013E340(FTR *b)
+int cpu_guard_height_pick(FTR *b)
 {
     int high;
     int cond;
@@ -1977,7 +1977,7 @@ int func_0013E340(FTR *b)
     int r;
     int sum;
 
-    cond = b->b516;
+    cond = b->doing;
     high = D_003DC970[cond];
     switch (high) {
     case 1:
@@ -2014,7 +2014,7 @@ int func_0013E340(FTR *b)
     return i;
 }
 
-int func_0013E440(int n)
+int cpu_wait_time(int n)
 {
     int r;
     int a;
@@ -2037,96 +2037,96 @@ int func_0013E440(int n)
     return r;
 }
 
-int func_0013E4F0(void)
+int cpu_odds_last(void)
 {
     unsigned char *p;
     int unk0[2];
 
-    p = func_0018DCC0(255, 0);
+    p = cpu_odds_block(255, 0);
     if (p == 0) {
         return 0;
     }
-    p += D_00415CC0 * 9 + 8;
+    p += g_cpu_grade * 9 + 8;
     return p[0];
 }
 
-unsigned char func_0013E540(FTR *o)
+unsigned char cpu_rival_action(FTR *o)
 {
     int r;
 
-    if (o->l572 & 16) {
-        r = D_00415CA8->b516;
+    if (o->cpu_reacted & 16) {
+        r = D_00415CA8->doing;
         if (r >= 151 && r <= 152) {
-            r = func_0013E5E0(o);
+            r = cpu_rival_action_now(o);
         }
     } else {
-        r = func_0013E5E0(o);
+        r = cpu_rival_action_now(o);
     }
-    if (r == 245 && !((short)func_001601A0(&o->b616))) {
+    if (r == 245 && !((short)motion_is_over(&o->b616))) {
         r = 255;
     }
     return r;
 }
 
-unsigned char func_0013E5E0(FTR *o)
+unsigned char cpu_rival_action_now(FTR *o)
 {
     FTR *q;
     int r;
     int cond;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return;
     }
-    if (o->l568 & 32) {
-        cond = o->b516;
+    if (o->cpu_flags & 32) {
+        cond = o->doing;
         if (cond >= 160 && cond <= 169) {
             r = cond + 80;
         } else if (cond == 21) {
             r = 253;
         } else {
-            r = q->b516;
+            r = q->doing;
         }
     } else {
-        r = q->b516;
-        if (func_0013DD00(o) == 0 && !(q->l1172 & 1)) {
-            o->p520 = 0;
-            PORT_ONLY(return 0;)        /* what func_0013DD00 gave */
+        r = q->doing;
+        if (cpu_rival_near(o) == 0 && !(q->flags2 & 1)) {
+            o->cpu_script = 0;
+            PORT_ONLY(return 0;)        /* what cpu_rival_near gave */
             return;
         }
     }
     return r;
 }
 
-unsigned char func_0013E6A0(unsigned char c)
+unsigned char attack_guard_kind(unsigned char c)
 {
     return D_003DC870[c];
 }
 
-unsigned char func_0013E6C0(int side)
+unsigned char team_members_out(int side)
 {
     int n;
 
-    n = func_0018A520(side);
+    n = team_members_left(side);
     return 3 - n;
 }
 
-unsigned char func_0013E6F0(FTR *o, FTR *q)
+unsigned char cpu_match_level(FTR *o, FTR *q)
 {
     unsigned char *p;
     int n;
 
     n = 48;
-    p = func_0018DD20(6);
+    p = cpu_level_block(6);
     if (p == 0) {
         return 0;
     }
-    p += o->w234 * n;
-    p += q->w234;
+    p += o->chr * n;
+    p += q->chr;
     return p[0];
 }
 
-int func_0013E750(unsigned char c, int k)
+int cpu_step_is_kind(unsigned char c, int k)
 {
     if (k == 0) {
         if (c <= D_003DCB70[k]) {
@@ -2143,171 +2143,171 @@ int func_0013E750(unsigned char c, int k)
     return 0;
 }
 
-int func_0013E7F0(FTR *o, unsigned char dir)
+int cpu_change_possible(FTR *o, unsigned char dir)
 {
     unsigned char r;
 
     r = 255;
-    r = func_0018A9F0(o, dir);
+    r = change_when_hit_allowed(o, dir);
     if (r != 255) {
         return 1;
     }
-    r = func_0018AB50(o, dir);
+    r = change_in_pose_allowed(o, dir);
     if (r != 255) {
         return 1;
     }
     return 0;
 }
 
-int func_0013E850(FTR *o)
+int cpu_change_in_combo_possible(FTR *o)
 {
     unsigned char r;
 
     r = 255;
-    r = func_0018A8C0(o, 0);
+    r = change_in_combo_allowed(o, 0);
     if (r != 255) {
         return 1;
     }
-    r = func_0018A8C0(o, 1);
+    r = change_in_combo_allowed(o, 1);
     if (r != 255) {
         return 1;
     }
     return 0;
 }
 
-int func_0013E8B0(FTR *o, FTR *q, int near, int far)
+int cpu_corner(FTR *o, FTR *q, int near, int far)
 {
-    if (o->w0 <= (D_0092F118.left + near) && q->w0 <= (D_0092F118.left + near) && q->w0 < o->w0) {
+    if (o->x <= (g_stage_limits.left + near) && q->x <= (g_stage_limits.left + near) && q->x < o->x) {
         return 2;
     }
-    if (o->w0 <= (D_0092F118.left + far) && q->w0 <= (D_0092F118.left + far) && o->w0 < q->w0) {
+    if (o->x <= (g_stage_limits.left + far) && q->x <= (g_stage_limits.left + far) && o->x < q->x) {
         return 1;
     }
-    if (o->w0 >= (D_0092F118.right - near) && q->w0 >= (D_0092F118.right - near) && o->w0 < q->w0) {
+    if (o->x >= (g_stage_limits.right - near) && q->x >= (g_stage_limits.right - near) && o->x < q->x) {
         return 2;
     }
-    if (o->w0 >= (D_0092F118.right - far) && q->w0 >= (D_0092F118.right - far) && q->w0 < o->w0) {
+    if (o->x >= (g_stage_limits.right - far) && q->x >= (g_stage_limits.right - far) && q->x < o->x) {
         return 1;
     }
     return 0;
 }
 
-void func_0013E9A0(FTR *o)
+void cpu_flags_note(FTR *o)
 {
     FTR *q;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (!q) {
         return;
     }
-    if (o->l1172 & 0x80000) {
-        o->l568 |= 1;
+    if (o->flags2 & 0x80000) {
+        o->cpu_flags |= 1;
     }
-    if (o->l1172 & 0x1000000) {
-        o->l568 |= 0x20000;
+    if (o->flags2 & 0x1000000) {
+        o->cpu_flags |= 0x20000;
     }
-    if (q->l1172 & 512) {
-        o->l568 |= 2;
+    if (q->flags2 & 512) {
+        o->cpu_flags |= 2;
     }
-    if (o->l1172 & 0x20000) {
-        o->l568 |= 4;
+    if (o->flags2 & 0x20000) {
+        o->cpu_flags |= 4;
     }
-    if (q->l1328 & 65536) {
-        o->l568 |= 16;
+    if (q->throw_flags & 65536) {
+        o->cpu_flags |= 16;
     }
-    if (o->l1176 & 32) {
-        if (o->w548 != o->w236) {
-            o->l572 &= ~4096;
+    if (o->flags3 & 32) {
+        if (o->w548 != o->action) {
+            o->cpu_reacted &= ~4096;
         }
-        if (o->l572 & 0x20000) {
-            if (o->w236 == o->w588 || !o->w588) {
-                if (!(o->l572 & 4096)) {
-                    o->l568 |= 16384;
-                    o->w548 = o->w236;
-                    o->w588 = 0;
-                    o->l572 &= ~0x20000;
+        if (o->cpu_reacted & 0x20000) {
+            if (o->action == o->cpu_move || !o->cpu_move) {
+                if (!(o->cpu_reacted & 4096)) {
+                    o->cpu_flags |= 16384;
+                    o->w548 = o->action;
+                    o->cpu_move = 0;
+                    o->cpu_reacted &= ~0x20000;
                 }
-            } else if (o->w236) {
+            } else if (o->action) {
                 if (o->b607 > 10) {
-                    o->p520 = 0;
+                    o->cpu_script = 0;
                 }
                 o->b607++;
             }
         }
-        o->l572 |= 4096;
+        o->cpu_reacted |= 4096;
     } else {
-        o->l572 &= ~4096;
+        o->cpu_reacted &= ~4096;
     }
 }
 
-int func_0013EB50(int n, FTR *o)
+int cpu_ask_result(int n, FTR *o)
 {
     FTR *q;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
     switch (n) {
     case 0:
-        if (o->l568 & 1) {
-            o->w564 &= 65534;
+        if (o->cpu_flags & 1) {
+            o->cpu_failed &= 65534;
             return 1;
         }
         break;
     case 1:
-        if (o->l568 & 2) {
-            o->w564 &= 65534;
+        if (o->cpu_flags & 2) {
+            o->cpu_failed &= 65534;
             return 1;
         }
         break;
     case 2:
-        if (o->l568 & 4) {
-            o->w564 &= 65534;
+        if (o->cpu_flags & 4) {
+            o->cpu_failed &= 65534;
             return 1;
         }
         break;
     case 3:
-        if (o->l568 & 16) {
-            o->w564 &= 65534;
+        if (o->cpu_flags & 16) {
+            o->cpu_failed &= 65534;
             return 1;
         }
         break;
     case 4:
-        if (o->l568 & 1) {
-            o->w564 |= 1;
+        if (o->cpu_flags & 1) {
+            o->cpu_failed |= 1;
             return 0;
         }
         break;
     case 5:
-        if (o->l568 & 2) {
-            o->w564 |= 1;
+        if (o->cpu_flags & 2) {
+            o->cpu_failed |= 1;
             return 0;
         }
         break;
     case 6:
-        if (o->l568 & 4) {
-            o->w564 |= 1;
+        if (o->cpu_flags & 4) {
+            o->cpu_failed |= 1;
             return 0;
         }
         break;
     case 7:
-        if (o->l568 & 16) {
-            o->w564 |= 1;
+        if (o->cpu_flags & 16) {
+            o->cpu_failed |= 1;
             return 0;
         }
         break;
     }
     if (n < 4) {
-        o->w564 |= 1;
+        o->cpu_failed |= 1;
         return 0;
     } else {
-        o->w564 &= 65534;
+        o->cpu_failed &= 65534;
         return 0;
     }
 }
 
-int func_0013ED10(int n, FTR *o)
+int cpu_ask_gauge(int n, FTR *o)
 {
     int which;
     int lim;
@@ -2320,47 +2320,47 @@ int func_0013ED10(int n, FTR *o)
         which = 1;
         lim = (n - 4) * 112;
     }
-    mine = (o->l220 & 12) >> 2;
-    if (teams[mine].l56[which] >= lim) {
-        o->w564 &= 65533;
+    mine = (o->id & 12) >> 2;
+    if (teams[mine].gauge[which] >= lim) {
+        o->cpu_failed &= 65533;
         return 1;
     }
-    o->w564 |= 2;
+    o->cpu_failed |= 2;
     return 0;
 }
 
-int func_0013EDB0(int n, FTR *o)
+int cpu_ask_member_ready(int n, FTR *o)
 {
     int mine;
 
     if (n == 0) {
-        if (!((short)func_0018B420(o->l220))) {
-            o->w564 |= 128;
+        if (!((short)change_wait_over(o->id))) {
+            o->cpu_failed |= 128;
             return 0;
         }
     } else {
-        mine = (o->l220 & 12) >> 2;
+        mine = (o->id & 12) >> 2;
         if (teams[mine].w46[teams[mine].b3] > 0) {
-            o->w564 |= 128;
+            o->cpu_failed |= 128;
             return 0;
         }
     }
-    o->w564 &= 65407;
+    o->cpu_failed &= 65407;
     return 1;
 }
 
-int func_0013EE70(int n, FTR *o)
+int cpu_ask_chance(int n, FTR *o)
 {
     int r;
     int range;
 
-    if (o->l568 & 8) {
-        if (o->w564 & 4) {
+    if (o->cpu_flags & 8) {
+        if (o->cpu_failed & 4) {
             return 0;
         }
         return 1;
     } else {
-        o->l568 |= 8;
+        o->cpu_flags |= 8;
         if (n < 4) {
             range = 1 << (n + 1);
         } else {
@@ -2369,18 +2369,18 @@ int func_0013EE70(int n, FTR *o)
         r = (int)((njRandom() * (float)range));
         if (n < 4) {
             if (r == 0) {
-                o->w564 &= 65531;
+                o->cpu_failed &= 65531;
                 return 1;
             } else {
-                o->w564 |= 4;
+                o->cpu_failed |= 4;
                 return 0;
             }
         } else {
             if (r == 0) {
-                o->w564 |= 4;
+                o->cpu_failed |= 4;
                 return 0;
             } else {
-                o->w564 &= 65531;
+                o->cpu_failed &= 65531;
                 return 1;
             }
         }
@@ -2388,282 +2388,282 @@ int func_0013EE70(int n, FTR *o)
     }
 }
 
-int func_0013EF70(int n, FTR *o)
+int cpu_ask_life(int n, FTR *o)
 {
     FTR *q;
     int mine;
     int his;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    mine = (short)func_0018A210(o->l220);
-    his = (short)func_0018A210(q->l220);
+    mine = (short)member_life(o->id);
+    his = (short)member_life(q->id);
     switch (n) {
     case 0:
         if (mine > his) {
-            o->w564 |= 8;
+            o->cpu_failed |= 8;
             return 0;
         }
         break;
     case 1:
         if (mine < his) {
-            o->w564 |= 8;
+            o->cpu_failed |= 8;
             return 0;
         }
         break;
     case 2:
         if (mine < 84) {
-            o->w564 |= 8;
+            o->cpu_failed |= 8;
             return 0;
         }
         break;
     case 3:
         if (mine < 56) {
-            o->w564 |= 8;
+            o->cpu_failed |= 8;
             return 0;
         }
         break;
     case 4:
         if (mine < 28) {
-            o->w564 |= 8;
+            o->cpu_failed |= 8;
             return 0;
         }
         break;
     case 5:
         if (mine >= 84) {
-            o->w564 |= 8;
+            o->cpu_failed |= 8;
             return 0;
         }
         break;
     case 6:
         if (mine >= 56) {
-            o->w564 |= 8;
+            o->cpu_failed |= 8;
             return 0;
         }
         break;
     case 7:
         if (mine >= 28) {
-            o->w564 |= 8;
+            o->cpu_failed |= 8;
             return 0;
         }
         break;
     }
-    o->w564 &= 65527;
+    o->cpu_failed &= 65527;
     return 1;
 }
 
-int func_0013F120(int n, FTR *o)
+int cpu_ask_member(int n, FTR *o)
 {
     int side;
     int k;
     FTR *q;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
     if (n < 2) {
         if (!n) {
-            side = (o->l220 & 12) >> 2;
+            side = (o->id & 12) >> 2;
         } else {
-            side = (q->l220 & 12) >> 2;
+            side = (q->id & 12) >> 2;
         }
         if (!D_0092F35A) {
-            if (teams[side].b1 != teams[side].b3) {
-                o->w564 |= 16;
+            if (teams[side].on_floor != teams[side].b3) {
+                o->cpu_failed |= 16;
                 return 0;
             } else {
-                o->w564 &= 65519;
+                o->cpu_failed &= 65519;
                 return 1;
             }
         } else {
-            o->w564 &= 65519;
+            o->cpu_failed &= 65519;
             return 1;
         }
     } else {
         if (n < 8) {
-            side = (o->l220 & 12) >> 2;
+            side = (o->id & 12) >> 2;
             k = n - 2;
         } else {
-            side = (q->l220 & 12) >> 2;
+            side = (q->id & 12) >> 2;
             k = n - 8;
         }
         switch (k) {
         case 0:
-            if (func_0018A520(side) < 3) {
-                o->w564 |= 32;
+            if (team_members_left(side) < 3) {
+                o->cpu_failed |= 32;
                 return 0;
             }
             break;
         case 1:
-            if (func_0018A520(side) < 2) {
-                o->w564 |= 32;
+            if (team_members_left(side) < 2) {
+                o->cpu_failed |= 32;
                 return 0;
             }
             break;
         case 2:
-            if (func_0018A520(side) < 2) {
-                o->w564 |= 32;
+            if (team_members_left(side) < 2) {
+                o->cpu_failed |= 32;
                 return 0;
             }
             break;
         case 3:
-            if (func_0018A520(side) >= 3) {
-                o->w564 |= 32;
+            if (team_members_left(side) >= 3) {
+                o->cpu_failed |= 32;
                 return 0;
             }
             break;
         case 4:
-            if (func_0018A520(side) >= 2) {
-                o->w564 |= 32;
+            if (team_members_left(side) >= 2) {
+                o->cpu_failed |= 32;
                 return 0;
             }
             break;
         case 5:
-            if (func_0018A520(side) >= 2) {
-                o->w564 |= 32;
+            if (team_members_left(side) >= 2) {
+                o->cpu_failed |= 32;
                 return 0;
             }
             break;
         }
-        o->w564 &= 65503;
+        o->cpu_failed &= 65503;
         return 1;
     }
 }
 
-int func_0013F360(int n, FTR *o)
+int cpu_ask_time(int n, FTR *o)
 {
     int time;
 
-    time = D_00415C60;
+    time = g_cpu_time;
     switch (n) {
     case 0:
         if (time > 50) {
-            o->w564 |= 64;
+            o->cpu_failed |= 64;
             return 0;
         }
         break;
     case 1:
         if (time > 40) {
-            o->w564 |= 64;
+            o->cpu_failed |= 64;
             return 0;
         }
         break;
     case 2:
         if (time > 30) {
-            o->w564 |= 64;
+            o->cpu_failed |= 64;
             return 0;
         }
         break;
     case 3:
         if (time > 20) {
-            o->w564 |= 64;
+            o->cpu_failed |= 64;
             return 0;
         }
         break;
     case 4:
         if (time > 10) {
-            o->w564 |= 64;
+            o->cpu_failed |= 64;
             return 0;
         }
         break;
     }
-    o->w564 &= 65471;
+    o->cpu_failed &= 65471;
     return 1;
 }
 
-int func_0013F450(int n, FTR *o)
+int cpu_ask_state(int n, FTR *o)
 {
     switch (n) {
     case 0:
-        if (o->l1168 & 8192) {
-            o->l568 |= 256;
+        if (o->flags1 & 8192) {
+            o->cpu_flags |= 256;
             return 1;
         }
         break;
     case 1:
-        if (!(o->l1168 & 2)) {
-            o->l568 |= 256;
+        if (!(o->flags1 & 2)) {
+            o->cpu_flags |= 256;
             return 1;
         }
         break;
     case 2:
         if (o->b642 != 0) {
-            o->l568 |= 256;
+            o->cpu_flags |= 256;
             return 1;
         }
         break;
     case 3:
         if (o->b641 & 16) {
-            o->l568 |= 256;
+            o->cpu_flags |= 256;
             return 1;
         }
         break;
     case 4:
-        if (o->l28 < 0) {
-            o->l568 |= 256;
+        if (o->vy < 0) {
+            o->cpu_flags |= 256;
             return 1;
         }
         break;
     case 5:
-        if (!(o->l1168 & 8192)) {
-            o->l568 |= 256;
+        if (!(o->flags1 & 8192)) {
+            o->cpu_flags |= 256;
             return 1;
         }
         break;
     }
-    o->l568 &= ~256;
+    o->cpu_flags &= ~256;
     return 0;
 }
 
-int func_0013F570(int n, FTR *o)
+int cpu_ask_combo(int n, FTR *o)
 {
     switch (n) {
     case 0:
-        if (o->l568 & 0x20000) {
-            o->w564 &= 65279;
+        if (o->cpu_flags & 0x20000) {
+            o->cpu_failed &= 65279;
             return 1;
         } else {
-            o->w564 |= 256;
+            o->cpu_failed |= 256;
             return 0;
         }
         break;
     case 1:
-        if (o->l568 & 0x20000) {
-            o->w564 |= 256;
+        if (o->cpu_flags & 0x20000) {
+            o->cpu_failed |= 256;
             return 0;
         } else {
-            o->w564 &= 65279;
+            o->cpu_failed &= 65279;
             return 0;
         }
         break;
     }
 }
 
-int func_0013F600(int n, FTR *o)
+int cpu_ask_waited(int n, FTR *o)
 {
-    if (!(o->l568 & 4096)) {
-        o->l568 |= 4096;
-        o->w556 += func_0013E440(n);
+    if (!(o->cpu_flags & 4096)) {
+        o->cpu_flags |= 4096;
+        o->w556 += cpu_wait_time(n);
     }
-    if (o->w556 > o->w552) {
+    if (o->w556 > o->cpu_since) {
         return 1;
     }
-    o->l568 &= ~4096;
+    o->cpu_flags &= ~4096;
     return 0;
 }
 
-int func_0013F680(void)
+int cpu_wait_of_level(void)
 {
     unsigned char *p;
     int level;
     int stage;
 
-    stage = func_0013E170();
-    level = func_0013E1A0();
-    p = func_0018DD20(5);
+    stage = cpu_stage();
+    level = cpu_difficulty();
+    p = cpu_level_block(5);
     if (p == 0) {
         return 0;
     }
@@ -2671,14 +2671,14 @@ int func_0013F680(void)
     return p[0];
 }
 
-int func_0013F6E0(FTR *o)
+int cpu_next_step_find(FTR *o)
 {
     int n;
     int k;
 
-    if (!(o->l568 & 32768)) {
-        o->l568 |= 32768;
-        o->p592 = o->p520 + 1;
+    if (!(o->cpu_flags & 32768)) {
+        o->cpu_flags |= 32768;
+        o->p592 = o->cpu_script + 1;
         if (o->p592 == 0) {
             return -1;
         }
@@ -2689,8 +2689,8 @@ int func_0013F6E0(FTR *o)
         if (o->b604 > 10) {
             return -1;
         }
-        k = func_0013D4C0(o->p592[0]);
-        n = func_0013D510(o->p592[0], k);
+        k = cpu_step_kind(o->p592[0]);
+        n = cpu_step_number(o->p592[0], k);
         switch (k) {
         case 0:
         case 2:
@@ -2710,18 +2710,18 @@ int func_0013F6E0(FTR *o)
         case 16:
         case 17:
         case 18:
-            if (D_0035DD60[k](n, o) != 0) {
+            if (g_cpu_asks[k](n, o) != 0) {
                 o->p592++;
                 o->b604++;
                 continue;
             }
             if (k == 12) {
-                o->p520 = 0;
+                o->cpu_script = 0;
             }
             break;
         case 7:
-            o->l568 |= 65536;
-            if (func_0013F600(n, o) != 0) {
+            o->cpu_flags |= 65536;
+            if (cpu_ask_waited(n, o) != 0) {
                 return -1;
             } else {
                 o->p592++;
@@ -2740,7 +2740,7 @@ int func_0013F6E0(FTR *o)
     return -1;
 }
 
-void func_0013F8A0(FTR *o)
+void cpu_next_step_early(FTR *o)
 {
     unsigned char *p;
     int k;
@@ -2751,43 +2751,43 @@ void func_0013F8A0(FTR *o)
     int t554;
     int t552;
 
-    k = func_0013F6E0(o);
+    k = cpu_next_step_find(o);
     p = o->p560;
-    first = o->l532;
-    timer = o->w524;
-    flags = o->l568;
+    first = o->cpu_new;
+    timer = o->cpu_timer;
+    flags = o->cpu_flags;
     t554 = o->w554;
-    t552 = o->w552;
-    o->l532 = 1;
+    t552 = o->cpu_since;
+    o->cpu_new = 1;
     if (k >= 0) {
-        n = func_0013D510(p[0], k);
-        D_0035DCC0[k](n, o);
+        n = cpu_step_number(p[0], k);
+        g_cpu_steps[k](n, o);
     } else {
-        o->l532 = first;
-        o->w524 = timer;
+        o->cpu_new = first;
+        o->cpu_timer = timer;
         return;
     }
-    o->l532 = first;
-    o->w524 = timer;
+    o->cpu_new = first;
+    o->cpu_timer = timer;
     o->w554 = t554;
-    o->w552 = t552;
-    o->l568 &= 512;
-    o->l568 |= flags & -513;
-    o->l568 &= ~16384;
-    o->l568 |= 128;
+    o->cpu_since = t552;
+    o->cpu_flags &= 512;
+    o->cpu_flags |= flags & -513;
+    o->cpu_flags &= ~16384;
+    o->cpu_flags |= 128;
     o->w550++;
 }
 
-int func_0013F9B0(FTR *o)
+int cpu_ask_next_kind(FTR *o)
 {
     unsigned char *p;
     unsigned char n;
 
-    p = o->p520 + 1;
-    if (func_0013E750(p[0], 8) == 0) {
+    p = o->cpu_script + 1;
+    if (cpu_step_is_kind(p[0], 8) == 0) {
         return 0;
     }
-    n = func_0013D510(p[0], 8);
+    n = cpu_step_number(p[0], 8);
     switch (n) {
     case 0:
         return 6;
@@ -2805,35 +2805,35 @@ int func_0013F9B0(FTR *o)
     return 0;
 }
 
-void func_0013FA60(int n, FTR *o)
+void cpu_step_stand(int n, FTR *o)
 {
     int port;
     int k;
 
-    if (o->l532 != 0) {
-        o->w524 = 1;
-        o->l532 = 0;
-        o->l568 = 0;
-        o->l544 = 0;
-        o->w554 = o->w552;
-        o->w552 = 0;
+    if (o->cpu_new != 0) {
+        o->cpu_timer = 1;
+        o->cpu_new = 0;
+        o->cpu_flags = 0;
+        o->cpu_waited = 0;
+        o->w554 = o->cpu_since;
+        o->cpu_since = 0;
     }
-    port = func_00171AB0(o->l220);
+    port = pad_of(o->id);
     k = n / 5;
     if (k != 0) {
-        func_0016A220(port, 6, 0, 1);
+        motion_feed(port, 6, 0, 1);
     }
 }
 
 extern int D_01DDE8D0;
 extern int D_01DDE8D8;
-extern unsigned int D_01DFBEE4;
-extern unsigned char D_009E9748;
-extern unsigned char D_009E9720;
-extern unsigned char D_009CB240;
-extern unsigned char D_009CB241;
-extern unsigned char D_009CB244;
-void func_0013FAF0(int how, FTR *o)
+extern unsigned int g_challenge_rules;
+extern unsigned char g_practice_side;
+extern unsigned char g_player_side;
+extern unsigned char g_practice_control;
+extern unsigned char g_practice_dummy_action;
+extern unsigned char g_practice_life;
+void cpu_guard_keep(int how, FTR *o)
 {
     int port;
     FTR *q;
@@ -2848,28 +2848,28 @@ void func_0013FAF0(int how, FTR *o)
 
     found = 0;
     who = 0;
-    port = func_00171AB0(o->l220);
-    q = func_0018A010(o->l220);
+    port = pad_of(o->id);
+    q = rival_of(o->id);
     if (!q) {
         return;
     }
-    side = (q->l220 & 12) >> 2;
+    side = (q->id & 12) >> 2;
     if (how == 1) {
-        func_0016A220(port, 6, 0, 1);
+        motion_feed(port, 6, 0, 1);
     }
-    if (D_009E9780 == 8) {
-        ch = teams[D_009E9748].m[(signed char)teams[D_009E9748].b3].b1;
-        foe = teams[D_009E9748].t104[(signed char)teams[D_009E9748].b3]->work;
+    if (game_mode == 8) {
+        ch = teams[g_practice_side].m[(signed char)teams[g_practice_side].b3].chr;
+        foe = teams[g_practice_side].tasks[(signed char)teams[g_practice_side].b3]->work;
     }
-    if (D_009E9780 == 7) {
-        ch = teams[D_009E9720].m[(signed char)teams[D_009E9720].b3].b1;
-        foe = teams[D_009E9720].t104[(signed char)teams[D_009E9720].b3]->work;
+    if (game_mode == 7) {
+        ch = teams[g_player_side].m[(signed char)teams[g_player_side].b3].chr;
+        foe = teams[g_player_side].tasks[(signed char)teams[g_player_side].b3]->work;
     }
-    if (func_00183570(o, side)) {
+    if (throw_range_members(o, side)) {
         D_01DDE8D0 = 5;
         who = q;
         found = 1;
-        if (D_009E9780 == 7 || D_009E9780 == 8) {
+        if (game_mode == 7 || game_mode == 8) {
             if (ch == 0x1E) {
                 if (*(unsigned short *)((char *)foe + 0x482) == 0x86 || *(unsigned short *)((char *)foe + 0x482) == 0x87) {
                     found = 0;
@@ -2878,7 +2878,7 @@ void func_0013FAF0(int how, FTR *o)
             }
         }
     } else {
-        if (D_009E9780 == 8 && D_009CB240 == 0 && (D_009CB241 == 0 || D_009CB241 == 1) && (D_009CB244 == 1 || D_009CB244 == 3 || D_009CB244 == 5 || D_009CB244 == 6)) {
+        if (game_mode == 8 && g_practice_control == 0 && (g_practice_dummy_action == 0 || g_practice_dummy_action == 1) && (g_practice_life == 1 || g_practice_life == 3 || g_practice_life == 5 || g_practice_life == 6)) {
             if (D_01DDE8D0 > 0) {
                 found = 1;
                 who = q;
@@ -2902,14 +2902,14 @@ void func_0013FAF0(int how, FTR *o)
                     D_01DDE8D0 = 5;
                 }
             }
-        } else if (D_009E9780 == 8 && D_009CB240 == 0 && (D_009CB241 == 0 || D_009CB241 == 1) && D_009CB244 == 2 && D_01DDE8D8 > 0) {
+        } else if (game_mode == 8 && g_practice_control == 0 && (g_practice_dummy_action == 0 || g_practice_dummy_action == 1) && g_practice_life == 2 && D_01DDE8D8 > 0) {
             if (D_01DDE8D0 > 0) {
                 found = 1;
                 who = q;
                 D_01DDE8D0--;
             }
         }
-        if (D_009E9780 == 7 && (D_01DFBEE4 & 0x80)) {
+        if (game_mode == 7 && (g_challenge_rules & 0x80)) {
             if (D_01DDE8D0 > 0) {
                 who = q;
                 found = 1;
@@ -2935,9 +2935,9 @@ void func_0013FAF0(int how, FTR *o)
             }
         }
     }
-    if (func_00183600(o, side)) {
+    if (throw_range_helpers(o, side)) {
         for (i = 0; i < 6; i++) {
-            t = teams[side].t152[i];
+            t = teams[side].helpers[i];
             if (t == 0) {
                 continue;
             }
@@ -2945,17 +2945,17 @@ void func_0013FAF0(int how, FTR *o)
             if (b == 0) {
                 continue;
             }
-            if (b->l1168 & 1) {
-                func_0013DB70(o, b);
-                func_0013E1D0(o, b);
+            if (b->flags1 & 1) {
+                cpu_distance_to(o, b);
+                cpu_guard_needed(o, b);
                 who = b;
                 found = 1;
                 D_01DDE8D0 = 5;
             }
         }
     }
-    if (func_00183690(o, side)) {
-        for (i = 0; i < (D_0092F35B == 1 ? 8 : 16); i++) {
+    if (throw_range_partners(o, side)) {
+        for (i = 0; i < (g_game_settings == 1 ? 8 : 16); i++) {
             t = teams[side].t208[i];
             if (t == 0) {
                 continue;
@@ -2964,24 +2964,24 @@ void func_0013FAF0(int how, FTR *o)
             if (b == 0) {
                 continue;
             }
-            if (b->l1168 & 1) {
-                func_0013DB70(o, b);
-                func_0013E1D0(o, b);
+            if (b->flags1 & 1) {
+                cpu_distance_to(o, b);
+                cpu_guard_needed(o, b);
                 who = b;
                 found = 1;
                 D_01DDE8D0 = 5;
             }
         }
     }
-    if (D_009E9780 == 7 && (D_01DFBEE4 & 0x80)) {
-        if (*(unsigned short *)((char *)foe + 0x482) == 0x3F && !(o->l1168 & 0x2000)) {
+    if (game_mode == 7 && (g_challenge_rules & 0x80)) {
+        if (*(unsigned short *)((char *)foe + 0x482) == 0x3F && !(o->flags1 & 0x2000)) {
             how = 1;
         } else if (ch == 0xB) {
             if (*(unsigned short *)((char *)foe + 0x482) == 0x7F || *(unsigned short *)((char *)foe + 0x482) == 0x80 || *(unsigned short *)((char *)foe + 0x482) == 0x70 || *(unsigned short *)((char *)foe + 0x482) == 0x71) {
                 how = 1;
             }
         } else if (ch == 0x27) {
-            if ((*(unsigned short *)((char *)foe + 0x482) == 0x45 || *(unsigned short *)((char *)foe + 0x482) == 0x46) && !(o->l1168 & 0x2000)) {
+            if ((*(unsigned short *)((char *)foe + 0x482) == 0x45 || *(unsigned short *)((char *)foe + 0x482) == 0x46) && !(o->flags1 & 0x2000)) {
                 how = 1;
             }
         } else if (ch == 0x25) {
@@ -3010,99 +3010,99 @@ void func_0013FAF0(int how, FTR *o)
             }
         }
     }
-    func_0013CD80(o, who);
+    cpu_guard_kind_set(o, who);
     if (!found) {
         return;
     }
-    o->l568 |= 64;
+    o->cpu_flags |= 64;
     switch (how) {
     case 0:
-        o->l572 &= ~128;
-        func_0016A220(port, 8, 0, 1);
+        o->cpu_reacted &= ~128;
+        motion_feed(port, 8, 0, 1);
         break;
     case 1:
-        o->l572 &= ~128;
-        func_0016A220(port, 7, 0, 1);
+        o->cpu_reacted &= ~128;
+        motion_feed(port, 7, 0, 1);
         break;
     case 2:
-        o->l572 |= 128;
-        func_0013CE20(o, who);
+        o->cpu_reacted |= 128;
+        cpu_guard_stick(o, who);
         break;
     }
-    if (o->w524) {
-        o->w524 = 1;
+    if (o->cpu_timer) {
+        o->cpu_timer = 1;
     }
-    o->w554 = o->w552;
-    o->w552 = 0;
+    o->w554 = o->cpu_since;
+    o->cpu_since = 0;
 }
 
-void func_00140350(int n, FTR *o)
+void cpu_step_walk(int n, FTR *o)
 {
     int port;
     int k;
     int c;
 
-    port = func_00171AB0(o->l220);
+    port = pad_of(o->id);
     k = n / 5;
-    if (o->l532 != 0) {
-        c = o->p520[1];
-        if (func_0013E750(c, 6) != 0) {
-            o->w524 = 0;
-            o->l532 = 0;
-            o->l568 = 0;
+    if (o->cpu_new != 0) {
+        c = o->cpu_script[1];
+        if (cpu_step_is_kind(c, 6) != 0) {
+            o->cpu_timer = 0;
+            o->cpu_new = 0;
+            o->cpu_flags = 0;
             return;
         }
         switch (k) {
         case 0:
-            func_0016A220(port, 4, 0, 1);
+            motion_feed(port, 4, 0, 1);
             break;
         case 1:
-            func_0016A220(port, 8, 0, 1);
+            motion_feed(port, 8, 0, 1);
             break;
         case 2:
-            if (!(o->l1164 & 0x80000) && !(o->l1164 & 0x100000) && !(o->l1164 & 0x200000)) {
-                func_0016A220(port, 35, 0, 1);
+            if (!(o->flags0 & 0x80000) && !(o->flags0 & 0x100000) && !(o->flags0 & 0x200000)) {
+                motion_feed(port, 35, 0, 1);
             } else {
-                func_0016A220(port, 4, 0, 1);
+                motion_feed(port, 4, 0, 1);
             }
             break;
         case 3:
-            if (!(o->l1164 & 0x400000)) {
-                func_0016A220(port, 36, 0, 1);
+            if (!(o->flags0 & 0x400000)) {
+                motion_feed(port, 36, 0, 1);
             }
             break;
         }
-        o->w524 = 1;
-        o->l532 = 0;
-        o->l568 = 0;
-        o->l544 = 0;
-        o->w554 = o->w552;
-        o->w552 = 0;
+        o->cpu_timer = 1;
+        o->cpu_new = 0;
+        o->cpu_flags = 0;
+        o->cpu_waited = 0;
+        o->w554 = o->cpu_since;
+        o->cpu_since = 0;
     } else {
         switch (k) {
         case 0:
-            func_0016A220(port, 4, 0, 1);
+            motion_feed(port, 4, 0, 1);
             break;
         case 1:
-            func_0016A220(port, 8, 0, 1);
+            motion_feed(port, 8, 0, 1);
             break;
         case 2:
-            if (o->l1164 & 0x80000 || o->l1164 & 0x100000 || o->l1164 & 0x200000) {
-                func_0016A220(port, 4, 0, 1);
+            if (o->flags0 & 0x80000 || o->flags0 & 0x100000 || o->flags0 & 0x200000) {
+                motion_feed(port, 4, 0, 1);
             }
             break;
         }
     }
 }
 
-void func_00140580(int n, FTR *o)
+void cpu_step_jump(int n, FTR *o)
 {
     int port;
     int how;
     int k;
     int ch;
 
-    port = func_00171AB0(o->l220);
+    port = pad_of(o->id);
     how = n / 3;
     k = n % 3;
     switch (k) {
@@ -3116,101 +3116,101 @@ void func_00140580(int n, FTR *o)
         ch = 9;
         break;
     }
-    if (o->l532 != 0 && !(o->l1168 & 8192)) {
+    if (o->cpu_new != 0 && !(o->flags1 & 8192)) {
         switch (how) {
         case 0:
         case 1:
-            func_0016A220(port, 0, 0, 1);
-            func_0016A220(port, ch, 0, 1);
-            o->l568 = 0;
+            motion_feed(port, 0, 0, 1);
+            motion_feed(port, ch, 0, 1);
+            o->cpu_flags = 0;
             break;
         case 2:
         case 3:
-            func_0016A220(port, 0, 0, 1);
-            func_0016A220(port, 48, 0, 1);
-            func_0016A220(port, ch, 0, 1);
+            motion_feed(port, 0, 0, 1);
+            motion_feed(port, 48, 0, 1);
+            motion_feed(port, ch, 0, 1);
             break;
         }
-        o->w524 = 6;
-        o->l532 = 0;
-        o->l544 = 0;
-        o->w554 = o->w552;
-        o->w552 = 0;
+        o->cpu_timer = 6;
+        o->cpu_new = 0;
+        o->cpu_waited = 0;
+        o->w554 = o->cpu_since;
+        o->cpu_since = 0;
     } else if (how == 0 || how == 3) {
-        func_0016A220(port, 0, 0, 1);
-        func_0016A220(port, ch, 0, 1);
+        motion_feed(port, 0, 0, 1);
+        motion_feed(port, ch, 0, 1);
     }
 }
 
-void func_00140740(int n, FTR *o)
+void cpu_step_normal(int n, FTR *o)
 {
-    func_00140750(n, o);
+    cpu_normal_input(n, o);
 }
 
-void func_00140750(int n, FTR *o)
+void cpu_normal_input(int n, FTR *o)
 {
     int port;
 
-    port = func_00171AB0(o->l220);
-    if (o->l532 != 0) {
-        o->l572 |= 0x20000;
-        o->w588 = 0;
-        o->w554 = o->w552;
-        o->w552 = 0;
-        func_0016A220(port, 0, 0, 1);
+    port = pad_of(o->id);
+    if (o->cpu_new != 0) {
+        o->cpu_reacted |= 0x20000;
+        o->cpu_move = 0;
+        o->w554 = o->cpu_since;
+        o->cpu_since = 0;
+        motion_feed(port, 0, 0, 1);
         switch (n) {
         case 0:
-            func_0016A220(port, 4, 1024, 1);
+            motion_feed(port, 4, 1024, 1);
             break;
         case 1:
-            func_0016A220(port, 4, 2048, 1);
+            motion_feed(port, 4, 2048, 1);
             break;
         case 2:
-            func_0016A220(port, 0, 8192, 1);
+            motion_feed(port, 0, 8192, 1);
             break;
         case 3:
         case 6:
-            func_0016A220(port, 4, 768, 1);
+            motion_feed(port, 4, 768, 1);
             break;
         case 4:
         case 7:
-            func_0016A220(port, 8, 768, 1);
+            motion_feed(port, 8, 768, 1);
             break;
         case 5:
         case 8:
-            func_0016A220(port, 0, 4096, 1);
+            motion_feed(port, 0, 4096, 1);
             break;
         case 9:
-            func_0016A220(port, 0, 1280, 1);
+            motion_feed(port, 0, 1280, 1);
             break;
         case 10:
-            func_0016A220(port, 0, 2560, 1);
+            motion_feed(port, 0, 2560, 1);
             break;
         }
-        o->w524 = 2;
-        o->l532 = 0;
-        o->l568 = 0;
+        o->cpu_timer = 2;
+        o->cpu_new = 0;
+        o->cpu_flags = 0;
     }
-    if (o->l544 != 0) {
-        o->l568 = 0;
-        o->l544 = 0;
+    if (o->cpu_waited != 0) {
+        o->cpu_flags = 0;
+        o->cpu_waited = 0;
     }
 }
 
-void func_001408F0(int n, FTR *o)
+void cpu_step_button(int n, FTR *o)
 {
     int port;
     int btn;
     int how;
     int ch;
 
-    if (o->l532 != 0) {
-        port = func_00171AB0(o->l220);
+    if (o->cpu_new != 0) {
+        port = pad_of(o->id);
         if (n == 0) {
-            o->l572 |= 0x20000;
-            o->w588 = 0;
-            o->w584 = 0;
-            o->w586 = 0;
+            o->cpu_reacted |= 0x20000;
+            o->cpu_move = 0;
+            o->cpu_buttons = 0;
+            o->cpu_direction = 0;
         } else {
             how = (n - 1) / 5;
             btn = (n - 1) % 5;
@@ -3219,85 +3219,85 @@ void func_001408F0(int n, FTR *o)
             } else {
                 ch = 6;
             }
-            o->l572 |= 0x20000;
-            o->w588 = 0;
-            o->w554 = o->w552;
-            o->w552 = 0;
-            func_0016A220(port, ch, 0, 1);
+            o->cpu_reacted |= 0x20000;
+            o->cpu_move = 0;
+            o->w554 = o->cpu_since;
+            o->cpu_since = 0;
+            motion_feed(port, ch, 0, 1);
             switch (btn) {
             case 0:
-                func_0016A220(port, ch, 256, 1);
+                motion_feed(port, ch, 256, 1);
                 break;
             case 1:
-                func_0016A220(port, ch, 512, 1);
+                motion_feed(port, ch, 512, 1);
                 break;
             case 2:
-                func_0016A220(port, ch, 1024, 1);
+                motion_feed(port, ch, 1024, 1);
                 break;
             case 3:
-                func_0016A220(port, ch, 2048, 1);
+                motion_feed(port, ch, 2048, 1);
                 break;
             case 4:
-                func_0016A220(port, ch, 4096, 1);
+                motion_feed(port, ch, 4096, 1);
                 break;
             }
         }
-        o->w524 = 2;
-        o->l532 = 0;
-        o->l568 = 0;
-        o->l568 |= 512;
+        o->cpu_timer = 2;
+        o->cpu_new = 0;
+        o->cpu_flags = 0;
+        o->cpu_flags |= 512;
     }
-    if (o->l544 != 0) {
-        o->l568 = 0;
-        o->l544 = 0;
+    if (o->cpu_waited != 0) {
+        o->cpu_flags = 0;
+        o->cpu_waited = 0;
     }
 }
 
-void func_00140AB0(int n, FTR *o)
+void cpu_step_until_distance(int n, FTR *o)
 {
-    if (func_00141510(6, n, o) != 0) {
+    if (cpu_over_distance(6, n, o) != 0) {
         return;
     }
-    func_00140F50(n, o, 1);
+    cpu_step_repeat(n, o, 1);
 }
 
-void func_00140B10(int n, FTR *o)
+void cpu_step_wait(int n, FTR *o)
 {
     int unk4[3];
     int t;
 
-    if (o->l544) {
-        o->l532 = 1;
+    if (o->cpu_waited) {
+        o->cpu_new = 1;
     }
-    if (o->l532) {
-        t = func_0013E440(n);
-        if (o->l568 & 65536) {
-            o->w524 = t - o->w554;
+    if (o->cpu_new) {
+        t = cpu_wait_time(n);
+        if (o->cpu_flags & 65536) {
+            o->cpu_timer = t - o->w554;
             o->w554 -= t;
             if (o->w554 < 0) {
                 o->w554 = 0;
             }
             if (!o->w554) {
-                o->l568 = 0;
+                o->cpu_flags = 0;
             } else {
-                o->l568 &= 65536;
+                o->cpu_flags &= 65536;
             }
         } else {
-            o->w524 = t;
-            o->l568 = 0;
+            o->cpu_timer = t;
+            o->cpu_flags = 0;
         }
-        o->l532 = 0;
+        o->cpu_new = 0;
         o->l536 = 1;
-        o->l544 = 0;
+        o->cpu_waited = 0;
     }
-    if (o->w524 >= 0) {
-        func_00140F50(n, o, 0);
+    if (o->cpu_timer >= 0) {
+        cpu_step_repeat(n, o, 0);
     } else {
-        o->w524 = 0;
+        o->cpu_timer = 0;
     }
 }
 
-void func_00140C00(int n, FTR *o)
+void cpu_step_special(int n, FTR *o)
 {
     unsigned char *p;
     int port;
@@ -3305,54 +3305,54 @@ void func_00140C00(int n, FTR *o)
     int hold;
     int unk0;
 
-    if (o->l544 != 0) {
-        o->l568 &= 65536;
-        o->l544 = 0;
+    if (o->cpu_waited != 0) {
+        o->cpu_flags &= 65536;
+        o->cpu_waited = 0;
         return;
     }
-    if (o->l572 & 65536) {
+    if (o->cpu_reacted & 65536) {
         return;
     }
-    if (o->l532 != 0) {
-        port = func_00171AB0(o->l220);
-        p = func_0018DC80(o->l220, o->w234, o->b247, 1);
+    if (o->cpu_new != 0) {
+        port = pad_of(o->id);
+        p = cpu_character_block(o->id, o->chr, o->form, 1);
         if (p == 0) {
             return;
         }
         p += n;
         mv = p[0] & 127;
-        func_0016A220(port, 0, 0, 16);
-        func_0016A050(port, o->w234, mv);
-        o->w588 = func_0016A650(port, o->w234, mv, 2);
-        o->l572 |= 0x20000;
-        o->l532 = 0;
-        o->l568 = 0;
-        o->w554 = o->w552;
-        o->w552 = 0;
-        o->w584 = 0;
-        o->w586 = 0;
-        o->w524 = 2;
+        motion_feed(port, 0, 0, 16);
+        cpu_command_feed(port, o->chr, mv);
+        o->cpu_move = command_field(port, o->chr, mv, 2);
+        o->cpu_reacted |= 0x20000;
+        o->cpu_new = 0;
+        o->cpu_flags = 0;
+        o->w554 = o->cpu_since;
+        o->cpu_since = 0;
+        o->cpu_buttons = 0;
+        o->cpu_direction = 0;
+        o->cpu_timer = 2;
     } else {
-        o->w552++;
+        o->cpu_since++;
     }
-    if (!(o->l568 & 8192)) {
-        port = func_00171AB0(o->l220);
-        p = func_0018DC80(o->l220, o->w234, o->b247, 1);
+    if (!(o->cpu_flags & 8192)) {
+        port = pad_of(o->id);
+        p = cpu_character_block(o->id, o->chr, o->form, 1);
         if (p == 0) {
             return;
         }
         p += n;
         mv = p[0] & 127;
         hold = p[0] >> 7;
-        if (hold != 0 && o->l568 & 16384) {
-            o->l568 |= 8192;
-            o->w584 = func_0016A650(port, o->w234, mv, 0);
-            o->w586 = func_0016A650(port, o->w234, mv, 1);
+        if (hold != 0 && o->cpu_flags & 16384) {
+            o->cpu_flags |= 8192;
+            o->cpu_buttons = command_field(port, o->chr, mv, 0);
+            o->cpu_direction = command_field(port, o->chr, mv, 1);
         }
     }
 }
 
-void func_00140DD0(int n, FTR *o)
+void cpu_step_random(int n, FTR *o)
 {
     unsigned short *p;
     int unk64;
@@ -3363,13 +3363,13 @@ void func_00140DD0(int n, FTR *o)
     int mine;
     int unk0[11];
 
-    if (o->l544 != 0) {
-        o->l568 = 0;
-        o->l544 = 0;
+    if (o->cpu_waited != 0) {
+        o->cpu_flags = 0;
+        o->cpu_waited = 0;
     }
-    if (o->l532 != 0) {
-        mine = (o->l220 & 12) >> 2;
-        p = func_0018DC80(o->l220, o->w234, o->b247, 2);
+    if (o->cpu_new != 0) {
+        mine = (o->id & 12) >> 2;
+        p = cpu_character_block(o->id, o->chr, o->form, 2);
         if (p == 0) {
             return;
         }
@@ -3384,40 +3384,40 @@ void func_00140DD0(int n, FTR *o)
             p++;
         }
         cmd = p[0] >> 8;
-        o->l568 = 0;
+        o->cpu_flags = 0;
         if (cmd < 2) {
             n = cmd * 5 + 10;
-            func_00140350(n, o);
+            cpu_step_walk(n, o);
         } else if (cmd < 8) {
             n = cmd - 2;
-            func_00140740(n, o);
+            cpu_step_normal(n, o);
         } else if (cmd < 10) {
             n = cmd + 1;
-            func_00140740(n, o);
+            cpu_step_normal(n, o);
         } else if (cmd < 20) {
             n = cmd - 9;
-            func_001408F0(n, o);
+            cpu_step_button(n, o);
         } else {
             n = cmd - 20;
-            func_00140C00(n, o);
+            cpu_step_special(n, o);
         }
         o->b596 = cmd;
-        o->l532 = 0;
-        o->w524 = 1;
+        o->cpu_new = 0;
+        o->cpu_timer = 1;
     } else {
         if (o->b596 >= 20) {
             n = o->b596 - 20;
-            func_00140C00(n, o);
+            cpu_step_special(n, o);
         }
         return;
     }
 }
 
-void func_00140F40(int n, FTR *o)
+void cpu_step_none(int n, FTR *o)
 {
 }
 
-void func_00140F50(int n, FTR *o, int any)
+void cpu_step_repeat(int n, FTR *o, int any)
 {
     unsigned char c;
     int first;
@@ -3427,22 +3427,22 @@ void func_00140F50(int n, FTR *o, int any)
     int ok;
     int t554;
 
-    first = o->l532;
-    o->l532 = o->l536;
-    timer = o->w524;
-    o->w524 = o->w526;
+    first = o->cpu_new;
+    o->cpu_new = o->l536;
+    timer = o->cpu_timer;
+    o->cpu_timer = o->w526;
     t554 = o->w554;
     ok = 1;
     back = 1;
     do {
-        c = *(o->p520 - back);
+        c = *(o->cpu_script - back);
         back++;
         if (back > 10) {
             return;
         }
-    } while (func_0013E750(c, 7) != 0);
+    } while (cpu_step_is_kind(c, 7) != 0);
     if (any == 0) {
-        k = func_0013D4C0(c);
+        k = cpu_step_kind(c);
         switch (k) {
         case 3:
         case 4:
@@ -3462,185 +3462,185 @@ void func_00140F50(int n, FTR *o, int any)
             break;
         }
     }
-    if (func_0013E750(c, 19) != 0 || func_0013E750(c, 6) != 0 || func_0013E750(c, 7) != 0) {
+    if (cpu_step_is_kind(c, 19) != 0 || cpu_step_is_kind(c, 6) != 0 || cpu_step_is_kind(c, 7) != 0) {
         ok = 0;
     }
     if (ok != 0) {
-        func_0013CC90(c, o);
-        if (func_0013CD10(c, o) != 0) {
-            o->l532 = 1;
+        cpu_step_do(c, o);
+        if (cpu_step_is_over(c, o) != 0) {
+            o->cpu_new = 1;
         }
     }
-    o->l536 = o->l532;
-    o->l532 = first;
-    o->w526 = o->w524;
-    o->w524 = timer;
+    o->l536 = o->cpu_new;
+    o->cpu_new = first;
+    o->w526 = o->cpu_timer;
+    o->cpu_timer = timer;
     o->w554 = t554;
 }
 
-int func_001410D0(int k, int n, FTR *o)
+int cpu_over_walk(int k, int n, FTR *o)
 {
     int mine;
     int r;
     FTR *q;
     int side;
 
-    mine = (o->l220 & 12) >> 2;
+    mine = (o->id & 12) >> 2;
     r = n % 5;
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (!q) {
         return 0;
     }
-    side = (q->l220 & 12) >> 2;
+    side = (q->id & 12) >> 2;
     switch (r) {
     case 0:
         break;
     case 1:
-        if (o->l568 & 1024) {
+        if (o->cpu_flags & 1024) {
             return 1;
         }
-        if (func_00183570(o, side)) {
-            o->l532 = 1;
-            o->l568 |= 1024;
+        if (throw_range_members(o, side)) {
+            o->cpu_new = 1;
+            o->cpu_flags |= 1024;
             return 1;
         }
         break;
     case 2:
-        if (func_00183570(o, side)) {
-            o->p520 = 0;
-            o->l532 = 1;
+        if (throw_range_members(o, side)) {
+            o->cpu_script = 0;
+            o->cpu_new = 1;
             return 1;
         }
         break;
     case 3:
-        if (o->l568 & 2048) {
+        if (o->cpu_flags & 2048) {
             return 1;
         }
-        if (q->l1176 & 128) {
-            o->l532 = 1;
-            o->l568 |= 2048;
+        if (q->flags3 & 128) {
+            o->cpu_new = 1;
+            o->cpu_flags |= 2048;
             return 1;
         }
         break;
     case 4:
-        if (q->l1176 & 128) {
-            o->p520 = 0;
-            o->l532 = 1;
+        if (q->flags3 & 128) {
+            o->cpu_script = 0;
+            o->cpu_new = 1;
             return 1;
         }
         break;
     }
-    if (!o->w524) {
-        o->l532 = 1;
+    if (!o->cpu_timer) {
+        o->cpu_new = 1;
         return 1;
     }
     return 0;
 }
 
-int func_00141230(int k, int n, FTR *o)
+int cpu_over_timer(int k, int n, FTR *o)
 {
     int unk0;
 
-    if (o->l568 & 1024 || o->l568 & 2048) {
-        o->l532 = 1;
+    if (o->cpu_flags & 1024 || o->cpu_flags & 2048) {
+        o->cpu_new = 1;
         return 2;
     }
-    if (!o->w524) {
-        o->l532 = 1;
+    if (!o->cpu_timer) {
+        o->cpu_new = 1;
         return 2;
     }
     return 0;
 }
 
-int func_00141280(int k, int n, FTR *o)
+int cpu_over_jump(int k, int n, FTR *o)
 {
     int r;
 
     r = n % 3;
     if (r == 2) {
-        if (o->l1164 & 0x80000 || o->l1164 & 0x100000 || o->l1164 & 0x200000) {
-            o->l532 = 1;
+        if (o->flags0 & 0x80000 || o->flags0 & 0x100000 || o->flags0 & 0x200000) {
+            o->cpu_new = 1;
             o->b608 = 0;
             return 1;
         }
     }
-    if (!o->w524) {
-        o->l532 = 1;
+    if (!o->cpu_timer) {
+        o->cpu_new = 1;
         if (o->b608 > 3) {
-            o->l532 = 1;
+            o->cpu_new = 1;
             o->b608 = 0;
             return 1;
         }
         o->b608++;
     }
-    if (o->l1168 & 8192) {
-        o->l532 = 1;
+    if (o->flags1 & 8192) {
+        o->cpu_new = 1;
         o->b608 = 0;
         return 1;
     }
     return 0;
 }
 
-int func_00141340(int k, int n, FTR *o)
+int cpu_over_move(int k, int n, FTR *o)
 {
     int what;
     int unk8;
     int c;
     int mine;
 
-    if (o->w524 != 0) {
+    if (o->cpu_timer != 0) {
         return 0;
     }
-    mine = (o->l220 & 12) >> 2;
-    what = func_0013F9B0(o);
-    c = o->p520[1];
-    if (func_0013E750(c, 6) != 0 || func_0013E750(o->p520[0], 6) != 0) {
-        o->w524 = 0;
-        o->l532 = 0;
-        o->l568 = 0;
+    mine = (o->id & 12) >> 2;
+    what = cpu_ask_next_kind(o);
+    c = o->cpu_script[1];
+    if (cpu_step_is_kind(c, 6) != 0 || cpu_step_is_kind(o->cpu_script[0], 6) != 0) {
+        o->cpu_timer = 0;
+        o->cpu_new = 0;
+        o->cpu_flags = 0;
         return 2;
     }
-    if (!(o->l1168 & 2) && !(o->l1168 & 8192)) {
-        o->w584 = 0;
-        o->w586 = 0;
-        if (!(o->l568 & 128)) {
-            o->l532 = 1;
-        } else if (o->l568 & 512) {
-            o->l532 = 1;
+    if (!(o->flags1 & 2) && !(o->flags1 & 8192)) {
+        o->cpu_buttons = 0;
+        o->cpu_direction = 0;
+        if (!(o->cpu_flags & 128)) {
+            o->cpu_new = 1;
+        } else if (o->cpu_flags & 512) {
+            o->cpu_new = 1;
         } else {
-            o->l532 = 0;
-            o->l544 = 1;
+            o->cpu_new = 0;
+            o->cpu_waited = 1;
         }
         return 2;
     }
     if (what == 1) {
         return 0;
     }
-    if (o->l568 & 128) {
-        if (o->l568 & 16384) {
-            o->l532 = 0;
-            o->l544 = 1;
-            o->w554 = o->w552;
-            o->w552 = 0;
+    if (o->cpu_flags & 128) {
+        if (o->cpu_flags & 16384) {
+            o->cpu_new = 0;
+            o->cpu_waited = 1;
+            o->w554 = o->cpu_since;
+            o->cpu_since = 0;
             return 2;
         }
     }
     if (o->b642 != 0) {
-        func_0013F8A0(o);
+        cpu_next_step_early(o);
     } else if (o->b641 & 16) {
-        func_0013F8A0(o);
-    } else if (o->l1172 & 0x20000 && o->l1172 & 0x8000000 && func_0013E850(o) != 0) {
-        o->l572 |= 65536;
-        func_0013F8A0(o);
+        cpu_next_step_early(o);
+    } else if (o->flags2 & 0x20000 && o->flags2 & 0x8000000 && cpu_change_in_combo_possible(o) != 0) {
+        o->cpu_reacted |= 65536;
+        cpu_next_step_early(o);
     }
     if (o->w550 > 100) {
-        o->l532 = 1;
+        o->cpu_new = 1;
         return 1;
     }
     return 0;
 }
 
-int func_00141510(int k, int n, FTR *o)
+int cpu_over_distance(int k, int n, FTR *o)
 {
     unsigned char *p;
     FTR *q;
@@ -3651,20 +3651,20 @@ int func_00141510(int k, int n, FTR *o)
     int i;
     int back;
 
-    q = func_0018A010(o->l220);
+    q = rival_of(o->id);
     if (q == 0) {
         return 0;
     }
-    if (o->l568 & 1024 || o->l568 & 2048) {
-        o->l532 = 1;
+    if (o->cpu_flags & 1024 || o->cpu_flags & 2048) {
+        o->cpu_new = 1;
         return 1;
     }
-    t = func_0013DC70(o);
-    p = func_0018DC80(o->l220, o->w234, o->b247, 0);
+    t = cpu_situation(o);
+    p = cpu_character_block(o->id, o->chr, o->form, 0);
     if (p == 0) {
         return 0;
     }
-    p += q->w234 * 72;
+    p += q->chr * 72;
     p += t * 6;
     lim = 0;
     if (n != 4) {
@@ -3673,75 +3673,75 @@ int func_00141510(int k, int n, FTR *o)
             p++;
         }
     }
-    dist = (int)(game_fabsf((float)(q->w0 - o->w0)));
-    if ((o->p520 - 1) == 0) {
-        PORT_ONLY(return q->w0 - o->w0;)
+    dist = (int)(game_fabsf((float)(q->x - o->x)));
+    if ((o->cpu_script - 1) == 0) {
+        PORT_ONLY(return q->x - o->x;)
         return;
     }
-    back = func_0013E0B0(o);
+    back = cpu_way(o);
     if (back == 2) {
-        if (o->l24 > 0) {
+        if (o->vx > 0) {
             back = 0;
-        } else if (o->l24 < 0) {
+        } else if (o->vx < 0) {
             back = 1;
         } else {
             /* without a script SNK reads the byte before address 0 */
-            if (o->p520) {
-                back = func_0013E0F0(o->p520[-1]);
+            if (o->cpu_script) {
+                back = cpu_step_goes_back(o->cpu_script[-1]);
             } else {
                 back = 0;
             }
         }
     }
     if (back == 2) {
-        o->l532 = 1;
+        o->cpu_new = 1;
         return 1;
     }
     if (n != 4) {
         switch (back) {
         case 0:
             if (dist <= lim) {
-                o->l532 = 1;
+                o->cpu_new = 1;
                 return 1;
             }
             break;
         case 1:
             if (dist >= lim) {
-                o->l532 = 1;
+                o->cpu_new = 1;
                 return 1;
             }
             break;
         }
     }
     if (back == 1 || n == 4) {
-        if (o->b140 & 2) {
-            lim = D_009BDB18.left + 45;
+        if (o->flips & 2) {
+            lim = g_screen_limits.left + 45;
             switch (back) {
             case 0:
-                if (o->w0 >= lim) {
-                    o->l532 = 1;
+                if (o->x >= lim) {
+                    o->cpu_new = 1;
                     return 1;
                 }
                 break;
             case 1:
-                if (o->w0 <= lim) {
-                    o->l532 = 1;
+                if (o->x <= lim) {
+                    o->cpu_new = 1;
                     return 1;
                 }
                 break;
             }
         } else {
-            lim = D_009BDB18.right - 45;
+            lim = g_screen_limits.right - 45;
             switch (back) {
             case 0:
-                if (o->w0 <= lim) {
-                    o->l532 = 1;
+                if (o->x <= lim) {
+                    o->cpu_new = 1;
                     return 1;
                 }
                 break;
             case 1:
-                if (o->w0 >= lim) {
-                    o->l532 = 1;
+                if (o->x >= lim) {
+                    o->cpu_new = 1;
                     return 1;
                 }
                 break;
@@ -3751,46 +3751,46 @@ int func_00141510(int k, int n, FTR *o)
     return 0;
 }
 
-int func_00141830(int k, int n, FTR *o)
+int cpu_over_state(int k, int n, FTR *o)
 {
-    if (!(o->l1168 & 2) && !(o->l1168 & 8192)) {
+    if (!(o->flags1 & 2) && !(o->flags1 & 8192)) {
         return 2;
     }
-    if (o->l544 == 0) {
-        func_0013F450(n, o);
-        o->l532 = 1;
+    if (o->cpu_waited == 0) {
+        cpu_ask_state(n, o);
+        o->cpu_new = 1;
     }
-    if (o->l568 & 256) {
+    if (o->cpu_flags & 256) {
         return 2;
     }
     return 0;
 }
 
-int func_001418B0(int k, int n, FTR *o)
+int cpu_over_result(int k, int n, FTR *o)
 {
-    func_0013EB50(n, o);
-    if (!o->l544) {
-        o->l532 = 1;
+    cpu_ask_result(n, o);
+    if (!o->cpu_waited) {
+        o->cpu_new = 1;
     }
-    if (o->w564) {
-        o->p520 = 0;
+    if (o->cpu_failed) {
+        o->cpu_script = 0;
     }
     return 2;
 }
 
-int func_00141910(int k, int n, FTR *o)
+int cpu_over_ask(int k, int n, FTR *o)
 {
-    if (!o->l544) {
-        D_0035DD60[k](n, o);
-        o->l532 = 1;
+    if (!o->cpu_waited) {
+        g_cpu_asks[k](n, o);
+        o->cpu_new = 1;
     }
-    if (o->w564) {
-        o->p520 = 0;
+    if (o->cpu_failed) {
+        o->cpu_script = 0;
     }
     return 2;
 }
 
-int func_00141980(int k, int n, FTR *o)
+int cpu_over_end(int k, int n, FTR *o)
 {
     if (!n) {
         return 2;

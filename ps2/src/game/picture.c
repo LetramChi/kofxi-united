@@ -198,7 +198,7 @@ typedef struct {
     unsigned char b4;           /* 4: the frame */
 } CYCLE;
 
-extern int D_003663C8;            /* the texture request under way, or -1 */
+extern int g_texture_request;            /* the texture request under way, or -1 */
 
 int gdFsOpen(char *name, void *dir);
 int ADXF_Close(int fh);
@@ -233,21 +233,21 @@ void njUnitMatrix(float *m);
 void njScale(float *m, float sx, float sy, float sz);
 void njRotateZ(float *m, int ang);
 void njCalcPoint(float *m, NJS_POINT3 *ps, NJS_POINT3 *pd);
-TASK *func_00155B50(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
-void func_00155CA0(TASK *t);
-void func_00155DA0(void (*func)(TASK *t), TASK *t);
-double func_001A04B0(void);
-void *func_001983B0(void *src);
+TASK *task_start(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
+void task_end(TASK *t);
+void object_set_function(void (*func)(TASK *t), TASK *t);
+double frame_time_ms(void);
+void *unpack_lz(void *src);
 
-void f_8C0DE220(TASK *t);
-void f_8C0DFC44(TASK *t);
-void f_8C0DFD88(TASK *t);
-void f_8C0DFF4C(TASK *t);
+void picture_read_task(TASK *t);
+void screen_fade_first(TASK *t);
+void screen_fade_task(TASK *t);
+void sliding_box_task(TASK *t);
 
 extern CORNER g_8C131CA8[16];
 
 /* a picture's palette into a bank */
-void func_001785D0(PVRH *h, unsigned char bank, short off)
+void picture_palette(PVRH *h, unsigned char bank, short off)
 {
     NJS_PVPDATA pal;
     NJS_PVPDATA *q = &pal;
@@ -263,20 +263,20 @@ void func_001785D0(PVRH *h, unsigned char bank, short off)
     }
 }
 
-void func_001786F0(PORTION *p, unsigned char i, float x, float y);
-void func_00178720(PORTION *p, float w, float h);
+void portion_uv(PORTION *p, unsigned char i, float x, float y);
+void portion_size(PORTION *p, float w, float h);
 
 /* the whole of a cell */
-void func_00178670(PORTION *p)
+void portion_whole(PORTION *p)
 {
-    func_001786F0(p, 0, 0.0f, 0.0f);
-    func_001786F0(p, 1, 0.0f, 0.0f);
-    func_001786F0(p, 2, 0.0f, 0.0f);
-    func_001786F0(p, 3, 0.0f, 0.0f);
-    func_00178720(p, 1.0f, 1.0f);
+    portion_uv(p, 0, 0.0f, 0.0f);
+    portion_uv(p, 1, 0.0f, 0.0f);
+    portion_uv(p, 2, 0.0f, 0.0f);
+    portion_uv(p, 3, 0.0f, 0.0f);
+    portion_size(p, 1.0f, 1.0f);
 }
 
-void func_001786F0(PORTION *p, unsigned char i, float x, float y)
+void portion_uv(PORTION *p, unsigned char i, float x, float y)
 {
     if (i < 4) {
         p->p[i].u = x;
@@ -284,38 +284,38 @@ void func_001786F0(PORTION *p, unsigned char i, float x, float y)
     }
 }
 
-void func_00178720(PORTION *p, float w, float h)
+void portion_size(PORTION *p, float w, float h)
 {
     p->p[4].u = w;
     p->p[4].v = h;
 }
 
 /* a cell of a texture, or the portion of it asked for */
-extern void func_0031A9D0(unsigned int tex, int k, int col, int bcol, int x, int y, int flip, int cx, int cy, int cw, int ch, int m, float z, float w, float h);
-extern void func_0031D590(int tw, int th, int col, int bcol, int x, int y, int flip, int cx, int cy, int cw, int ch, float z, float w, float h);
-void func_00178730(CELL *c, NJS_TEXLIST *tl, float x, float y, unsigned char flip, int trans, float z,
+extern void scaled_sprite_add(unsigned int tex, int k, int col, int bcol, int x, int y, int flip, int cx, int cy, int cw, int ch, int m, float z, float w, float h);
+extern void plain_sprite_add(int tw, int th, int col, int bcol, int x, int y, int flip, int cx, int cy, int cw, int ch, float z, float w, float h);
+void demo_picture_draw_scaled(CELL *c, NJS_TEXLIST *tl, float x, float y, unsigned char flip, int trans, float z,
                 float tw, float th, unsigned int col, unsigned int bcol, PORTION s)
 {
     if (tl->textures) {
-        func_0031A9D0(tl->textures->texaddr, 0, col, bcol, x, y, flip, c->x, c->y, c->w, c->h, 0, z, s.p[4].u, s.p[4].v);
+        scaled_sprite_add(tl->textures->texaddr, 0, col, bcol, x, y, flip, c->x, c->y, c->w, c->h, 0, z, s.p[4].u, s.p[4].v);
     } else {
-        func_0031D590((unsigned int)tw, (unsigned int)th, col, bcol, x, y, flip, c->x, c->y, c->w, c->h, z, s.p[4].u, s.p[4].v);
+        plain_sprite_add((unsigned int)tw, (unsigned int)th, col, bcol, x, y, flip, c->x, c->y, c->w, c->h, z, s.p[4].u, s.p[4].v);
     }
 }
 
-void func_00178730(CELL *c, NJS_TEXLIST *tl, float x, float y, unsigned char flip, int trans, float z, float tw, float th, unsigned int col, unsigned int bcol, PORTION s);
+void demo_picture_draw_scaled(CELL *c, NJS_TEXLIST *tl, float x, float y, unsigned char flip, int trans, float z, float tw, float th, unsigned int col, unsigned int bcol, PORTION s);
 
-void func_001788C0(CELL *c, NJS_TEXLIST *tl, float x, float y, unsigned char flip, int trans, float z,
+void draw_cell(CELL *c, NJS_TEXLIST *tl, float x, float y, unsigned char flip, int trans, float z,
                 float size, unsigned int col, unsigned int bcol)
 {
     PORTION s;
 
-    func_00178670(&s);
-    func_00178730(c, tl, x, y, flip, trans, z, size, size, col, bcol, s);
+    portion_whole(&s);
+    demo_picture_draw_scaled(c, tl, x, y, flip, trans, z, size, size, col, bcol, s);
 }
 
 /* a 16.16 a step nearer to where it goes; 1 when it is there */
-int func_00178990(int to, int *p, int n)
+int slide_towards(int to, int *p, int n)
 {
     int a;
     int b;

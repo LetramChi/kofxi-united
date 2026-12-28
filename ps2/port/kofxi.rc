@@ -16,8 +16,8 @@ BEGIN
         BEGIN
             VALUE "FileDescription", "The King of Fighters XI (PlayStation 2 and Atomiswave), PC port"
             VALUE "FileVersion", RELEASE
-            VALUE "InternalName", "kofxi"
-            VALUE "OriginalFilename", "kofxi.exe"
+            VALUE "InternalName", PROGRAM
+            VALUE "OriginalFilename", PROGRAM ".exe"
             VALUE "ProductName", "The King of Fighters XI"
             VALUE "ProductVersion", RELEASE
         END

@@ -23,8 +23,8 @@ long gdFsGetFileSize(long fh, long *size);
 long gdFsRead(long fh, long nsct, void *buf);
 void syFree(void *p);
 void syMemSet(void *p, long c, long n);
-void *f_8C0A9910(char *name, long a);      /* read a whole file */
-void f_8C09FBB8(void *obj, char *msg);
+void *file_read_gd(char *name, long a);      /* read a whole file */
+void adx_error(void *obj, char *msg);
 
 /* a file being sent to the sound memory a piece at a time */
 typedef struct {
@@ -40,13 +40,13 @@ typedef struct {
     long num;                   /* 36: and number */
 } SDLOAD;
 
-long f_8C09ECEC(void);
+long sound_streams_clear(void);
 
 /* the file's variables, in the order they have in RAM (8C27D3B0-8C27D3F0) */
-SDLOAD g_8C27D3B0;
+SDLOAD g_sound_streams;
 unsigned char g_8C27D3D8[24];           /* nothing refers to it */
 
-void f_8C09EC24(void)
+void sound_driver_init(void)
 {
     long blk;
     void *drv;
@@ -59,7 +59,7 @@ void f_8C09EC24(void)
     unused2 = 0;
     size = 0;
     sdLibInit(0, 0, 0);
-    drv = f_8C0A9910("manatee.drv", 0);
+    drv = file_read_gd("manatee.drv", 0);
     sdMemBlkCreate(&blk);
     sdMemBlkSetPrm(blk, drv, size, -1, 0);
     sdDrvInit(blk);
@@ -67,34 +67,34 @@ void f_8C09EC24(void)
     syFree(drv);
     sdMemBlkSetTransferMode(1);
     ADXT_Init();
-    ADXT_EntryErrFunc(f_8C09FBB8, 0);
-    f_8C09ECEC();
+    ADXT_EntryErrFunc(adx_error, 0);
+    sound_streams_clear();
 }
 
-void f_8C09ECD8(void)
+void sound_driver_exit(void)
 {
     ADXT_Finish();
     sdSysFinish();
 }
 
-long f_8C09ECEC(void)
+long sound_streams_clear(void)
 {
     long r;
 
     r = 1;
-    syMemSet(&g_8C27D3B0, 255, 40);
-    g_8C27D3B0.mlt.fh = 0;
-    g_8C27D3B0.bank.fh = 0;
-    sdMemBlkCreate(&g_8C27D3B0.mlt.blk);
-    sdMemBlkCreate(&g_8C27D3B0.bank.blk);
-    g_8C27D3B0.mlt.buf = 0;
-    g_8C27D3B0.mlt.size = 0;
-    g_8C27D3B0.bank.buf = 0;
-    g_8C27D3B0.bank.size = 0;
+    syMemSet(&g_sound_streams, 255, 40);
+    g_sound_streams.mlt.fh = 0;
+    g_sound_streams.bank.fh = 0;
+    sdMemBlkCreate(&g_sound_streams.mlt.blk);
+    sdMemBlkCreate(&g_sound_streams.bank.blk);
+    g_sound_streams.mlt.buf = 0;
+    g_sound_streams.mlt.size = 0;
+    g_sound_streams.bank.buf = 0;
+    g_sound_streams.bank.size = 0;
     return r;
 }
 
-void f_8C09ED78(SDSTREAM *s)
+void stream_close(SDSTREAM *s)
 {
     if (s->fh) {
         gdFsClose(s->fh);
@@ -103,7 +103,7 @@ void f_8C09ED78(SDSTREAM *s)
 }
 
 /* send the multi-unit file to the sound memory, a piece of the buffer at a time */
-long f_8C09EDA4(char *name, void *buf, long size)
+long sound_multi_send(char *name, void *buf, long size)
 {
     long filesize;
     long total;
@@ -113,45 +113,45 @@ long f_8C09EDA4(char *name, void *buf, long size)
     long rd;
     long stat;
 
-    if (g_8C27D3B0.mlt.fh) {
-        f_8C09ED78(&g_8C27D3B0.mlt);
+    if (g_sound_streams.mlt.fh) {
+        stream_close(&g_sound_streams.mlt);
         return -1;
     }
-    if (g_8C27D3B0.mlt.blk == 0) {
-        f_8C09ED78(&g_8C27D3B0.mlt);
+    if (g_sound_streams.mlt.blk == 0) {
+        stream_close(&g_sound_streams.mlt);
         return -1;
     }
     nsct = (size + 2047) >> 11;
     chunk = nsct << 11;
-    g_8C27D3B0.mlt.buf = buf;
-    g_8C27D3B0.mlt.size = chunk;
-    g_8C27D3B0.mlt.fh = gdFsOpen(name, 0);
-    if (g_8C27D3B0.mlt.fh == 0) {
-        f_8C09ED78(&g_8C27D3B0.mlt);
+    g_sound_streams.mlt.buf = buf;
+    g_sound_streams.mlt.size = chunk;
+    g_sound_streams.mlt.fh = gdFsOpen(name, 0);
+    if (g_sound_streams.mlt.fh == 0) {
+        stream_close(&g_sound_streams.mlt);
         return -1;
     }
-    gdFsGetFileSize(g_8C27D3B0.mlt.fh, &filesize);
+    gdFsGetFileSize(g_sound_streams.mlt.fh, &filesize);
     total = (filesize + 2047) >> 11;
-    sdMemBlkSetPrm(g_8C27D3B0.mlt.blk, g_8C27D3B0.mlt.buf, g_8C27D3B0.mlt.size, -1, 0);
+    sdMemBlkSetPrm(g_sound_streams.mlt.blk, g_sound_streams.mlt.buf, g_sound_streams.mlt.size, -1, 0);
     for (done = 0; done < total; done += nsct) {
-        rd = gdFsRead(g_8C27D3B0.mlt.fh, nsct, g_8C27D3B0.mlt.buf);
-        if (sdMltDownloadEx(g_8C27D3B0.mlt.blk)) {
-            f_8C09ED78(&g_8C27D3B0.mlt);
+        rd = gdFsRead(g_sound_streams.mlt.fh, nsct, g_sound_streams.mlt.buf);
+        if (sdMltDownloadEx(g_sound_streams.mlt.blk)) {
+            stream_close(&g_sound_streams.mlt);
             return -1;
         }
         do {
-            if (sdMemBlkGetStat(g_8C27D3B0.mlt.blk, &stat)) {
-                f_8C09ED78(&g_8C27D3B0.mlt);
+            if (sdMemBlkGetStat(g_sound_streams.mlt.blk, &stat)) {
+                stream_close(&g_sound_streams.mlt);
                 return -1;
             }
         } while (stat != 1);
     }
-    f_8C09ED78(&g_8C27D3B0.mlt);
+    stream_close(&g_sound_streams.mlt);
     return filesize;
 }
 
 /* the same for a bank */
-long f_8C09EF20(char *name, long kind, long num, void *buf, long size)
+long sound_bank_send(char *name, long kind, long num, void *buf, long size)
 {
     long filesize;
     long total;
@@ -161,39 +161,39 @@ long f_8C09EF20(char *name, long kind, long num, void *buf, long size)
     long rd;
     long r;
 
-    if (g_8C27D3B0.bank.fh) {
-        f_8C09ED78(&g_8C27D3B0.bank);
+    if (g_sound_streams.bank.fh) {
+        stream_close(&g_sound_streams.bank);
         return -1;
     }
-    if (g_8C27D3B0.bank.blk == 0) {
-        f_8C09ED78(&g_8C27D3B0.bank);
+    if (g_sound_streams.bank.blk == 0) {
+        stream_close(&g_sound_streams.bank);
         return -1;
     }
     nsct = (size + 2047) >> 11;
     chunk = nsct << 11;
-    g_8C27D3B0.bank.buf = buf;
-    g_8C27D3B0.bank.size = chunk;
-    g_8C27D3B0.kind = kind;
-    g_8C27D3B0.num = num;
-    g_8C27D3B0.bank.fh = gdFsOpen(name, 0);
-    if (g_8C27D3B0.bank.fh == 0) {
-        f_8C09ED78(&g_8C27D3B0.bank);
+    g_sound_streams.bank.buf = buf;
+    g_sound_streams.bank.size = chunk;
+    g_sound_streams.kind = kind;
+    g_sound_streams.num = num;
+    g_sound_streams.bank.fh = gdFsOpen(name, 0);
+    if (g_sound_streams.bank.fh == 0) {
+        stream_close(&g_sound_streams.bank);
         return -1;
     }
-    gdFsGetFileSize(g_8C27D3B0.bank.fh, &filesize);
+    gdFsGetFileSize(g_sound_streams.bank.fh, &filesize);
     total = (filesize + 2047) >> 11;
-    if (sdMemBlkSetPrm(g_8C27D3B0.bank.blk, g_8C27D3B0.bank.buf, g_8C27D3B0.bank.size, -1, 0)) {
-        f_8C09ED78(&g_8C27D3B0.bank);
+    if (sdMemBlkSetPrm(g_sound_streams.bank.blk, g_sound_streams.bank.buf, g_sound_streams.bank.size, -1, 0)) {
+        stream_close(&g_sound_streams.bank);
         return -1;
     }
     for (done = 0; done < total; done += nsct) {
-        rd = gdFsRead(g_8C27D3B0.bank.fh, nsct, g_8C27D3B0.bank.buf);
-        if (r = sdBankDownloadEx(g_8C27D3B0.bank.blk, g_8C27D3B0.kind, g_8C27D3B0.num)) {
-            f_8C09ED78(&g_8C27D3B0.bank);
+        rd = gdFsRead(g_sound_streams.bank.fh, nsct, g_sound_streams.bank.buf);
+        if (r = sdBankDownloadEx(g_sound_streams.bank.blk, g_sound_streams.kind, g_sound_streams.num)) {
+            stream_close(&g_sound_streams.bank);
             return -1;
         }
     }
-    f_8C09ED78(&g_8C27D3B0.bank);
+    stream_close(&g_sound_streams.bank);
     return filesize;
 }
 
@@ -204,7 +204,7 @@ char *strcpy(char *d, const char *s);
 long strncmp(const char *a, const char *b, unsigned long n);
 
 /* send one bank of a file of banks to the sound memory, as a file of its own */
-long f_8C09F0AC(char *p, unsigned char a, char b)
+long sound_bank_send_one(char *p, unsigned char a, char b)
 {
     unsigned long off0;
     unsigned long base;
@@ -310,7 +310,7 @@ long f_8C09F0AC(char *p, unsigned char a, char b)
     return 1;
 }
 
-long f_8C09F448(char *name, long kind, long num)
+long sound_bank_load(char *name, long kind, long num)
 {
     long r;
     void *buf;
@@ -318,12 +318,12 @@ long f_8C09F448(char *name, long kind, long num)
     buf = 0;
     buf = syMalloc(0x8000);
     sdBankDownloadSetDivSz(2048);
-    r = f_8C09EF20(name, kind, num, buf, 0x8000);
+    r = sound_bank_send(name, kind, num, buf, 0x8000);
     syFree(buf);
     return r;
 }
 
-long f_8C09F4A8(char *name)
+long sound_multi_load(char *name)
 {
     long r;
     void *buf;
@@ -331,7 +331,7 @@ long f_8C09F4A8(char *name)
     buf = 0;
     buf = syMalloc(0x8000);
     sdBankDownloadSetDivSz(2048);
-    r = f_8C09EDA4(name, buf, 0x8000);
+    r = sound_multi_send(name, buf, 0x8000);
     syFree(buf);
     return r;
 }

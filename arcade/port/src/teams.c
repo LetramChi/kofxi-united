@@ -10,22 +10,22 @@
 #include "teams.h"
 
 typedef struct { char unk0[80]; unsigned char chosen; char unk81[423]; } SIDE;         /* chosen: 2, its leader */
-extern SIDE g_8C27CBA4[4];
-extern unsigned short g_8C27CB64;       /* the scene */
-extern unsigned char g_8C18EF80;        /* select.c: who has its three characters, a bit each */
+extern SIDE g_teams[4];
+extern unsigned short g_scene_number;       /* the scene */
+extern unsigned char g_select_done;        /* select.c: who has its three characters, a bit each */
 
 static int ordered[2];                  /* who has its order */
 void teams_ordered(long side, int all) { if (side < 2) ordered[side] = all; }          /* select.c says it */
 
 int teams_choosing(void)
 {
-    return options.dummy && !options.event && training_people() == 3 && (g_8C27CB64 == 0x301 || g_8C27CB64 == 0x302);
+    return options.dummy && !options.event && training_people() == 3 && (g_scene_number == 0x301 || g_scene_number == 0x302);
 }
 
 static int finished(int side)
 {
-    if (g_8C27CB64 == 0x301) return g_8C18EF80 >> side & 1;
-    if (!(g_8C27CBA4[0].chosen & g_8C27CBA4[1].chosen & 2)) return g_8C27CBA4[side].chosen >> 1 & 1;
+    if (g_scene_number == 0x301) return g_select_done >> side & 1;
+    if (!(g_teams[0].chosen & g_teams[1].chosen & 2)) return g_teams[side].chosen >> 1 & 1;
     return ordered[side];
 }
 
@@ -34,7 +34,7 @@ void teams_input(void)
     static int moves = -1, waits;       /* whose team it is choosing; for the buttons to be let go */
     int me = options.swap, to;
 
-    if (g_8C27CB64 != 0x302) ordered[0] = ordered[1] = 0;
+    if (g_scene_number != 0x302) ordered[0] = ordered[1] = 0;
     if (!teams_choosing()) { moves = -1; return; }
     to = finished(me) && !finished(!me) ? !me : me;
     if (moves < 0) moves = to;

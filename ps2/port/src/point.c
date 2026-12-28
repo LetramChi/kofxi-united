@@ -125,7 +125,7 @@ void point_restart(void)
     point_asked = point_held = placing = place_held = 0;
 }
 
-static int fighting(void) { return g_8C27CB64 == 0x303 && !mc_open() && !placing; }
+static int fighting(void) { return g_scene_number == 0x303 && !mc_open() && !placing; }
 
 static int point_keep(const void *stack, const void *from)
 {

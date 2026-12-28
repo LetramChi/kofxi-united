@@ -3,11 +3,11 @@
 
 #include "game/types.h"
 
-extern s32 func_00155DA0(s8 *, s32);
-extern void func_0030E8C0(s32);
-extern void func_0030E8D0();
+extern s32 object_set_function(s8 *, s32);
+extern void round_restart_next_frame(s32);
+extern void round_restart();
 
 /* 0x30E8C0 */
-void func_0030E8C0(s32 arg0) {
-    func_00155DA0((s8 *)func_0030E8D0, arg0);
+void round_restart_next_frame(s32 arg0) {
+    object_set_function((s8 *)round_restart, arg0);
 }

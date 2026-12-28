@@ -18,7 +18,7 @@
 #include "replay.h"
 
 extern unsigned char mark_data0[], mark_data1[], mark_bss0[], mark_bss1[];
-extern unsigned short g_8C27CB64;       /* the scene; 0x303: the fight */
+extern unsigned short g_scene_number;       /* the scene; 0x303: the fight */
 extern long g_8C189110;                 /* main.c: 0 while the game's loop runs, and not the board's menu */
 void board_apply(void);
 int board_testing(void);
@@ -108,11 +108,8 @@ static void in(void *p, unsigned long n)
     next++;
 }
 
-static void all(PART *part, int keep)
+static void rest(PART *part)
 {
-    part(mark_data0, mark_data1 - mark_data0);
-    part(mark_bss0, mark_bss1 - mark_bss0);
-    sys_state(part, keep);
     ninja_state(part);
     text_state(part);
     training_state(part);
@@ -120,12 +117,34 @@ static void all(PART *part, int keep)
     board_state(part);
 }
 
-char *f_8C0A3866(long side);            /* who fights for a side; 0 while the fight is being loaded, when there is work half done elsewhere */
+static void variables(PART *part)
+{
+    part(mark_data0, mark_data1 - mark_data0);
+    part(mark_bss0, mark_bss1 - mark_bss0);
+}
+
+static void all(PART *part, int keep)
+{
+    variables(part);
+    sys_state(part, keep);
+    rest(part);
+}
+
+void point_parts(PART *part)
+{
+    variables(part);
+    sys_rest(part);
+    rest(part);
+}
+
+char *side_fighter(long side);            /* who fights for a side; 0 while the fight is being loaded, when there is work half done elsewhere */
 
 static int not_now(void)
 {
-    return g_8C27CB64 != 0x303 || !f_8C0A3866(0) || !f_8C0A3866(1) || g_8C189110 || board_testing() || files_open();
+    return g_scene_number != 0x303 || !side_fighter(0) || !side_fighter(1) || g_8C189110 || board_testing() || files_open();
 }
+
+int point_can(void) { return !not_now() && !sound_loading(); }
 
 unsigned long point_bytes(const MOMENT *p) { return p->bytes; }
 
@@ -150,7 +169,7 @@ MOMENT *point_new(const MOMENT *base)
     with = p;
     next = failed = 0;
     all(out, 1);
-    if (!failed && (p->sounds = sound_keep())) p->textures = ninja_keep(base ? base->textures : 0, &bytes);
+    if (!failed && (p->sounds = sound_keep(0))) p->textures = ninja_keep(base ? base->textures : 0, &bytes);
     p->bytes += bytes;
     if (p->textures) return p;
     point_free(p);

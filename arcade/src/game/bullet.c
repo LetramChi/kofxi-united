@@ -26,18 +26,18 @@ typedef struct {
 typedef struct ftr {
     short x;                    /* 0 */
     short y;                    /* 2 */
-    float f4;                   /* 4 */
+    float z;                    /* 4 */
     char b8;                    /* 8 */
     char unk9;
-    short w10;                  /* 10 */
-    short w12;                  /* 12 */
-    short w14;                  /* 14 */
-    char unk16[2];
-    short w18;                  /* 18 */
+    short last_x;               /* 10 */
+    short last_y;               /* 12 */
+    short motion_x;             /* 14 */
+    char motion_y[2];
+    short cam_x;                /* 18 */
     short w20;                  /* 20 */
     char unk22[2];
-    long l24;                   /* 24 */
-    long l28;                   /* 28 */
+    long vx;                    /* 24 */
+    long vy;                    /* 28 */
     long l32;                   /* 32 */
     char unk36[4];
     long l40;                   /* 40: where it holds who it carries */
@@ -45,21 +45,21 @@ typedef struct ftr {
     unsigned char b48;          /* 48 */
     unsigned char b49;          /* 49 */
     char unk50[10];
-    short w60;                  /* 60 */
-    short w62;                  /* 62 */
-    long l64;                   /* 64 */
-    long l68;                   /* 68 */
-    long l72;                   /* 72 */
-    long l76;                   /* 76 */
+    short base_x;               /* 60 */
+    short base_y;               /* 62 */
+    long push_x;                /* 64 */
+    long push_y;                /* 68 */
+    long frac_x;                /* 72 */
+    long frac_y;                /* 76 */
     union {
         long l;
         short w;
     } push;                     /* 80: how far it pushes */
     char unk84[56];
-    unsigned char b140;         /* 140 */
+    unsigned char flips;        /* 140 */
     char unk141[3];
-    float f144;                 /* 144 */
-    float f148;                 /* 148 */
+    float scale_x;              /* 144 */
+    float scale_y;              /* 148 */
     char unk152[4];
     long l156;                  /* 156 */
     long l160;                  /* 160 */
@@ -74,20 +74,20 @@ typedef struct ftr {
     char b216;                  /* 216 */
     char b217;                  /* 217 */
     char unk218[2];
-    unsigned long l220;         /* 220: its id */
+    unsigned long id;           /* 220: its id */
     char unk224[4];
     unsigned long l228;         /* 228 */
     char unk232[2];
-    unsigned short w234;        /* 234: its character */
-    unsigned short w236;        /* 236 */
-    char unk238[2];
-    short w240;                 /* 240: its action */
-    unsigned short w242;        /* 242: the action asked for */
-    char unk244[2];
-    unsigned char b246;         /* 246: a state asked for, 255 none */
-    unsigned char b247;         /* 247 */
+    unsigned short chr;         /* 234: its character */
+    unsigned short action;      /* 236 */
+    char last_action[2];
+    short new_action;           /* 240: its action */
+    unsigned short queued_action; /* 242: the action asked for */
+    char queued_action2[2];
+    unsigned char asked_state;  /* 246: a state asked for, 255 none */
+    unsigned char form;         /* 247 */
     char unk248[268];
-    unsigned char b516;         /* 516 */
+    unsigned char doing;        /* 516 */
     char unk517[99];
     char mot[8];                /* 616 */
     unsigned long l624;         /* 624 */
@@ -115,15 +115,15 @@ typedef struct ftr {
     char unk862;
     unsigned char b863;         /* 863 */
     long l864;                  /* 864 */
-    struct ftr *p868;           /* 868: who it throws */
-    unsigned char b872;         /* 872: the throw's row */
+    struct ftr *throws_who;     /* 868: who it throws */
+    unsigned char throw_row;    /* 872: the throw's row */
     char unk873[3];
-    unsigned char b876;         /* 876: 2 while it is thrown */
+    unsigned char is_thrown;    /* 876: 2 while it is thrown */
     unsigned char b877;         /* 877 */
     unsigned char b878;         /* 878 */
-    unsigned char b879;         /* 879 */
+    unsigned char attack_row;   /* 879 */
     long l880;                  /* 880 */
-    struct ftr *p884;           /* 884: who throws it */
+    struct ftr *thrown_by;      /* 884: who throws it */
     unsigned char b888;         /* 888: its kind */
     char unk889[3];
     short w892;                 /* 892 */
@@ -146,17 +146,17 @@ typedef struct ftr {
     char unk1222[37];
     unsigned char b1259;        /* 1259 */
     char unk1260[4];
-    unsigned char b1264;        /* 1264: 128 out of the round */
+    unsigned char round_flags;  /* 1264: 128 out of the round */
     char unk1265[27];
     short w1292;                /* 1292 */
     char unk1294[2];
     unsigned short *pc;         /* 1296: the script's next word */
     char b1300;                 /* 1300 */
     char unk1301[3];
-    struct ftr *p1304;          /* 1304: who hit it */
-    struct ftr *p1308;          /* 1308 */
+    struct ftr *hit_by;         /* 1304: who hit it */
+    struct ftr *opponent;       /* 1308 */
     HIT h;                      /* 1312: the hit it takes */
-    unsigned long l1328;        /* 1328 */
+    unsigned long throw_flags;  /* 1328 */
     unsigned short w1332;       /* 1332 */
     char unk1334[2];
     unsigned long l1336;        /* 1336 */
@@ -185,15 +185,15 @@ typedef struct ftr {
     struct {
         char unk0[28];
         TASK *t28;              /* 28 */
-    } *p1500;                   /* 1500 */
-    unsigned short w1504;       /* 1504 */
+    } *own_task;                /* 1500 */
+    unsigned short end_flags;   /* 1504 */
     unsigned short w1506;       /* 1506 */
-    unsigned char b1508;        /* 1508 */
+    unsigned char slot;         /* 1508 */
     char unk1509[7];
-    short w1516;                /* 1516 */
-    short w1518;                /* 1518 */
+    short offset_x;             /* 1516 */
+    short offset_y;             /* 1518 */
     char b1520;                 /* 1520 */
-    char b1521;                 /* 1521 */
+    char helper_slot;           /* 1521 */
     char unk1522[2];
     struct ftr *p1524;          /* 1524 */
     char x1528[4];              /* 1528 */
@@ -214,58 +214,58 @@ typedef struct {
 typedef struct {
     char unk0[5];
     unsigned char members;      /* 5 */
-    unsigned char b6;           /* 6 */
-    unsigned char b7;           /* 7 */
+    unsigned char won;          /* 6 */
+    unsigned char hits;         /* 7 */
     char unk8[4];
     unsigned long flags;        /* 12 */
     char unk16[2];
-    unsigned short w18;         /* 18 */
+    unsigned short script_flags; /* 18 */
     char unk20[20];
     unsigned char order[3];     /* 40 */
     char unk43[41];
-    TASK *t84;                  /* 84 */
-    TASK *t88;                  /* 88 */
-    TASK *t92[3];               /* 92 */
+    TASK *floor_task;           /* 84 */
+    TASK *side_task;            /* 88 */
+    TASK *controls[3];          /* 92 */
     TASK *tasks[3];             /* 104 */
     char unk116[36];
-    TASK *t152[6];              /* 152 */
-    TASK *t176[8];              /* 176: the partners' tasks */
-    TASK *t208[8];              /* 208 */
-    char unk240[12];
+    TASK *helpers[6];           /* 152 */
+    TASK *bullet_controls[8];   /* 176: the partners' tasks */
+    TASK *bullets[8];           /* 208 */
+    char afterimages[12];
     MEMBER team[3];             /* 252 */
     char unk348[156];
 } PLAYER;
-extern PLAYER g_8C27CBA4[4];
+extern PLAYER g_teams[4];
 
-extern unsigned long g_8C35BF24;
-FTR *f_8C0A3836(unsigned long id);
+extern unsigned long g_round_flags;
+FTR *rival_of(unsigned long id);
 
 
-extern unsigned long g_8C35BF24;
-TASK *f_8C0A377A(unsigned long id);
-void f_8C06E3A8(FTR *p);
-void f_8C08D528(unsigned long id, long b);
+extern unsigned long g_round_flags;
+TASK *member_task_of(unsigned long id);
+void action_start(FTR *p);
+void depth_set_row(unsigned long id, long b);
 
-void f_8C075974(FTR *p);
-void f_8C0AC774(FTR *p);
-void f_8C0AC848(FTR *p);
-void f_8C0AC8A4(FTR *p);
-void f_8C0AC80C(FTR *p);
-long f_8C0AC4C2(FTR *p, long c);
-short f_8C0AC53C(FTR *p, long a, long b, unsigned short *out);
+void fighter_note_entrance(FTR *p);
+void throw_state_clear(FTR *p);
+void throw_escape_flags(FTR *p);
+void hit_marks_clear(FTR *p);
+void throw_reaction_flags(FTR *p);
+long throw_command_kind(FTR *p, long c);
+short throw_row(FTR *p, long a, long b, unsigned short *out);
 #ifdef KOFXI_PORT             /* what it is; SHC gives the ROM's code with the other */
-short f_8C0AC994(FTR *p, FTR *q, long c);
+short throw_can_escape(FTR *p, FTR *q, long c);
 #else
-long f_8C0AC994(FTR *p, FTR *q, long c);
+long throw_can_escape(FTR *p, FTR *q, long c);
 #endif
-void f_8C06EAE4(FTR *p);
-void f_8C06E788(FTR *p);
-void f_8C0A2060(long n, FTR *p);
-void f_8C0B11FE(unsigned long id, unsigned short k, unsigned long id2);
-void f_8C0B15DC(TASK *t);
+void action_start_own(FTR *p);
+void helper_action_start(FTR *p);
+void sound_play(long n, FTR *p);
+void partner_hand_over(unsigned long id, unsigned short k, unsigned long id2);
+void bullet_control_end(TASK *t);
 
 /* a partner's frame of throws: the one it takes, the one it makes */
-void f_8C0B08A0(FTR *p)
+void partner_throws_frame(FTR *p)
 {
     unsigned short w = 0;
     short r = -1;
@@ -274,51 +274,51 @@ void f_8C0B08A0(FTR *p)
     unsigned short k;
 
     if (p->b860 == 1) {
-        f_8C075974(p);
+        fighter_note_entrance(p);
     }
-    if (p->b876 == 1) {
-        f_8C0AC774(p);
-        p->p1304 = p->p884;
+    if (p->is_thrown == 1) {
+        throw_state_clear(p);
+        p->hit_by = p->thrown_by;
         k = p->b877 & 127;
-        f_8C0AC848(p);
-        o = p->p1304;
+        throw_escape_flags(p);
+        o = p->hit_by;
         p->b1520--;
         p->fl[2] |= 1;
-        p->l1328 |= 1;
-        f_8C0AC8A4(p);
+        p->throw_flags |= 1;
+        hit_marks_clear(p);
         p->w1332 = w;
         return;
     }
     if (p->b860 == 1) {
-        f_8C0AC774(p);
-        p->p1304 = p->p868;
-        f_8C08D528(p->l220, 0);
+        throw_state_clear(p);
+        p->hit_by = p->throws_who;
+        depth_set_row(p->id, 0);
         p->b650 = 0;
-        o = p->p1304;
+        o = p->hit_by;
         k = p->b861 & 127;
-        if (p->b872 >= 112) {
-            p->p1308 = p->p868;
-            switch (f_8C0AC4C2(p, p->b861)) {
+        if (p->throw_row >= 112) {
+            p->opponent = p->throws_who;
+            switch (throw_command_kind(p, p->b861)) {
             case 0:
-                r = f_8C0AC53C(p, 0, p->b872 - 112, &w);
+                r = throw_row(p, 0, p->throw_row - 112, &w);
                 if (r != -1) {
                     switch ((w & 0xC000) >> 14) {
                     case 0:
-                        q = g_8C27CBA4[(p->l220 & 12) >> 2].tasks[(p->l220 & 48) >> 4]->work;
-                        q->w240 = r;
-                        f_8C06E3A8(q);
+                        q = g_teams[(p->id & 12) >> 2].tasks[(p->id & 48) >> 4]->work;
+                        q->new_action = r;
+                        action_start(q);
                         break;
                     case 1:
-                        p->w240 = r;
-                        f_8C06EAE4(p);
+                        p->new_action = r;
+                        action_start_own(p);
                         break;
                     case 2:
-                        p->w240 = r;
-                        f_8C06EAE4(p);
+                        p->new_action = r;
+                        action_start_own(p);
                         break;
                     case 3:
-                        p->w240 = r;
-                        f_8C06E788(p);
+                        p->new_action = r;
+                        helper_action_start(p);
                         break;
                     }
                 }
@@ -327,62 +327,62 @@ void f_8C0B08A0(FTR *p)
                 break;
             }
         } else if (k >= 24 && k <= 27) {
-            if (p->b140 & 2) {
-                p->b140 &= 253;
+            if (p->flips & 2) {
+                p->flips &= 253;
             } else {
-                p->b140 |= 2;
+                p->flips |= 2;
             }
             if (!p->w1506) {
-                p->w1506 = p->l220 & 63;
+                p->w1506 = p->id & 63;
                 p->w1506 |= 0x8000;
             }
             if (o->b1436 & 2) {
-                f_8C0A2060(o->l1444, o);
+                sound_play(o->l1444, o);
                 o->b1436 &= 231;
             }
-            f_8C0B11FE(p->l220, p->b1508, o->l220);
-            f_8C0AC80C(p);
+            partner_hand_over(p->id, p->slot, o->id);
+            throw_reaction_flags(p);
             p->fl[2] |= 0x200000;
-            f_8C0AC8A4(p);
+            hit_marks_clear(p);
             return;
         }
         p->b1520--;
-        f_8C0AC80C(p);
-        if ((o->l220 & 0x8300) && (p->b861 < 15 || p->b861 >= 28)) {
-            if (!f_8C0AC994(p->p868, p, p->b861)) {
+        throw_reaction_flags(p);
+        if ((o->id & 0x8300) && (p->b861 < 15 || p->b861 >= 28)) {
+            if (!throw_can_escape(p->throws_who, p, p->b861)) {
                 p->fl[2] |= 0x80000;
             }
         } else {
             p->fl[2] |= 0x100000;
         }
-        f_8C0AC8A4(p);
+        hit_marks_clear(p);
         return;
     }
 }
 
-void f_8C0B0C98(TASK *t)
+void partner_control_task(TASK *t)
 {
     FTR *p;
 
     p = t->work;
-    f_8C0B08A0(p);
-    if (p->w1504 & 0x8000) {
-        f_8C0B15DC(t);
+    partner_throws_frame(p);
+    if (p->end_flags & 0x8000) {
+        bullet_control_end(t);
     }
 }
 
-extern char g_8C12F154[];               /* the common texture list */
-void f_8C07961E(long id, short ch, FTR *o);
-float f_8C08D170(unsigned long id, unsigned char row);
-long f_8C0CF0D8(unsigned long id);
-void f_8C0CF110(void *v, long n);
-void f_8C08DAAE(void *d, void *s);
-void f_8C084E28(long a, long b, long c, long d, void *e);
-long f_8C08DA18(void *p);
-FTR *f_8C0A3806(unsigned long id);
+extern char g_effect_textures[];               /* the common texture list */
+void fighter_init(long id, short ch, FTR *o);
+float depth_next(unsigned long id, unsigned char row);
+long member_palette_no(unsigned long id);
+void palette_request_clear(void *v, long n);
+void part_copy(void *d, void *s);
+void part_command(long a, long b, long c, long d, void *e);
+long part_clear(void *p);
+FTR *fighter_of(unsigned long id);
 
 /* sets a shadow fighter up as a copy of another, or as an empty one */
-void f_8C0B0CCC(TASK *t, FTR *s, long fl)
+void shadow_fighter_init(TASK *t, FTR *s, long fl)
 {
     long i;
     FTR *o;
@@ -392,23 +392,23 @@ void f_8C0B0CCC(TASK *t, FTR *s, long fl)
 
     o = t->work;
     if (s) {
-        id = (s->l220 & 63) | fl;
-        ch = s->w234;
-        f_8C07961E(id, ch, o);
+        id = (s->id & 63) | fl;
+        ch = s->chr;
+        fighter_init(id, ch, o);
         o->l228 = s->l228 & 63;
         o->l228 |= fl;
-        o->b1521 = s->b1521;
-        o->f144 = s->f144;
-        o->f148 = s->f148;
-        o->b140 = s->b140;
-        o->b140 |= 60;
+        o->helper_slot = s->helper_slot;
+        o->scale_x = s->scale_x;
+        o->scale_y = s->scale_y;
+        o->flips = s->flips;
+        o->flips |= 60;
         o->x = s->x;
         o->y = s->y;
-        o->l72 = 0;
-        o->l76 = 0;
-        o->f4 = s->f4 + 0.0010000001f;
+        o->frac_x = 0;
+        o->frac_y = 0;
+        o->z = s->z + 0.0010000001f;
         o->b8 = 1;
-        o->f4 = f_8C08D170(o->l220, o->b8);
+        o->z = depth_next(o->id, o->b8);
         o->w1506 = s->w1506;
         o->l156 = s->l156;
         o->l160 = s->l160;
@@ -423,38 +423,38 @@ void f_8C0B0CCC(TASK *t, FTR *s, long fl)
         o->w214 = s->w214;
         o->b216 = s->b216;
         o->b217 = s->b217;
-        f_8C0CF110(&o->x652[0], f_8C0CF0D8(s->l220));
+        palette_request_clear(&o->x652[0], member_palette_no(s->id));
         for (i = 0; i < 3; i++) {
-            f_8C08DAAE(&o->x668[i], &s->x668[i]);
-            f_8C084E28(1, 0, 0, 0, &o->x668[i].x24[0]);
+            part_copy(&o->x668[i], &s->x668[i]);
+            part_command(1, 0, 0, 0, &o->x668[i].x24[0]);
         }
         o->p1524 = s;
-        if ((o->l220 & 0x1E03C00) && (o->w1506 & 0x8000)) {
+        if ((o->id & 0x1E03C00) && (o->w1506 & 0x8000)) {
             id = o->w1506 & 63;
-        } else if (o->l220 & 0x1E08000) {
-            x = f_8C0A3806(o->l220);
-            id = x->l220;
+        } else if (o->id & 0x1E08000) {
+            x = fighter_of(o->id);
+            id = x->id;
         } else {
-            id = o->l220;
+            id = o->id;
         }
-        f_8C0CF110(&o->x652[0], f_8C0CF0D8(id));
+        palette_request_clear(&o->x652[0], member_palette_no(id));
     } else {
         id = 0x10000;
         ch = 48;
-        f_8C07961E(id, ch, o);
-        o->b1521 = 0;
-        o->f144 = 2.0f;
-        o->f148 = 2.0f;
-        o->b140 = 0;
+        fighter_init(id, ch, o);
+        o->helper_slot = 0;
+        o->scale_x = 2.0f;
+        o->scale_y = 2.0f;
+        o->flips = 0;
         o->x = 320;
         o->y = 240;
-        o->l72 = 0;
-        o->l76 = 0;
+        o->frac_x = 0;
+        o->frac_y = 0;
         o->b8 = 9;
-        o->f4 = f_8C08D170(o->l220, o->b8);
+        o->z = depth_next(o->id, o->b8);
         o->b664 = 38;
         o->l164 = 0;
-        o->l160 = (long)g_8C12F154;
+        o->l160 = (long)g_effect_textures;
         o->l156 = 0;
         for (i = 0; i < 4; i++) {
             o->l180[i] = 0xFFFFFF;
@@ -463,15 +463,15 @@ void f_8C0B0CCC(TASK *t, FTR *s, long fl)
         o->l172 = 0;
         o->b217 = 0;
         o->l168 = 1;
-        f_8C08DA18(&o->x668[0]);
-        f_8C08DA18(&o->x668[1]);
-        f_8C08DA18(&o->x668[2]);
+        part_clear(&o->x668[0]);
+        part_clear(&o->x668[1]);
+        part_clear(&o->x668[2]);
         o->p1524 = 0;
     }
 }
 
 /* how many partners' slots a side has free */
-short f_8C0B114C(unsigned long id)
+short bullet_slots_free(unsigned long id)
 {
     long i;
     short n;
@@ -480,7 +480,7 @@ short f_8C0B114C(unsigned long id)
     side = (id & 12) >> 2;
     n = 0;
     for (i = 0; i < 8; i++) {
-        if (!g_8C27CBA4[side].t176[i]) {
+        if (!g_teams[side].bullet_controls[i]) {
             n++;
         }
     }
@@ -488,14 +488,14 @@ short f_8C0B114C(unsigned long id)
 }
 
 /* the first free partner's slot of a side, -1 if none */
-short f_8C0B11A6(unsigned long id)
+short bullet_slot_find(unsigned long id)
 {
     long i;
     unsigned char side;
 
     side = (id & 12) >> 2;
     for (i = 0; i < 8; i++) {
-        if (!g_8C27CBA4[side].t176[i]) {
+        if (!g_teams[side].bullet_controls[i]) {
             return i;
         }
     }
@@ -503,60 +503,60 @@ short f_8C0B11A6(unsigned long id)
 }
 
 /* hands a partner over to the other side, or drops it when that side has no room */
-void f_8C0B11FE(unsigned long id, unsigned short k, unsigned long id2)
+void partner_hand_over(unsigned long id, unsigned short k, unsigned long id2)
 {
     unsigned short s;
     FTR *o;
 
-    s = f_8C0B11A6(id2);
+    s = bullet_slot_find(id2);
     if (s != -1) {
-        g_8C27CBA4[(id2 & 12) >> 2].t176[s] = g_8C27CBA4[(id & 12) >> 2].t176[k];
-        g_8C27CBA4[(id & 12) >> 2].t176[k] = 0;
-        g_8C27CBA4[(id2 & 12) >> 2].t208[s] = g_8C27CBA4[(id & 12) >> 2].t208[k];
-        g_8C27CBA4[(id & 12) >> 2].t208[k] = 0;
-        o = g_8C27CBA4[(id2 & 12) >> 2].t208[s]->work;
-        o->b1508 = s;
-        o->l220 &= -64;
-        o->l220 |= id2 & 63;
+        g_teams[(id2 & 12) >> 2].bullet_controls[s] = g_teams[(id & 12) >> 2].bullet_controls[k];
+        g_teams[(id & 12) >> 2].bullet_controls[k] = 0;
+        g_teams[(id2 & 12) >> 2].bullets[s] = g_teams[(id & 12) >> 2].bullets[k];
+        g_teams[(id & 12) >> 2].bullets[k] = 0;
+        o = g_teams[(id2 & 12) >> 2].bullets[s]->work;
+        o->slot = s;
+        o->id &= -64;
+        o->id |= id2 & 63;
     } else {
-        o = g_8C27CBA4[(id & 12) >> 2].t208[k]->work;
-        o->b1508 = 255;
-        g_8C27CBA4[(id & 12) >> 2].t176[k] = 0;
-        g_8C27CBA4[(id & 12) >> 2].t208[k] = 0;
+        o = g_teams[(id & 12) >> 2].bullets[k]->work;
+        o->slot = 255;
+        g_teams[(id & 12) >> 2].bullet_controls[k] = 0;
+        g_teams[(id & 12) >> 2].bullets[k] = 0;
     }
 }
 
 /* puts a partner beside the fighter it follows */
-void f_8C0B1370(FTR *o, FTR *p)
+void partner_follow(FTR *o, FTR *p)
 {
     short dx;
     short dy;
 
     if (o && p) {
-        if (p->b140 & 2) {
-            dx = o->w1516;
+        if (p->flips & 2) {
+            dx = o->offset_x;
         } else {
-            dx = -o->w1516;
+            dx = -o->offset_x;
         }
-        if (p->b140 & 1) {
-            dy = o->w1518;
+        if (p->flips & 1) {
+            dy = o->offset_y;
         } else {
-            dy = -o->w1518;
+            dy = -o->offset_y;
         }
         o->x = p->x + dx;
         o->y = p->y + dy;
-        o->l72 = 0;
-        o->l76 = 0;
+        o->frac_x = 0;
+        o->frac_y = 0;
     }
 }
 
 long g_8C12C0F4[4] = {31, 32, 33, 34};  /* the bullets' controllers' priorities, by side */
 long g_8C12C104[4] = {41, 42, 43, 44};  /* the bullets' */
-TASK *f_8C079918(long func, const char *name, long prio, long size, TASK *parent);
-void f_8C079A54(TASK *t);                  /* end a task */
+TASK *task_start(long func, const char *name, long prio, long size, TASK *parent);
+void task_end(TASK *t);                  /* end a task */
 
 /* starts a bullet: its controller and its task, a fighter copied from the one that fires it */
-TASK *f_8C0B13FC(TASK *a1, long a2, long a3, long a4, short dx, short dy, FTR *p)
+TASK *bullet_start(TASK *a1, long a2, long a3, long a4, short dx, short dy, FTR *p)
 {
     TASK *tc;
     TASK *tb;
@@ -568,46 +568,46 @@ TASK *f_8C0B13FC(TASK *a1, long a2, long a3, long a4, short dx, short dy, FTR *p
     long id[2];
 
     if (p) {
-        side = (p->l220 & 12) >> 2;
-        n = f_8C0B114C(p->l220);
+        side = (p->id & 12) >> 2;
+        n = bullet_slots_free(p->id);
         if (!n) {
             return 0;
         }
     } else {
         side = 0;
     }
-    tc = f_8C079918(a3, "BUL_CTL", g_8C12C0F4[side], 1548, a1);
-    tb = f_8C079918(a4, "BULLET", g_8C12C104[side], 0, a1);
+    tc = task_start(a3, "BUL_CTL", g_8C12C0F4[side], 1548, a1);
+    tb = task_start(a4, "BULLET", g_8C12C104[side], 0, a1);
     if (!tc || !tb) {
         if (tc) {
-            f_8C079A54(tc);
+            task_end(tc);
         }
         if (tb) {
-            f_8C079A54(tb);
+            task_end(tb);
         }
         return 0;
     }
     if (p) {
-        slot = f_8C0B11A6(p->l220);
-        g_8C27CBA4[side].t176[slot] = tc;
-        g_8C27CBA4[side].t208[slot] = tb;
+        slot = bullet_slot_find(p->id);
+        g_teams[side].bullet_controls[slot] = tc;
+        g_teams[side].bullets[slot] = tb;
     } else {
         slot = -1;
     }
     tb->work = tc->work;
     o = tb->work;
-    o->p1500 = (void *)tb;
-    o->b1508 = slot;
-    o->w1504 = 0;
-    f_8C0B0CCC(tb, p, a2);
+    o->own_task = (void *)tb;
+    o->slot = slot;
+    o->end_flags = 0;
+    shadow_fighter_init(tb, p, a2);
     if (p) {
-        o->w1516 = dx;
-        o->w1518 = dy;
-        f_8C0B1370(o, p);
+        o->offset_x = dx;
+        o->offset_y = dy;
+        partner_follow(o, p);
         if (a1) {
             w = a1->work;
-            id[0] = p->l220 & 63;
-            id[1] = w->l220 & 63;
+            id[0] = p->id & 63;
+            id[1] = w->id & 63;
             if (id[0] != id[1]) {
                 o->w1506 = id[0];
                 o->w1506 |= 0x8000;
@@ -618,17 +618,17 @@ TASK *f_8C0B13FC(TASK *a1, long a2, long a3, long a4, short dx, short dy, FTR *p
 }
 
 /* a bullet's controller ends: its slot is freed */
-void f_8C0B15DC(TASK *t)
+void bullet_control_end(TASK *t)
 {
     FTR *o;
 
     o = t->work;
-    g_8C27CBA4[(o->l220 & 12) >> 2].t176[o->b1508] = 0;
-    f_8C079A54(t);
+    g_teams[(o->id & 12) >> 2].bullet_controls[o->slot] = 0;
+    task_end(t);
 }
 
 /* a bullet ends */
-void f_8C0B162C(TASK *t)
+void bullet_end(TASK *t)
 {
     FTR *o;
 
@@ -636,89 +636,89 @@ void f_8C0B162C(TASK *t)
     if (!o) {
         return;
     }
-    o->w1504 |= 0x8000;
-    if (o->b1508 > -1) {
-        g_8C27CBA4[(o->l220 & 12) >> 2].t208[o->b1508] = 0;
+    o->end_flags |= 0x8000;
+    if (o->slot > -1) {
+        g_teams[(o->id & 12) >> 2].bullets[o->slot] = 0;
     }
     t->work = 0;
-    f_8C079A54(t);
+    task_end(t);
 }
 
-void f_8C0B16B0(void)
+void bullet_nothing1(void)
 {
 }
 
-void f_8C0B16B4(void)
+void bullet_nothing2(void)
 {
 }
 
-void f_8C0B16B8(void)
+void bullet_nothing3(void)
 {
 }
 
-void f_8C0B16BC(void)
+void bullet_nothing4(void)
 {
 }
 
-void f_8C0B16C0(void)
+void bullet_nothing5(void)
 {
 }
 
-void f_8C0B16C4(void)
+void bullet_nothing6(void)
 {
 }
 
-void f_8C0B16C8(void)
+void bullet_nothing7(void)
 {
 }
 
-void f_8C0B16CC(void)
+void bullet_nothing8(void)
 {
 }
 
-void f_8C0B16D0(void)
+void bullet_nothing9(void)
 {
 }
 
 /* starts an effect: a fighter copied from the one it belongs to */
-TASK *f_8C0B16D4(TASK *a1, long a2, long a3, short dx, short dy, FTR *p)
+TASK *effect_start(TASK *a1, long a2, long a3, short dx, short dy, FTR *p)
 {
     TASK *t;
     FTR *o;
     unsigned char side;
 
     if (p) {
-        side = (p->l220 & 12) >> 2;
+        side = (p->id & 12) >> 2;
     } else {
         side = 0;
     }
-    t = f_8C079918(a3, "EFFECT", side + 45, 1548, a1);
+    t = task_start(a3, "EFFECT", side + 45, 1548, a1);
     if (!t) {
         return 0;
     }
     o = t->work;
-    o->p1500 = (void *)t;
-    f_8C0B0CCC(t, p, a2);
+    o->own_task = (void *)t;
+    shadow_fighter_init(t, p, a2);
     if (p) {
-        o->w1516 = dx;
-        o->w1518 = dy;
-        f_8C0B1370(o, p);
+        o->offset_x = dx;
+        o->offset_y = dy;
+        partner_follow(o, p);
     }
     return t;
 }
 
-void f_8C0B1788(TASK *t)
+void effect_end(TASK *t)
 {
     FTR *o;
 
     o = t->work;
-    f_8C079A54(t);
+    task_end(t);
 }
 
-void f_8C0B17A8(void)
+void bullet_nothing10(void)
 {
 }
 
-void f_8C0B17AC(void)
+void bullet_nothing11(void)
 {
 }

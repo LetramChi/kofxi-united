@@ -20,225 +20,225 @@ typedef struct {
 } M_350FF0;
 typedef struct {
     u8 a;
-    u8 a1;
+    u8 on_floor;
     u8 a2[3];
-    u8 a5;
+    u8 members;
     u8 pad[0x146];
     M_350FF0 m[3];
     u8 z[0x9C];
 } P_350FF0;
 
-extern P_350FF0 D_009BDB50[];
-extern s16 D_01DFBE96;
-extern s32 D_003D40B0;
-extern s32 D_009BD9C0;
-extern s32 D_009E9478;
-extern s32 D_01DDEAB8;
+extern P_350FF0 teams[];
+extern s16 g_task_wait;
+extern s32 g_room;
+extern s32 g_fade_level;
+extern s32 g_network_state;
+extern s32 g_lobby_socket;
 extern s32 D_01DDFE40;
 extern s32 D_01DDFE48;
 extern s32 D_01DDFE50;
-extern s32 D_01DEDD90;
-extern s32 D_01DEDDC0;
+extern s32 g_network_area;
+extern s32 g_lobby_packet;
 extern s32 D_01DFBDC8;
-extern s32 D_01DFBEB0;
+extern s32 g_network_draw_tasks;
 extern s32 D_01DFBEB4;
 extern s32 D_01DFBEB8;
-extern s32 D_01DFBEC0;
+extern s32 g_match_seed;
 extern s8 D_004050C0[];
 extern s8 D_004050D0[];
 extern s8 D_00405430[];
-extern s8 D_009E9738;
+extern s8 g_paused;
 extern s8 game_mode;
-extern u16 D_01DE4310;
-extern u8 D_0092F340;
+extern u16 g_texture_reads_count;
+extern u8 g_stage_loaded;
 extern u8 D_0092F35A;
-extern u8 D_0092F35B;
+extern u8 g_game_settings;
 extern u8 D_009BD9B0;
-extern u8 D_009BDAE0;
-extern u8 D_009E9488;
-extern u8 D_009E9490;
-extern u8 D_009E94F0;
-extern u8 D_009E94F8;
+extern u8 g_credits_hidden;
+extern u8 g_network_rival_side;
+extern u8 g_network_side;
+extern u8 g_own_level_free;
+extern u8 g_own_level;
 extern u8 D_01DFBEA8;
 extern u8 D_01DFBEA9;
 
-extern s32 func_0010F948(s8 *, ...);
-extern s32 func_00154700();
-extern s32 func_00155780(s32);
-extern s32 func_00155A10();
-extern s32 func_00156350(s8 *, s8 *);
-extern s32 func_001A4B00();
+extern s32 scePrintf(s8 *, ...);
+extern s32 game_reset();
+extern s32 side_join(s32);
+extern s32 tasks_clear();
+extern s32 task_set_with_next(s8 *, s8 *);
+extern s32 heap_reset();
 extern s32 func_002ED2F0(void *, s32, void *, u8 *);
-extern s32 func_00300F30();
-extern s32 func_00301AE0(s32, s32);
-extern s32 func_0032C7D0();
-extern s32 func_00343630(s8 *);
-extern s32 func_00350FF0(void);
+extern s32 network_draw_tasks_end();
+extern s32 menu_page_load(s32, s32);
+extern s32 files_forget_all();
+extern s32 network_fade_out_then(s8 *);
+extern s32 match_team_receive(void);
 extern s32 task_set_next(s8 *);
 extern s8 *strcpy(s8 *, s8 *);
 extern void *memset(void *, s32, u32);
-extern void func_00130B80();
-extern void func_0020FE58(s32, s32, void *, s32);
-extern void func_00301890(void);
-extern void func_00301FD0(void);
-extern void func_00347010();
-extern void func_00347260(void (*)(void));
-extern void func_00350150(void);
-extern void func_00350360(s32);
-extern void func_003503F0(void);
-extern void func_00350400(void);
-extern void func_003504B0(void);
-extern void func_003504F0();
-extern void func_003505C0(void);
-extern void func_003505E0();
-extern void func_003506E0(void);
-extern void func_00350700();
-extern void func_003507F0(void);
-extern void func_00350810();
-extern void func_00350D10(void);
-extern void func_00350D90();
-extern void func_00350DC0(void);
+extern void select_begin_mode();
+extern void lobby_packet_send(s32, s32, void *, s32);
+extern void menu_pages_setup_play(void);
+extern void menu_pages_forget(void);
+extern void lobby_disconnect_poll();
+extern void lobby_reply_wait_then(void (*)(void));
+extern void challenge_send_and_wait(void);
+extern void waiting_game_begin(s32);
+extern void waiting_game_fade(void);
+extern void waiting_game_start(void);
+extern void room_reply_start(void);
+extern void room_reply_wait();
+extern void waiting_game_quit(void);
+extern void waiting_game_quit_do();
+extern void waiting_game_leave_room(void);
+extern void waiting_game_back_to_lobby();
+extern void lobby_back_from_room(void);
+extern void lobby_back_record_ask();
+extern void match_stage_of_seed(void);
+extern void match_timed_out();
+extern void match_wait_count(void);
 
 /* 0x350150 */
-void func_00350150(void) {
+void challenge_send_and_wait(void) {
     B_343880 b;
     u32 v;
-    s32 k = D_01DEDD90 == 0 ? D_009E94F0 : D_009E94F8;
+    s32 k = g_network_area == 0 ? g_own_level_free : g_own_level;
     v = 0;
     v += (u8)k;
     v <<= 8;
     v += D_01DFBEA9;
     v <<= 8;
     v += D_01DFBEA8;
-    D_003D40B0 = D_01DEDDC0;
+    g_room = g_lobby_packet;
     memset(&b, 0, 0x54);
-    b.a = D_003D40B0;
+    b.a = g_room;
     strcpy(b.b, D_004050C0);
     b.v = v;
     strcpy(b.c, D_004050C0);
-    D_009E9490 = 0;
-    D_009E9488 = 1;
-    func_0010F948(D_004050D0);
-    func_0020FE58(D_01DDEAB8, 0x1120, &b, 0x54);
-    func_00347260(func_003503F0);
+    g_network_side = 0;
+    g_network_rival_side = 1;
+    scePrintf(D_004050D0);
+    lobby_packet_send(g_lobby_socket, 0x1120, &b, 0x54);
+    lobby_reply_wait_then(waiting_game_fade);
 }
 
 /* 0x350360 */
-void func_00350360(s32 arg0) {
-    D_009E9738 = 0;
-    func_00155A10();
-    D_01DFBEB0 = 0;
+void waiting_game_begin(s32 arg0) {
+    g_paused = 0;
+    tasks_clear();
+    g_network_draw_tasks = 0;
     D_01DFBEB4 = 0;
     D_01DFBEB8 = 0;
-    func_00154700();
+    game_reset();
     D_01DFBDC8 = 0;
-    func_001A4B00();
-    func_0032C7D0();
-    D_009BD9C0 = 0;
-    func_00155780(arg0);
-    D_009BDAE0 |= 2;
-    task_set_next((s8 *)func_00130B80);
+    heap_reset();
+    files_forget_all();
+    g_fade_level = 0;
+    side_join(arg0);
+    g_credits_hidden |= 2;
+    task_set_next((s8 *)select_begin_mode);
 }
 
 /* 0x3503F0 */
-void func_003503F0(void) {
-    func_00343630((s8 *)func_00350400);
+void waiting_game_fade(void) {
+    network_fade_out_then((s8 *)waiting_game_start);
 }
 
 /* 0x350400 */
-void func_00350400(void) {
-    D_009E9478 = 0x10000;
+void waiting_game_start(void) {
+    g_network_state = 0x10000;
     D_01DDFE48 = 0;
     D_01DDFE40 = 0;
-    D_009BDAE0 |= 2;
+    g_credits_hidden |= 2;
     game_mode = 0xE;
-    func_00301FD0();
-    func_00301AE0(0, 9);
-    func_00301890();
-    func_00350360(0);
+    menu_pages_forget();
+    menu_page_load(0, 9);
+    menu_pages_setup_play();
+    waiting_game_begin(0);
 }
 
 /* 0x3504B0 */
-void func_003504B0(void) {
-    func_00300F30();
-    D_01DFBE96 = 0x4B0;
-    task_set_next((s8 *)func_003504F0);
+void room_reply_start(void) {
+    network_draw_tasks_end();
+    g_task_wait = 0x4B0;
+    task_set_next((s8 *)room_reply_wait);
 }
 
 /* 0x3505C0 */
-void func_003505C0(void) {
-    D_009E9478 = 0x100;
+void waiting_game_quit(void) {
+    g_network_state = 0x100;
     D_01DDFE50 = 0;
-    task_set_next((s8 *)func_003505E0);
+    task_set_next((s8 *)waiting_game_quit_do);
 }
 
 /* 0x3506E0 */
-void func_003506E0(void) {
-    func_00156350((s8 *)func_00347010, (s8 *)func_00350700);
+void waiting_game_leave_room(void) {
+    task_set_with_next((s8 *)lobby_disconnect_poll, (s8 *)waiting_game_back_to_lobby);
 }
 
 /* 0x3507F0 */
-void func_003507F0(void) {
-    func_00156350((s8 *)func_00347010, (s8 *)func_00350810);
+void lobby_back_from_room(void) {
+    task_set_with_next((s8 *)lobby_disconnect_poll, (s8 *)lobby_back_record_ask);
 }
 
 /* 0x350D10 */
-void func_00350D10(void) {
+void match_stage_of_seed(void) {
     D_009BD9B0 = 1;
-    if (D_0092F35B == 1) {
-        D_0092F340 = D_01DFBEC0 % 7;
+    if (g_game_settings == 1) {
+        g_stage_loaded = g_match_seed % 7;
     } else {
-        D_0092F340 = D_01DFBEC0 % 17;
+        g_stage_loaded = g_match_seed % 17;
     }
 }
 
 /* 0x350DC0 */
-void func_00350DC0(void) {
+void match_wait_count(void) {
     u16 temp_a0;
 
-    temp_a0 = D_01DE4310 + 1;
-    D_01DE4310 = temp_a0;
+    temp_a0 = g_texture_reads_count + 1;
+    g_texture_reads_count = temp_a0;
     if ((temp_a0 & 0xFFFF) >= 0x708) {
-        task_set_next((s8 *)func_00350D90);
+        task_set_next((s8 *)match_timed_out);
     }
 }
 
 /* 0x350FF0 */
-s32 func_00350FF0(void) {
+s32 match_team_receive(void) {
     u8 b[8];
     s32 j;
     u8 t;
-    func_00350DC0();
-    if (func_002ED2F0(b, 8, &j, &t) && (t != D_009E9490)) {
-        func_0010F948(D_00405430, b[0], b[1], b[2], b[3], b[4], b[5]);
-        D_009BDB50[D_009E9488].a1 = 0;
+    match_wait_count();
+    if (func_002ED2F0(b, 8, &j, &t) && (t != g_network_side)) {
+        scePrintf(D_00405430, b[0], b[1], b[2], b[3], b[4], b[5]);
+        teams[g_network_rival_side].on_floor = 0;
         if (D_0092F35A == 1) {
-            (*(D_009BDB50 + D_009E9488)).a5 = 1;
-            D_009BDB50[D_009E9488].m[0].a = 0;
-            D_009BDB50[D_009E9488].m[1].a = 0;
-            (*(D_009BDB50 + D_009E9488)).m[2].a = 0;
-            D_009BDB50[D_009E9488].m[0].chr = b[0] & 0x3F;
-            D_009BDB50[D_009E9488].m[2].chr = (D_009BDB50[D_009E9488].m[1].chr = b[0] & 0x3F);
-            D_009BDB50[D_009E9488].m[0].col = b[3] & 0xF;
-            D_009BDB50[D_009E9488].m[1].col = b[3] & 0xF;
-            D_009BDB50[D_009E9488].m[2].col = b[3] & 0xF;
-            D_009BDB50[D_009E9488].m[0].x = 0;
-            D_009BDB50[D_009E9488].m[1].x = 0;
-            D_009BDB50[D_009E9488].m[2].x = 0;
+            (*(teams + g_network_rival_side)).members = 1;
+            teams[g_network_rival_side].m[0].a = 0;
+            teams[g_network_rival_side].m[1].a = 0;
+            (*(teams + g_network_rival_side)).m[2].a = 0;
+            teams[g_network_rival_side].m[0].chr = b[0] & 0x3F;
+            teams[g_network_rival_side].m[2].chr = (teams[g_network_rival_side].m[1].chr = b[0] & 0x3F);
+            teams[g_network_rival_side].m[0].col = b[3] & 0xF;
+            teams[g_network_rival_side].m[1].col = b[3] & 0xF;
+            teams[g_network_rival_side].m[2].col = b[3] & 0xF;
+            teams[g_network_rival_side].m[0].x = 0;
+            teams[g_network_rival_side].m[1].x = 0;
+            teams[g_network_rival_side].m[2].x = 0;
         } else {
-            D_009BDB50[D_009E9488].a5 = 3;
-            D_009BDB50[D_009E9488].m[0].a = 0;
-            D_009BDB50[D_009E9488].m[1].a = 0;
-            D_009BDB50[D_009E9488].m[2].a = 0;
-            (*(D_009BDB50 + D_009E9488)).m[0].chr = b[0] & 0x3F;
-            (*(D_009E9488 + D_009BDB50)).m[1].chr = b[1] & 0x3F;
-            (*(D_009E9488 + D_009BDB50)).m[2].chr = b[2] & 0x3F;
-            D_009BDB50[D_009E9488].m[0].col = b[3] & 0xF;
-            D_009BDB50[D_009E9488].m[1].col = b[4] & 0xF;
-            (*(D_009E9488 + D_009BDB50)).m[2].col = b[5] & 0xF;
-            (*(D_009E9488 + D_009BDB50)).m[0].x = 0;
-            (*(D_009BDB50 + D_009E9488)).m[1].x = 0;
-            D_009BDB50[D_009E9488].m[2].x = 0;
+            teams[g_network_rival_side].members = 3;
+            teams[g_network_rival_side].m[0].a = 0;
+            teams[g_network_rival_side].m[1].a = 0;
+            teams[g_network_rival_side].m[2].a = 0;
+            (*(teams + g_network_rival_side)).m[0].chr = b[0] & 0x3F;
+            (*(g_network_rival_side + teams)).m[1].chr = b[1] & 0x3F;
+            (*(g_network_rival_side + teams)).m[2].chr = b[2] & 0x3F;
+            teams[g_network_rival_side].m[0].col = b[3] & 0xF;
+            teams[g_network_rival_side].m[1].col = b[4] & 0xF;
+            (*(g_network_rival_side + teams)).m[2].col = b[5] & 0xF;
+            (*(g_network_rival_side + teams)).m[0].x = 0;
+            (*(teams + g_network_rival_side)).m[1].x = 0;
+            teams[g_network_rival_side].m[2].x = 0;
         }
         return 1;
     }

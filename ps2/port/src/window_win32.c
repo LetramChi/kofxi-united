@@ -13,6 +13,10 @@
 #include "menu.h"
 #include "pads.h"
 #include "window.h"
+#include "portraits.h"
+#include "curtain.h"
+#include "netplay.h"
+#include "watch.h"
 #include "place.h"
 #include "dummy.h"
 #include "point.h"
@@ -117,6 +121,7 @@ static void uncover(void)
     DeleteObject(map);
 }
 
+void window_quit(void) { options_save(); exit(0); }
 void window_again(void) { holding = released = 0, options_save(), port_restart(); }
 /* who started this program (a frontend) goes on when it ends: it stays until the other one does */
 static int until_it_ends(HANDLE process)
@@ -174,8 +179,13 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b)
         return 0;
     case WM_SYSCHAR: return 0;
     case WM_KEYDOWN:
+        if (a == 'V' && GetKeyState(VK_CONTROL) & 0x8000) { if (first) keys[key_in & 15] = KEY_PASTE, key_in++; return 0; }
+        if (netplay_types() && (a == VK_SPACE || (a >= '0' && a <= 'Z') || (a >= VK_NUMPAD0 && a <= VK_DIVIDE) || a >= VK_OEM_1)) return 0;     /* it comes as a letter */
         if (a == VK_F11) { if (first) toggle(); }
-        else if (first || (a >= VK_LEFT && a <= VK_DOWN) || a == VK_F12) keys[key_in & 15] = a, key_in++;       /* these repeat */
+        else if (first || (a >= VK_LEFT && a <= VK_DOWN) || a == VK_F12 || (a == VK_BACK && netplay_types())) keys[key_in & 15] = a, key_in++;       /* these repeat */
+        return 0;
+    case WM_CHAR:                           /* what his own keyboard writes: | is not in the same place in all of them */
+        if (netplay_types() && a >= ' ' && a <= '~') keys[key_in & 15] = KEY_TYPED | a, key_in++;
         return 0;
     case WM_SIZE:
         if (!full && a != SIZE_MINIMIZED && LOWORD(b) && HIWORD(b)) {
@@ -352,6 +362,8 @@ static short queue[QUEUE][SOUND_MOST][2];
 
 /* Windows may take more than half a second to wake the sound: it is done while the graphics card is made ready. The thread stays: some
  * drivers close what was opened by one that ends */
+static HANDLE asked_for;
+static volatile unsigned put_in, given;     /* frames: the ones asked for, and the ones that Windows has */
 static DWORD WINAPI sound_open(void *p)
 {
     HWAVEOUT w;
@@ -365,22 +377,31 @@ static DWORD WINAPI sound_open(void *p)
         waveOutPrepareHeader(w, &head[i], sizeof head[i]);
         head[i].dwFlags |= WHDR_DONE;
     }
+    if (!(asked_for = CreateEventA(0, 0, 0, 0))) return 0;
     MemoryBarrier();
     wave = w;
     port_log("the sound was ready in %.0f ms\n", window_clock() - from);
-    Sleep(INFINITE);
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+    for (;;) {                          /* and it is the one who gives them to Windows: with headphones that are plugged in waveOutWrite took 144 ms, and the fight waited, in both PCs */
+        WaitForSingleObject(asked_for, INFINITE);
+        while (given != put_in) {
+            WAVEHDR *h = &head[given % QUEUE];
+            if (waveOutWrite(w, h, sizeof *h)) h->dwFlags |= WHDR_DONE;     /* the device is gone */
+            given++;
+        }
+    }
     return 0;
 }
 static void sound_put(const short *data, int n)
 {
-    static int next;
-    WAVEHDR *h = &head[next];
+    WAVEHDR *h = &head[put_in % QUEUE];
 
     if (!(h->dwFlags & WHDR_DONE)) return;
     if (data) memcpy(h->lpData, data, n * 4); else memset(h->lpData, 0, n * 4);
     h->dwBufferLength = n * 4, h->dwFlags &= ~WHDR_DONE;
-    if (waveOutWrite(wave, h, sizeof *h)) h->dwFlags |= WHDR_DONE;              /* the card is gone */
-    next = (next + 1) % QUEUE;
+    MemoryBarrier();
+    put_in++;
+    SetEvent(asked_for);
 }
 int window_sound(const short *data, int n)
 {
@@ -632,6 +653,27 @@ static void show(void)
 }
 
 /* ---- keys, mouse and gamepads ---- */
+void window_copy(const char *text)
+{
+    HGLOBAL g = GlobalAlloc(GMEM_MOVEABLE, strlen(text) + 1);
+    if (!g) return;
+    strcpy(GlobalLock(g), text);
+    GlobalUnlock(g);
+    if (!OpenClipboard(0)) { GlobalFree(g); return; }
+    EmptyClipboard();
+    if (!SetClipboardData(CF_TEXT, g)) GlobalFree(g);
+    CloseClipboard();
+}
+int window_paste(char *text, int size)
+{
+    HGLOBAL g;
+    const char *s;
+    *text = 0;
+    if (!OpenClipboard(0)) return 0;
+    if ((g = GetClipboardData(CF_TEXT)) && (s = GlobalLock(g))) snprintf(text, size, "%s", s), GlobalUnlock(g);
+    CloseClipboard();
+    return *text != 0;
+}
 int window_key(void) { return key_out != key_in ? key_in - key_out > 16 ? (key_out = key_in, 0) : keys[key_out++ & 15] : 0; }
 void window_mouse(MOUSE *m) { *m = mouse; mouse.moved = mouse.left = mouse.right = mouse.wheel = 0; }
 void window_cursor(int menu) { menu_shown = menu; PostMessageA(win, WM_SETCURSOR, (WPARAM)win, HTCLIENT); }
@@ -757,12 +799,29 @@ static void controls(void)
 /* The arcade version (`arcade/`) is in this same program: its whole port in one object, made by its own Makefile, with a
  * window, a card and controls of its own. It opens its window where this one is, and this one goes when that one has its picture; and the
  * same to come back. This game waits meanwhile, as it was. */
-void window_arcade(void) { change = 1; }
+void window_arcade(void) { netplay_forget(); change = 1; }
+static struct { NETLINE line; char name[28], file[60]; int set, now, ready, replay; } match;      /* a player waits, the files are asked for, or a fight is to be seen */
 #ifdef WITH_ARCADE
+void window_match(const NETLINE *line, const char *name, int set)
+{
+    match.line = *line;
+    snprintf(match.name, sizeof match.name, "%s", name);
+    match.set = set, match.now = 1;
+    change = 1;
+}
+void window_match_ready(void) { match.ready = 1; change = 1; }
+void window_replay(const char *file)
+{
+    snprintf(match.file, sizeof match.file, "replays/%s", file);
+    match.replay = change = 1;
+}
+static int is_file(const char *name) { return GetFileAttributesA(name) != INVALID_FILE_ATTRIBUTES; }
+int window_match_there(void) { return is_file("data/atomiswave") && is_file("data/atomiswave/guest"); }
 static void it_is_there(void) { ShowWindow(win, SW_HIDE); }
 static int with_files = 1;                  /* the PS2 version's are there */
 static UNITED u;
 static WINDOWPLACEMENT at;
+static const char *match_said(void) { return u.said; }
 /* 0: he comes back from it; otherwise why he could not go */
 static const char *window_arcade_go(void)
 {
@@ -771,6 +830,7 @@ static const char *window_arcade_go(void)
     if (pads_on) pads_close(), pads_on = 0;
     at.length = sizeof at;
     if (full) at = place; else GetWindowPlacement(win, &at);
+    u.net = match.now ? &match.line : 0, u.name = match.name, u.set = match.set, u.only_ready = match.ready, u.replay = match.replay ? match.file : 0, u.said[0] = 0;
     u.place = &at, u.full = full, u.shown = it_is_there, u.find = disc_place, u.read = disc_as_it_was, u.people = with_files, u.save = ini_save;
     options_save();
     port_log("to the arcade version\n");
@@ -785,6 +845,7 @@ static const char *window_arcade_go(void)
 static void window_arcade_back(const char *wrong)
 {
     options_load();
+    port_buttons_loaded();
     if (full && !u.full) SendMessageA(win, WM_APP + 1, 0, 0);
     if (full) place = at; else SetWindowPlacement(win, &at);
     if (!full && u.full) SendMessageA(win, WM_APP + 1, 1, 0);
@@ -803,6 +864,11 @@ int window_arcade_first(void)
 }
 #else
 int window_arcade_first(void) { return 0; }
+void window_match(const NETLINE *line, const char *name, int set) { NETLINE l = *line; line_close(&l.doors); netplay_back("THIS BUILD DOES NOT HAVE THE ARCADE VERSION"); }
+void window_match_ready(void) { }
+void window_replay(const char *file) { watch_back("THIS BUILD DOES NOT HAVE THE ARCADE VERSION"); }
+int window_match_there(void) { return 1; }
+static const char *match_said(void) { return ""; }
 static const char *window_arcade_go(void) { return "This build does not have the arcade version."; }
 static void window_arcade_back(const char *wrong) { window_error(wrong); }
 #endif
@@ -810,6 +876,7 @@ static void window_arcade_back(const char *wrong) { window_error(wrong); }
 static void window_seen_again(const char *wrong)
 {
     window_arcade_back(wrong);
+    curtain = 1;                        /* the arcade version has left in black: this one comes from it */
     show();
 #ifdef WITH_ARCADE
     window_gone();
@@ -855,8 +922,21 @@ static void one_frame(void)
         if (gs_card && !options.resolution && !holding && fps < 57 && !options.speed && most > 1 && (options.present != 2 || (work + showing) * ms / shown > 13)) {        /* too much for this card */
             if (++slow >= 3) most--, slow = 0, port_log("the picture is drawn %d times the console's at most\n", most);
         } else slow = 0;
-        if ((fps < 59 && !options.speed) || seconds++ % 10 == 0)        /* for the log: where the time goes */
+        if ((fps < 59 && !options.speed) || seconds++ % 10 == 0) {      /* for the log: where the time goes */
+            MEMORYSTATUSEX m = { sizeof m };
             port_log("frame %u: %d fps; %.1f ms to draw, %.1f to show, the worst %.1f; %d gaps in the sound; %.0f ms with Windows\n", port_frames, fps, work * ms / shown, showing * ms / shown, worst * ms, sound_gaps, away * ms);
+            {                           /* is it this program, or another one? */
+                static ULONGLONG was[3];
+                FILETIME idle, kernel, user, mine[4];
+#define TIME_OF(x) ((ULONGLONG)(x).dwHighDateTime << 32 | (x).dwLowDateTime)
+                if (GetSystemTimes(&idle, &kernel, &user) && GetProcessTimes(GetCurrentProcess(), &mine[0], &mine[1], &mine[2], &mine[3])) {
+                    ULONGLONG now[3] = { TIME_OF(kernel) + TIME_OF(user), TIME_OF(idle), TIME_OF(mine[2]) + TIME_OF(mine[3]) }, all = now[0] - was[0];
+                    if (was[0] && all) port_log("   the processor: %d%% used, %d%% by the game; %d faces being made\n", (int)(100 - (now[1] - was[1]) * 100 / all), (int)((now[2] - was[2]) * 100 / all), portraits_making());
+                    memcpy(was, now, sizeof was);
+                }
+            }
+            if (GlobalMemoryStatusEx(&m)) port_log("   memory: %u of %u MB left to the program\n", (unsigned)(m.ullAvailVirtual >> 20), (unsigned)(m.ullTotalVirtual >> 20));
+        }
         if (gs_card && (fps < 59 || seconds % 10 == 1)) port_log("   each frame: %u batches, %u new textures of %u thousand dots; %d times the console's\n", card_count[0] / shown, card_count[1] / shown, card_count[2] / shown / 1000, card_times());
         memset(card_count, 0, sizeof card_count);
         away = 0;
@@ -867,11 +947,17 @@ static void one_frame(void)
     if (closing) options_save(), exit(0);
     if (change) {                           /* to the other version, and back: nothing of the time between is this one's */
         const char *wrong;
+        char why[160] = "";
         change = 0;
         wrong = window_arcade_go();
         released = 0, next = second = began = work = showing = worst = shown = 0;
+        if (match.now || match.replay) snprintf(why, sizeof why, "%s", wrong && *wrong ? wrong : match_said());
+        if (match.now || match.ready || match.replay) wrong = 0, match.ready = 0;        /* netplay.c says it */
         if (!wrong && *(volatile u16 *)0x9BDAB0 != 0x202) port_to_menu = 1, port_restart();         /* the main menu; the arcade's window is seen until it is ready */
         window_seen_again(wrong);
+        if (match.now && !match.line.taken) line_close(&match.line.doors);
+        if (match.now) match.now = 0, netplay_back(why);
+        if (match.replay) match.replay = 0, watch_back(why);
     }
     controls();
     QueryPerformanceCounter(&t), began = t.QuadPart;
@@ -952,6 +1038,7 @@ void window_frame(void)
         if (closing) options_save(), exit(0);
         return;
     }
+    if (curtain > 0) curtain -= 1 / 20.0f;
     one_frame();
     while (menu_frame()) {                  /* the game waits here: in the menu or in the pause */
         static double rest;

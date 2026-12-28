@@ -3,22 +3,22 @@
 
 #include "game/types.h"
 
-extern s32 D_01DFBE80;
+extern s32 g_task_shared;
 extern s32 D_01DFBE84;
 extern s32 D_01DFBE88;
 extern s32 D_01DFBE8C;
 extern s8 teams[];
-extern u8 D_009E9488;
-extern u8 D_009E9490;
+extern u8 g_network_rival_side;
+extern u8 g_network_side;
 
-extern void func_00350D80(void);
-extern void func_00351510(void);
-extern void func_003515D0(void);
-extern void func_003516E0();
+extern void texture_reads_forget(void);
+extern void match_same_colors_change(void);
+extern void match_color_sets_arrange(void);
+extern void match_color_sets_exchange();
 extern void task_set_next(s8 *);
 
 /* 0x3515D0 */
-void func_003515D0(void) {
+void match_color_sets_arrange(void) {
     s8 *var_s1;
     s32 var_a1;
     s32 var_v1;
@@ -26,9 +26,9 @@ void func_003515D0(void) {
     s32 var_v1_2;
     s8 *var_s0;
 
-    var_s1 = teams + (D_009E9490 * 0x248);
-    var_s0 = teams + (D_009E9488 * 0x248);
-    func_00351510();
+    var_s1 = teams + (g_network_side * 0x248);
+    var_s0 = teams + (g_network_rival_side * 0x248);
+    match_same_colors_change();
     var_a1 = 0;
     var_v1 = 0;
     do {
@@ -47,10 +47,10 @@ void func_003515D0(void) {
         var_v1_2 += 1;
         var_s0 += 0x20;
     } while (var_v1_2 < 3);
-    D_01DFBE80 = var_a1 * 0x10;
+    g_task_shared = var_a1 * 0x10;
     D_01DFBE84 = 0;
     D_01DFBE88 = var_a0 * 0x10;
     D_01DFBE8C = 0;
-    func_00350D80();
-    task_set_next((s8 *)func_003516E0);
+    texture_reads_forget();
+    task_set_next((s8 *)match_color_sets_exchange);
 }

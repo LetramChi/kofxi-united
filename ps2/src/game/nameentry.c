@@ -20,9 +20,9 @@ typedef struct {
 /* a side */
 typedef struct {
     char unk0[20];
-    unsigned short w20;          /* 20: wins in a row */
+    unsigned short wins;         /* 20: wins in a row */
     char unk16[46];
-    unsigned int l68;            /* 68: the score */
+    unsigned int score;          /* 68: the score */
     char unk48[260];
     MEMBER m[7];                 /* 252 */ /* +0x14C here */
     char unk22C[28];
@@ -71,107 +71,107 @@ typedef struct {
 } CELL;
 
 extern PLAYER teams[];
-extern RECORD D_0092EE90[10];
-extern RECORD2 D_0092ECD0[10];
-extern unsigned char D_009BDA58[4];     /* 1 writes his name for the score, 2 for the wins */
-extern unsigned char D_009BDB00;
+extern RECORD g_score_table[10];
+extern RECORD2 g_wins_table[10];
+extern unsigned char g_name_entry_wanted[4];     /* 1 writes his name for the score, 2 for the wins */
+extern unsigned char g_sides_out;
 extern unsigned short scene;       /* what the game is showing */
-extern unsigned short D_009BDAA8;
-extern unsigned char D_009BDAA0;        /* the sides */
-extern unsigned int D_009BDA70;        /* the frames */
-extern unsigned short D_009BDA88;
-extern unsigned char D_009BD9D0;
-extern unsigned char D_0092F360;
-extern char D_009BB578;                 /* the demo is running */
-extern unsigned int D_009BA228;        /* its frames */
-extern char D_009BA220;                 /* it is over */
-extern char D_009BA218;                 /* it was cut */
+extern unsigned short g_scene_number_before;
+extern unsigned char g_sides_count;        /* the sides */
+extern unsigned int g_frame_count;        /* the frames */
+extern unsigned short g_records_made;
+extern unsigned char g_scene_ending;
+extern unsigned char g_board_area;
+extern char g_demo_running;                 /* the demo is running */
+extern unsigned int g_demo_frames;        /* its frames */
+extern char g_demo_over;                 /* it is over */
+extern char g_demo_cut;                 /* it was cut */
 extern CELL g_8C12EE44[];
 extern CELL g_8C12EF1C[];
 extern CELL D_00366230[];
-extern char D_009BD538[];               /* the font's texture */
+extern char g_fixed_font[];               /* the font's texture */
 
 int strcmp(const char *a, const char *b);
-void func_001346C0(TASK *t);
-void func_00155A10(void);
-void func_00155DA0(void (*func)(TASK *t), TASK *t);
-void func_00155DC0(TASK *t);
-void func_00156340(void (*func)(TASK *t));
-void func_001717D0(void);
-unsigned short func_00171B30(int port, int kind);
-void func_001762F0(void);
-void func_001768A0(TASK *t, int n);
-int func_00176930(void);
-void func_001A0530(int n);
-void func_001A0C00(void);
-void func_001A0CC0(void);
-void func_001A0CF0(void);
-void func_001A0D40(void);
-void func_0014D1F0(void);
-char func_0014E350(void);
+void leader_select_debug(TASK *t);
+void tasks_clear(void);
+void object_set_function(void (*func)(TASK *t), TASK *t);
+void task_rewind(TASK *t);
+void task_after_current_set(void (*func)(TASK *t));
+void pads_clear(void);
+unsigned short pad_read(int port, int kind);
+void message_windows_clear(void);
+void demo_start(TASK *t, int n);
+int any_button_held(void);
+void scene_number_set(int n);
+void join_forbidden_by_mode(void);
+void join_forbid(void);
+void join_forbid_quiet(void);
+void players_give_records(void);
+void sounds_cut_all(void);
+char music_fade_out_step(void);
 void scene_next(TASK *t);
-void func_0019B790(void);
-void func_0019B800(int col);
-void func_0019D740(TASK *t);
-void func_0017A5D0(void);
-void func_00178450(void);
-char func_00178460(void);
-void func_001788C0(CELL *c, void *tex, float x, float y, int a, int b, float z, float w, int col,
+void fixed_font_palette(void);
+void fixed_font_color(int col);
+void scene_after_stage(TASK *t);
+void demo_end(void);
+void demo_state_clear(void);
+char demo_state(void);
+void draw_cell(CELL *c, void *tex, float x, float y, int a, int b, float z, float w, int col,
     int back);
-void func_0017A3D0(int alpha);
-void func_0017A400(int alpha);
+void screen_fade_white(int alpha);
+void screen_fade_black(int alpha);
 
-void func_00329670_2(TASK *t);
+void rating_start_as2(TASK *t);
 void task_title(TASK *t);
-void func_0017BCA0(TASK *t);
-void func_0017B290(TASK *t);
-void func_0017B330(TASK *t);
-void func_0017BE50(TASK *t);
-void func_0017B040(TASK *t);
-void func_0017B0E0(TASK *t);
-void func_0017BE50_2(TASK *t);
-void func_0017B890(TASK *t);
-void func_0017B920(TASK *t);
-void func_0017B9C0(TASK *t);
-void func_0017BD10(TASK *t);
-void func_0017BDB0(TASK *t);
-void func_0017BE50_3(TASK *t);
-void f_8C0EA068(void);
-void func_0017B4E0(TASK *t);
-void func_0017B580(TASK *t);
-void func_0017B650(TASK *t);
-void func_0017B6B0(TASK *t);
-void func_0017B770(TASK *t);
-void func_0017B830(TASK *t);
-void func_0017BB20(TASK *t);
-void f_8C0EA44C(TASK *t);
-void func_0017BAA0(TASK *t);
-void func_00329420(TASK *t);
-void func_003294C0(TASK *t);
-void func_0017BE50_4(TASK *t);
-void func_003291D0(TASK *t);
-void func_00329270(TASK *t);
-void func_0017BE50_5(TASK *t);
-void func_00328C70(TASK *t);
-void func_00328D00(TASK *t);
-void func_00328DA0(TASK *t);
-void f_8C0EA9E4(TASK *t);
-void func_00329760(TASK *t);
-void func_003297D0(TASK *t);
-void func_00329670(TASK *t);
-void func_00329760_2(TASK *t);
-void func_003297D0_2(TASK *t);
-void func_0017BF20(TASK *t);
-void func_0017BFA0(TASK *t);
-void func_0017C040(TASK *t);
-void func_0017C0A0(void);
-void func_0017C2B0(void);
-int func_0017C330(unsigned int score);
-int func_0017C410(unsigned short wins);
-void func_0017C4C0(unsigned char side);
-void func_0017CFF0(unsigned char side);
-char func_0017D260(char *name);
-void func_0017D2E0(void);
+void opening_end(TASK *t);
+void boss_before_start(TASK *t);
+void boss_before_wait(TASK *t);
+void boss_before_end(TASK *t);
+void boss_after_start(TASK *t);
+void boss_after_wait(TASK *t);
+void boss_before_end_as2(TASK *t);
+void ending_start(TASK *t);
+void ending_wait(TASK *t);
+void ending_end(TASK *t);
+void staff_roll_start(TASK *t);
+void staff_roll_wait(TASK *t);
+void boss_before_end_as3(TASK *t);
+void coin_demo_clear(void);
+void coin_demo_start(TASK *t);
+void coin_demo_wait(TASK *t);
+void coin_demo_end(TASK *t);
+void coin_demo2_start(TASK *t);
+void coin_demo2_wait(TASK *t);
+void coin_demo2_end(TASK *t);
+void rating_demo_start(TASK *t);
+void logo_wait(TASK *t);
+void logo_end(TASK *t);
+void middle_start(TASK *t);
+void middle_wait(TASK *t);
+void boss_before_end_as4(TASK *t);
+void middle_boss_start(TASK *t);
+void middle_boss_wait(TASK *t);
+void boss_before_end_as5(TASK *t);
+void bonus_start(TASK *t);
+void bonus_wait(TASK *t);
+void bonus_end(TASK *t);
+void warning_start(TASK *t);
+void warning_wait(TASK *t);
+void warning_end(TASK *t);
+void rating_start(TASK *t);
+void warning_wait_as2(TASK *t);
+void warning_end_as2(TASK *t);
+void name_entry_start(TASK *t);
+void name_entry_wait(TASK *t);
+void name_entry_end(TASK *t);
+void name_entry_clear(void);
+void name_entry_input(void);
+int score_place(unsigned int score);
+int wins_place(unsigned short wins);
+void name_entry_side(unsigned char side);
+void name_entry_insert(unsigned char side);
+char name_not_allowed(char *name);
+void name_entry_sticks(void);
 
 int D_009BB6A0 = 0;                    /* how far each demo has faded */
 int D_009BB698 = 0;
@@ -195,25 +195,25 @@ extern char g_8C131EE4[64];
 extern CELL g_8C131FA4[63];
 
 /* the file's variables, in the order they have in RAM (8C36A320-8C36A4B0) */
-unsigned short D_009BB690;              /* the frames of the title */
+unsigned short g_title_frames;              /* the frames of the title */
 NAMING D_009BB6D0[4];
 unsigned char D_009BB828[4];            /* the side's place in each table */
-unsigned char D_009BB820[4];
-short D_009BB6C0[4];                    /* frames without the stick after a repeat */
-short D_009BB6B8[4];                    /* and to the next one */
-unsigned short D_009BB6B0[4];           /* the keys */
+unsigned char g_wins_places[4];
+short g_name_stick_idle[4];                    /* frames without the stick after a repeat */
+short g_name_stick_repeat[4];                    /* and to the next one */
+unsigned short g_name_keys[4];           /* the keys */
 char D_009BB818;
 short g_8C36A486[4];                    /* the time left */
 
-extern unsigned char D_009E9780;       /* the mode */
+extern unsigned char game_mode;       /* the mode */
 extern char D_009BB6A8[];
 
-extern char D_009BDAD8;
-void func_0032D220(void);
-void func_001A4B00(void);
-void func_0032C7D0(void);
-void func_0014BC30(int n);
-void func_0014CC60(void);
+extern char g_join_forbidden;
+void preloaded_free(void);
+void heap_reset(void);
+void files_forget_all(void);
+void common_sounds_load(int n);
+void music_stop(void);
 
 extern RECORD D_0092EDF0[10];
 extern RECORD D_0092ED50[10];
@@ -222,582 +222,582 @@ extern RECORD2 D_0092EC50[10];
 
 void task_title(TASK *t)
 {
-    if (D_009BA228 > 1450) {
-        func_0019B800(-1);
-        func_001788C0(D_00366230, D_009BD538, 268.0f, 416.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+    if (g_demo_frames > 1450) {
+        fixed_font_color(-1);
+        draw_cell(D_00366230, g_fixed_font, 268.0f, 416.0f, 0, 1, 15.5f, 512.0f, -1, 0);
     }
-    if (D_009BB578) {
-        D_009BA228++;
+    if (g_demo_running) {
+        g_demo_frames++;
     }
-    if (D_009BA220) {
-        func_00155DA0(func_0017BCA0, t);
-        func_001A0CF0();
+    if (g_demo_over) {
+        object_set_function(opening_end, t);
+        join_forbid_quiet();
     }
     return;
 }
 
-void func_0017BCA0(TASK *t)
+void opening_end(TASK *t)
 {
-    if (func_00178460() == 0) {
-        func_0017A5D0();
+    if (demo_state() == 0) {
+        demo_end();
     }
-    if (func_00178460() != 5) {
+    if (demo_state() != 5) {
         return;
     }
-    func_00155DC0(t);
+    task_rewind(t);
     njSetBackColor(0, 0, 0);
     return;
 }
 
-void func_0017B290(TASK *t)
+void boss_before_start(TASK *t)
 {
-    func_001717D0();
-    func_00155A10();
-    func_0014D1F0();
-    func_001A0C00();
+    pads_clear();
+    tasks_clear();
+    sounds_cut_all();
+    join_forbidden_by_mode();
     njSetBackColor(0, 0, 0);
-    func_001A0530(775);
-    func_00156340(func_0019D740);
-    func_001762F0();
-    func_001768A0(t, 5);
-    func_00178450();
-    func_00155DA0(func_0017B330, t);
-    D_009BA228 = 0;
+    scene_number_set(775);
+    task_after_current_set(scene_after_stage);
+    message_windows_clear();
+    demo_start(t, 5);
+    demo_state_clear();
+    object_set_function(boss_before_wait, t);
+    g_demo_frames = 0;
 }
 
-void D_0017B3D0(TASK *t);
+void story_demo_run_2(TASK *t);
 
-void func_0017B330(TASK *t)
+void boss_before_wait(TASK *t)
 {
     int skip = 0;
 
-    if (D_009BA228 > 200) {
-        skip = func_00176930();
+    if (g_demo_frames > 200) {
+        skip = any_button_held();
     }
-    if (D_009BA220 || skip) {
-        D_009BA218 = skip;
-        func_00155DA0(D_0017B3D0, t);
-        func_001A0CC0();
+    if (g_demo_over || skip) {
+        g_demo_cut = skip;
+        object_set_function(story_demo_run_2, t);
+        join_forbid();
     }
-    if (D_009BB578) {
-        D_009BA228++;
+    if (g_demo_running) {
+        g_demo_frames++;
     }
 }
 
-void func_0017BE50(TASK *t)
+void boss_before_end(TASK *t)
 {
-    if (D_009BA218 != 0 && func_0014E350() == 0) {
+    if (g_demo_cut != 0 && music_fade_out_step() == 0) {
         if (D_009BB6A0 < 255) {
             D_009BB6A0 += 2;
         }
-        func_0017A3D0(D_009BB6A0);
+        screen_fade_white(D_009BB6A0);
         return;
     }
     D_009BB6A0 = 0;
-    D_009BA218 = 0;
-    if (func_00178460() == 0) {
-        func_0017A5D0();
+    g_demo_cut = 0;
+    if (demo_state() == 0) {
+        demo_end();
     }
-    if (func_00178460() != 5) {
+    if (demo_state() != 5) {
         return;
     }
-    func_00155DC0(t);
+    task_rewind(t);
 }
 
-void func_0017B040(TASK *t)
+void boss_after_start(TASK *t)
 {
-    func_001717D0();
-    func_00155A10();
-    func_0014D1F0();
-    func_001A0CC0();
+    pads_clear();
+    tasks_clear();
+    sounds_cut_all();
+    join_forbid();
     njSetBackColor(0, 0, 0);
-    func_001A0530(775);
-    func_00156340(func_0019D740);
-    func_001762F0();
-    func_001768A0(t, 6);
-    func_00178450();
-    func_00155DA0(func_0017B0E0, t);
-    D_009BA220 = 0;
-    D_009BA228 = 0;
+    scene_number_set(775);
+    task_after_current_set(scene_after_stage);
+    message_windows_clear();
+    demo_start(t, 6);
+    demo_state_clear();
+    object_set_function(boss_after_wait, t);
+    g_demo_over = 0;
+    g_demo_frames = 0;
 }
 
-void D_0017B180(TASK *t);
+void story_demo_run(TASK *t);
 
-void func_0017B0E0(TASK *t)
+void boss_after_wait(TASK *t)
 {
     int skip = 0;
 
-    if (D_009BA228 > 200) {
-        skip = func_00176930();
+    if (g_demo_frames > 200) {
+        skip = any_button_held();
     }
-    if (D_009BA220 || skip) {
-        D_009BA218 = skip;
-        func_00155DA0(D_0017B180, t);
-        func_001A0CC0();
+    if (g_demo_over || skip) {
+        g_demo_cut = skip;
+        object_set_function(story_demo_run, t);
+        join_forbid();
     }
-    if (D_009BB578) {
-        D_009BA228++;
+    if (g_demo_running) {
+        g_demo_frames++;
     }
 }
 
-void func_0017B890(TASK *t)
+void ending_start(TASK *t)
 {
-    func_001717D0();
-    func_00155A10();
-    func_0014D1F0();
-    func_001A0CC0();
+    pads_clear();
+    tasks_clear();
+    sounds_cut_all();
+    join_forbid();
     njSetBackColor(0, 0, 0);
-    func_001A0530(775);
-    func_001762F0();
-    func_001768A0(t, 7);
-    func_00178450();
-    func_00155DA0(func_0017B920, t);
-    D_009BA220 = 0;
-    D_009BA228 = 0;
+    scene_number_set(775);
+    message_windows_clear();
+    demo_start(t, 7);
+    demo_state_clear();
+    object_set_function(ending_wait, t);
+    g_demo_over = 0;
+    g_demo_frames = 0;
 }
 
-void func_0017B920(TASK *t)
+void ending_wait(TASK *t)
 {
     int skip = 0;
 
-    if (D_009BA228 > 200) {
-        skip = func_00176930();
+    if (g_demo_frames > 200) {
+        skip = any_button_held();
     }
-    if (D_009BA220 || skip) {
-        D_009BA218 = skip;
-        func_00155DA0(func_0017B9C0, t);
-        func_001A0CC0();
+    if (g_demo_over || skip) {
+        g_demo_cut = skip;
+        object_set_function(ending_end, t);
+        join_forbid();
     }
-    if (D_009BB578) {
-        D_009BA228++;
+    if (g_demo_running) {
+        g_demo_frames++;
     }
 }
 
-void func_0017B9C0(TASK *t)
+void ending_end(TASK *t)
 {
-    if (D_009BA218 != 0 && func_0014E350() == 0) {
+    if (g_demo_cut != 0 && music_fade_out_step() == 0) {
         if (D_009BB698 < 255) {
             D_009BB698 += 2;
         }
-        func_0017A400(D_009BB698);
+        screen_fade_black(D_009BB698);
         return;
     }
     D_009BB698 = 0;
-    D_009BA218 = 0;
-    if (func_00178460() == 0) {
-        func_0017A5D0();
+    g_demo_cut = 0;
+    if (demo_state() == 0) {
+        demo_end();
     }
-    if (func_00178460() != 5) {
+    if (demo_state() != 5) {
         return;
     }
-    func_00155A10();
-    func_00155DA0(func_0019D740, t);
+    tasks_clear();
+    object_set_function(scene_after_stage, t);
 }
 
-void func_0017BD10(TASK *t)
+void staff_roll_start(TASK *t)
 {
-    func_001717D0();
-    func_00155A10();
-    func_0014D1F0();
-    func_001A0CC0();
+    pads_clear();
+    tasks_clear();
+    sounds_cut_all();
+    join_forbid();
     njSetBackColor(0xFFFFFF, 0xFFFFFF, 0xFFFFFF);
-    func_001A0530(775);
-    func_00156340(func_0019D740);
-    func_001762F0();
-    func_001768A0(t, 2);
-    func_00178450();
-    func_00155DA0(func_0017BDB0, t);
-    D_009BA220 = 0;
-    D_009BA228 = 0;
+    scene_number_set(775);
+    task_after_current_set(scene_after_stage);
+    message_windows_clear();
+    demo_start(t, 2);
+    demo_state_clear();
+    object_set_function(staff_roll_wait, t);
+    g_demo_over = 0;
+    g_demo_frames = 0;
 }
 
-void func_0017BDB0(TASK *t)
+void staff_roll_wait(TASK *t)
 {
     int skip = 0;
 
-    if (D_009BA228 > 200) {
-        skip = func_00176930();
+    if (g_demo_frames > 200) {
+        skip = any_button_held();
     }
-    if (D_009BA220 || skip) {
-        D_009BA218 = skip;
-        func_00155DA0(func_0017BE50_3, t);
-        func_001A0CC0();
+    if (g_demo_over || skip) {
+        g_demo_cut = skip;
+        object_set_function(boss_before_end_as3, t);
+        join_forbid();
     }
-    if (D_009BB578) {
-        D_009BA228++;
+    if (g_demo_running) {
+        g_demo_frames++;
     }
 }
 
-void func_0017B4E0(TASK *t)
+void coin_demo_start(TASK *t)
 {
-    func_00155A10();
-    func_001717D0();
+    tasks_clear();
+    pads_clear();
     njSetBackColor(0, 0, 0);
-    func_001A0530(512);
-    func_00156340(scene_next);
-    func_001A0C00();
-    func_001762F0();
-    func_001768A0(t, 8);
-    func_00178450();
-    func_00155DA0(func_0017B580, t);
-    D_009BB690 = 0;
-    D_009BB578 = 0;
+    scene_number_set(512);
+    task_after_current_set(scene_next);
+    join_forbidden_by_mode();
+    message_windows_clear();
+    demo_start(t, 8);
+    demo_state_clear();
+    object_set_function(coin_demo_wait, t);
+    g_title_frames = 0;
+    g_demo_running = 0;
     return;
 }
 
-void func_0017B580(TASK *t)
+void coin_demo_wait(TASK *t)
 {
-    if (D_009BB578) {
-        func_0019B800(-1);
-        func_001788C0(D_00366230, D_009BD538, 268.0f, 416.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+    if (g_demo_running) {
+        fixed_font_color(-1);
+        draw_cell(D_00366230, g_fixed_font, 268.0f, 416.0f, 0, 1, 15.5f, 512.0f, -1, 0);
     }
-    if (D_009BB690 > 3600 || D_009BA220 == 1) {
-        func_00155DA0(func_0017B650, t);
-        func_001A0CF0();
+    if (g_title_frames > 3600 || g_demo_over == 1) {
+        object_set_function(coin_demo_end, t);
+        join_forbid_quiet();
     }
-    D_009BB690++;
+    g_title_frames++;
 }
 
-void func_0017B650(TASK *t)
+void coin_demo_end(TASK *t)
 {
-    if (func_00178460() == 0) {
-        func_0017A5D0();
+    if (demo_state() == 0) {
+        demo_end();
     }
-    if (func_00178460() != 5) {
+    if (demo_state() != 5) {
         return;
     }
-    func_00155DC0(t);
+    task_rewind(t);
 }
 
-void func_0017B6B0(TASK *t)
+void coin_demo2_start(TASK *t)
 {
-    func_00155A10();
-    func_001717D0();
-    func_0032D220();
-    func_001A4B00();
-    func_0032C7D0();
+    tasks_clear();
+    pads_clear();
+    preloaded_free();
+    heap_reset();
+    files_forget_all();
     njSetBackColor(0, 0, 0);
-    D_009E9780 = 0;
-    D_009BDAD8 = 0;
-    func_001A0530(513);
-    func_00156340(scene_next);
-    func_001A0C00();
-    D_009BB690 = 0;
-    func_001762F0();
-    func_001768A0(t, 9);
-    func_00178450();
-    func_00155DA0(func_0017B770, t);
-    D_009BB578 = 0;
+    game_mode = 0;
+    g_join_forbidden = 0;
+    scene_number_set(513);
+    task_after_current_set(scene_next);
+    join_forbidden_by_mode();
+    g_title_frames = 0;
+    message_windows_clear();
+    demo_start(t, 9);
+    demo_state_clear();
+    object_set_function(coin_demo2_wait, t);
+    g_demo_running = 0;
     return;
 }
 
-void func_0017B770(TASK *t)
+void coin_demo2_wait(TASK *t)
 {
-    if (D_009BB578) {
-        func_0019B800(-1);
-        func_001788C0(D_00366230, D_009BD538, 268.0f, 416.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+    if (g_demo_running) {
+        fixed_font_color(-1);
+        draw_cell(D_00366230, g_fixed_font, 268.0f, 416.0f, 0, 1, 15.5f, 512.0f, -1, 0);
     }
-    if (D_009BB690 > 3600) {
-        func_00155DA0(func_0017B830, t);
-        func_001A0CF0();
+    if (g_title_frames > 3600) {
+        object_set_function(coin_demo2_end, t);
+        join_forbid_quiet();
     }
-    D_009BB690++;
+    g_title_frames++;
 }
 
-void func_0017B830(TASK *t)
+void coin_demo2_end(TASK *t)
 {
-    if (func_00178460() == 0) {
-        func_0017A5D0();
+    if (demo_state() == 0) {
+        demo_end();
     }
-    if (func_00178460() != 5) {
+    if (demo_state() != 5) {
         return;
     }
-    func_00155DC0(t);
+    task_rewind(t);
 }
 
-void func_0017BB20(TASK *t)
+void rating_demo_start(TASK *t)
 {
-    func_001717D0();
-    func_00155A10();
-    func_0014D1F0();
-    func_001A0C00();
+    pads_clear();
+    tasks_clear();
+    sounds_cut_all();
+    join_forbidden_by_mode();
     njSetBackColor(0, 0, 0);
-    func_001A0530(256);
-    func_00156340(func_00329670_2);
-    func_001762F0();
-    func_001768A0(t, 0);
-    func_00178450();
-    func_00155DA0(task_title, t);
-    D_009BA220 = 0;
-    D_009BA228 = 0;
-    func_0014BC30(0);
+    scene_number_set(256);
+    task_after_current_set(rating_start_as2);
+    message_windows_clear();
+    demo_start(t, 0);
+    demo_state_clear();
+    object_set_function(task_title, t);
+    g_demo_over = 0;
+    g_demo_frames = 0;
+    common_sounds_load(0);
 }
 
-void func_0017BAA0(TASK *t)
+void logo_end(TASK *t)
 {
     njSetBackColor(0, 0, 0);
-    if (func_00178460() == 0) {
-        func_0017A5D0();
+    if (demo_state() == 0) {
+        demo_end();
     }
-    if (func_00178460() != 5) {
+    if (demo_state() != 5) {
         return;
     }
-    func_00155DC0(t);
+    task_rewind(t);
 }
 
-void func_00329420(TASK *t)
+void middle_start(TASK *t)
 {
-    func_001717D0();
-    func_00155A10();
-    func_0014D1F0();
-    func_001A0C00();
+    pads_clear();
+    tasks_clear();
+    sounds_cut_all();
+    join_forbidden_by_mode();
     njSetBackColor(0, 0, 0);
-    func_001A0530(775);
-    func_00156340(func_0019D740);
-    func_001762F0();
-    func_001768A0(t, 3);
-    func_00178450();
-    func_00155DA0(func_003294C0, t);
-    D_009BA220 = 0;
-    D_009BA228 = 0;
+    scene_number_set(775);
+    task_after_current_set(scene_after_stage);
+    message_windows_clear();
+    demo_start(t, 3);
+    demo_state_clear();
+    object_set_function(middle_wait, t);
+    g_demo_over = 0;
+    g_demo_frames = 0;
 }
 
-void D_00329560(TASK *t);
+void demo_run_to_white(TASK *t);
 
-void func_003294C0(TASK *t)
+void middle_wait(TASK *t)
 {
     int skip = 0;
 
-    if (D_009BA228 > 200) {
-        skip = func_00176930();
+    if (g_demo_frames > 200) {
+        skip = any_button_held();
     }
-    if (D_009BA220 || skip) {
-        D_009BA218 = skip;
-        func_00155DA0(D_00329560, t);
-        func_001A0CC0();
+    if (g_demo_over || skip) {
+        g_demo_cut = skip;
+        object_set_function(demo_run_to_white, t);
+        join_forbid();
     }
-    if (D_009BB578) {
-        D_009BA228++;
+    if (g_demo_running) {
+        g_demo_frames++;
     }
 }
 
-void func_003291D0(TASK *t)
+void middle_boss_start(TASK *t)
 {
-    func_001717D0();
-    func_00155A10();
-    func_0014D1F0();
-    func_001A0C00();
+    pads_clear();
+    tasks_clear();
+    sounds_cut_all();
+    join_forbidden_by_mode();
     njSetBackColor(0, 0, 0);
-    func_001A0530(775);
-    func_00156340(func_0019D740);
-    func_001762F0();
-    func_001768A0(t, 4);
-    func_00178450();
-    func_00155DA0(func_00329270, t);
-    D_009BA220 = 0;
-    D_009BA228 = 0;
+    scene_number_set(775);
+    task_after_current_set(scene_after_stage);
+    message_windows_clear();
+    demo_start(t, 4);
+    demo_state_clear();
+    object_set_function(middle_boss_wait, t);
+    g_demo_over = 0;
+    g_demo_frames = 0;
 }
 
-void D_00329310(TASK *t);
+void demo_run_to_black(TASK *t);
 
-void func_00329270(TASK *t)
+void middle_boss_wait(TASK *t)
 {
     int skip = 0;
 
-    if (D_009BA228 > 200) {
-        skip = func_00176930();
+    if (g_demo_frames > 200) {
+        skip = any_button_held();
     }
-    if (D_009BA220 || skip) {
-        D_009BA218 = skip;
-        func_00155DA0(D_00329310, t);
-        func_001A0CC0();
+    if (g_demo_over || skip) {
+        g_demo_cut = skip;
+        object_set_function(demo_run_to_black, t);
+        join_forbid();
     }
-    if (D_009BB578) {
-        D_009BA228++;
+    if (g_demo_running) {
+        g_demo_frames++;
     }
 }
 
-void func_00328C70(TASK *t)
+void bonus_start(TASK *t)
 {
-    func_001717D0();
-    func_00155A10();
-    func_0014D1F0();
-    func_001A0CC0();
+    pads_clear();
+    tasks_clear();
+    sounds_cut_all();
+    join_forbid();
     njSetBackColor(0, 0, 0);
-    func_001A0530(775);
-    func_001762F0();
-    func_001768A0(t, 12);
-    func_00178450();
-    func_00155DA0(func_00328D00, t);
-    D_009BA220 = 0;
-    D_009BA228 = 0;
+    scene_number_set(775);
+    message_windows_clear();
+    demo_start(t, 12);
+    demo_state_clear();
+    object_set_function(bonus_wait, t);
+    g_demo_over = 0;
+    g_demo_frames = 0;
 }
 
-void func_00328D00(TASK *t)
+void bonus_wait(TASK *t)
 {
     int skip = 0;
 
-    if (D_009BA228 > 200) {
-        skip = func_00176930();
+    if (g_demo_frames > 200) {
+        skip = any_button_held();
     }
-    if (D_009BA220 || skip) {
-        func_00155DA0(func_00328DA0, t);
-        func_001A0CC0();
+    if (g_demo_over || skip) {
+        object_set_function(bonus_end, t);
+        join_forbid();
     }
-    if (D_009BB578) {
-        D_009BA228++;
+    if (g_demo_running) {
+        g_demo_frames++;
     }
 }
 
-void func_00328DA0(TASK *t)
+void bonus_end(TASK *t)
 {
-    if (func_00178460() == 0) {
-        func_0017A5D0();
+    if (demo_state() == 0) {
+        demo_end();
     }
-    if (func_00178460() != 5) {
+    if (demo_state() != 5) {
         return;
     }
-    func_00155A10();
-    func_00155DA0(func_0019D740, t);
+    tasks_clear();
+    object_set_function(scene_after_stage, t);
 }
 
-void func_00329760(TASK *t)
+void warning_wait(TASK *t)
 {
     int skip = 0;
 
-    if (D_009BA220 || skip) {
-        D_009BA218 = skip;
-        func_00155DA0(func_003297D0, t);
-        func_001A0CF0();
+    if (g_demo_over || skip) {
+        g_demo_cut = skip;
+        object_set_function(warning_end, t);
+        join_forbid_quiet();
     }
-    if (D_009BB578) {
-        D_009BA228++;
+    if (g_demo_running) {
+        g_demo_frames++;
     }
 }
 
-void func_003297D0(TASK *t)
+void warning_end(TASK *t)
 {
-    if (func_00178460() == 0) {
-        func_0017A5D0();
+    if (demo_state() == 0) {
+        demo_end();
     }
-    if (func_00178460() != 5) {
+    if (demo_state() != 5) {
         return;
     }
-    func_00155DC0(t);
+    task_rewind(t);
     njSetBackColor(0, 0, 0);
     return;
 }
 
-void func_00329670(TASK *t)
+void rating_start(TASK *t)
 {
-    func_001717D0();
-    func_00155A10();
-    func_0014D1F0();
-    func_001A0C00();
+    pads_clear();
+    tasks_clear();
+    sounds_cut_all();
+    join_forbidden_by_mode();
     njSetBackColor(0, 0, 0);
-    func_001A0530(8);
-    if (D_009BDAA8 == 0) {
-        func_00156340(scene_next);
+    scene_number_set(8);
+    if (g_scene_number_before == 0) {
+        task_after_current_set(scene_next);
     } else {
-        func_00156340(func_001346C0);
+        task_after_current_set(leader_select_debug);
     }
-    func_001762F0();
-    func_001768A0(t, 14);
-    func_00178450();
-    if (D_0092F360 == 1) {
-        func_00155DA0(func_00329760_2, t);
+    message_windows_clear();
+    demo_start(t, 14);
+    demo_state_clear();
+    if (g_board_area == 1) {
+        object_set_function(warning_wait_as2, t);
     } else {
-        func_00155DA0(func_003297D0_2, t);
+        object_set_function(warning_end_as2, t);
     }
-    D_009BA220 = 0;
-    D_009BA228 = 0;
+    g_demo_over = 0;
+    g_demo_frames = 0;
 }
 
-void func_0017BF20(TASK *t)
+void name_entry_start(TASK *t)
 {
     int unk0[2];
 
-    func_001A0530(780);
-    func_001A0D40();
-    func_00155A10();
-    func_0014D1F0();
+    scene_number_set(780);
+    players_give_records();
+    tasks_clear();
+    sounds_cut_all();
     njSetBackColor(0, 0, 0);
-    func_00156340(func_0019D740);
-    func_0017C0A0();
-    func_00155DA0(func_0017BFA0, t);
+    task_after_current_set(scene_after_stage);
+    name_entry_clear();
+    object_set_function(name_entry_wait, t);
 }
 
-void func_0017BFA0(TASK *t)
+void name_entry_wait(TASK *t)
 {
     unsigned char i;
     unsigned char n;
 
     n = 0;
-    for (i = 0; i < D_009BDAA0; i++) {
-        if (D_009BDA58[i] & 3) {
+    for (i = 0; i < g_sides_count; i++) {
+        if (g_name_entry_wanted[i] & 3) {
             n++;
         }
     }
     if (!n) {
-        func_001A0CF0();
-        func_00155DA0(func_0017C040, t);
+        join_forbid_quiet();
+        object_set_function(name_entry_end, t);
     }
 }
 
-void func_0017C040(TASK *t)
+void name_entry_end(TASK *t)
 {
     int unk0;
 
-    D_009BD9D0 = 255;
-    func_00155A10();
-    func_0014D1F0();
-    D_009BDA88 &= 65532;
-    func_00155DC0(t);
+    g_scene_ending = 255;
+    tasks_clear();
+    sounds_cut_all();
+    g_records_made &= 65532;
+    task_rewind(t);
     return;
 }
 
 /* who has made a record, and starts writing his name */
-void func_0017C0A0(void)
+void name_entry_clear(void)
 {
     int i;
     int k;
     int rank;
 
     D_009BB818 = 0;
-    D_009BDA88 &= 3;
-    for (i = 0; i < D_009BDAA0; i++) {
+    g_records_made &= 3;
+    for (i = 0; i < g_sides_count; i++) {
         for (k = 0; k < 2; k++) {
-            if (D_009BDB00 & (1 << i)) {
-                if (D_009BDA88 & (1 << k)) {
-                    if (D_009E9780 == 6) {
-                        rank = func_0017C410(teams[i].w20);
+            if (g_sides_out & (1 << i)) {
+                if (g_records_made & (1 << k)) {
+                    if (game_mode == 6) {
+                        rank = wins_place(teams[i].wins);
                         if (rank <= 9) {
-                            D_009BDA58[i] |= 2;
+                            g_name_entry_wanted[i] |= 2;
                             D_009BB6D0[i].n.b0 = 0;
-                            D_009BB6B0[i] = 0;
-                            D_009BB6B8[i] = 0;
+                            g_name_keys[i] = 0;
+                            g_name_stick_repeat[i] = 0;
                             D_009BB6A8[i] = 0;
-                            D_009BB6C0[i] = 0;
+                            g_name_stick_idle[i] = 0;
                         }
                     } else if (k == 0) {
-                        rank = func_0017C330(teams[i].l68);
+                        rank = score_place(teams[i].score);
                         if (rank <= 9) {
-                            D_009BDA58[i] |= 1;
+                            g_name_entry_wanted[i] |= 1;
                             D_009BB6D0[i].n.b0 = 0;
-                            D_009BB6B0[i] = 0;
-                            D_009BB6B8[i] = 0;
+                            g_name_keys[i] = 0;
+                            g_name_stick_repeat[i] = 0;
                             D_009BB6A8[i] = 0;
-                            D_009BB6C0[i] = 0;
+                            g_name_stick_idle[i] = 0;
                         }
                     } else {
-                        rank = func_0017C410(teams[i].w20);
+                        rank = wins_place(teams[i].wins);
                         if (rank <= 9) {
-                            D_009BDA58[i] |= 2;
+                            g_name_entry_wanted[i] |= 2;
                             D_009BB6D0[i].n.b0 = 0;
-                            D_009BB6B0[i] = 0;
-                            D_009BB6B8[i] = 0;
+                            g_name_keys[i] = 0;
+                            g_name_stick_repeat[i] = 0;
                             D_009BB6A8[i] = 0;
-                            D_009BB6C0[i] = 0;
+                            g_name_stick_idle[i] = 0;
                         }
                     }
                 }
@@ -806,25 +806,25 @@ void func_0017C0A0(void)
     }
 }
 
-void func_0017C2B0(void)
+void name_entry_input(void)
 {
     unsigned char i;
 
-    for (i = 0; i < D_009BDAA0; i++) {
-        if (D_009BDA58[i] & 3) {
-            func_0017C4C0(i);
+    for (i = 0; i < g_sides_count; i++) {
+        if (g_name_entry_wanted[i] & 3) {
+            name_entry_side(i);
         }
     }
 }
 
-int func_0017C330(unsigned int score)
+int score_place(unsigned int score)
 {
     RECORD *p;
     int i;
-    if (D_009E9780 == 13) {
+    if (game_mode == 13) {
         goto last;
     }
-    switch (D_009E9780) {
+    switch (game_mode) {
     case 1:
     case 3:
     case 5:
@@ -833,12 +833,12 @@ int func_0017C330(unsigned int score)
         return 10;
     }
     for (i = 0; i <= 9; i++) {
-        if (D_009E9780 == 4) {
+        if (game_mode == 4) {
             p = &D_0092EDF0[i];
-        } else if (D_009E9780 == 2) {
+        } else if (game_mode == 2) {
             p = &D_0092ED50[i];
         } else {
-            p = &D_0092EE90[i];
+            p = &g_score_table[i];
         }
         if (p->score <= score) {
             return i;
@@ -847,14 +847,14 @@ int func_0017C330(unsigned int score)
     return 10;
 }
 
-int func_0017C410(unsigned short wins)
+int wins_place(unsigned short wins)
 {
     RECORD2 *p;
     int i;
-    if (D_009E9780 == 13) {
+    if (game_mode == 13) {
         goto last;
     }
-    switch (D_009E9780) {
+    switch (game_mode) {
     case 1:
     case 3:
     case 5:
@@ -863,10 +863,10 @@ int func_0017C410(unsigned short wins)
         return 10;
     }
     for (i = 0; i <= 9; i++) {
-        if (D_009E9780 == 6) {
+        if (game_mode == 6) {
             p = &D_0092EC50[i];
         } else {
-            p = &D_0092ECD0[i];
+            p = &g_wins_table[i];
         }
         if (p->wins <= wins) {
             return i;
@@ -878,16 +878,16 @@ int func_0017C410(unsigned short wins)
 /* a side writing his name: 1 score, 2 wins */
 extern short D_00363888[4];
 extern short D_00363890[4];
-extern char D_003638F0[64];
+extern char g_name_letters[64];
 extern CELL D_00363930[63];
 extern CELL D_00366210[];
 extern CELL D_00366138[];
 extern short D_009BB810[4];             /* the time left */
-extern unsigned short D_009BDAB0;
-extern unsigned char D_009CB280;
-void func_0014E3F0(int id, int n);
+extern unsigned short scene_as2;
+extern unsigned char g_options_display;
+void sound_play(int id, int n);
 /* a side writing his name: 1 score, 2 wins */
-void func_0017C4C0(unsigned char side)
+void name_entry_side(unsigned char side)
 {
     NAMING *w;
     ENTRY *n;
@@ -904,10 +904,10 @@ void func_0017C4C0(unsigned char side)
         n->b0 = 32;
         w->l4 &= ~2;
     }
-    func_0017D2E0();
+    name_entry_sticks();
     switch (n->b0) {
     case 0:
-        func_0017CFF0(side);
+        name_entry_insert(side);
         n->b0 = 16;
     case 16:
         n->w34 = side * 320 + 114;
@@ -924,9 +924,9 @@ void func_0017C4C0(unsigned char side)
         n->b0 = 17;
         break;
     case 17:
-        keys = D_009BB6B0[side];
+        keys = g_name_keys[side];
         if (keys & 2) {
-            func_0014E3F0(0x125, 0);
+            sound_play(0x125, 0);
             n->w28++;
             if (n->w28 > 62) {
                 if (n->w26 <= 2) {
@@ -937,7 +937,7 @@ void func_0017C4C0(unsigned char side)
             }
         }
         if (keys & 1) {
-            func_0014E3F0(0x125, 0);
+            sound_play(0x125, 0);
             n->w28--;
             k = 61;
             if (n->w26 <= 2) {
@@ -950,7 +950,7 @@ void func_0017C4C0(unsigned char side)
         if (keys & 7936) {
             switch (n->w28) {
             case 61:
-                func_0014E3F0(0x13E, 0);
+                sound_play(0x13E, 0);
                 n->name[n->w26] = 60;
                 n->w26--;
                 if (n->w26 < 0) {
@@ -958,12 +958,12 @@ void func_0017C4C0(unsigned char side)
                 }
                 break;
             case 62:
-                func_0014E3F0(0x126, 0);
+                sound_play(0x126, 0);
                 n->w28 = 60;
                 n->b0 = 32;
                 break;
             default:
-                func_0014E3F0(0x126, 0);
+                sound_play(0x126, 0);
                 n->w26++;
                 if (n->w26 >= 3) {
                     n->w28 = 62;
@@ -981,11 +981,11 @@ void func_0017C4C0(unsigned char side)
                 n->name[i] = 60;
             }
         }
-        name[0] = D_003638F0[n->name[0]];
-        name[1] = D_003638F0[n->name[1]];
-        name[2] = D_003638F0[n->name[2]];
+        name[0] = g_name_letters[n->name[0]];
+        name[1] = g_name_letters[n->name[1]];
+        name[2] = g_name_letters[n->name[2]];
         name[3] = 0;
-        bad = func_0017D260(name);
+        bad = name_not_allowed(name);
         switch (bad) {
         case 0:
         case 1:
@@ -998,35 +998,35 @@ void func_0017C4C0(unsigned char side)
         }
         n->b0 = 33;
     case 33:
-        if (D_009BDA58[side] & 1) {
-            if (D_009E9780 == 4) {
-                D_0092EDF0[D_009BB828[side]].name[0] = D_003638F0[n->name[0]];
-                D_0092EDF0[D_009BB828[side]].name[1] = D_003638F0[n->name[1]];
-                D_0092EDF0[D_009BB828[side]].name[2] = D_003638F0[n->name[2]];
+        if (g_name_entry_wanted[side] & 1) {
+            if (game_mode == 4) {
+                D_0092EDF0[D_009BB828[side]].name[0] = g_name_letters[n->name[0]];
+                D_0092EDF0[D_009BB828[side]].name[1] = g_name_letters[n->name[1]];
+                D_0092EDF0[D_009BB828[side]].name[2] = g_name_letters[n->name[2]];
                 D_0092EDF0[D_009BB828[side]].name[3] = 0;
-            } else if (D_009E9780 == 2) {
-                D_0092ED50[D_009BB828[side]].name[0] = D_003638F0[n->name[0]];
-                D_0092ED50[D_009BB828[side]].name[1] = D_003638F0[n->name[1]];
-                D_0092ED50[D_009BB828[side]].name[2] = D_003638F0[n->name[2]];
+            } else if (game_mode == 2) {
+                D_0092ED50[D_009BB828[side]].name[0] = g_name_letters[n->name[0]];
+                D_0092ED50[D_009BB828[side]].name[1] = g_name_letters[n->name[1]];
+                D_0092ED50[D_009BB828[side]].name[2] = g_name_letters[n->name[2]];
                 D_0092ED50[D_009BB828[side]].name[3] = 0;
             } else {
-                D_0092EE90[D_009BB828[side]].name[0] = D_003638F0[n->name[0]];
-                D_0092EE90[D_009BB828[side]].name[1] = D_003638F0[n->name[1]];
-                D_0092EE90[D_009BB828[side]].name[2] = D_003638F0[n->name[2]];
-                D_0092EE90[D_009BB828[side]].name[3] = 0;
+                g_score_table[D_009BB828[side]].name[0] = g_name_letters[n->name[0]];
+                g_score_table[D_009BB828[side]].name[1] = g_name_letters[n->name[1]];
+                g_score_table[D_009BB828[side]].name[2] = g_name_letters[n->name[2]];
+                g_score_table[D_009BB828[side]].name[3] = 0;
             }
         }
-        if (D_009BDA58[side] & 2) {
-            if (D_009E9780 == 6) {
-                D_0092EC50[D_009BB820[side]].name[0] = D_003638F0[n->name[0]];
-                D_0092EC50[D_009BB820[side]].name[1] = D_003638F0[n->name[1]];
-                D_0092EC50[D_009BB820[side]].name[2] = D_003638F0[n->name[2]];
-                D_0092EC50[D_009BB820[side]].name[3] = 0;
+        if (g_name_entry_wanted[side] & 2) {
+            if (game_mode == 6) {
+                D_0092EC50[g_wins_places[side]].name[0] = g_name_letters[n->name[0]];
+                D_0092EC50[g_wins_places[side]].name[1] = g_name_letters[n->name[1]];
+                D_0092EC50[g_wins_places[side]].name[2] = g_name_letters[n->name[2]];
+                D_0092EC50[g_wins_places[side]].name[3] = 0;
             } else {
-                D_0092ECD0[D_009BB820[side]].name[0] = D_003638F0[n->name[0]];
-                D_0092ECD0[D_009BB820[side]].name[1] = D_003638F0[n->name[1]];
-                D_0092ECD0[D_009BB820[side]].name[2] = D_003638F0[n->name[2]];
-                D_0092ECD0[D_009BB820[side]].name[3] = 0;
+                g_wins_table[g_wins_places[side]].name[0] = g_name_letters[n->name[0]];
+                g_wins_table[g_wins_places[side]].name[1] = g_name_letters[n->name[1]];
+                g_wins_table[g_wins_places[side]].name[2] = g_name_letters[n->name[2]];
+                g_wins_table[g_wins_places[side]].name[3] = 0;
             }
         }
         w->l4 |= 8;
@@ -1037,10 +1037,10 @@ void func_0017C4C0(unsigned char side)
     case 48:
         n->w32--;
         if (n->w32 < 0) {
-            D_009BDA58[side] &= 254;
-            D_009BDA58[side] |= 4;
-            D_009BDA58[side] &= 253;
-            D_009BDA58[side] |= 8;
+            g_name_entry_wanted[side] &= 254;
+            g_name_entry_wanted[side] |= 4;
+            g_name_entry_wanted[side] &= 253;
+            g_name_entry_wanted[side] |= 8;
             n->b0 = 32;
             return;
         }
@@ -1049,30 +1049,30 @@ void func_0017C4C0(unsigned char side)
         n->name[n->w26] = n->w28;
     }
     y = D_00363890[side];
-    y += (short)(D_009CB280 ? 8 : 20);
-    if (D_009BDAB0 == 780) {
+    y += (short)(g_options_display ? 8 : 20);
+    if (scene_as2 == 780) {
         y += 16;
     }
-    func_001788C0(D_00366210, D_009BD538, (float)D_00363888[side], (float)y, 0, 1, 17.0f, 512.0f, -1, 0);
-    func_001788C0(D_00366138, D_009BD538, (float)(D_00363888[side] + 80), (float)y, 0, 1, 17.0f, 512.0f, -1, 0);
+    draw_cell(D_00366210, g_fixed_font, (float)D_00363888[side], (float)y, 0, 1, 17.0f, 512.0f, -1, 0);
+    draw_cell(D_00366138, g_fixed_font, (float)(D_00363888[side] + 80), (float)y, 0, 1, 17.0f, 512.0f, -1, 0);
     for (k = 0; k < 4; k++) {
         if (k == n->w26) {
             if (w->l4 & 1) {
                 y = D_00363890[side] + 6;
-                y += (short)(D_009CB280 ? 8 : 20);
-                if (D_009BDAB0 == 780) {
+                y += (short)(g_options_display ? 8 : 20);
+                if (scene_as2 == 780) {
                     y += 16;
                 }
-                func_001788C0(&D_00363930[n->name[k]], D_009BD538, (float)(D_00363888[side] + 96 + (k * 16)), (float)y, 0, 1, 17.0f, 512.0f, -1, 0);
+                draw_cell(&D_00363930[n->name[k]], g_fixed_font, (float)(D_00363888[side] + 96 + (k * 16)), (float)y, 0, 1, 17.0f, 512.0f, -1, 0);
             }
             continue;
         }
         y = D_00363890[side] + 6;
-        y += (short)(D_009CB280 ? 8 : 20);
-        if (D_009BDAB0 == 780) {
+        y += (short)(g_options_display ? 8 : 20);
+        if (scene_as2 == 780) {
             y += 16;
         }
-        func_001788C0(&D_00363930[n->name[k]], D_009BD538, (float)(D_00363888[side] + 96 + (k * 16)), (float)y, 0, 1, 17.0f, 512.0f, -1, 0);
+        draw_cell(&D_00363930[n->name[k]], g_fixed_font, (float)(D_00363888[side] + 96 + (k * 16)), (float)y, 0, 1, 17.0f, 512.0f, -1, 0);
     }
     if (!(w->l4 & 4)) {
         D_009BB810[side]--;
@@ -1080,7 +1080,7 @@ void func_0017C4C0(unsigned char side)
             w->l4 |= 2;
             w->l4 |= 4;
         }
-        if (D_009BDA70 % 5 == 0) {
+        if (g_frame_count % 5 == 0) {
             w->l4 ^= 1;
         }
     } else {
@@ -1092,7 +1092,7 @@ void func_0017C4C0(unsigned char side)
 extern RECORD D_0092EDF0[];
 extern RECORD D_0092ED50[];
 extern RECORD2 D_0092EC50[];
-void func_0017CFF0(unsigned char side)
+void name_entry_insert(unsigned char side)
 {
     RECORD2 *q;
     RECORD2 b;
@@ -1114,17 +1114,17 @@ void func_0017CFF0(unsigned char side)
     b.name[1] = 32;
     b.name[2] = 32;
     b.name[3] = 32;
-    a.score = teams[side].l68;
-    b.wins = teams[side].w20;
+    a.score = teams[side].score;
+    b.wins = teams[side].wins;
     at = D_009BB828[side];
-    at2 = D_009BB820[side];
-    if (D_009BDA58[side] & 1) {
-        if (D_009E9780 == 4) {
+    at2 = g_wins_places[side];
+    if (g_name_entry_wanted[side] & 1) {
+        if (game_mode == 4) {
             p = D_0092EDF0;
-        } else if (D_009E9780 == 2) {
+        } else if (game_mode == 2) {
             p = D_0092ED50;
         } else {
-            p = D_0092EE90;
+            p = g_score_table;
         }
         for (i = 9; i > -1; i--) {
             if (i < 9 && i >= 0) {
@@ -1150,11 +1150,11 @@ void func_0017CFF0(unsigned char side)
         p[at].name[3] = a.name[3];
         p[at].score = a.score;
     }
-    if (D_009BDA58[side] & 2) {
-        if (D_009E9780 == 6) {
+    if (g_name_entry_wanted[side] & 2) {
+        if (game_mode == 6) {
             q = D_0092EC50;
         } else {
-            q = D_0092ECD0;
+            q = g_wins_table;
         }
         for (i = 9; i > -1; i--) {
             if (i < 9 && i >= 0) {
@@ -1183,7 +1183,7 @@ void func_0017CFF0(unsigned char side)
 }
 
 /* whether a name is one of those that are not allowed */
-char func_0017D260(char *name)
+char name_not_allowed(char *name)
 {
     char bad;
     int r;
@@ -1203,7 +1203,7 @@ char func_0017D260(char *name)
 
 /* the sticks and buttons, the stick repeating */
 extern unsigned short D_00363B28[];
-void func_0017D2E0(void)
+void name_entry_sticks(void)
 {
     unsigned short hit;
     unsigned short on;
@@ -1211,19 +1211,19 @@ void func_0017D2E0(void)
     unsigned short t;
     unsigned char i;
 
-    for (i = 0; i < D_009BDAA0; i++) {
-        on = func_00171B30(i, 1);
-        hit = func_00171B30(i, 2);
-        D_009BB6B0[i] = 0;
-        if (D_009BB6C0[i] > 0) {
-            D_009BB6C0[i]--;
+    for (i = 0; i < g_sides_count; i++) {
+        on = pad_read(i, 1);
+        hit = pad_read(i, 2);
+        g_name_keys[i] = 0;
+        if (g_name_stick_idle[i] > 0) {
+            g_name_stick_idle[i]--;
         }
-        if (D_009BB6C0[i] <= 0) {
+        if (g_name_stick_idle[i] <= 0) {
             t = hit & 15;
             if (t) {
-                D_009BB6B0[i] = t;
+                g_name_keys[i] = t;
                 ((unsigned char *)D_009BB6A8)[i] = 0;
-                D_009BB6B8[i] = D_00363B28[(((unsigned char *)D_009BB6A8)[i] & 0x30) >> 4];
+                g_name_stick_repeat[i] = D_00363B28[(((unsigned char *)D_009BB6A8)[i] & 0x30) >> 4];
             }
         }
         k = on;
@@ -1235,14 +1235,14 @@ void func_0017D2E0(void)
         } else {
             ((unsigned char *)D_009BB6A8)[i] = 0;
         }
-        if (--D_009BB6B8[i] <= 0) {
-            D_009BB6B8[i] = D_00363B28[(((unsigned char *)D_009BB6A8)[i] & 0x30) >> 4];
-            D_009BB6B0[i] |= k & 15;
+        if (--g_name_stick_repeat[i] <= 0) {
+            g_name_stick_repeat[i] = D_00363B28[(((unsigned char *)D_009BB6A8)[i] & 0x30) >> 4];
+            g_name_keys[i] |= k & 15;
             if ((unsigned short)(on & 15) & 15) {
-                D_009BB6C0[i] = 1;
+                g_name_stick_idle[i] = 1;
             }
         }
-        D_009BB6B0[i] |= hit & 0xF00;
-        D_009BB6B0[i] |= on & 0x3000;
+        g_name_keys[i] |= hit & 0xF00;
+        g_name_keys[i] |= on & 0x3000;
     }
 }

@@ -3,35 +3,35 @@
 
 #include "game/types.h"
 
-extern s16 D_01DFBE92;
-extern u16 D_01DFBE90;
+extern s16 g_task_count2;
+extern u16 g_task_count;
 
-extern s32 func_001A4810(u16);
-extern s32 func_002099E0(s8 *, s32);
+extern s32 patch_message_picture_load(u16);
+extern s32 network_draw_task_set(s8 *, s32);
 extern s32 func_00273A80();
 extern s32 func_00273D78();
-extern s32 func_003431D0();
+extern s32 network_cable_check_reset();
 extern s32 task_set_next(s8 *);
-extern void func_00312360();
-extern void func_003123A0();
-extern void func_00312630(void);
-extern void func_003126E0();
-extern void func_00312740();
+extern void patch_message_draw();
+extern void patch_please_wait_draw();
+extern void patch_error(void);
+extern void patch_cancel_wait();
+extern void patch_error_wait();
 
 /* 0x312630 */
-void func_00312630(void) {
-    func_003431D0();
-    func_001A4810(D_01DFBE90);
-    if (D_01DFBE90 != 0) {
-        func_002099E0((s8 *)func_003123A0, 1);
+void patch_error(void) {
+    network_cable_check_reset();
+    patch_message_picture_load(g_task_count);
+    if (g_task_count != 0) {
+        network_draw_task_set((s8 *)patch_please_wait_draw, 1);
     } else {
-        func_002099E0((s8 *)func_00312360, 1);
+        network_draw_task_set((s8 *)patch_message_draw, 1);
     }
     if (func_00273A80() == -3) {
         func_00273D78();
-        task_set_next((s8 *)func_003126E0);
+        task_set_next((s8 *)patch_cancel_wait);
         return;
     }
-    D_01DFBE92 = 0x1E;
-    task_set_next((s8 *)func_00312740);
+    g_task_count2 = 0x1E;
+    task_set_next((s8 *)patch_error_wait);
 }

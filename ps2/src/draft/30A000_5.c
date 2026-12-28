@@ -27,19 +27,19 @@ extern s8 D_01D32000[];
 extern s8 D_01D32040[];
 extern s8 D_01D32080[];
 
-extern void func_00309EC0(O_30A910 *);
-extern void func_0030A190(O_30A910 *);
-extern void func_0030A2B0(O_30A910 *);
-extern void func_0030A3F0(O_30A910 *);
-extern void func_0030A620(s32, s8 *, s32);
-extern void func_0030A730(void);
-extern void func_0030A780(void);
-extern void func_0030A7E0(void);
-extern void func_0030A910(void);
-extern void func_0030AA00(s8 **);
+extern void scene3d_mesh_draw(O_30A910 *);
+extern void scene3d_mesh_draw_whole(O_30A910 *);
+extern void scene3d_mesh_draw_uv(O_30A910 *);
+extern void scene3d_mesh_draw_whole_uv(O_30A910 *);
+extern void scene3d_queue_tree(s32, s8 *, s32);
+extern void scene3d_sorted_queue_clear(void);
+extern void scene3d_queue_clear(void);
+extern void scene3d_sorted_queue_draw(void);
+extern void scene3d_queue_draw(void);
+extern void scene3d_scenes_draw(s8 **);
 
 /* 0x30A910 */
-void func_0030A910(void) {
+void scene3d_queue_draw(void) {
     O_30A910 **p = D_01D33DC0;
     while (D_01D33BA8--) {
         while (!*p) {
@@ -47,15 +47,15 @@ void func_0030A910(void) {
         }
         if ((*p)->m->f & 0x8000000) {
             if ((*p)->m->z) {
-                func_0030A190(*p);
+                scene3d_mesh_draw_whole(*p);
             } else {
-                func_0030A3F0(*p);
+                scene3d_mesh_draw_whole_uv(*p);
             }
         } else {
             if ((*p)->m->z) {
-                func_00309EC0(*p);
+                scene3d_mesh_draw(*p);
             } else {
-                func_0030A2B0(*p);
+                scene3d_mesh_draw_uv(*p);
             }
         }
         p++;
@@ -63,25 +63,25 @@ void func_0030A910(void) {
 }
 
 /* 0x30AA00 */
-void func_0030AA00(s8 **arg0) {
-    func_0030A730();
+void scene3d_scenes_draw(s8 **arg0) {
+    scene3d_sorted_queue_clear();
     if ((D_01D34738 != -1) && (D_01D11DE0 == 0)) {
         D_01D320C0 = D_01D32000;
-        func_0030A780();
-        func_0030A620((s32)arg0, *arg0, 1 << D_01D34738);
-        func_0030A910();
+        scene3d_queue_clear();
+        scene3d_queue_tree((s32)arg0, *arg0, 1 << D_01D34738);
+        scene3d_queue_draw();
     }
     if ((D_01D34740 != -1) && (D_01D11DE4 == 0)) {
         D_01D320C0 = D_01D32040;
-        func_0030A780();
-        func_0030A620((s32)arg0, *arg0, 1 << D_01D34740);
-        func_0030A910();
+        scene3d_queue_clear();
+        scene3d_queue_tree((s32)arg0, *arg0, 1 << D_01D34740);
+        scene3d_queue_draw();
     }
     if ((D_01D34748 != -1) && (D_01D11DE8 == 0)) {
         D_01D320C0 = D_01D32080;
-        func_0030A780();
-        func_0030A620((s32)arg0, *arg0, 1 << D_01D34748);
-        func_0030A910();
+        scene3d_queue_clear();
+        scene3d_queue_tree((s32)arg0, *arg0, 1 << D_01D34748);
+        scene3d_queue_draw();
     }
-    func_0030A7E0();
+    scene3d_sorted_queue_draw();
 }

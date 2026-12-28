@@ -8,19 +8,19 @@ typedef struct {
     s32 k18;
 } G_2067B0;
 
-extern G_2067B0 *D_01C09BF8;
+extern G_2067B0 *g_colorset;
 extern u8 D_009CB281;
 
-extern void func_002067B0(s32, s32, s32, s32, s32, u8);
-extern void func_0032E0F0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0032E360(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0032E5E0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0032EA10(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0032EE30(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0032F250(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void colorset_cell_draw(s32, s32, s32, s32, s32, u8);
+extern void cell_quad_4bit(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void cell_quad_colored(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void cell_quad_blend(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void cell_quad_blend_2(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void cell_quad_blend_3(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void cell_quad_shadow(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
 
 /* 0x2067B0 */
-void func_002067B0(s32 x, s32 y, s32 w, s32 h, s32 a, u8 fl) {
+void colorset_cell_draw(s32 x, s32 y, s32 w, s32 h, s32 a, u8 fl) {
     s32 x2;
     s32 y2;
     s32 d;
@@ -28,7 +28,7 @@ void func_002067B0(s32 x, s32 y, s32 w, s32 h, s32 a, u8 fl) {
     s32 u1;
     s32 v1;
     s32 m;
-    if (D_01C09BF8->k18) {
+    if (g_colorset->k18) {
         x2 = x + (w * 8);
         y2 = y + (h * 8);
         d = 1;
@@ -116,22 +116,22 @@ void func_002067B0(s32 x, s32 y, s32 w, s32 h, s32 a, u8 fl) {
     a = (a + 1) >> 1;
     switch (D_009CB281) {
     case 0:
-        func_0032E0F0(x, y, x2, y2, u0, m, u1, v1, 0x80, 0x80, 0x80, a);
+        cell_quad_4bit(x, y, x2, y2, u0, m, u1, v1, 0x80, 0x80, 0x80, a);
         break;
     case 1:
-        func_0032E360(x, y, x2, y2, u0, m, u1, v1, 0x80, 0x80, 0x80, a);
+        cell_quad_colored(x, y, x2, y2, u0, m, u1, v1, 0x80, 0x80, 0x80, a);
         break;
     case 2:
-        func_0032E5E0(x, y, x2, y2, u0, m, u1, v1, 0x80, 0x80, 0x80, a);
+        cell_quad_blend(x, y, x2, y2, u0, m, u1, v1, 0x80, 0x80, 0x80, a);
         break;
     case 3:
-        func_0032EA10(x, y, x2, y2, u0, m, u1, v1, 0x80, 0x80, 0x80, a);
+        cell_quad_blend_2(x, y, x2, y2, u0, m, u1, v1, 0x80, 0x80, 0x80, a);
         break;
     case 4:
-        func_0032EE30(x, y, x2, y2, u0, m, u1, v1, 0x80, 0x80, 0x80, a);
+        cell_quad_blend_3(x, y, x2, y2, u0, m, u1, v1, 0x80, 0x80, 0x80, a);
         break;
     case 5:
-        func_0032F250(x, y, x2, y2, u0, m, u1, v1, 0x80, 0x80, 0x80, a);
+        cell_quad_shadow(x, y, x2, y2, u0, m, u1, v1, 0x80, 0x80, 0x80, a);
         break;
     }
 }

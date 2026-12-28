@@ -33,20 +33,20 @@ extern u8 D_00415BE1[];
 extern u8 D_00415BF0;
 
 extern f32 njRandom(void);
-extern s16 func_00131E40(u8, u8, s16);
-extern s32 func_00321410(M_13B460 *, s32);
+extern s16 character_not_allowed(u8, u8, s16);
+extern s32 member_files_load_now(M_13B460 *, s32);
 extern s32 rand(void);
-extern u8 func_0013B360(void);
-extern u8 func_0018A1C0(void);
+extern u8 cpu_character_deck_next(void);
+extern u8 sides_by_cpu(void);
 extern void *memcpy(void *, void *, u32);
-extern void func_0013B1F0(u8 *, s32);
-extern void func_0013B290(void);
-extern void func_0013B460(void);
-extern void func_0014B240(void);
-extern void func_00311270(M_13B460 *, s32);
+extern void bytes_shuffle(u8 *, s32);
+extern void cpu_character_deck_shuffle(void);
+extern void cpu_team_repeats_replace(void);
+extern void team_voices_reload(void);
+extern void member_files_free(M_13B460 *, s32);
 
 /* 0x13B1F0 */
-void func_0013B1F0(u8 *p, s32 n) {
+void bytes_shuffle(u8 *p, s32 n) {
     s32 i, k;
     u8 t;
     for (i = 0; i < 10000; i++) {
@@ -64,10 +64,10 @@ void func_0013B1F0(u8 *p, s32 n) {
 }
 
 /* 0x13B290 */
-void func_0013B290(void) {
+void cpu_character_deck_shuffle(void) {
     u32 i;
     memcpy((u8 *)((s32)D_00415BC0), D_0035C4F0, 0x21);
-    func_0013B1F0(D_00415BC0, 0x21);
+    bytes_shuffle(D_00415BC0, 0x21);
     memcpy(D_00415BE1, D_0035C518, 12);
     {
         u8 *q = D_00415BE1;
@@ -78,16 +78,16 @@ void func_0013B290(void) {
             }
         }
     }
-    func_0013B1F0(((u8 *)((s32)D_00415BC0)) + 0x21, 12);
+    bytes_shuffle(((u8 *)((s32)D_00415BC0)) + 0x21, 12);
     memcpy(((u8 *)((s32)D_00415BC0)) + 0x2D, D_0035C528, 2);
 }
 
 /* 0x13B360 */
-u8 func_0013B360(void) {
+u8 cpu_character_deck_next(void) {
     u8 *p;
     if (D_00415BF0 >= 0x2Fu) {
         D_00415BF0 = 0;
-        func_0013B290();
+        cpu_character_deck_shuffle();
     }
     {
         u8 *q = (u8 *)(s32)D_00415BC0;
@@ -98,7 +98,7 @@ u8 func_0013B360(void) {
         p++;
         if (D_00415BF0 >= 0x2Fu) {
             D_00415BF0 = 0;
-            func_0013B290();
+            cpu_character_deck_shuffle();
             p = D_00415BC0;
         }
     }
@@ -107,9 +107,9 @@ u8 func_0013B360(void) {
 }
 
 /* 0x13B460 */
-void func_0013B460(void) {
+void cpu_team_repeats_replace(void) {
     s8 t1402;
-    u8 t400 = func_0018A1C0();
+    u8 t400 = sides_by_cpu();
     s8 w1324 = (t400 & 1) != 0;
     T_13B460 *t = (t400 & 1) ? (&teams[1]) : (teams + 0);
     u8 c;
@@ -117,19 +117,19 @@ void func_0013B460(void) {
     if ((t1402 = (t400 = 0)) == t->m[t400].a) {
         return;
     }
-    func_00311270(t->m + t400, w1711);
-    func_00311270(t->m + 1, w1711 + 1);
-    func_00311270(&t->m[2], w1711 + 2);
+    member_files_free(t->m + t400, w1711);
+    member_files_free(t->m + 1, w1711 + 1);
+    member_files_free(&t->m[2], w1711 + 2);
     do {
         c = njRandom() * 48.0f;
-    } while ((u8)func_00131E40(w1324, c, 1));
+    } while ((u8)character_not_allowed(w1324, c, 1));
     t->m[t400].d = c;
     t->m[t400].chr = c;
     1 [t->m].d = (c = c);
     t->m[2].d = (t->m[1].chr = c);
     t->m[2].chr = c;
-    func_00321410(t->m + t400, w1711);
-    func_00321410(t->m + 1, w1711 + 1);
-    func_00321410(t->m + 2, w1711 + 2);
-    func_0014B240();
+    member_files_load_now(t->m + t400, w1711);
+    member_files_load_now(t->m + 1, w1711 + 1);
+    member_files_load_now(t->m + 2, w1711 + 2);
+    team_voices_reload();
 }

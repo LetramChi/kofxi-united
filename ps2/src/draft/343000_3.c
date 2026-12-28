@@ -20,64 +20,64 @@ typedef struct {
     s8 c[0x40];
 } B_343880;
 
-extern s32 D_003D40B0;
-extern s32 D_009BD9C0;
-extern s32 D_01DDEAB8;
-extern s32 D_01DE4348;
-extern s32 D_01DEDD90;
-extern s32 D_01DEDDC0;
+extern s32 g_room;
+extern s32 g_fade_level;
+extern s32 g_lobby_socket;
+extern s32 g_network_slide;
+extern s32 g_network_area;
+extern s32 g_lobby_packet;
 extern s8 D_004050C0[];
 extern s8 D_004050D0[];
-extern s8 D_009E9550[];
-extern u8 D_009E9488;
-extern u8 D_009E9490;
-extern u8 D_009E94F0;
-extern u8 D_009E94F8;
+extern s8 g_own_name[];
+extern u8 g_network_rival_side;
+extern u8 g_network_side;
+extern u8 g_own_level_free;
+extern u8 g_own_level;
 extern u8 D_01DE4308;
 extern u8 D_01DFBEA8;
 extern u8 D_01DFBEA9;
 extern u8 D_01DFBEAA;
 
-extern s32 func_0010F948(s8 *, ...);
+extern s32 scePrintf(s8 *, ...);
 extern s8 *strcpy(s8 *, s8 *);
 extern void *memset(void *, s32, u32);
-extern void func_00156350(s32, s32);
-extern void func_0020FE58(s32, s32, void *, s32);
-extern void func_00343480();
-extern void func_00343510(s32);
-extern void func_003435A0();
-extern void func_00343630(s32);
-extern void func_00343650();
-extern void func_003436E0(s32);
-extern void func_003437A0(void);
-extern void func_00343880(void);
+extern void task_set_with_next(s32, s32);
+extern void lobby_packet_send(s32, s32, void *, s32);
+extern void network_fade_in_step();
+extern void network_fade_in_then(s32);
+extern void network_fade_out_step();
+extern void network_fade_out_then(s32);
+extern void network_fade_out_slow_step();
+extern void network_fade_out_slow_then(s32);
+extern void lobby_room_create_reply(void);
+extern void lobby_challenge_reply(void);
 
 /* 0x343510 */
-void func_00343510(s32 arg0) {
-    D_01DE4348 = 0x28;
-    D_009BD9C0 = 0x3F800000;
-    func_00156350((s32)func_00343480, arg0);
+void network_fade_in_then(s32 arg0) {
+    g_network_slide = 0x28;
+    g_fade_level = 0x3F800000;
+    task_set_with_next((s32)network_fade_in_step, arg0);
 }
 
 /* 0x343630 */
-void func_00343630(s32 arg0) {
-    D_01DE4348 = 0;
-    D_009BD9C0 = 0;
-    func_00156350((s32)func_003435A0, arg0);
+void network_fade_out_then(s32 arg0) {
+    g_network_slide = 0;
+    g_fade_level = 0;
+    task_set_with_next((s32)network_fade_out_step, arg0);
 }
 
 /* 0x3436E0 */
-void func_003436E0(s32 arg0) {
-    D_01DE4348 = 0;
-    D_009BD9C0 = 0;
-    func_00156350((s32)func_00343650, arg0);
+void network_fade_out_slow_then(s32 arg0) {
+    g_network_slide = 0;
+    g_fade_level = 0;
+    task_set_with_next((s32)network_fade_out_slow_step, arg0);
 }
 
 /* 0x3437A0 */
-void func_003437A0(void) {
+void lobby_room_create_reply(void) {
     B_3437A0 b;
     s32 v;
-    u8 k = D_01DEDD90 == 0 ? D_009E94F0 : D_009E94F8;
+    u8 k = g_network_area == 0 ? g_own_level_free : g_own_level;
     memset(&b, 0, 0x37C);
     v = 0;
     v += D_01DFBEAA;
@@ -92,29 +92,29 @@ void func_003437A0(void) {
     b.c = 0;
     D_01DE4308 = D_01DFBEA8;
     b.v = v;
-    strcpy(b.name, D_009E9550);
-    func_0020FE58(D_01DDEAB8, 0x1110, &b, 0x37C);
+    strcpy(b.name, g_own_name);
+    lobby_packet_send(g_lobby_socket, 0x1110, &b, 0x37C);
 }
 
 /* 0x343880 */
-void func_00343880(void) {
+void lobby_challenge_reply(void) {
     B_343880 b;
     u32 v;
-    s32 k = D_01DEDD90 == 0 ? D_009E94F0 : D_009E94F8;
+    s32 k = g_network_area == 0 ? g_own_level_free : g_own_level;
     v = 0;
     v += (u8)k;
     v <<= 8;
     v += D_01DFBEA9;
     v <<= 8;
     v += D_01DFBEA8;
-    D_003D40B0 = D_01DEDDC0;
+    g_room = g_lobby_packet;
     memset(&b, 0, 0x54);
-    b.a = D_003D40B0;
+    b.a = g_room;
     strcpy(b.b, D_004050C0);
     b.v = v;
     strcpy(b.c, D_004050C0);
-    D_009E9490 = 0;
-    D_009E9488 = 1;
-    func_0010F948(D_004050D0);
-    func_0020FE58(D_01DDEAB8, 0x1120, &b, 0x54);
+    g_network_side = 0;
+    g_network_rival_side = 1;
+    scePrintf(D_004050D0);
+    lobby_packet_send(g_lobby_socket, 0x1120, &b, 0x54);
 }

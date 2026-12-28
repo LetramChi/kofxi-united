@@ -17,13 +17,13 @@ typedef struct {
     void (*f)(void);
 } E_312A30;
 
-extern E_312A30 D_01DA4DF0[];
+extern E_312A30 g_draws[];
 extern s32 *D_01D50990;
 extern s32 D_01D4D920;
-extern s32 D_01D4D930;
-extern s32 D_01D4D938;
-extern s32 D_01DA29E0;
-extern s32 D_01DE4378;
+extern s32 g_command_list_ask;
+extern s32 g_command_list_page;
+extern s32 g_draws_count;
+extern s32 g_network_cursor;
 extern s8 D_003C08E0[];
 extern s8 D_003C08F0[];
 extern s8 D_004037D0[];
@@ -31,75 +31,75 @@ extern s8 D_00403D78[];
 extern s8 D_01DA4380[];
 extern s8 D_70000000[];
 extern s8 D_70000060[];
-extern u8 D_01D4D940;
+extern u8 g_command_list_chosen;
 
-extern f32 func_003128D0(s32);
-extern f32 func_00312900(s32);
-extern s32 func_0014E3F0(s32, s32);
-extern s32 func_001A3420(s32, s32, s32);
-extern s32 func_001A4810(s32);
-extern s32 func_002099E0(s8 *, s32);
-extern s32 func_0020A3C0();
-extern s32 func_0020A400();
-extern s32 func_0020A420(s32);
+extern f32 sine_degrees(s32);
+extern f32 cosine_degrees(s32);
+extern s32 sound_play(s32, s32);
+extern s32 pads_pressed(s32, s32, s32);
+extern s32 patch_message_picture_load(s32);
+extern s32 network_draw_task_set(s8 *, s32);
+extern s32 menu_layer_message_ask();
+extern s32 menu_layer_please_wait_ask();
+extern s32 menu_layer_yes_no_ask(s32);
 extern s32 func_002736D8(B_3122F0 *, s32, s32, s32, s32);
 extern s32 func_00273A80();
-extern s32 func_00312100(u8, u8);
-extern s32 func_00312C20(s32);
-extern s32 func_00343180();
+extern s32 command_list_page_exists(u8, u8);
+extern s32 size_power_of_two(s32);
+extern s32 network_connected();
 extern s32 task_set_next(s8 *);
 extern s8 *syMalloc(s32);
-extern void func_00101150(s32, s32);
-extern void func_001014C8(void *, s16, s32, s32, s32, s32, s32, s32);
-extern void func_001017F0(void *, void *);
-extern void func_0010CEE0(s32);
-extern void func_001A3DB0(s8 *, void *);
-extern void func_00312140(void);
-extern void func_003122A0(void);
-extern void func_003122F0(void);
-extern void func_00312360(void);
-extern void func_00312370(void);
-extern void func_003123A0(void);
-extern void func_003123D0(void);
-extern void func_00312410();
-extern void func_003125A0(void);
-extern void func_00312790(void);
-extern void func_00312820();
-extern void func_00312930(void);
-extern void func_00312A10(s32, s32);
-extern void func_00312A30(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, f32);
-extern void func_00312CB0(void);
-extern void func_00313590(void);
-extern void func_00346930();
-extern void func_00347280();
+extern void sceGsSyncPath(s32, s32);
+extern void sceGsSetDefLoadImage(void *, s16, s32, s32, s32, s32, s32, s32);
+extern void sceGsExecLoadImage(void *, void *);
+extern void ps2_FlushCache(s32);
+extern void disc_file_read(s8 *, void *);
+extern void command_list_page_next(void);
+extern void command_list_draw_ask(void);
+extern void patch_library_start(void);
+extern void patch_message_draw(void);
+extern void patch_question_draw(void);
+extern void patch_please_wait_draw(void);
+extern void patch_check_start(void);
+extern void patch_check_begin();
+extern void patch_check_done(void);
+extern void patch_error_button(void);
+extern void patch_retry_answer();
+extern void fixed_font_file_load(void);
+extern void textured_sprite_texture_set(s32, s32);
+extern void textured_sprite_add(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, f32);
+extern void textured_sprite_draw(void);
+extern void textured_sprite_draw_large(void);
+extern void network_line_cut_message();
+extern void lobby_login_start();
 extern void syFree(void *);
 
 /* 0x312100 */
-s32 func_00312100(u8 a, u8 b) {
+s32 command_list_page_exists(u8 a, u8 b) {
     s32 *p = D_01D50990;
     p += (a * D_01D4D920) + b;
     return (*p) != (-1);
 }
 
 /* 0x312140 */
-void func_00312140(void) {
-    if (D_01D4D938 == D_01D4D920 - 1) {
-        D_01D4D938 = 0;
+void command_list_page_next(void) {
+    if (g_command_list_page == D_01D4D920 - 1) {
+        g_command_list_page = 0;
         return;
     }
-    D_01D4D938++;
-    if (func_00312100(D_01D4D940, D_01D4D938) == 0) {
-        D_01D4D938 = 0;
+    g_command_list_page++;
+    if (command_list_page_exists(g_command_list_chosen, g_command_list_page) == 0) {
+        g_command_list_page = 0;
     }
 }
 
 /* 0x3122A0 */
-void func_003122A0(void) {
-    D_01D4D930 = 1;
+void command_list_draw_ask(void) {
+    g_command_list_ask = 1;
 }
 
 /* 0x3122F0 */
-void func_003122F0(void) {
+void patch_library_start(void) {
     B_3122F0 b;
     b.a = 1;
     b.d = D_003C08F0;
@@ -112,87 +112,87 @@ void func_003122F0(void) {
 }
 
 /* 0x312360 */
-void func_00312360(void) {
-    func_0020A3C0();
+void patch_message_draw(void) {
+    menu_layer_message_ask();
 }
 
 /* 0x312370 */
-void func_00312370(void) {
-    func_0020A3C0();
-    func_0020A420(D_01DE4378);
+void patch_question_draw(void) {
+    menu_layer_message_ask();
+    menu_layer_yes_no_ask(g_network_cursor);
 }
 
 /* 0x3123A0 */
-void func_003123A0(void) {
-    func_0020A3C0();
-    func_0020A400();
+void patch_please_wait_draw(void) {
+    menu_layer_message_ask();
+    menu_layer_please_wait_ask();
 }
 
 /* 0x3123D0 */
-void func_003123D0(void) {
-    func_001A4810(1);
-    func_002099E0((s8 *)func_00312360, 1);
-    task_set_next((s8 *)func_00312410);
+void patch_check_start(void) {
+    patch_message_picture_load(1);
+    network_draw_task_set((s8 *)patch_message_draw, 1);
+    task_set_next((s8 *)patch_check_begin);
 }
 
 /* 0x3125A0 */
-void func_003125A0(void) {
+void patch_check_done(void) {
     func_00273A80();
-    task_set_next((s8 *)func_00347280);
+    task_set_next((s8 *)lobby_login_start);
 }
 
 /* 0x312790 */
-void func_00312790(void) {
-    if (func_001A3420(3, 0, 0x2000) != 0) {
-        func_0014E3F0(0x126, 0);
-        if (func_00343180() != 0) {
-            task_set_next((s8 *)func_00346930);
+void patch_error_button(void) {
+    if (pads_pressed(3, 0, 0x2000) != 0) {
+        sound_play(0x126, 0);
+        if (network_connected() != 0) {
+            task_set_next((s8 *)network_line_cut_message);
         } else {
-            func_001A4810(2);
-            D_01DE4378 = 1;
-            func_002099E0((s8 *)func_00312370, 1);
-            task_set_next((s8 *)func_00312820);
+            patch_message_picture_load(2);
+            g_network_cursor = 1;
+            network_draw_task_set((s8 *)patch_question_draw, 1);
+            task_set_next((s8 *)patch_retry_answer);
         }
     }
 }
 
 /* 0x3128D0 */
-f32 func_003128D0(s32 arg0) {
+f32 sine_degrees(s32 arg0) {
     return *(f32 *)(D_004037D0 + (((s32)(arg0 + 0x7FFF + 0xCA1) % 360) * 4));
 }
 
 /* 0x312900 */
-f32 func_00312900(s32 arg0) {
+f32 cosine_degrees(s32 arg0) {
     return *(f32 *)(D_004037D0 + (((s32)(arg0 + 0x7FFF + 0xCFB) % 360) * 4));
 }
 
 /* 0x312930 */
-void func_00312930(void) {
+void fixed_font_file_load(void) {
     s8 *p = syMalloc(0x10000);
-    func_001A3DB0(D_00403D78, p);
-    func_001014C8(D_70000060, 0x3EA0, 8, 0x14, 0, 0, 0x100, 0x100);
-    func_0010CEE0(0);
-    func_001017F0(D_70000060, p);
-    func_00101150(0, 0);
-    func_001014C8(D_70000000, 0x3F20, 1, 2, 0, 0, 8, 2);
-    func_0010CEE0(0);
-    func_001017F0(D_70000000, p + 0x8000);
-    func_00101150(0, 0);
+    disc_file_read(D_00403D78, p);
+    sceGsSetDefLoadImage(D_70000060, 0x3EA0, 8, 0x14, 0, 0, 0x100, 0x100);
+    ps2_FlushCache(0);
+    sceGsExecLoadImage(D_70000060, p);
+    sceGsSyncPath(0, 0);
+    sceGsSetDefLoadImage(D_70000000, 0x3F20, 1, 2, 0, 0, 8, 2);
+    ps2_FlushCache(0);
+    sceGsExecLoadImage(D_70000000, p + 0x8000);
+    sceGsSyncPath(0, 0);
     syFree(p);
 }
 
 /* 0x312A10 */
-void func_00312A10(s32 arg0, s32 arg1) {
+void textured_sprite_texture_set(s32 arg0, s32 arg1) {
     *(s32 *)(D_01DA4380 + (arg0 * 4)) = arg1;
 }
 
 /* 0x312A30 */
-void func_00312A30(s32 x, s32 y, s32 w, s32 h, s32 a, s32 b, s32 c, s32 d, s32 e, s32 g, s32 k, s32 l, f32 z) {
+void textured_sprite_add(s32 x, s32 y, s32 w, s32 h, s32 a, s32 b, s32 c, s32 d, s32 e, s32 g, s32 k, s32 l, f32 z) {
     E_312A30 *p;
-    if (D_01DA29E0 >= 400) {
+    if (g_draws_count >= 400) {
         *(s32 *)1 = 1;
     }
-    p = &D_01DA4DF0[D_01DA29E0++];
+    p = &g_draws[g_draws_count++];
     p->z = (u32)(1000.0f * z) + 0x80000000;
     p->a[0] = x;
     p->a[3] = w;
@@ -208,14 +208,14 @@ void func_00312A30(s32 x, s32 y, s32 w, s32 h, s32 a, s32 b, s32 c, s32 d, s32 e
     p->a[11] = k;
     p->a[12] = l;
     if (g == 0) {
-        p->f = func_00312CB0;
+        p->f = textured_sprite_draw;
     } else {
-        p->f = func_00313590;
+        p->f = textured_sprite_draw_large;
     }
 }
 
 /* 0x312C20 */
-s32 func_00312C20(s32 n) {
+s32 size_power_of_two(s32 n) {
     if (n == 0x100) {
         return 8;
     }

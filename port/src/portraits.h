@@ -1,0 +1,25 @@
+/* Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md */
+/* portraits.h - the select screen's faces, four times larger. The same file in both ports: see portraits.c */
+#ifndef PORT_PORTRAITS_H
+#define PORT_PORTRAITS_H
+
+/* a new picture of 256 x 256, 0xFFRRGGBB or 0: 1 and its number if it is one of the faces; 0: it is not. If its large one is not made yet it is next */
+int portrait_look(unsigned (*dot)(int x, int y));
+/* the sheet of hd.h that has the face n, that many times larger; -1: it is not there yet, or not at all */
+int portrait_sheet(int n, int times);
+/* the same for those of the leader's screen and the order's, 128 x 128, that are made from the large ones */
+int portrait_team_look(unsigned (*dot)(int x, int y));
+int portrait_team(int n, int times);
+void portrait_team_soon(int n);         /* the game has it now, and may draw it later */
+/* and those of the life bars, that are in the picture of the signs (HD_SIGNS): is this piece of it one of them? The sheet that has it, moved so much; or -1 */
+int portrait_gauge(int times, float x0, float y0, float x1, float y1, float *dx, float *dy);
+/* the small faces, that are in the select's sheet (HD_SELECT), from the large ones: is this piece of it one of them? Then it is in HD_SMALL, moved so much */
+int portrait_small(int times, float x0, float y0, float x1, float y1, float *dx, float *dy);
+/* so that they are there when the screen comes: in each frame */
+void portrait_early(int times);
+/* all those in the disc's PS.GRC are made, in the background: only the first time, they are kept in data/hd */
+void portraits_from(const char *file);
+int portraits_making(void);             /* how many are being made, or wait for it, in the background */
+extern volatile int portraits_rest;     /* not now: a match is online */
+
+#endif

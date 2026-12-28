@@ -32,7 +32,8 @@ static SDL_GPUBuffer *corners;
 static SDL_GPUTransferBuffer *load;
 static Uint32 corners_size, load_size;
 /* new textures, until something is drawn */
-static struct { int slot, w, h; Uint32 at; } *news;
+static struct { int slot, w, h, y, rows; Uint32 at; } *news;
+#define ON_THE_WAY (8u << 20)               /* no more than this at once: Windows gives a 32-bit program 2 GB in all, and the card's driver takes from them too */
 static u8 *bytes;
 static int news_n, news_most;
 static Uint32 bytes_n, bytes_most;
@@ -205,7 +206,6 @@ static void sdl_draw(const CARD_BATCH *b, int n, const CARD_DOT *d, int dots)
     if (!load || (size && !corners) || !(p = SDL_MapGPUTransferBuffer(dev, load, true))) { SDL_SubmitGPUCommandBuffer(c), news_n = bytes_n = 0; return; }
     memcpy(p, d, size), memcpy(p + round_up(size), bytes, bytes_n);
     SDL_UnmapGPUTransferBuffer(dev, load);
-    if (bytes_most > 24 << 20) free(bytes), bytes = 0, bytes_most = 0;      /* a big one came, that is not usual */
     copy = SDL_BeginGPUCopyPass(c);
     if (size) {
         SDL_GPUTransferBufferLocation from = { load, 0 };
@@ -213,10 +213,10 @@ static void sdl_draw(const CARD_BATCH *b, int n, const CARD_DOT *d, int dots)
         SDL_UploadToGPUBuffer(copy, &from, &to, true);
     }
     for (i = 0; i < news_n; i++) {
-        SDL_GPUTextureTransferInfo from = { load, round_up(size) + news[i].at, line_of(news[i].w), news[i].h };
+        SDL_GPUTextureTransferInfo from = { load, round_up(size) + news[i].at, line_of(news[i].w), news[i].rows };
         SDL_GPUTextureRegion to;
         SDL_zero(to);
-        to.texture = slots[news[i].slot], to.w = news[i].w, to.h = news[i].h, to.d = 1;
+        to.texture = slots[news[i].slot], to.w = news[i].w, to.y = news[i].y, to.h = news[i].rows, to.d = 1;
         if (to.texture && slot_w[news[i].slot] == news[i].w && slot_h[news[i].slot] == news[i].h) SDL_UploadToGPUTexture(copy, &from, &to, false);
     }
     news_n = bytes_n = 0;
@@ -257,20 +257,24 @@ static void sdl_draw(const CARD_BATCH *b, int n, const CARD_DOT *d, int dots)
     if (++unseen >= 60) SDL_WaitForGPUIdle(dev), unseen = 0;
 }
 
-static void sdl_texture(int slot, int w, int h, const u32 *dots)
+static void sdl_texture(int slot, int w, int h, int y, int rows, const u32 *dots)
 {
-    Uint32 size = round_up(line_of(w) * h * 4);
+    Uint32 size, part = ON_THE_WAY / 2 / (line_of(w) * 4), n;
 
     if (slots[slot] && (!dots || slot_w[slot] != w || slot_h[slot] != h)) SDL_ReleaseGPUTexture(dev, slots[slot]), slots[slot] = 0;
     if (!dots) { slot_w[slot] = slot_h[slot] = 0; return; }
-    if (bytes_n && bytes_n + size > 8 << 20) sdl_draw(0, 0, 0, 0), SDL_WaitForGPUIdle(dev);      /* many at once, or nobody draws and they keep coming: not all of them in memory */
     if (!slots[slot]) slots[slot] = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTUREUSAGE_SAMPLER, w, h);
     slot_w[slot] = w, slot_h[slot] = h;
-    if (news_n == news_most) news = realloc(news, (news_most = news_most * 2 + 100) * sizeof *news);
-    if (bytes_n + size > bytes_most) bytes = realloc(bytes, bytes_most = bytes_most * 2 + size + (1 << 20));
-    news[news_n].slot = slot, news[news_n].w = w, news[news_n].h = h, news[news_n++].at = bytes_n;
-    lines(bytes + bytes_n, dots, w, h);
-    bytes_n += size;
+    for (; rows > 0; y += n, rows -= n, dots += n * w) {               /* a large one goes in pieces */
+        n = rows < (int)part ? rows : part, size = round_up(line_of(w) * n * 4);
+        if (bytes_n && bytes_n + size > ON_THE_WAY) sdl_draw(0, 0, 0, 0), SDL_WaitForGPUIdle(dev);      /* many at once, or nobody draws and they keep coming: not all of them in memory */
+        if (news_n == news_most) news = realloc(news, (news_most = news_most * 2 + 100) * sizeof *news);
+        if (bytes_n + size > bytes_most) bytes = realloc(bytes, bytes_most = bytes_n + size > ON_THE_WAY / 2 ? ON_THE_WAY : ON_THE_WAY / 2);
+        if (!bytes || !news) port_fail("there is no memory for the pictures");
+        news[news_n].slot = slot, news[news_n].w = w, news[news_n].h = h, news[news_n].y = y, news[news_n].rows = n, news[news_n++].at = bytes_n;
+        lines(bytes + bytes_n, dots, w, n);
+        bytes_n += size;
+    }
 }
 
 static void sdl_read(u32 *to)                    /* tests: the picture, in the console's size: the first dot of each */

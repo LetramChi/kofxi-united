@@ -10,14 +10,14 @@ extern s8 D_003DCE20[];
 extern s8 D_003DCE38[];
 extern s8 D_003DCE50[];
 extern s8 D_003DCE80[];
-extern s8 D_0092F340;
+extern s8 g_stage_loaded;
 extern u16 D_0035E110[];
 extern u16 D_0035E180[];
-extern u64 D_00415D50[];
-extern u8 D_00415D28;
-extern u8 D_00415D40[];
-extern u8 D_00415D80[];
-extern u8 D_0047B2C0[][0x46000];
+extern u64 g_voices_at[];
+extern u8 g_voice_read_step;
+extern u8 g_side_voices[];
+extern u8 g_voices_loaded[];
+extern u8 g_voice_banks[][0x46000];
 extern u8 D_009BDCA0;
 extern u8 D_009BDCC0;
 extern u8 D_009BDCE0;
@@ -25,16 +25,16 @@ extern u8 D_009BDEE8;
 extern u8 D_009BDF08;
 extern u8 D_009BDF28;
 
-extern s32 func_0014B550(s32, s32, s32);
-extern s32 func_0014BA70(s8);
-extern s32 func_0014BE50(void);
+extern s32 member_voice_read_poll(s32, s32, s32);
+extern s32 voice_free_nothing(s8);
+extern s32 team_voices_read_poll(void);
 extern s32 printf(s8 *, ...);
-extern u64 func_0014ADF0(u16, void *);
-extern void func_0014AF50(void);
-extern void func_0014B2F0(u16, u8, u8);
+extern u64 afs_read_now(u16, void *);
+extern void voice_reads_reset(void);
+extern void member_voice_load(u16, u8, u8);
 
 /* 0x14B2F0 */
-void func_0014B2F0(u16 a, u8 b, u8 c) {
+void member_voice_load(u16 a, u8 b, u8 c) {
     u16 i;
     u8 k;
     u64 n;
@@ -45,78 +45,78 @@ void func_0014B2F0(u16 a, u8 b, u8 c) {
     }
     if (c == 0 && D_0035E180[a] != 0xFFFF) {
         k = b >= 3;
-        if (D_00415D40[k] != a) {
-            func_0014ADF0(D_0035E180[a], D_0047B2C0[k]);
+        if (g_side_voices[k] != a) {
+            afs_read_now(D_0035E180[a], g_voice_banks[k]);
             printf(D_003DCE20, c, a, D_00392090[a]);
-            D_00415D40[k] = a;
+            g_side_voices[k] = a;
             printf(D_003DCE38);
         }
     }
     for (i = 0; i < 6; i++) {
-        if (D_00415D80[i] == a) {
+        if (g_voices_loaded[i] == a) {
             {
-                u64 o = D_00415D50[i];
-                D_00415D80[b] = a;
-                D_00415D50[b] = o;
+                u64 o = g_voices_at[i];
+                g_voices_loaded[b] = a;
+                g_voices_at[b] = o;
             }
             printf(D_003DCE50, a);
             return;
         }
     }
-    D_00415D80[b] = a;
-    D_00415D50[b] = (u32)D_00415D48;
-    n = func_0014ADF0(D_0035E110[a], (void *)D_00415D48);
+    g_voices_loaded[b] = a;
+    g_voices_at[b] = (u32)D_00415D48;
+    n = afs_read_now(D_0035E110[a], (void *)D_00415D48);
     printf(D_003DCE80, a, b, n);
     D_00415D48 += (s32)n;
 }
 
 /* 0x14BE50 */
-s32 func_0014BE50(void) {
-    switch (D_00415D28) {
+s32 team_voices_read_poll(void) {
+    switch (g_voice_read_step) {
     case 0:
         break;
     case 1:
-        func_0014AF50();
-        D_00415D28++;
+        voice_reads_reset();
+        g_voice_read_step++;
         break;
     case 2:
-        if (func_0014B550(D_009BDCA0, 0, 0)) {
-            D_00415D28++;
+        if (member_voice_read_poll(D_009BDCA0, 0, 0)) {
+            g_voice_read_step++;
         }
         return 0;
     case 3:
-        if (func_0014B550(D_009BDCC0, 1, 1)) {
-            D_00415D28++;
+        if (member_voice_read_poll(D_009BDCC0, 1, 1)) {
+            g_voice_read_step++;
         }
         return 0;
     case 4:
-        if (func_0014B550(D_009BDCE0, 2, 2)) {
-            D_00415D28++;
+        if (member_voice_read_poll(D_009BDCE0, 2, 2)) {
+            g_voice_read_step++;
         }
         return 0;
     case 5:
-        if (func_0014B550(D_009BDEE8, 3, 3)) {
-            D_00415D28++;
+        if (member_voice_read_poll(D_009BDEE8, 3, 3)) {
+            g_voice_read_step++;
         }
         return 0;
     case 6:
-        if (func_0014B550(D_009BDF08, 4, 4)) {
-            D_00415D28++;
+        if (member_voice_read_poll(D_009BDF08, 4, 4)) {
+            g_voice_read_step++;
         }
         return 0;
     case 7:
-        if (func_0014B550(D_009BDF28, 5, 5)) {
-            D_00415D28 = 0xFF;
+        if (member_voice_read_poll(D_009BDF28, 5, 5)) {
+            g_voice_read_step = 0xFF;
         }
         return 0;
     case 8:
     case 0xFE:
-        if (func_0014BA70(D_0092F340)) {
-            D_00415D28++;
+        if (voice_free_nothing(g_stage_loaded)) {
+            g_voice_read_step++;
         }
         return 0;
     case 0xFF:
-        D_00415D28 = 0;
+        g_voice_read_step = 0;
         return 1;
     }
 }

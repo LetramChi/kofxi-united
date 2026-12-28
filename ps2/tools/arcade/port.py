@@ -1,7 +1,8 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
 """kofxi-atomiswave's C -> src/game of kofxi-ps2: the functions PS2 has, with its names; checked one by one"""
+from root import ROOT
 import sys,os,re,glob,pickle,collections,subprocess,struct
-sys.path[:0]=['/tmp/x','/home/claude/kofxi-ps2/tools']; os.chdir('/home/claude/kofxi-ps2')
+sys.path[:0]=['/tmp/x',ROOT+'/tools']; os.chdir(ROOT)
 import fmatch as F, elfsections as E
 from concurrent.futures import ProcessPoolExecutor
 AW='/tmp/aw/src'; B='mwcps2-3.0.1b198-051011'

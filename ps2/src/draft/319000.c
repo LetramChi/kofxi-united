@@ -35,8 +35,8 @@ typedef struct {
 } S_314E40;
 typedef int __attribute__((mode(TI))) s128_1A0F90;
 
-extern s32 *D_01DC0370;
-extern s32 D_009BE688;
+extern s32 *g_packet_at;
+extern s32 g_dma_gif;
 extern s32 D_01DA4794;
 extern s32 D_01DA4798;
 extern s32 D_01DA479C;
@@ -45,23 +45,23 @@ extern s32 D_700000D0[];
 extern s32 D_700001F0[];
 extern s8 *D_01DA4790;
 extern s8 D_70000060[];
-extern volatile u8 D_009CB280;
+extern volatile u8 g_options_display;
 
-extern f32 func_003128D0(s32);
-extern f32 func_00312900(s32);
-extern void func_00101150(s32, s32);
-extern void func_001014C8(void *, s16, s32, s32, s32, s32, s16, s16);
-extern void func_001017F0(void *, void *);
-extern void func_00102810(s32, void *);
-extern void func_0010CEE0(s32);
-extern void func_00319010(S_314E40 *);
+extern f32 sine_degrees(s32);
+extern f32 cosine_degrees(s32);
+extern void sceGsSyncPath(s32, s32);
+extern void sceGsSetDefLoadImage(void *, s16, s32, s32, s32, s32, s16, s16);
+extern void sceGsExecLoadImage(void *, void *);
+extern void sceDmaSend(s32, void *);
+extern void ps2_FlushCache(s32);
+extern void clip_sprite_draw_16bit_large(S_314E40 *);
 
 static int double_seen_319010(double x) {
     return x < 0;
 }
 
 /* 0x319010 */
-void func_00319010(S_314E40 *p) {
+void clip_sprite_draw_16bit_large(S_314E40 *p) {
     s32 x0;
     s32 xs[4];
     s32 ya;
@@ -165,8 +165,8 @@ void func_00319010(S_314E40 *p) {
             a += k >> 1;
         }
     }
-    sn = func_003128D0(s->ang);
-    cs = func_00312900(s->ang);
+    sn = sine_degrees(s->ang);
+    cs = cosine_degrees(s->ang);
     cols = tw >> 8;
     rows = th >> 8;
     size = 0x20000;
@@ -184,15 +184,15 @@ void func_00319010(S_314E40 *p) {
             if (yb) {
                 if (px != D_01DA4790) {
                     if (psm != 2) {
-                        func_001014C8(D_70000060, 0x3480, 4, 2, 0, 0, 0x100, 0x100);
-                        func_0010CEE0(0);
-                        func_001017F0(D_70000060, px);
-                        func_00101150(0, 0);
+                        sceGsSetDefLoadImage(D_70000060, 0x3480, 4, 2, 0, 0, 0x100, 0x100);
+                        ps2_FlushCache(0);
+                        sceGsExecLoadImage(D_70000060, px);
+                        sceGsSyncPath(0, 0);
                     } else {
-                        func_001014C8(D_70000060, 0x3480, 4, 0, 0, 0, 0x100, 0x100);
-                        func_0010CEE0(0);
-                        func_001017F0(D_70000060, px);
-                        func_00101150(0, 0);
+                        sceGsSetDefLoadImage(D_70000060, 0x3480, 4, 0, 0, 0, 0x100, 0x100);
+                        ps2_FlushCache(0);
+                        sceGsExecLoadImage(D_70000060, px);
+                        sceGsSyncPath(0, 0);
                     }
                     D_01DA4790 = px;
                     D_01DA4794 = 0;
@@ -233,8 +233,8 @@ void func_00319010(S_314E40 *p) {
                     xs[k] += fx;
                     ys[k] += fy;
                 }
-                D_01DC0370 = D_700000D0;
-                d = (u64 *)D_01DC0370;
+                g_packet_at = D_700000D0;
+                d = (u64 *)g_packet_at;
                 d[0] = ((u64)4) | (((u64)0x10000000) << 32);
                 d[1] = 0xE;
                 d[2] = 0;
@@ -260,92 +260,92 @@ void func_00319010(S_314E40 *p) {
                             (((u64)0) << 56)) |
                            (((u64)1) << 61);
                 }
-                ((u64 *)D_01DC0370)[5] = 6;
-                ((u64 *)D_01DC0370)[6] = 0;
-                ((u64 *)D_01DC0370)[7] = 0x14;
-                ((u64 *)D_01DC0370)[8] = 5;
-                ((u64 *)D_01DC0370)[9] = 8;
-                ((u64 *)D_01DC0370)[10] = ((u64)0x8001) | (((u64)0xC0AA4000) << 32);
-                ((u64 *)D_01DC0370)[11] = (((u64)0x5135) << 32) | 0x13513513;
-                D_01DC0370 += 24;
-                D_01DC0370[0] = (du0 * 16) + 8;
-                D_01DC0370[1] = (dv0 * 16) + 8;
-                D_01DC0370[2] = 0;
-                D_01DC0370[3] = 0;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = r;
-                D_01DC0370[1] = g;
-                D_01DC0370[2] = b;
-                D_01DC0370[3] = a;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = (xs[0] * 16) + 0x6C00;
-                D_01DC0370[1] =
-                    (D_009CB280)
+                ((u64 *)g_packet_at)[5] = 6;
+                ((u64 *)g_packet_at)[6] = 0;
+                ((u64 *)g_packet_at)[7] = 0x14;
+                ((u64 *)g_packet_at)[8] = 5;
+                ((u64 *)g_packet_at)[9] = 8;
+                ((u64 *)g_packet_at)[10] = ((u64)0x8001) | (((u64)0xC0AA4000) << 32);
+                ((u64 *)g_packet_at)[11] = (((u64)0x5135) << 32) | 0x13513513;
+                g_packet_at += 24;
+                g_packet_at[0] = (du0 * 16) + 8;
+                g_packet_at[1] = (dv0 * 16) + 8;
+                g_packet_at[2] = 0;
+                g_packet_at[3] = 0;
+                g_packet_at += 4;
+                g_packet_at[0] = r;
+                g_packet_at[1] = g;
+                g_packet_at[2] = b;
+                g_packet_at[3] = a;
+                g_packet_at += 4;
+                g_packet_at[0] = (xs[0] * 16) + 0x6C00;
+                g_packet_at[1] =
+                    (g_options_display)
                         ? (((((((s32)(((u32)(ys[0] * 16)) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
                         : ((ys[0] * 16) + 0x7100);
-                D_01DC0370[2] = -0x57CD;
-                D_01DC0370[3] = 0;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = du1 * 16;
-                D_01DC0370[1] = dv0 * 16;
-                D_01DC0370[2] = 0;
-                D_01DC0370[3] = 0;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = r;
-                D_01DC0370[1] = g;
-                D_01DC0370[2] = b;
-                D_01DC0370[3] = a;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = (xs[1] * 16) + 0x6C00;
-                D_01DC0370[1] =
-                    (D_009CB280)
+                g_packet_at[2] = -0x57CD;
+                g_packet_at[3] = 0;
+                g_packet_at += 4;
+                g_packet_at[0] = du1 * 16;
+                g_packet_at[1] = dv0 * 16;
+                g_packet_at[2] = 0;
+                g_packet_at[3] = 0;
+                g_packet_at += 4;
+                g_packet_at[0] = r;
+                g_packet_at[1] = g;
+                g_packet_at[2] = b;
+                g_packet_at[3] = a;
+                g_packet_at += 4;
+                g_packet_at[0] = (xs[1] * 16) + 0x6C00;
+                g_packet_at[1] =
+                    (g_options_display)
                         ? (((((((s32)(((u32)(ys[1] * 16)) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
                         : ((ys[1] * 16) + 0x7100);
-                D_01DC0370[2] = -0x57CD;
-                D_01DC0370[3] = 0;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = du0 * 16;
-                D_01DC0370[1] = dv1 * 16;
-                D_01DC0370[2] = 0;
-                D_01DC0370[3] = 0;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = r;
-                D_01DC0370[1] = g;
-                D_01DC0370[2] = b;
-                D_01DC0370[3] = a;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = (xs[2] * 16) + 0x6C00;
-                D_01DC0370[1] =
-                    (D_009CB280)
+                g_packet_at[2] = -0x57CD;
+                g_packet_at[3] = 0;
+                g_packet_at += 4;
+                g_packet_at[0] = du0 * 16;
+                g_packet_at[1] = dv1 * 16;
+                g_packet_at[2] = 0;
+                g_packet_at[3] = 0;
+                g_packet_at += 4;
+                g_packet_at[0] = r;
+                g_packet_at[1] = g;
+                g_packet_at[2] = b;
+                g_packet_at[3] = a;
+                g_packet_at += 4;
+                g_packet_at[0] = (xs[2] * 16) + 0x6C00;
+                g_packet_at[1] =
+                    (g_options_display)
                         ? (((((((s32)(((u32)(ys[2] * 16)) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
                         : ((ys[2] * 16) + 0x7100);
-                D_01DC0370[2] = -0x57CD;
-                D_01DC0370[3] = 0;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = du1 * 16;
-                D_01DC0370[1] = dv1 * 16;
-                D_01DC0370[2] = 0;
-                D_01DC0370[3] = 0;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = r;
-                D_01DC0370[1] = g;
-                D_01DC0370[2] = b;
-                D_01DC0370[3] = a;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = (xs[3] * 16) + 0x6C00;
-                D_01DC0370[1] =
-                    (D_009CB280)
+                g_packet_at[2] = -0x57CD;
+                g_packet_at[3] = 0;
+                g_packet_at += 4;
+                g_packet_at[0] = du1 * 16;
+                g_packet_at[1] = dv1 * 16;
+                g_packet_at[2] = 0;
+                g_packet_at[3] = 0;
+                g_packet_at += 4;
+                g_packet_at[0] = r;
+                g_packet_at[1] = g;
+                g_packet_at[2] = b;
+                g_packet_at[3] = a;
+                g_packet_at += 4;
+                g_packet_at[0] = (xs[3] * 16) + 0x6C00;
+                g_packet_at[1] =
+                    (g_options_display)
                         ? (((((((s32)(((u32)(ys[3] * 16)) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
                         : ((ys[3] * 16) + 0x7100);
-                D_01DC0370[2] = -0x57CD;
-                D_01DC0370[3] = 0;
-                D_01DC0370 += 4;
+                g_packet_at[2] = -0x57CD;
+                g_packet_at[3] = 0;
+                g_packet_at += 4;
                 *((s128_1A0F90 *)D_700000C0) = 0;
                 D_700000C0[0] = 0x10000012;
                 *((s128_1A0F90 *)D_700001F0) = 0;
                 D_700001F0[0] = 0x70000000;
-                func_0010CEE0(0);
-                func_00102810(D_009BE688, D_700000C0);
+                ps2_FlushCache(0);
+                sceDmaSend(g_dma_gif, D_700000C0);
                 while ((*((volatile s32 *)0x1000A000)) & 0x100)
                     ;
             }

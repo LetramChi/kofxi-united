@@ -7,42 +7,42 @@ typedef struct {
     s8 a[96];
 } R_347EA0;
 
-extern R_347EA0 *D_003D4060;
-extern s32 D_01DDEAB8;
-extern s32 D_01DE4378;
-extern s32 D_01DFBE80;
+extern R_347EA0 *g_lobby_ids;
+extern s32 g_lobby_socket;
+extern s32 g_network_cursor;
+extern s32 g_task_shared;
 
-extern u16 func_001A3420(s32, s32, s32);
+extern u16 pads_pressed(s32, s32, s32);
 extern void *memcpy(void *, void *, u32);
 extern void *memset(void *, s32, u32);
-extern void func_0014E3F0(s32, s32);
-extern void func_0020FE58(s32, s32, void *, s32);
-extern void func_00347260(void (*)(void));
-extern void func_003473D0(void);
-extern void func_003474F0(void);
-extern void func_00347EA0(void);
+extern void sound_play(s32, s32);
+extern void lobby_packet_send(s32, s32, void *, s32);
+extern void lobby_reply_wait_then(void (*)(void));
+extern void lobby_ids_ask_again(void);
+extern void lobby_id_menu_open(void);
+extern void lobby_id_delete_answer(void);
 extern void task_set_next(void (*)(void));
 
 /* 0x347EA0 */
-void func_00347EA0(void) {
+void lobby_id_delete_answer(void) {
     s8 b[32];
     s32 n;
-    u16 k = func_001A3420(3, 0, 0);
+    u16 k = pads_pressed(3, 0, 0);
     if (k & 0xA0) {
-        func_0014E3F0(0x125, 0);
-        D_01DE4378 = !D_01DE4378;
+        sound_play(0x125, 0);
+        g_network_cursor = !g_network_cursor;
     }
     if (k & 0x2000) {
-        if (D_01DE4378 == 0) {
-            func_0014E3F0(0x126, 0);
-            n = D_01DFBE80;
+        if (g_network_cursor == 0) {
+            sound_play(0x126, 0);
+            n = g_task_shared;
             memset(b, 0, 32);
-            memcpy(b, &D_003D4060[n - 5], 32);
-            func_0020FE58(D_01DDEAB8, 0x4230, b, 32);
-            func_00347260(func_003473D0);
+            memcpy(b, &g_lobby_ids[n - 5], 32);
+            lobby_packet_send(g_lobby_socket, 0x4230, b, 32);
+            lobby_reply_wait_then(lobby_ids_ask_again);
         } else {
-            func_0014E3F0(0x13E, 0);
-            task_set_next(func_003474F0);
+            sound_play(0x13E, 0);
+            task_set_next(lobby_id_menu_open);
         }
     }
 }

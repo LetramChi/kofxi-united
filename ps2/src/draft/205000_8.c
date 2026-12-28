@@ -27,52 +27,52 @@ typedef struct {
     u8 t[1];
 } S_205EA0;
 
-extern S_205EA0 *D_01C09BF8;
+extern S_205EA0 *g_colorset;
 extern u16 *D_01C09BF0;
-extern u16 D_009BF240[][512];
-extern u8 D_003998A0[];
+extern u16 g_character_palettes[][512];
+extern u8 g_colorset_order[];
 
-extern void func_00205210(void);
-extern void func_00205390(s32, s32);
-extern void func_00205EA0(u8, u8);
+extern void colorset_rows_to_screen(void);
+extern void colorset_column_to_screen(s32, s32);
+extern void colorset_range_colors_change(u8, u8);
 
 static inline s32 other_205EA0(void) {
-    return D_01C09BF8->h20 != D_01C09BF8->fa || D_003998A0[D_01C09BF8->cur] != D_01C09BF8->f9;
+    return g_colorset->h20 != g_colorset->fa || g_colorset_order[g_colorset->cur] != g_colorset->f9;
 }
 
 /* 0x205EA0 */
-void func_00205EA0(u8 col, u8 row) {
+void colorset_range_colors_change(u8 col, u8 row) {
     s32 r;
     s32 c;
     s32 st;
     s8 flag;
-    if (D_01C09BF8->all) {
+    if (g_colorset->all) {
         col = 0;
     }
-    if (D_01C09BF8->st && (D_01C09BF8->two == 0)) {
+    if (g_colorset->st && (g_colorset->two == 0)) {
         st = row;
-        flag = (other_205EA0() || D_01C09BF8->ff) != 0;
-        for (r = D_01C09BF8->fb; (r < (D_01C09BF8->fd + 1)) && (col < 15); col++, r++) {
-            for (row = st, c = D_01C09BF8->fc; (c < (D_01C09BF8->fe + 1)) && (row < D_01C09BF8->n2); row++, c++) {
-                if ((((flag || (col < D_01C09BF8->fb)) || (col > D_01C09BF8->fd)) || (row < D_01C09BF8->fc)) ||
-                    (row > D_01C09BF8->fe)) {
-                    D_009BF240[D_003998A0[D_01C09BF8->cur]][(((D_01C09BF8->h20 * 256) +
-                                                              (D_01C09BF8->t[row + (D_003998A0[D_01C09BF8->cur] * 16)] *
+        flag = (other_205EA0() || g_colorset->ff) != 0;
+        for (r = g_colorset->fb; (r < (g_colorset->fd + 1)) && (col < 15); col++, r++) {
+            for (row = st, c = g_colorset->fc; (c < (g_colorset->fe + 1)) && (row < g_colorset->n2); row++, c++) {
+                if ((((flag || (col < g_colorset->fb)) || (col > g_colorset->fd)) || (row < g_colorset->fc)) ||
+                    (row > g_colorset->fe)) {
+                    g_character_palettes[g_colorset_order[g_colorset->cur]][(((g_colorset->h20 * 256) +
+                                                              (g_colorset->t[row + (g_colorset_order[g_colorset->cur] * 16)] *
                                                                16)) +
                                                              col) +
                                                             1] =
-                        (D_01C09BF8->ff)
-                            ? (D_01C09BF0[((((D_01C09BF8->f9 * 0xC00) + (c * 256)) +
-                                            (D_01C09BF8->t[D_01C09BF8->fa + (D_01C09BF8->f9 * 16)] * 16)) +
+                        (g_colorset->ff)
+                            ? (D_01C09BF0[((((g_colorset->f9 * 0xC00) + (c * 256)) +
+                                            (g_colorset->t[g_colorset->fa + (g_colorset->f9 * 16)] * 16)) +
                                            r) +
                                           1])
-                            : (D_009BF240[D_01C09BF8->f9][(r + ((D_01C09BF8->fa * 256) +
-                                                                (D_01C09BF8->t[c + (D_01C09BF8->f9 * 16)] * 16))) +
+                            : (g_character_palettes[g_colorset->f9][(r + ((g_colorset->fa * 256) +
+                                                                (g_colorset->t[c + (g_colorset->f9 * 16)] * 16))) +
                                                           1]);
-                    func_00205390(c, r);
+                    colorset_column_to_screen(c, r);
                 }
             }
         }
     }
-    func_00205210();
+    colorset_rows_to_screen();
 }

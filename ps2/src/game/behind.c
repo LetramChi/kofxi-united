@@ -15,7 +15,7 @@ typedef struct {
     int limit;                 /* 4: microseconds of the frame it may read until */
 } READ;
 
-extern unsigned int D_009BDA28;        /* when the frame started */
+extern unsigned int g_frame_start;        /* when the frame started */
 
 int gdFsOpen(char *name, void *dir);
 void ADXF_Close(int f);
@@ -30,77 +30,77 @@ void syMemSet32(void *p, unsigned int v, int n);
 unsigned int syTmrGetCount(void);
 unsigned int syTmrDiffCount(unsigned int a, unsigned int b);
 unsigned int syTmrMicroToCount(int us);
-TASK *func_00155B50(void (*func)(TASK *t), char *name, int prio, int size, TASK *parent);
-void func_00155CA0(TASK *t);
+TASK *task_start(void (*func)(TASK *t), char *name, int prio, int size, TASK *parent);
+void task_end(TASK *t);
 
-void f_8C0E8FB8(void);
-void *f_8C0E9080(char *name, READ *r);
-char f_8C0E9238(READ *r);
-void func_00163D80(READ *r);
-void f_8C0E93B0(TASK *t);
-void *f_8C0E95AC(int *f, int from, int n);
+void behind_clear(void);
+void *behind_read_first(char *name, READ *r);
+char behind_read_next(READ *r);
+void behind_close(READ *r);
+void behind_read_task(TASK *t);
+void *behind_sectors_start(int *f, int from, int n);
 
-int D_009B4798 = 0;                    /* the sectors read */
-int D_009B47A0 = 0;                    /* and those of the file */
-void *D_009B47A8 = 0;                   /* where it goes */
+int g_behind_sectors_read = 0;                    /* the sectors read */
+int g_behind_sectors_all = 0;                    /* and those of the file */
+void *g_behind_buffer = 0;                   /* where it goes */
 char D_009B47B0 = 0;                    /* it has memory */
-char D_009B47B8 = 0;                    /* it is all read */
+char g_behind_done = 0;                    /* it is all read */
 char D_00361F10 = 1;                    /* how it ended: 1 well, -1 not */
-void *D_009B47C0 = 0;                   /* the pool to take memory from, or none */
+void *g_behind_pool = 0;                   /* the pool to take memory from, or none */
 char D_009B47C8 = 0;                    /* told to stop */
 char D_009B47D0 = 0;                    /* the file stays open */
 int D_009B47D8 = 0;                    /* the last file opened */
 
 /* take the memory from this pool */
-void func_00163D40(void *pool)
+void behind_pool_set(void *pool)
 {
     D_009B47D0 = 0;
     if (pool == 0) {
-        D_009B47C0 = 0;
+        g_behind_pool = 0;
     } else {
-        D_009B47C0 = pool;
+        g_behind_pool = pool;
     }
 }
 
-void func_00163D70(void)
+void behind_pool_none(void)
 {
-    D_009B47C0 = 0;
+    g_behind_pool = 0;
 }
 
-void func_00163D80(READ *r)
+void behind_close(READ *r)
 {
     if (r->file) {
         ADXF_Close(r->file);
         r->file = 0;
     }
-    D_009B4798 = 0;
-    D_009B47A0 = 0;
+    g_behind_sectors_read = 0;
+    g_behind_sectors_all = 0;
     D_009B47B0 = 0;
-    D_009B47A8 = 0;
+    g_behind_buffer = 0;
     D_009B47D0 = 0;
 }
 
-char func_00163DE0(void)
+char behind_is_done(void)
 {
     return D_00361F10;
     return;
 }
 
-void *func_00163DF0(void)
+void *behind_memory(void)
 {
-    return D_009B47A8;
+    return g_behind_buffer;
     return;
 }
 
-void func_00163E00(void)
+void behind_stop(void)
 {
-    func_00163D80((READ *)&D_009B47D8);
+    behind_close((READ *)&D_009B47D8);
     D_009B47C8 = 1;
-    D_009B47B8 = 1;
+    g_behind_done = 1;
 }
 
 /* open a file that stays open */
-int func_00163E40(char *name)
+int behind_file_open(char *name)
 {
     int f;
 

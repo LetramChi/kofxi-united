@@ -14,6 +14,8 @@
  *   --play FILE     see one of them, say whether it was the same fight, and leave (without a window, 1 if it was not)
  *   --jumps         with it, go back and forward at random sixty times
  *   --same FILE     what there is in each frame, to compare two runs of the same fight
+ *   --rollback N    in a fight, after each frame goes N back and plays them twice, with other buttons and with the same ones
+ *   --ends          with --rollback: only from the frame a fight ends in
  *   --again N       in a fight, plays N frames, goes back and plays them again: is it the same?
  *   --no-window     run as fast as it can and show nothing
  *   --draw-all      draw every frame even without a window
@@ -24,6 +26,9 @@
  *   --slow-clock N  a look at the clock takes N microseconds (100 to 3000): what is loaded over
  *                   several frames is left half done in many of them, as on a slow machine */
 #include <stdio.h>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <xmmintrin.h>
@@ -35,6 +40,7 @@
 #include "options.h"
 #include "gpu.h"
 #include "over.h"
+#include "curtain.h"
 #include "menu.h"
 #include "training.h"
 #include "dummy.h"
@@ -42,6 +48,11 @@
 #include "report.h"
 #include "point.h"
 #include "same.h"
+#include "back.h"
+#include "trial.h"
+#include "net.h"
+#include "room.h"
+#include "link.h"
 #include "replay.h"
 
 void kof_main(void);
@@ -102,13 +113,20 @@ unsigned long window_lever(int player, unsigned long b)
     return b;
 }
 
+int port_nested;
+static int asked;                       /* the controls, since the last frame: the main loop does it once in each */
+
 void port_input(void)
 {
     int i;
 
+    asked = 1;
+
+    if (net_plays()) { net_input(); goto looked; }
     port_switch = 0;
     for (i = 0; i < 4; i++) port_pad[i] = 0;
     if (window) window_input();
+    if (net_on()) return;               /* the board starts: nobody touches it */
     for (i = 0; i < hold_count; i++) {
         if (port_frames < holds[i].from || port_frames >= holds[i].from + holds[i].n) continue;
         if (holds[i].bits & 0x10000) {
@@ -134,8 +152,9 @@ void port_input(void)
     if (!replay_playing()) training_input();
     dummy_input();
     replay_input_was();
+looked:
     /* without a window nothing looks at the frames that are not saved */
-    gfx_skip = window ? placing != 0 || replay_skips() : !draw_all && !event_looks();
+    gfx_skip = back_quiet ? 1 : window ? placing != 0 || replay_skips() || trial_skips() : !draw_all && !event_looks();
     if (compare && (port_frames + 1) % compare == 0) gfx_skip = 0;
     for (i = 0; i < shot_count; i++) if (shots[i].frame == port_frames + 1) gfx_skip = 0;
 }
@@ -188,9 +207,37 @@ static void compare_frame(void)
                frames, (double)total / frames, worst, most, (double)little / frames);
 }
 
+/* --over N: --shot, N times larger, with what the port draws over the game */
+static int over_shot;
+static void save_over(const char *file, int k)
+{
+    unsigned long *p = malloc(640 * 480 * 4 * k * k);
+    int x, y, i, c;
+
+    if (!p) return;
+    gfx_here();
+    for (y = 0; y < 480 * k; y++) for (x = 0; x < 640 * k; x++) p[y * 640 * k + x] = gfx_screen[y / k][x / k];
+    over_frame(640 * k, 480 * k);
+    for (i = 1; i < OVERS; i++) {
+        const LAYER *l = &over[i];
+        if (!l->dots) continue;
+        for (y = 0; y < l->h * l->times; y++) for (x = 0; x < l->w * l->times; x++) {
+            unsigned long d = l->dots[y / l->times * l->w + x / l->times], a = d >> 24, *t, r = 0;
+            if (!a || l->x + x < 0 || l->x + x >= 640 * k || l->y + y < 0 || l->y + y >= 480 * k) continue;
+            t = &p[(l->y + y) * 640 * k + l->x + x];
+            for (c = 0; c < 24; c += 8) r |= ((d >> c & 255) * a + (*t >> c & 255) * (255 - a)) / 255 << c;
+            *t = r;
+        }
+    }
+    write_picture(file, p, k);
+    free(p);
+}
+
 static void save(const char *file)
 {
     unsigned long *p;
+
+    if (over_shot) { save_over(file, over_shot); return; }
 
     if (times && (p = malloc(640 * 480 * 4 * times * times))) {
         if (gpu_draw(p, times)) write_picture(file, p, times);
@@ -199,6 +246,49 @@ static void save(const char *file)
         gfx_here();
         write_picture(file, gfx_screen[0], 1);
     }
+}
+
+/* the intro goes on while the other player comes; then both boards start again */
+static int meets;
+static const char *in_room;             /* --net-room host, or a code: to try the room without the menu */
+
+static void to_log(const char *line) { fprintf(stderr, "%s\n", line); }
+static int room_here(void)
+{
+    static NETLINE line;
+    static char shown;
+    const char *name = net_my_name ? net_my_name : "PLAYER";
+    int host = !strcmp(in_room, "host"), is;
+
+    room_note = to_log;
+    if (!(host ? room_create(name, net_set >= 0 ? net_set : 0) : room_look() && room_call(in_room, name))) { fprintf(stderr, "room: %s\n", room_wrong()); return 0; }
+    while ((is = room_frame()) != ROOM_STARTS) {
+        if (is == ROOM_FAILED) { fprintf(stderr, "room: %s\n", room_wrong()); return 0; }
+        if (host && !shown && *room_mine()->code) shown = 1, fprintf(stderr, "room: %s, %s\n", room_mine()->code, room_reach() == ROOM_ANYWHERE ? "for anyone" : "this network");
+        if (is == ROOM_FOUND && shown < 2) shown = 2, fprintf(stderr, "room: with %s\n", room_rival());
+#ifndef _WIN32
+        usleep(1000);
+#endif
+        window_rest();
+    }
+    fprintf(stderr, "room: starts, %d ms\n", room_ping());
+    return room_line(&line) && (net_line = &line);
+}
+
+static void meet(void)
+{
+    int is;
+
+    while (!(is = net_meet()) && net_greets()) window_rest();
+    if (!is) return;
+    meets = 0;
+    if (is < 0) {
+        char why[160];
+        snprintf(why, sizeof why, "%s", net_says());
+        net_end();
+        if (!window_can_pick) { fprintf(stderr, "%s\n", why); exit(3); }
+        window_error(why);
+    } else board_again();
 }
 
 void port_frame_end(void)
@@ -211,26 +301,43 @@ void port_frame_end(void)
 
     if (done) report_spent(SPENT_GAME, done);
 
+    port_nested = !asked;
+    asked = 0;
     port_frames++;
     over_tick();
     if (dirt) soil();
     board_frame();
+    if (back_quiet) {                   /* it is played again: nobody sees it */
+        sound_frame(0, 0);
+        if (same_back) same_frame();
+        net_frame();
+        done = report_clock();
+        return;
+    }
     from = report_clock();
     if (uneven) more = port_frames / 700 % 2 ? 2 : -2;
     n = sound_frame(&sound, more);
     if (window && placing) place_frame();       /* as fast as it goes */
     else if (window && replay_skips()) {}
+    else if (window && trial_on && gfx_skip) {}
     else if (window) {
         static const short silence[2][1024];
+        if (curtain > 0 && n <= 1024) {         /* and the sound goes with the picture */
+            static short lower[1024][2];
+            for (i = 0; i < n * 2; i++) lower[0][i] = sound[i] * (1 - curtain);
+            sound = lower[0];
+        }
         more = window_sound(options.speed ? silence[0] : sound, n);
         report_spent(SPENT_SOUND, from);
+        trial_shown();
         window_show();
+        trial_frame();
         report_frame();
         for (i = options.speed == 1 ? port_frames % 3 == 0 : options.speed ? 2 * options.speed - 3 : 0; i > 0; i--) {   /* slower: 75% is one of each three, twice; then all of them, 2 or 4 times */
             more = window_sound(silence[0], 735);
             window_show();
         }
-        while (menu_frame() || replay_waits()) {        /* the menu is open, or the pause: the game waits */
+        while (!net_on() && (menu_frame() || replay_waits())) {        /* the menu is open, or the pause: the game waits */
             window_paused = menu_is_open();
             more = window_sound(silence[0], 735);
             window_show();
@@ -238,17 +345,41 @@ void port_frame_end(void)
             report_rest();
         }
         window_paused = 0;
-        point_frame();
-        dummy_frame();
-        place_frame();
+        if (!net_on()) {
+            point_frame();
+            dummy_frame();
+            place_frame();
+        }
     }
+    if (meets) meet();
     if (replay_frame()) {
         if (play) { same_end(); exit(replay_was_wrong()); }
         replay_stop();
+#ifdef KOFXI_UNITED
+        united_leave();                 /* to REPLAYS, in the main menu */
+#else
         menu_replays();
         board_again();
+#endif
     }
-    if (same_file || same_again) same_frame();
+    if (same_file || same_again || same_back) same_frame();
+    net_frame();
+    if (net_gone() && window_can_pick) {
+        char why[160];
+        snprintf(why, sizeof why, "%s", net_says());
+        net_end();
+        back_quiet = 0;
+#ifdef KOFXI_UNITED
+        if (united->net) {              /* to NETPLAY, that says it */
+            snprintf(united->said, sizeof united->said, "%s", strcmp(why, "the end") ? why : "");
+            united_leave();
+        }
+#endif
+        curtain = 0;
+        if (strcmp(why, "the end")) window_error(why);
+        board_again();                  /* from its intro */
+    }
+    if (net_gone()) { fprintf(stderr, "%s\n", net_says()); exit(0); }
     if (compare && port_frames % compare == 0 && port_frames > 60) compare_frame();
     for (i = 0; i < shot_count; i++) if (shots[i].frame == port_frames) save(shots[i].file);
     if (max_frames && port_frames >= max_frames) {
@@ -273,7 +404,34 @@ API(void) SwitchToFiber(void *);
 static void *theirs, *ours;
 static const char *answer;
 
-void united_leave(void)
+/* the greeting, once they have found each other in the menu. 0: well */
+static const char *greet(void)
+{
+    double from = report_clock();
+    int is;
+
+    net_line = united->net;
+    net_my_name = united->name;
+    net_set = united->set;
+    while (!(is = net_meet())) {
+        window_input();
+        window_rest();
+        if (report_clock() - from > 20000) { net_end(); return "THE OTHER PLAYER DOES NOT ANSWER"; }
+    }
+    if (is > 0) return 0;
+    snprintf(united->said, sizeof united->said, "%s", net_says());
+    net_end();
+    return united->said;
+}
+
+/* what the player comes for: a match, or a fight that is kept. 0: well */
+static const char *comes_for(void)
+{
+    if (united->net) return greet();
+    return !united->replay || replay_open(united->replay) ? 0 : replay_wrong();
+}
+
+static void to_the_other(void)
 {
     unsigned long csr = _mm_getcsr();
 
@@ -287,7 +445,26 @@ void united_leave(void)
     options_load();
     window_again();
     report_rest();
-    board_again();                      /* from its intro, as it says it will */
+}
+
+void united_leave(void)
+{
+    static const short silence[2][1024];
+    const char *wrong;
+
+    for (; curtain < 1; curtain += 1 / 16.0f) {         /* what was seen, to black. With EXIT, online, it is already */
+        window_sound(silence[0], 735);
+        window_show();
+        window_input();
+        report_rest();
+    }
+    to_the_other();
+    while ((wrong = comes_for())) {
+        if (wrong != united->said) snprintf(united->said, sizeof united->said, "%s", wrong);
+        to_the_other();
+    }
+    curtain = 0;
+    board_again();                      /* from its intro, as it says it will; or to the match */
 }
 
 static const char *begin(void)
@@ -304,10 +481,22 @@ static const char *begin(void)
     _mm_setcsr(_mm_getcsr() | 0x8040);
     if (cart_new || (united->people && !port_ps2_there())) guest_offer();
     if (port_ps2_there()) guest_mend();
+    if (united->only_ready) { window_hide(); return ""; }
     files_keep();
     atexit(report_end);
     board_open();
     port_guest_commands();
+    while ((wrong = comes_for())) {
+        if (wrong != united->said) snprintf(united->said, sizeof united->said, "%s", wrong);
+        to_the_other();
+    }
+#ifdef KOFXI_DEV
+    if ((wrong = getenv("KOFXI_NET")) != 0 && *wrong) {
+        net.peer = strcmp(wrong, "host") ? wrong : 0;
+        meets = 1;
+    }
+    if (getenv("KOFXI_ROLLBACK_TEST")) chance = 3, port_same_seed = 1, trial_start();
+#endif
     _mm_setcsr(_mm_getcsr() | 0x8040);
     restart_run(kof_main);
     window_hide();
@@ -359,6 +548,28 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--times") && i + 1 < argc) times = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--same") && i + 1 < argc) same_file = argv[++i];
         else if (!strcmp(argv[i], "--again") && i + 1 < argc) same_again = atol(argv[++i]);
+        else if (!strcmp(argv[i], "--rollback") && i + 1 < argc) {
+            same_back = atol(argv[++i]);
+            if (same_back < 1 || same_back > 16) same_back = 7;
+            back_start(same_back + 1);
+        }
+        else if (!strcmp(argv[i], "--ends")) same_every = 0;
+        else if (!strcmp(argv[i], "--net-host")) meets = 1;
+        else if (!strcmp(argv[i], "--net-join") && i + 1 < argc) meets = 1, net.peer = argv[++i];
+        else if (!strcmp(argv[i], "--net-room") && i + 1 < argc) in_room = argv[++i];
+        else if (!strcmp(argv[i], "--net-port") && i + 1 < argc) net.port = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--net-delay") && i + 1 < argc) net.delay = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--net-window") && i + 1 < argc) net.window = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--net-bad") && i + 3 < argc) i += 3, link_bad(atoi(argv[i - 2]), atoi(argv[i - 1]), atoi(argv[i]));
+        else if (!strcmp(argv[i], "--net-random") && i + 1 < argc) net_random = strtoul(argv[++i], 0, 0);
+        else if (!strcmp(argv[i], "--net-fault") && i + 1 < argc) net_fault = strtoul(argv[++i], 0, 0);
+        else if (!strcmp(argv[i], "--net-name") && i + 1 < argc) net_my_name = argv[++i];
+        else if (!strcmp(argv[i], "--net-set") && i + 1 < argc) net_set = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--over") && i + 1 < argc) over_shot = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--net-frames") && i + 1 < argc) net_frames = max_frames = strtoul(argv[++i], 0, 0), max_frames = ~0UL;
+        else if (!strcmp(argv[i], "--net-sums") && i + 1 < argc) net_file = argv[++i];
+        else if (!strcmp(argv[i], "--net-fast") && i + 1 < argc) net_fast = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--rollback-test")) chance = 3, port_same_seed = 1, trial_on = 1;
         else if (!strcmp(argv[i], "--no-window")) want = 0;
         else if (!strcmp(argv[i], "--alone")) alone = 1;
         else if (!strcmp(argv[i], "--record")) record = 1;
@@ -393,7 +604,12 @@ int main(int argc, char **argv)
     if (window) atexit(report_end);
     board_open();
     port_guest_commands();
+    if (trial_on) trial_start();
     if (play && !replay_open(play)) { fprintf(stderr, "%s: %s\n", play, replay_wrong()); return 2; }
+    if (in_room) {                      /* once all is open: the other one does not wait for it */
+        if (!room_here()) return 1;
+        meets = 1;
+    }
     restart_run(kof_main);
     return 0;
 }

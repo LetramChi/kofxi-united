@@ -12,6 +12,8 @@ declarar. Las definiciones van al final del archivo: asi los textos que nombran 
 despues de los del codigo, como en la ROM. Necesita pycparser y cpp.
 """
 import re,struct,subprocess,sys,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import names
 B=0x8c010000; d=b''
 from pycparser import c_parser,c_ast,c_generator
 def prep(path):
@@ -93,12 +95,12 @@ class T:
             cur+=l+', '
         out.append(cur.rstrip(', ').rstrip()); return '{\n'+'\n'.join(out)+'\n'+'    '*ind+'}'
     def sym(s,v,t):
-        for p in ('f_','g_'):
-            if p+'%08X'%v in s.ex or p+'%08X'%v in s.defd: return p+'%08X'%v
+        for n in (names.called(v),'g_%08X'%v):
+            if n in s.ex or n in s.defd: return n
         if 0x8c10ddb4<=v<0x8c1164b0:
             e=d.index(b'\0',v-B); b=d[v-B:e]
             if b and all(32<=c<127 for c in b): return '"%s"'%b.decode().replace('\\','\\\\').replace('"','\\"')
-        s.miss.add(v); return ('f_' if v<0x8c108b68 else 'g_')+'%08X'%v
+        s.miss.add(v); return names.called(v) if v<0x8c108b68 else 'g_%08X'%v
 def gen(path,lo,hi,types=None,skip=()):
     """types: {nombre: 'decl C completa'} agrega o cambia declaraciones"""
     t=T(path); t.miss=set(); types=types or {}
@@ -108,13 +110,13 @@ def gen(path,lo,hi,types=None,skip=()):
         src=prep(path)+'\n'+ re.sub(r'\b%s\b'%n,n+'_x',c); a=c_parser.CParser().parse(src); ex[n]=a.ext[-1]; t.reg(ex[n].type)
         ex[n].name=n
     for n,q in t.ex.items():
-        m=re.fullmatch(r'g_([0-9A-F]{8})',n)
-        if m and lo<=int(m[1],16)<hi and n not in ex and n not in skip: ex[n]=q
-    t.defd=set(ex); K=sorted(int(n[2:],16) for n in ex); out=[]
+        m=names.address(n,'g') if n[:2]=='g_' else 0
+        if m and lo<=m<hi and n not in ex and n not in skip: ex[n]=q
+    t.defd=set(ex); K=sorted(names.address(n) for n in ex); out=[]
     if K[0]!=lo: print('FALTA el comienzo %X (primero %X)'%(lo,K[0]))
     G=c_generator.CGenerator()
     for a,b in zip(K,K[1:]+[hi]):
-        n='g_%08X'%a; q=ex[n]; ty=q.type; r=t.res(ty); z,_=t.sa(ty)
+        n=names.AT.get(a,'g_%08X'%a); q=ex[n]; ty=q.type; r=t.res(ty); z,_=t.sa(ty)
         if isinstance(r,c_ast.ArrayDecl) and not r.dim:
             ez,_=t.sa(r.type); k=(b-a)//ez; left=b-a-k*ez
         else: left=b-a-z

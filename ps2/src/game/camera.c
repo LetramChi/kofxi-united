@@ -56,7 +56,7 @@ typedef struct {
     short left;                 /* 18 */
     short right;                /* 20 */
 } STAGE;
-extern STAGE D_0092F0FE;
+extern STAGE g_stage;
 
 typedef struct {
     short top;
@@ -64,7 +64,7 @@ typedef struct {
     short left;
     short right;
 } EDGES;
-extern EDGES D_009BDB18;           /* the screen less a margin */
+extern EDGES g_screen_limits;           /* the screen less a margin */
 
 typedef struct {
     short x;                    /* 0 */
@@ -90,9 +90,9 @@ extern VIEW g_8C27CAD0;
 
 void njSetPerspective(int ang);
 void njSetCameraExPosition(NJS_POINT3 *p);
-FTR *func_0018A040(int side);
-FTR *func_0018A070(int side);
-FTR *func_0018A0A0(int side, int n);
+FTR *side_fighter(int side);
+FTR *rival_side_fighter(int side);
+FTR *member_fighter(int side, int n);
 
 float D_003D0998 = 320.0f;         /* the 3D camera */
 float D_003D09A0 = 240.0f;
@@ -100,7 +100,7 @@ float D_003D09A8 = 510.0f;
 int D_003D09B0 = 60;
 
 /* the edges, from the camera and its zoom */
-void func_0031F4C0(void)
+void camera_edges(void)
 {
     NJS_POINT3 p;
 
@@ -108,10 +108,10 @@ void func_0031F4C0(void)
     camera_ptr.bottom = camera_ptr.top + 480.0f * camera_ptr.zoom;
     camera_ptr.left = camera_ptr.x + camera_ptr.dx;
     camera_ptr.right = camera_ptr.left + 640.0f * camera_ptr.zoom;
-    D_009BDB18.top = camera_ptr.top;
-    D_009BDB18.bottom = camera_ptr.bottom - 32;
-    D_009BDB18.left = camera_ptr.left + 32;
-    D_009BDB18.right = camera_ptr.right - 32;
+    g_screen_limits.top = camera_ptr.top;
+    g_screen_limits.bottom = camera_ptr.bottom - 32;
+    g_screen_limits.left = camera_ptr.left + 32;
+    g_screen_limits.right = camera_ptr.right - 32;
     p.x = D_003D0998;
     p.y = D_003D09A0;
     p.z = D_003D09A8;
@@ -120,18 +120,18 @@ void func_0031F4C0(void)
 }
 
 /* back to the middle of the stage */
-void func_0031F610(void)
+void camera_center(void)
 {
-    camera_ptr.x = D_0092F0FE.mid - 320;
-    camera_ptr.y = D_0092F0FE.h - 480;
+    camera_ptr.x = g_stage.mid - 320;
+    camera_ptr.y = g_stage.h - 480;
     camera_ptr.zoom = 1.0f;
     camera_ptr.dx = 0;
     camera_ptr.dy = 0;
-    func_0031F4C0();
+    camera_edges();
 }
 
 /* how far to go sideways to keep everybody in */
-int func_0031F660(void)
+int camera_way_to_all(void)
 {
     int i;
     int j;
@@ -153,7 +153,7 @@ int func_0031F660(void)
 
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            o = func_0018A0A0(i, j);
+            o = member_fighter(i, j);
             if (o) {
                 if (!(o->b140 & 8)) {
                     if (o->x18 < camera_ptr.left + 32) {
@@ -244,7 +244,7 @@ int func_0031F660(void)
 }
 
 /* how far to go up for whoever has jumped */
-int func_0031F9F0(void)
+int camera_up_for_jumps(void)
 {
     int i;
     int j;
@@ -256,7 +256,7 @@ int func_0031F9F0(void)
 
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            o = func_0018A0A0(i, j);
+            o = member_fighter(i, j);
             if (o) {
                 if (!(o->b140 & 4)) {
                     if (!(o->l1172 & 1)) {
@@ -269,7 +269,7 @@ int func_0031F9F0(void)
         }
     }
     if (y < 672) {
-        v = D_0092F0FE.h - 480 - (672 - y) / 4;
+        v = g_stage.h - 480 - (672 - y) / 4;
         d = v - camera_ptr.y;
         if (d > 16) {
             d = 16;
@@ -288,7 +288,7 @@ int func_0031F9F0(void)
 }
 
 /* how far to go up or down to a height */
-int func_0031FB40(int y)
+int camera_way_to_height(int y)
 {
     int d = 0;
 
@@ -302,7 +302,7 @@ int func_0031FB40(int y)
 }
 
 /* how far to go sideways to a place, without losing anybody */
-int func_0031FB80(int x)
+int camera_way_to(int x)
 {
     int d = 0;
     int i;
@@ -324,7 +324,7 @@ int func_0031FB80(int x)
 
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            o = func_0018A0A0(i, j);
+            o = member_fighter(i, j);
             if (o && !(o->b140 & 8)) {
                 u = o->x18 - (camera_ptr.left + 32);
                 if (u < a) {
@@ -368,7 +368,7 @@ int func_0031FB80(int x)
 }
 
 /* the same, to between the two sides' fighters */
-int func_0031FD50(void)
+int camera_way_between(void)
 {
     FTR *o0;
     FTR *o1;
@@ -376,40 +376,40 @@ int func_0031FD50(void)
     int d = 0;
     short x;
 
-    o0 = func_0018A040(0);
-    o1 = func_0018A040(1);
+    o0 = side_fighter(0);
+    o1 = side_fighter(1);
     v = game_fabsf((float)(o0->w0 - o1->w0)) / 2.0f;
     if (o0->w0 < o1->w0) {
         x = o0->w0 + v;
     } else {
         x = o1->w0 + v;
     }
-    return func_0031FB80(x);
+    return camera_way_to(x);
 }
 
 /* not past the stage's ends */
-void func_0031FE00(void)
+void camera_clamp_x(void)
 {
     if (camera_ptr.x <= 0) {
         camera_ptr.x = 0;
     }
-    if (camera_ptr.x >= D_0092F0FE.w - 640) {
-        camera_ptr.x = D_0092F0FE.w - 640;
+    if (camera_ptr.x >= g_stage.w - 640) {
+        camera_ptr.x = g_stage.w - 640;
     }
 }
 
-void func_0031FE50(void)
+void camera_clamp_y(void)
 {
     if (camera_ptr.y <= 0) {
         camera_ptr.y = 0;
     }
-    if (camera_ptr.y >= D_0092F0FE.h - 480) {
-        camera_ptr.y = D_0092F0FE.h - 480;
+    if (camera_ptr.y >= g_stage.h - 480) {
+        camera_ptr.y = g_stage.h - 480;
     }
 }
 
 /* which of two requests wins: the later in the list */
-int func_0031FEA0(unsigned int n)
+int camera_request_wins(unsigned int n)
 {
     int i;
     int r = 0;
@@ -424,7 +424,7 @@ int func_0031FEA0(unsigned int n)
     return r;
 }
 
-int func_0031FF10(unsigned int n)
+int camera_request_rank(unsigned int n)
 {
     int i;
     int r = 0;
@@ -440,7 +440,7 @@ int func_0031FF10(unsigned int n)
 }
 
 /* once a frame: what the fighters' moves ask for, or following them */
-int func_0031FF90(void)
+int camera_frame(void)
 {
     int i = 0;
     int j = 0;
@@ -475,11 +475,11 @@ int func_0031FF90(void)
 
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            o = func_0018A0A0(i, j);
+            o = member_fighter(i, j);
             if (o) {
                 if (!(o->b140 & 8)) {
-                    n[0] = func_0031FEA0(kx);
-                    n[1] = func_0031FEA0(teams[i].m[j].b24);
+                    n[0] = camera_request_wins(kx);
+                    n[1] = camera_request_wins(teams[i].m[j].b24);
                     if (n[0] < n[1]) {
                         kx = teams[i].m[j].b24;
                         switch (kx) {
@@ -489,7 +489,7 @@ int func_0031FF90(void)
                         case 10:
                         case 12:
                         case 14:
-                            ox = func_0018A0A0(i, j);
+                            ox = member_fighter(i, j);
                             break;
                         case 2:
                         case 7:
@@ -497,7 +497,7 @@ int func_0031FF90(void)
                         case 11:
                         case 13:
                         case 15:
-                            ox = func_0018A070(i);
+                            ox = rival_side_fighter(i);
                             break;
                         case 4:
                             px = teams[i].m[j].w26;
@@ -506,16 +506,16 @@ int func_0031FF90(void)
                     }
                 }
                 if (!(o->b140 & 4)) {
-                    q[0] = func_0031FF10(ky);
-                    q[1] = func_0031FF10(teams[i].m[j].b25);
+                    q[0] = camera_request_rank(ky);
+                    q[1] = camera_request_rank(teams[i].m[j].b25);
                     if (q[0] < q[1]) {
                         ky = teams[i].m[j].b25;
                         switch (ky) {
                         case 1:
-                            oy = func_0018A0A0(i, j);
+                            oy = member_fighter(i, j);
                             break;
                         case 2:
-                            oy = func_0018A070(i);
+                            oy = rival_side_fighter(i);
                             break;
                         case 4:
                             py = teams[i].m[j].w28;
@@ -528,143 +528,143 @@ int func_0031FF90(void)
     }
     switch (kx) {
     case 0:
-        dx = func_0031F660();
+        dx = camera_way_to_all();
         camera_ptr.x += dx;
-        func_0031FE00();
+        camera_clamp_x();
         break;
     case 1:
-        dx = func_0031FB80(ox->x18);
+        dx = camera_way_to(ox->x18);
         camera_ptr.x += dx;
-        func_0031FE00();
+        camera_clamp_x();
         break;
     case 2:
-        dx = func_0031FB80(ox->x18);
+        dx = camera_way_to(ox->x18);
         camera_ptr.x += dx;
-        func_0031FE00();
+        camera_clamp_x();
         break;
     case 3:
-        func_0031FE00();
+        camera_clamp_x();
         break;
     case 4:
-        dx = func_0031FB80(px);
+        dx = camera_way_to(px);
         camera_ptr.x += dx;
-        func_0031FE00();
+        camera_clamp_x();
         break;
     case 5:
-        dx = func_0031FD50();
+        dx = camera_way_between();
         camera_ptr.x += dx;
-        func_0031FE00();
+        camera_clamp_x();
         break;
     case 6:
         if (ox->b140 & 2) {
-            dx = func_0031FB80(ox->x18 - 288);
+            dx = camera_way_to(ox->x18 - 288);
         } else {
-            dx = func_0031FB80(ox->x18 + 288);
+            dx = camera_way_to(ox->x18 + 288);
         }
         camera_ptr.x += dx;
-        func_0031FE00();
+        camera_clamp_x();
         break;
     case 7:
         if (ox->b140 & 2) {
-            dx = func_0031FB80(ox->x18 - 288);
+            dx = camera_way_to(ox->x18 - 288);
         } else {
-            dx = func_0031FB80(ox->x18 + 288);
+            dx = camera_way_to(ox->x18 + 288);
         }
         camera_ptr.x += dx;
-        func_0031FE00();
+        camera_clamp_x();
         break;
     case 8:
         if (ox->b140 & 2) {
-            dx = func_0031FB80(ox->x18 + 288);
+            dx = camera_way_to(ox->x18 + 288);
         } else {
-            dx = func_0031FB80(ox->x18 - 288);
+            dx = camera_way_to(ox->x18 - 288);
         }
         camera_ptr.x += dx;
-        func_0031FE00();
+        camera_clamp_x();
         break;
     case 9:
         if (ox->b140 & 2) {
-            dx = func_0031FB80(ox->x18 + 288);
+            dx = camera_way_to(ox->x18 + 288);
         } else {
-            dx = func_0031FB80(ox->x18 - 288);
+            dx = camera_way_to(ox->x18 - 288);
         }
         camera_ptr.x += dx;
-        func_0031FE00();
+        camera_clamp_x();
         break;
     case 10:
-        dx = func_0031FB80(ox->x18);
+        dx = camera_way_to(ox->x18);
         camera_ptr.x += dx;
         break;
     case 11:
-        dx = func_0031FB80(ox->x18);
+        dx = camera_way_to(ox->x18);
         camera_ptr.x += dx;
         break;
     case 12:
         if (ox->b140 & 2) {
-            dx = func_0031FB80(ox->x18 - 288);
+            dx = camera_way_to(ox->x18 - 288);
         } else {
-            dx = func_0031FB80(ox->x18 + 288);
+            dx = camera_way_to(ox->x18 + 288);
         }
         camera_ptr.x += dx;
         break;
     case 13:
         if (ox->b140 & 2) {
-            dx = func_0031FB80(ox->x18 - 288);
+            dx = camera_way_to(ox->x18 - 288);
         } else {
-            dx = func_0031FB80(ox->x18 + 288);
+            dx = camera_way_to(ox->x18 + 288);
         }
         camera_ptr.x += dx;
         break;
     case 14:
         if (ox->b140 & 2) {
-            dx = func_0031FB80(ox->x18 + 288);
+            dx = camera_way_to(ox->x18 + 288);
         } else {
-            dx = func_0031FB80(ox->x18 - 288);
+            dx = camera_way_to(ox->x18 - 288);
         }
         camera_ptr.x += dx;
         break;
     case 15:
         if (ox->b140 & 2) {
-            dx = func_0031FB80(ox->x18 + 288);
+            dx = camera_way_to(ox->x18 + 288);
         } else {
-            dx = func_0031FB80(ox->x18 - 288);
+            dx = camera_way_to(ox->x18 - 288);
         }
         camera_ptr.x += dx;
         break;
     default:
-        dx = func_0031F660();
+        dx = camera_way_to_all();
         camera_ptr.x += dx;
-        func_0031FE00();
+        camera_clamp_x();
         break;
     }
     switch (ky) {
     case 0:
-        dy = func_0031F9F0();
+        dy = camera_up_for_jumps();
         camera_ptr.y += dy;
-        func_0031FE50();
+        camera_clamp_y();
         break;
     case 1:
         camera_ptr.y = oy->y20 - 240;
-        func_0031FE50();
+        camera_clamp_y();
         break;
     case 2:
         camera_ptr.y = oy->y20 - 240;
-        func_0031FE50();
+        camera_clamp_y();
         break;
     case 3:
-        func_0031FE50();
+        camera_clamp_y();
         break;
     case 4:
-        dy = func_0031FB40(py);
+        dy = camera_way_to_height(py);
         camera_ptr.y += dy;
-        func_0031FE50();
+        camera_clamp_y();
         break;
     default:
-        dy = func_0031F9F0();
+        dy = camera_up_for_jumps();
         camera_ptr.y += dy;
-        func_0031FE50();
+        camera_clamp_y();
         break;
     }
-    func_0031F4C0();
+    camera_edges();
     return 0;
 }

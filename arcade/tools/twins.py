@@ -15,7 +15,7 @@ import argparse, csv, difflib, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-import capstone
+import capstone, names
 from sh4fpu import fpu
 
 BASE = 0x8C010000
@@ -56,8 +56,8 @@ def main():
     for f in sorted(Path(a.src).glob("*.c")):
         if f.name.startswith("_"):
             continue
-        for m in re.finditer(r"^[A-Za-z_][^\n;#]*\bf_([0-9A-Fa-f]{8})\([^\n]*\)\n\{", f.read_text(errors="replace"), re.M):
-            ad = int(m.group(1), 16)
+        for m in re.finditer(r"^[A-Za-z_][^\n;#]*\b(\w+)\([^\n]*\)\n\{", f.read_text(errors="replace"), re.M):
+            ad = names.address(m.group(1), "f")
             if ad in size:
                 written[ad] = f.name
     shapes = {ad: shape(prog[ad - BASE:ad - BASE + size[ad]]) for ad in written}

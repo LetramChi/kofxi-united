@@ -16,24 +16,24 @@ typedef struct {
     s8 d[1];
 } J_34CB30;
 
-extern J_34CB30 D_01DEDDC0;
-extern s32 D_01DDEAB8;
-extern s32 D_01DEDD80;
+extern J_34CB30 g_lobby_packet;
+extern s32 g_lobby_socket;
+extern s32 g_lobby_id;
 
-extern void func_0020FE58(s32, s32, void *, s32);
-extern void func_00347260(void (*)(void));
-extern void func_0034BFA0(s32, s32, void *);
-extern void func_0034CC00(void);
-extern void func_0034CC70(void);
+extern void lobby_packet_send(s32, s32, void *, s32);
+extern void lobby_reply_wait_then(void (*)(void));
+extern void own_ranking_read(s32, s32, void *);
+extern void own_ranking_received_2(void);
+extern void own_ranking_received_3(void);
 
 /* 0x34CC00 */
-void func_0034CC00(void) {
+void own_ranking_received_2(void) {
     N_312490 b;
-    func_0034BFA0(1, (u32)((J_34CB30 *)((s32)(&D_01DEDDC0)))->n, ((J_34CB30 *)((s32)(&D_01DEDDC0)))->d);
-    b.a = D_01DEDD80;
+    own_ranking_read(1, (u32)((J_34CB30 *)((s32)(&g_lobby_packet)))->n, ((J_34CB30 *)((s32)(&g_lobby_packet)))->d);
+    b.a = g_lobby_id;
     b.b = 120;
     b.d = 1;
     b.c = 0;
-    func_0020FE58(D_01DDEAB8, 0x3530, &b, 16);
-    func_00347260(func_0034CC70);
+    lobby_packet_send(g_lobby_socket, 0x3530, &b, 16);
+    lobby_reply_wait_then(own_ranking_received_3);
 }

@@ -17,6 +17,8 @@
 #include "system.h"
 #include "point.h"
 #include "options.h"
+#include "trial.h"
+#include "net.h"
 #include "training.h"
 
 /* ---- the board's memory and ports, for the library ---- */
@@ -82,12 +84,12 @@ void pdExecPeripheralServer(void)
         { 8, 0x8000 }, { 4, 0x10 }, { 2, 0x20 }, { 1, 0x40 }, { 0x400, 0x80 }, { 0x200, 0x100 },
         { 0x10, 1 }, { 0x20, 2 }, { 0x40, 4 }, { 0x80, 8 }
     };
-    extern unsigned short g_8C27CB64;           /* what the game is showing */
+    extern unsigned short g_scene_number;           /* what the game is showing */
     int i, k;
 
     port_input();
     /* the test menu, asked for in the options: the TEST switch, once the game listens to it (frame.c) */
-    if (test_wanted == 4 ? !sxSmIsActive() && g_8C27CB64 != 0 && g_8C27CB64 != 1 && g_8C27CB64 != 0x30E && g_8C27CB64 != 0x30F
+    if (test_wanted == 4 ? !sxSmIsActive() && g_scene_number != 0 && g_scene_number != 1 && g_scene_number != 0x30E && g_scene_number != 0x30F
                          : test_wanted > 0) {
         test_wanted--;
         port_switch |= SWITCH_TEST;
@@ -147,6 +149,16 @@ void board_save(void)
         fwrite(board_sram, 1, sizeof board_sram, f);
         fclose(f);
     }
+}
+
+/* online both boards begin without coins, records or hours; then the player's are there again */
+void board_alone(int on)
+{
+    static unsigned char kept[sizeof board_sram];
+
+    if (on) memcpy(kept, board_sram, sizeof kept), memset(board_sram, 0, sizeof board_sram);
+    else memcpy(board_sram, kept, sizeof kept);
+    fresh = empty();
 }
 
 void board_open(void)
@@ -235,11 +247,11 @@ void sxLongBookUpdate(void)
 void board_test(void) { if (!test_wanted) test_wanted = 4; }
 int board_testing(void) { return sxSmIsActive(); }
 
-extern unsigned long g_8C35AB40[1];             /* select.c's own switches: bit 0 Gai, then Hayate,
+extern unsigned long g_character_switches[1];             /* select.c's own switches: bit 0 Gai, then Hayate,
                                                  * Adelheid, Silber, Jazu, Shion and Magaki */
 static void characters(void)
 {
-    g_8C35AB40[0] = (g_8C35AB40[0] & ~0x7FUL) | (options.hidden ? 0x1F : 0) | (options.bosses ? 0x60 : 0);
+    g_character_switches[0] = (g_character_switches[0] & ~0x7FUL) | (options.hidden ? 0x1F : 0) | (options.bosses ? 0x60 : 0);
 }
 
 void board_frame(void)
@@ -315,6 +327,13 @@ static FILE *block(long no, const char *mode)
         }
     }
     sprintf(name, FOLDER_SAVES "/%s.bin", names[no]);
+#ifdef _WIN32
+    if (net_on() && *mode == 'r') return 0;             /* the player's buttons and records are his own */
+    if ((trial_on || net_on()) && *mode == 'w') return fopen("NUL", mode);  /* and a test leaves them as they were */
+#else
+    if (net_on() && *mode == 'r') return 0;
+    if ((trial_on || net_on()) && *mode == 'w') return fopen("/dev/null", mode);
+#endif
     return fopen(name, mode);
 }
 
@@ -338,22 +357,22 @@ static void game_settings(unsigned char *s)
     s[11] = options.board_effects;
 }
 
-void f_8C0D9F10(void);
-extern BACKUP g_8C189128;
-extern char g_8C3599A8[4];                      /* sndmem.c's volumes; 3: the demos are silent */
+void game_settings_load(void);
+extern BACKUP g_backup;
+extern char g_sound_volumes[4];                      /* sndmem.c's volumes; 3: the demos are silent */
 
 void board_apply(void)
 {
     options_to_board();
     if (sxSmIsActive()) {                       /* its page may be open: only the values */
-        unsigned char *s = (unsigned char *)&g_8C189128.set, page = s[0];
+        unsigned char *s = (unsigned char *)&g_backup.set, page = s[0];
         game_settings(s);
         s[0] = page;
         return;
     }
-    game_settings((unsigned char *)&g_8C189128.set);
-    f_8C0D9F10();
-    g_8C3599A8[3] = !options.demo_sound;
+    game_settings((unsigned char *)&g_backup.set);
+    game_settings_load();
+    g_sound_volumes[3] = !options.demo_sound;
 }
 
 long sxSramUtlLoad(long no, void *buf, long size)       /* not 0: the game writes its defaults */

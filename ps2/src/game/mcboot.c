@@ -4,33 +4,33 @@
 #include "game/mcard.h"
 
 extern int printf(const char *fmt, ...);
-extern void func_0014C2E0(void);
-extern void func_00156340(TaskFn);
+extern void sound_drivers_start(void);
+extern void task_after_current_set(TaskFn);
 extern void task_logos(void);
 extern char D_00403150[];         /* "checking mc %s" */
 
 void card_check_type(void);
 void card_find_save(void);
-void func_00300270(void);
-void func_003003A0(void);
-void func_00300490(void);
-void func_003005F0(void);
-extern void func_002FF640(void);
+void boot_load_check(void);
+void boot_load_do(void);
+void menu_load_check(void);
+void menu_load_find_save(void);
+extern void card_load_do(void);
 
 /* 0x2FFF00 */
-void func_002FFF00(void) {
-    func_0014C2E0();
-    func_001A4610(2);
-    D_009E9728 = 1;
-    func_00156340(task_logos);
-    func_002FDFA0(card_check_type);
+void boot_card_check_start(void) {
+    sound_drivers_start();
+    screen_memory_layout(2);
+    g_soft_reset_off = 1;
+    task_after_current_set(task_logos);
+    card_blank_then(card_check_type);
 }
 
 /* 0x2FFF50: the check at boot: the card screen, then card_check_type */
 void task_card_check(void) {
-    func_001A4610(2);
-    D_009E9728 = 1;
-    func_002FDFA0(card_check_type);
+    screen_memory_layout(2);
+    g_soft_reset_off = 1;
+    card_blank_then(card_check_type);
 }
 
 /* 0x2FFF90: a PS2 card in slot 1, formatted, goes on to card_find_save; no card or not formatted (after 5 tries), on
@@ -48,34 +48,34 @@ void card_check_type(void) {
             D_01CB0C20 = 1;
         }
         if (type != 2) {
-            func_002FE270(0, 0, TASK(card_check_type));
+            card_ask_yes_first(0, 0, TASK(card_check_type));
             return;
         }
         switch (result) {
         case 0:
         case -1:
             if (type != 2) {
-                func_002FE270(0, 0, TASK(card_check_type));
+                card_ask_yes_first(0, 0, TASK(card_check_type));
                 return;
             }
             if (format == 0) {
                 if (++tries < 5) {
                     continue;
                 }
-                task_set_next(func_002FDA10);
+                task_set_next(card_screen_end);
                 return;
             }
             task_set_next(card_find_save);
             return;
         case -2:
             if (type == 2) {
-                task_set_next(func_002FDA10);
+                task_set_next(card_screen_end);
                 return;
             }
-            func_002FE270(0, 0, TASK(card_check_type));
+            card_ask_yes_first(0, 0, TASK(card_check_type));
             return;
         default:
-            func_002FE270(0, 0, TASK(card_check_type));
+            card_ask_yes_first(0, 0, TASK(card_check_type));
             return;
         }
     }
@@ -91,20 +91,20 @@ void card_find_save(void) {
     sceMcGetInfo(0, 0, &type, &free, 0);
     sceMcSync(0, 0, &result);
     if (type != 2) {
-        func_002FE270(0, 0, TASK(card_find_save));
+        card_ask_yes_first(0, 0, TASK(card_find_save));
         return;
     }
     switch (result) {
     case -1:
-        card_ask(0x23, TASK(func_00300270), 0);
+        card_ask(0x23, TASK(boot_load_check), 0);
         return;
     case 0:
         break;
     case -2:
-        task_set_next(func_002FDA10);
+        task_set_next(card_screen_end);
         return;
     default:
-        func_002FE270(0, 0, TASK(card_check_type));
+        card_ask_yes_first(0, 0, TASK(card_check_type));
         return;
     }
     printf(D_00403150, D_004030E0);
@@ -112,25 +112,25 @@ void card_find_save(void) {
     sceMcSync(0, 0, &result);
     if (result > 0) {
 #ifdef KOFXI_PORT                       /* the PC port: it is loaded, without a word. If it cannot be, the game says so, once, and goes on */
-        if (func_002FE770() > 0) {
-            task_set_next(func_002FDA10);
+        if (card_save_read() > 0) {
+            task_set_next(card_screen_end);
         } else {
             card_wait_button(0x11, 0);
         }
 #else
-        card_ask(0x13, TASK(func_00300270), 0);
+        card_ask(0x13, TASK(boot_load_check), 0);
 #endif
         return;
     }
     if (free < 0xE1) {
-        func_002FE270(1, 0, TASK(card_check_type));
+        card_ask_yes_first(1, 0, TASK(card_check_type));
         return;
     }
-    task_set_next(func_002FDA10);
+    task_set_next(card_screen_end);
 }
 
 /* 0x300270: "load" was chosen: the same formatted PS2 card still, then message 0xD and the load (0x3003A0) */
-void func_00300270(void) {
+void boot_load_check(void) {
     int type;
     int format;
     int result;
@@ -146,7 +146,7 @@ void func_00300270(void) {
         switch (result) {
         case -1:
         case -2:
-            card_ask(0x23, TASK(func_00300270), 0);
+            card_ask(0x23, TASK(boot_load_check), 0);
             return;
         case 0:
             if (type != 2) {
@@ -160,7 +160,7 @@ void func_00300270(void) {
                 card_wait_button(0xF, TASK(card_check_type));
                 return;
             }
-            card_message(0xD, TASK(func_003003A0));
+            card_message(0xD, TASK(boot_load_do));
             return;
         default:
             card_wait_button(0x10, TASK(card_check_type));
@@ -170,10 +170,10 @@ void func_00300270(void) {
 }
 
 /* 0x3003A0: loads the save: message 0xE for a while; failed, message 0x11 (or 0xF when the save is gone) */
-void func_003003A0(void) {
+void boot_load_do(void) {
     int result;
 
-    result = func_002FE770();
+    result = card_save_read();
     if (result > 0) {
         card_message_timed(0xE, 0);
         return;
@@ -188,14 +188,14 @@ void func_003003A0(void) {
 }
 
 /* 0x300450 */
-void func_00300450(void) {
-    func_001A4610(2);
-    D_009E9728 = 1;
-    func_002FDFA0(func_00300490);
+void menu_load_start(void) {
+    screen_memory_layout(2);
+    g_soft_reset_off = 1;
+    card_blank_then(menu_load_check);
 }
 
 /* 0x300490: as card_check_type, for loading from the menu: on to 0x3005F0 */
-void func_00300490(void) {
+void menu_load_check(void) {
     int type;
     int format;
     int result;
@@ -208,34 +208,34 @@ void func_00300490(void) {
             D_01CB0C20 = 1;
         }
         if (type != 2) {
-            func_002FE270(0, 0, TASK(func_00300450));
+            card_ask_yes_first(0, 0, TASK(menu_load_start));
             return;
         }
         switch (result) {
         case 0:
         case -1:
             if (type != 2) {
-                func_002FE270(0, 0, TASK(func_00300490));
+                card_ask_yes_first(0, 0, TASK(menu_load_check));
                 return;
             }
             if (format == 0) {
                 if (++tries < 5) {
                     continue;
                 }
-                task_set_next(func_002FDA10);
+                task_set_next(card_screen_end);
                 return;
             }
-            task_set_next(func_003005F0);
+            task_set_next(menu_load_find_save);
             return;
         case -2:
             if (type == 2) {
-                task_set_next(func_002FDA10);
+                task_set_next(card_screen_end);
                 return;
             }
-            func_002FE270(0, 0, TASK(func_00300490));
+            card_ask_yes_first(0, 0, TASK(menu_load_check));
             return;
         default:
-            func_002FE270(0, 0, TASK(func_00300490));
+            card_ask_yes_first(0, 0, TASK(menu_load_check));
             return;
         }
     }
@@ -243,7 +243,7 @@ void func_00300490(void) {
 
 /* 0x3005F0: as card_find_save, for loading from the menu: a save on the card, message 0xD and the load (0x2FF640); none
  * and less than 225 KB free, message 0x1A */
-void func_003005F0(void) {
+void menu_load_find_save(void) {
     int result;
     int free;
     int type;
@@ -251,35 +251,35 @@ void func_003005F0(void) {
     sceMcGetInfo(0, 0, &type, &free, 0);
     sceMcSync(0, 0, &result);
     if (type != 2) {
-        func_002FE270(0, 0, TASK(func_003005F0));
+        card_ask_yes_first(0, 0, TASK(menu_load_find_save));
         return;
     }
     switch (result) {
     case -1:
-        card_ask(0x23, TASK(func_00300270), 0);
+        card_ask(0x23, TASK(boot_load_check), 0);
         return;
     case 0:
         if (type != 2) {
-            card_ask(0, 0, TASK(func_00300450));
+            card_ask(0, 0, TASK(menu_load_start));
             return;
         }
         break;
     case -2:
-        card_ask(0, 0, TASK(func_00300450));
+        card_ask(0, 0, TASK(menu_load_start));
         return;
     default:
-        card_ask(0, 0, TASK(func_00300450));
+        card_ask(0, 0, TASK(menu_load_start));
         return;
     }
     sceMcGetDir(0, 0, D_004030E0, 0, -1, 0);
     sceMcSync(0, 0, &result);
     if (result > 0) {
-        card_message(0xD, TASK(func_002FF640));
+        card_message(0xD, TASK(card_load_do));
         return;
     }
     if (free < 0xE1) {
-        func_002FE270(0x1A, 0, TASK(func_00300450));
+        card_ask_yes_first(0x1A, 0, TASK(menu_load_start));
         return;
     }
-    task_set_next(func_002FDA10);
+    task_set_next(card_screen_end);
 }

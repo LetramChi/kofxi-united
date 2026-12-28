@@ -7,13 +7,13 @@
 
 #define njAbs(n) ((float)fabsf((float)(n)))
 
-extern unsigned long g_8C35AB38[];
-extern unsigned short g_8C27CB64;
-extern unsigned char g_8C27CB5D;
+extern unsigned long g_debug_bits[];
+extern unsigned short g_scene_number;
+extern unsigned char g_sides_playing;
 #ifdef KOFXI_PORT
 int training_stage(int drawn);
 #endif
-extern char g_8C27CA9D;             /* the round of the tournament */
+extern char g_stage_number;             /* the round of the tournament */
 
 /* a layer of the stage (24 bytes): how far it scrolls with the camera, its lights */
 typedef struct {
@@ -114,7 +114,7 @@ typedef struct {
     short right;                /* 6 */
 } LIMITS;
 
-extern SPOINT g_8C27CAC4;           /* the camera's corner */
+extern SPOINT g_camera_corner;           /* the camera's corner */
 /* the camera */
 typedef struct {
     short x;                    /* 0 */
@@ -126,7 +126,7 @@ typedef struct {
     short x0;                   /* 16 */
     short x1;                   /* 18 */
 } CAMERA;
-extern CAMERA g_8C27CAA8;
+extern CAMERA g_camera;
 
 /* a piece of the stage as the stage data gives it (20 bytes) */
 typedef struct {
@@ -315,9 +315,9 @@ typedef struct {
 } NJS_TEXINFO;
 
 /* the file's variables, in the order they have in RAM (8C217998-8C217E48) */
-LIMITS g_8C217998;
-STAGE g_8C2179A0;
-STAGEFLAGS g_8C2179C4;
+LIMITS g_stage_limits;
+STAGE g_stage;
+STAGEFLAGS g_stage_state;
 unsigned long g_8C2179D4;               /* how many were drawn last time */
 /* the stages a slot of the order can take: how many, then their numbers */
 char g_8C2179D8[9];                     /* the stages used so far */
@@ -325,73 +325,73 @@ char g_8C2179E1[8];                     /* the order */
 void *g_8C2179EC[8];
 NJS_TEXINFO g_8C217A0C[8];
 NJS_TEXNAME g_8C217B2C[8];              /* the stage's textures */
-LAYER g_8C217B8C[16];
+LAYER g_stage_layers[16];
 unsigned char g_8C217D0C[16];           /* nothing refers to it */
-unsigned char g_8C217D1C;               /* how many layers */
+unsigned char g_stage_layers_count;               /* how many layers */
 unsigned char g_8C217D1D[17][2];
-unsigned long g_8C217D40;               /* how many objects are in the list */
-SOBJ *g_8C217D44[64];                   /* the objects to draw */
-short g_8C217E44;
+unsigned long g_stage_objects_count;               /* how many objects are in the list */
+SOBJ *g_stage_objects[64];                   /* the objects to draw */
+short g_stage_load_step;
 
-NJS_TEXLIST g_8C12A914 = { g_8C217B2C, 8 };
+NJS_TEXLIST g_stage_textures = { g_8C217B2C, 8 };
 
 int rand(void);
-int f_8C087530(void);
-long f_8C0875F8(PIECE *r, long i);
-long f_8C087800(CQUAD *c, long i);
-long f_8C0878B0(TCUT *c, long i);
-long f_8C08796C(TSIZE *z, long i);
-void f_8C08617C(TASK *t);
-void f_8C08660C(POS *pt, QUAD *q, unsigned char k, float sx, float sy, long z);
-int f_8C08750C(void);
-long f_8C087710(SOREC *r, long i);
-void f_8C08B190(TASK *t);
-void f_8C089DA8(void *p);
-void f_8C08AC88(SOBJ *o);
-short f_8C087ADC(unsigned short m);
-void *f_8C087A96(unsigned char k);
-void f_8C08AF10(SOBJ *o);
-TASK *f_8C079918(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
-int f_8C08721C(void);
-int f_8C087390(void);
-int f_8C08733C(void);
-int f_8C087404(void);
-void f_8C0864CA(TASK *t);
-void f_8C085D20(TASK *t);
-void f_8C0861D0(TASK *t);
-void f_8C089950(TASK *t);
-void f_8C089194(TASK *t);
-void f_8C089C5A();
-void f_8C087BE8(void);
-void f_8C08709E(void);
-unsigned short f_8C086998(SOBJ *w);
-void f_8C086A8A(SOBJ *w);
+int stage_pieces_count(void);
+long stage_piece(PIECE *r, long i);
+long stage_color_quad(CQUAD *c, long i);
+long stage_texture_cut(TCUT *c, long i);
+long stage_texture_size(TSIZE *z, long i);
+void stage_piece_task(TASK *t);
+void draw_stage_quad(POS *pt, QUAD *q, unsigned char k, float sx, float sy, long z);
+int stage_objects_count(void);
+long stage_object(SOREC *r, long i);
+void object_event_frame(TASK *t);
+void object_script_clear(void *p);
+void object_movement_clear(SOBJ *o);
+short stage_motion_of_set(unsigned short m);
+void *stage_motion_block(unsigned char k);
+void object_reset(SOBJ *o);
+TASK *task_start(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
+int stage_size_load(void);
+int stage_fog_load(void);
+int stage_back_color(void);
+int stage_layers_load(void);
+void stage_task(TASK *t);
+void stage_pieces_make(TASK *t);
+void stage_objects_make(TASK *t);
+void snowstorm_task(TASK *t);
+void lens_flare_task(TASK *t);
+void snowstorm_scatter();
+void debug_stage_background(void);
+void stage_shake_frame(void);
+unsigned short object_off_screen(SOBJ *w);
+void stage_object_add(SOBJ *w);
 void njTextureFilterMode(long mode);
 void njSetTexture(NJS_TEXLIST *tl);
 void njSetTextureNum(long n);
-void f_8C0932D8(VTX *v, long n, long tex, long trans);
-void f_8C092CFC(QUAD *q, long n);
-void f_8C089DFA(SOBJ *o);
-void f_8C08AD16(SOBJ *o, void *p, unsigned char n);
-void f_8C084D66(TURN *t);
-unsigned short f_8C0966B2(SOBJ *o);
-unsigned short f_8C096722(SOBJ *o);
+void draw_textured(VTX *v, long n, long tex, long trans);
+void texture_user_add(QUAD *q, long n);
+void object_script_run(SOBJ *o);
+void object_move(SOBJ *o, void *p, unsigned char n);
+void part_move(TURN *t);
+unsigned short stage_edges_passed(SOBJ *o);
+unsigned short screen_edges_passed(SOBJ *o);
 void njPrint(long loc, const char *fmt, ...);
-void f_8C0950EE(void);
-extern short g_8C27CAB4;            /* the camera's y */
-void *f_8C0871D4(unsigned char k);
-extern char g_8C35AB2C;             /* the fog: its mode */
+void halt(void);
+extern short g_view_top;            /* the camera's y */
+void *stage_block(unsigned char k);
+extern char g_fog;             /* the fog: its mode */
 extern float g_8C35AB30;            /* how thick */
 extern char g_8C35AB34;
 void njSetBackColor(unsigned long c0, unsigned long c1, unsigned long c2);
-void f_8C086B6C(SOBJ *w);
-void f_8C086EFC(SOBJ *w);
+void object_draw(SOBJ *w);
+void object_draw_quad(SOBJ *w);
 float njRoundOff(float f);
-long f_8C08552E(COLOR *c);
-void f_8C0934AE(float wd, unsigned long col, long a, float *v, float z, long n);
+long color_frame(COLOR *c);
+void draw_lines(float wd, unsigned long col, long a, float *v, float z, long n);
 
 /* draw the stage order: one stage of each set, none twice */
-void f_8C085704(void)
+void stage_order_pick(void)
 {
     long i;
     long j;
@@ -418,83 +418,83 @@ void f_8C085704(void)
 }
 
 /* the stage of this round */
-void f_8C0857F4(void)
+void stage_of_round(void)
 {
     long l8;
     long l4;
     long l0;
 
-    g_8C217E44 = 0;
-    if (g_8C35AB38[0] & 0x100000) {
-        g_8C2179A0.b0 = g_8C2179A0.b1;
-    } else if (g_8C27CB64 == 258) {
-        g_8C2179A0.b0 = rand() * (7.0f / 32768.0f);
-    } else if ((g_8C27CB5D & 3) == 3) {
-        g_8C2179A0.b0 = rand() * (7.0f / 32768.0f);
-    } else if (g_8C27CA9D >= 8) {
-        g_8C2179A0.b0 = g_8C2179E1[0];
+    g_stage_load_step = 0;
+    if (g_debug_bits[0] & 0x100000) {
+        g_stage.b0 = g_stage.b1;
+    } else if (g_scene_number == 258) {
+        g_stage.b0 = rand() * (7.0f / 32768.0f);
+    } else if ((g_sides_playing & 3) == 3) {
+        g_stage.b0 = rand() * (7.0f / 32768.0f);
+    } else if (g_stage_number >= 8) {
+        g_stage.b0 = g_8C2179E1[0];
     } else {
-        g_8C2179A0.b0 = g_8C2179E1[g_8C27CA9D];
+        g_stage.b0 = g_8C2179E1[g_stage_number];
     }
 #ifdef KOFXI_PORT
-    if (g_8C27CB64 != 258) {            /* the port's option, but not in the demo */
-        g_8C2179A0.b0 = training_stage(g_8C2179A0.b0);
+    if (g_scene_number != 258) {            /* the port's option, but not in the demo */
+        g_stage.b0 = training_stage(g_stage.b0);
     }
 #endif
     return;
 }
 
 /* the next step of a light's ramp */
-float f_8C0858C4(unsigned char k, char second)
+float light_ramp_next(unsigned char k, char second)
 {
     unsigned char n;
     float f;
 
     f = 0.0f;
     if (second) {
-        n = g_8C217B8C[k].b21;
-        f = n * 0.01f + g_8C217B8C[k].f16;
-        g_8C217B8C[k].b21++;
+        n = g_stage_layers[k].b21;
+        f = n * 0.01f + g_stage_layers[k].f16;
+        g_stage_layers[k].b21++;
     } else {
-        n = g_8C217B8C[k].b20;
-        f = n * 0.01f + g_8C217B8C[k].f12;
-        g_8C217B8C[k].b20++;
+        n = g_stage_layers[k].b20;
+        f = n * 0.01f + g_stage_layers[k].f12;
+        g_stage_layers[k].b20++;
     }
     return f;
 }
 
 /* start the stage: the camera, the stage task, and the snow or the lens flare */
-void f_8C0859A4(void)
+void stage_start(void)
 {
     TASK *t;
     TASK *fx;
     long l4;
     void *w;
 
-    g_8C2179C4.flags = 0;
-    f_8C08721C();
-    f_8C087390();
-    g_8C27CAC4.x = g_8C2179A0.centre.x + -320;
-    g_8C27CAC4.y = g_8C2179A0.centre.y + -240;
-    f_8C08733C();
-    f_8C087404();
-    t = f_8C079918(f_8C0864CA, "", 39, 4, 0);
-    f_8C085D20(t);
-    f_8C0861D0(t);
-    if (g_8C2179A0.b0 == 3) {
-        fx = f_8C079918(f_8C089950, "Snow", 39, 2008, 0);
+    g_stage_state.flags = 0;
+    stage_size_load();
+    stage_fog_load();
+    g_camera_corner.x = g_stage.centre.x + -320;
+    g_camera_corner.y = g_stage.centre.y + -240;
+    stage_back_color();
+    stage_layers_load();
+    t = task_start(stage_task, "", 39, 4, 0);
+    stage_pieces_make(t);
+    stage_objects_make(t);
+    if (g_stage.b0 == 3) {
+        fx = task_start(snowstorm_task, "Snow", 39, 2008, 0);
         if (fx) {
             w = fx->work;
-            f_8C089C5A(w);
+            snowstorm_scatter(w);
         }
     }
-    if (g_8C2179A0.b0 == 4) {
-        fx = f_8C079918(f_8C089194, "LensFlare", 39, 0, 0);
+    if (g_stage.b0 == 4) {
+        fx = task_start(lens_flare_task, "LensFlare", 39, 0, 0);
     }
 }
 
 /* the texture corners of a quad: (x0, y0) to (x0 + x1, y0 + y1) of a w x h texture */
-void f_8C085AA4(VTX *v, float x0, float y0, float x1, float y1, float w, float h)
+void quad_uv_cut(VTX *v, float x0, float y0, float x1, float y1, float w, float h)
 {
     float u0;
     float v0;
@@ -527,7 +527,7 @@ void f_8C085AA4(VTX *v, float x0, float y0, float x1, float y1, float w, float h
 }
 
 /* the colours of a quad's corners, with one alpha */
-void f_8C085B90(VTX *v, long c0, long c1, long c2, long c3, unsigned short a)
+void quad_colors(VTX *v, long c0, long c1, long c2, long c3, unsigned short a)
 {
     v->col = (a & 255) << 24 | c0;
     v->ocol = 0;
@@ -543,15 +543,15 @@ void f_8C085B90(VTX *v, long c0, long c1, long c2, long c3, unsigned short a)
 }
 
 /* where a piece of layer k is on the screen */
-void f_8C085C10(long k, PLACE *p, PLACE *q, POS *out)
+void layer_piece_place(long k, PLACE *p, PLACE *q, POS *out)
 {
     short w6;
     short w4;
     short w2;
     short w0;
 
-    w6 = g_8C2179A0.centre.x - g_8C2179A0.centre.x * g_8C217B8C[k].f0;
-    w4 = g_8C2179A0.centre.y - g_8C2179A0.centre.y * g_8C217B8C[k].f4;
+    w6 = g_stage.centre.x - g_stage.centre.x * g_stage_layers[k].f0;
+    w4 = g_stage.centre.y - g_stage.centre.y * g_stage_layers[k].f4;
     if (p->b0 & 8) {
         w2 = p->w2 - w6;
     } else if (p->b0 & 4) {
@@ -571,7 +571,7 @@ void f_8C085C10(long k, PLACE *p, PLACE *q, POS *out)
 }
 
 /* make the tasks of the stage's pieces: colour quads and textured panels */
-void f_8C085D20(TASK *t)
+void stage_pieces_make(TASK *t)
 {
     long i;
     long l120;
@@ -591,31 +591,31 @@ void f_8C085D20(TASK *t)
     long l4;
     TSIZE s0;
 
-    n = f_8C087530();
+    n = stage_pieces_count();
     for (i = 0; i < n; i++) {
-        f_8C0875F8(&r80, i);
+        stage_piece(&r80, i);
         if (r80.b15 & 32) {
             continue;
         }
         if (r80.b15 & 1) {
-            tk = f_8C079918(f_8C08617C, "STAGE COLOR", 39, 240, t);
+            tk = task_start(stage_piece_task, "STAGE COLOR", 39, 240, t);
         } else {
-            tk = f_8C079918(f_8C08617C, "STAGE PANEL", 39, 240, t);
+            tk = task_start(stage_piece_task, "STAGE PANEL", 39, 240, t);
         }
         if (tk) {
             w = tk->work;
             w->b3 = r80.w0;
             w->w0 = r80.w6;
-            if (g_8C217B8C[w->b3].b22) {
-                w->pt.z = -f_8C0858C4(w->b3, 0) + 11.8000002f;
+            if (g_stage_layers[w->b3].b22) {
+                w->pt.z = -light_ramp_next(w->b3, 0) + 11.8000002f;
             } else {
-                w->pt.z = -f_8C0858C4(w->b3, 0) + 2.6f;
+                w->pt.z = -light_ramp_next(w->b3, 0) + 2.6f;
             }
             w->f4 = r80.w8 / 100;
             w->f8 = r80.w10 / 100;
             w->b2 = 0;
             q = &w->q;
-            q->p4 = &g_8C12A914;
+            q->p4 = &g_stage_textures;
             q->l120 = 0;
             switch ((r80.b15 & 12) >> 2) {
             case 0:
@@ -640,14 +640,14 @@ void f_8C085D20(TASK *t)
             }
             q->b138 = r80.b16 & 3;
             if (r80.b15 & 2) {
-                f_8C0875F8(&r60, r80.b17);
+                stage_piece(&r60, r80.b17);
                 p108.b0 = r60.b12;
                 p108.w2 = r60.w2;
                 p108.w4 = r60.w4;
                 p100.b0 = r80.b12;
                 p100.w2 = r80.w2;
                 p100.w4 = r80.w4;
-                f_8C085C10(r60.w0, &p108, &p100, &w->pt);
+                layer_piece_place(r60.w0, &p108, &p100, &w->pt);
             } else {
                 p108.b0 = r80.b12;
                 p108.w2 = r80.w2;
@@ -655,32 +655,32 @@ void f_8C085D20(TASK *t)
                 p100.b0 = 0;
                 p100.w2 = 0;
                 p100.w4 = 0;
-                f_8C085C10(w->b3, &p108, &p100, &w->pt);
+                layer_piece_place(w->b3, &p108, &p100, &w->pt);
             }
             if (r80.b15 & 1) {
-                f_8C087800(&c28, r80.w6);
+                stage_color_quad(&c28, r80.w6);
                 q->w130 = c28.w0;
                 q->w132 = c28.w2;
                 q->b139 = 1;
                 q->w128 = 0;
-                f_8C085AA4(q->vtx, 0.0f, 0.0f, c28.w0, c28.w2, c28.w0, c28.w2);
-                f_8C085B90(q->vtx, c28.c[0], c28.c[1], c28.c[2], c28.c[3], r80.b13);
+                quad_uv_cut(q->vtx, 0.0f, 0.0f, c28.w0, c28.w2, c28.w0, c28.w2);
+                quad_colors(q->vtx, c28.c[0], c28.c[1], c28.c[2], c28.c[3], r80.b13);
             } else {
-                f_8C0878B0(&s16, r80.w6);
-                f_8C08796C(&s0, s16.w0);
+                stage_texture_cut(&s16, r80.w6);
+                stage_texture_size(&s0, s16.w0);
                 q->w130 = s16.w6;
                 q->w132 = s16.w8;
                 q->b139 = 0;
                 q->w128 = s16.w0;
-                f_8C085AA4(q->vtx, s16.w2, s16.w4, s16.w6, s16.w8, s0.w0, s0.w2);
-                f_8C085B90(q->vtx, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, r80.b13);
+                quad_uv_cut(q->vtx, s16.w2, s16.w4, s16.w6, s16.w8, s0.w0, s0.w2);
+                quad_colors(q->vtx, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, r80.b13);
             }
         }
     }
 }
 
 /* a stage piece's task: draw it unless the stage is hidden */
-void f_8C08617C(TASK *t)
+void stage_piece_task(TASK *t)
 {
     long l52;
     long l48;
@@ -699,14 +699,14 @@ void f_8C08617C(TASK *t)
 
     f20 = 0.0f;
     f16 = 0.0f;
-    if (!(g_8C2179C4.flags & 2)) {
+    if (!(g_stage_state.flags & 2)) {
         w = t->work;
-        f_8C08660C(&w->pt, &w->q, w->b3, w->f4, w->f8, 0);
+        draw_stage_quad(&w->pt, &w->q, w->b3, w->f4, w->f8, 0);
     }
 }
 
 /* make the tasks of the stage's objects */
-void f_8C0861D0(TASK *t)
+void stage_objects_make(TASK *t)
 {
     SOBJ *w;
     unsigned char n;
@@ -723,25 +723,25 @@ void f_8C0861D0(TASK *t)
     long l0;
 
     l72 = 0;
-    n = f_8C08750C();
+    n = stage_objects_count();
     for (i = 0; i < n; i++) {
-        f_8C087710(&r32, i);
+        stage_object(&r32, i);
         if (!(r32.b12 & 2)) {
-            l72 = (long)(tk = f_8C079918(f_8C08B190, "", 39, 712, t));
+            l72 = (long)(tk = task_start(object_event_frame, "", 39, 712, t));
             w = tk->work;
             w->b121 = r32.w0;
-            f_8C089DA8(w->x292);
-            f_8C08AC88(w);
+            object_script_clear(w->x292);
+            object_movement_clear(w);
             w->b708 = r32.b14;
             if (r32.b12 & 1) {
-                f_8C087710(&r16, r32.w10);
+                stage_object(&r16, r32.w10);
                 p56.b0 = r16.b13;
                 p56.w2 = r16.w2;
                 p56.w4 = r16.w4;
                 p48.b0 = r32.b13;
                 p48.w2 = r32.w2;
                 p48.w4 = r32.w4;
-                f_8C085C10(r16.w0, &p56, &p48, &w->pt);
+                layer_piece_place(r16.w0, &p56, &p48, &w->pt);
             } else {
                 p56.b0 = r32.b13;
                 p56.w2 = r32.w2;
@@ -749,19 +749,19 @@ void f_8C0861D0(TASK *t)
                 p48.b0 = 0;
                 p48.w2 = 0;
                 p48.w4 = 0;
-                f_8C085C10(w->b121, &p56, &p48, &w->pt);
+                layer_piece_place(w->b121, &p56, &p48, &w->pt);
             }
             w->l112 = 0;
             w->l116 = 0;
             w->w132 = r32.w6;
-            w->w134 = f_8C087ADC(w->w132);
+            w->w134 = stage_motion_of_set(w->w132);
             w->w136 = 0xFFFF;
-            f_8C08AF10(w);
-            f_8C086A00(w->m316);
-            if (g_8C217B8C[w->b121].b22) {
-                w->pt.z = -f_8C0858C4(w->b121, 1) + 11.8000002f;
+            object_reset(w);
+            object_motion_clear(w->m316);
+            if (g_stage_layers[w->b121].b22) {
+                w->pt.z = -light_ramp_next(w->b121, 1) + 11.8000002f;
             } else {
-                w->pt.z = -f_8C0858C4(w->b121, 1) + 2.6f;
+                w->pt.z = -light_ramp_next(w->b121, 1) + 2.6f;
             }
             w->b120 = r32.w8;
             w->f124 = 1.0f;
@@ -770,7 +770,7 @@ void f_8C0861D0(TASK *t)
             w->t76.f4 = 1.0f;
             q = &w->q;
             q->l120 = 0;
-            q->p4 = &g_8C12A914;
+            q->p4 = &g_stage_textures;
             q->l124 = 1;
             q->b138 = 0;
             q->w134 = 0;
@@ -781,22 +781,22 @@ void f_8C0861D0(TASK *t)
 }
 
 /* the stage task: redo the layers when asked, then draw */
-void f_8C0864CA(TASK *t)
+void stage_task(TASK *t)
 {
-    if (g_8C2179C4.flags & 1) {
-        if (!(g_8C2179C4.flags & 2)) {
-            f_8C08733C();
+    if (g_stage_state.flags & 1) {
+        if (!(g_stage_state.flags & 2)) {
+            stage_back_color();
         }
-        g_8C2179C4.flags &= 0xFFFE;
+        g_stage_state.flags &= 0xFFFE;
     }
-    if (g_8C2179C4.flags & 8) {
-        f_8C087BE8();
+    if (g_stage_state.flags & 8) {
+        debug_stage_background();
     }
-    f_8C08709E();
+    stage_shake_frame();
 }
 
 /* where layer k sits on the screen: x, or y when y is set */
-short f_8C08651C(long k, long y)
+short layer_offset(long k, long y)
 {
     long l40;
     long l36;
@@ -811,12 +811,12 @@ short f_8C08651C(long k, long y)
     short px;
     short py;
 
-    cx = g_8C27CAC4.x;
-    cy = g_8C27CAC4.y;
-    sx = (g_8C27CAA8.x - cx) / cx;
-    sy = (g_8C27CAA8.y - cy) / cy;
-    px = sx * (g_8C2179A0.centre.x - g_8C2179A0.centre.x * g_8C217B8C[k].f0);
-    py = sy * (g_8C2179A0.centre.y - g_8C2179A0.centre.y * g_8C217B8C[k].f4);
+    cx = g_camera_corner.x;
+    cy = g_camera_corner.y;
+    sx = (g_camera.x - cx) / cx;
+    sy = (g_camera.y - cy) / cy;
+    px = sx * (g_stage.centre.x - g_stage.centre.x * g_stage_layers[k].f0);
+    py = sy * (g_stage.centre.y - g_stage.centre.y * g_stage_layers[k].f4);
     if (y) {
         return py;
     } else {
@@ -825,7 +825,7 @@ short f_8C08651C(long k, long y)
 }
 
 /* draw a quad of the stage at pt, scaled by sx and sy, moving with layer k */
-void f_8C08660C(POS *pt, QUAD *q, unsigned char k, float sx, float sy, long tex)
+void draw_stage_quad(POS *pt, QUAD *q, unsigned char k, float sx, float sy, long tex)
 {
     float x;
     float y;
@@ -840,14 +840,14 @@ void f_8C08660C(POS *pt, QUAD *q, unsigned char k, float sx, float sy, long tex)
     short ox;
     short oy;
 
-    cx = g_8C27CAC4.x;
-    cy = g_8C27CAC4.y;
-    scx = (g_8C27CAA8.x - cx) / cx;
-    scy = (g_8C27CAA8.y - cy) / cy;
-    ox = scx * (g_8C2179A0.centre.x - g_8C2179A0.centre.x * g_8C217B8C[k].f0);
-    oy = scy * (g_8C2179A0.centre.y - g_8C2179A0.centre.y * g_8C217B8C[k].f4);
-    x = pt->x + q->w134 + ox + g_8C2179C4.dx;
-    y = pt->y + q->w136 + oy + g_8C2179C4.dy;
+    cx = g_camera_corner.x;
+    cy = g_camera_corner.y;
+    scx = (g_camera.x - cx) / cx;
+    scy = (g_camera.y - cy) / cy;
+    ox = scx * (g_stage.centre.x - g_stage.centre.x * g_stage_layers[k].f0);
+    oy = scy * (g_stage.centre.y - g_stage.centre.y * g_stage_layers[k].f4);
+    x = pt->x + q->w134 + ox + g_stage_state.dx;
+    y = pt->y + q->w136 + oy + g_stage_state.dy;
     w = q->w130 * sx;
     h = q->w132 * sy;
     if (q->b138 & 2) {
@@ -880,35 +880,35 @@ void f_8C08660C(POS *pt, QUAD *q, unsigned char k, float sx, float sy, long tex)
         njTextureFilterMode(q->l120);
         njSetTexture(q->p4);
         njSetTextureNum(q->w128);
-        f_8C0932D8(q->vtx, 4, q->l124, 0);
+        draw_textured(q->vtx, 4, q->l124, 0);
     } else {
-        f_8C092CFC(q, 0);
+        texture_user_add(q, 0);
     }
     return;
 }
 
 /* an object's task: move it and put it in the list */
-void f_8C086920(SOBJ *w)
+void object_frame(SOBJ *w)
 {
-    if (!(g_8C2179C4.flags & 2)) {
-        f_8C089DFA(w);
-        f_8C08AD16(w, w->x292, w->b120);
-        f_8C084D66(&w->t76);
+    if (!(g_stage_state.flags & 2)) {
+        object_script_run(w);
+        object_move(w, w->x292, w->b120);
+        part_move(&w->t76);
         w->f124 = w->t76.f0;
         w->f128 = w->t76.f4;
-        f_8C086998(w);
-        f_8C086A8A(w);
+        object_off_screen(w);
+        stage_object_add(w);
     }
 }
 
 /* where an object is off the screen: 8 when not in x, 16 when not in y */
-unsigned short f_8C086998(SOBJ *w)
+unsigned short object_off_screen(SOBJ *w)
 {
     unsigned short m;
     short s0;
 
     m = 0;
-    m = f_8C0966B2(w) | f_8C096722(w);
+    m = stage_edges_passed(w) | screen_edges_passed(w);
     if (!(m & 0xF0)) {
         w->b628 |= 8;
     }
@@ -919,7 +919,7 @@ unsigned short f_8C086998(SOBJ *w)
 }
 
 /* clear an object's motion */
-int f_8C086A00(SMOT *m)
+int object_motion_clear(SMOT *m)
 {
     m->b0 = 0;
     m->w2 = 0;
@@ -941,42 +941,42 @@ int f_8C086A00(SMOT *m)
 }
 
 /* put an object in the list to draw */
-void f_8C086A8A(SOBJ *w)
+void stage_object_add(SOBJ *w)
 {
-    if (g_8C217D40 < sizeof(g_8C217D44) / sizeof(g_8C217D44[0])) {
-        g_8C217D44[g_8C217D40] = w;
-        g_8C217D40++;
+    if (g_stage_objects_count < sizeof(g_stage_objects) / sizeof(g_stage_objects[0])) {
+        g_stage_objects[g_stage_objects_count] = w;
+        g_stage_objects_count++;
     } else {
         njPrint(LOC(15, 5), "Stage Buff Over Err");
-        f_8C0950EE();
+        halt();
     }
 }
 
 /* empty the list of objects */
-void f_8C086AE8(void)
+void stage_objects_clear(void)
 {
     unsigned long i;
 
-    g_8C217D40 = 0;
-    for (i = 0; i < sizeof(g_8C217D44) / sizeof(g_8C217D44[0]); i++) {
-        g_8C217D44[i] = 0;
+    g_stage_objects_count = 0;
+    for (i = 0; i < sizeof(g_stage_objects) / sizeof(g_stage_objects[0]); i++) {
+        g_stage_objects[i] = 0;
     }
 }
 
 /* draw the objects in the list, then empty it */
-void f_8C086B16(void)
+void stage_objects_draw(void)
 {
     unsigned long i;
 
-    for (i = 0; i < g_8C217D40; i++) {
-        f_8C086B6C(g_8C217D44[i]);
+    for (i = 0; i < g_stage_objects_count; i++) {
+        object_draw(g_stage_objects[i]);
     }
-    g_8C2179D4 = g_8C217D40;
-    g_8C217D40 = 0;
+    g_8C2179D4 = g_stage_objects_count;
+    g_stage_objects_count = 0;
 }
 
 /* draw an object: each part in use, then the object itself */
-void f_8C086B6C(SOBJ *w)
+void object_draw(SOBJ *w)
 {
     float f100;
     float f96;
@@ -1000,7 +1000,7 @@ void f_8C086B6C(SOBJ *w)
     f100 = 0.0f;
     f96 = 0.0f;
     q = &w->q;
-    if (g_8C35AB38[0] & 1024) {
+    if (g_debug_bits[0] & 1024) {
         x = w->pt.x;
         y = w->pt.y;
         v[0] = x - 8;
@@ -1011,10 +1011,10 @@ void f_8C086B6C(SOBJ *w)
         v[5] = y - 8;
         v[6] = x;
         v[7] = y + 8;
-        f_8C0934AE(1.0f, 0xFF00FF, 0, v, w->pt.z + 0.00100000005f, 4);
+        draw_lines(1.0f, 0xFF00FF, 0, v, w->pt.z + 0.00100000005f, 4);
     }
     for (i = 0; i < 6; i++) {
-        q->p4 = &g_8C12A914;
+        q->p4 = &g_stage_textures;
         q->l124 = 1;
         m = &w->m316[i];
         if (m->b0) {
@@ -1029,8 +1029,8 @@ void f_8C086B6C(SOBJ *w)
             } else {
                 q->w136 = njRoundOff(m->w16 * w->f128);
             }
-            f_8C0878B0(&tc, m->w8);
-            f_8C08796C(&ts, tc.w0);
+            stage_texture_cut(&tc, m->w8);
+            stage_texture_size(&ts, tc.w0);
             q->l120 = 0;
             switch (m->b21) {
             case 0:
@@ -1050,16 +1050,16 @@ void f_8C086B6C(SOBJ *w)
             q->w132 = tc.w8;
             q->b139 = 0;
             q->w128 = tc.w0;
-            f_8C085AA4(q->vtx, tc.w2, tc.w4, tc.w6, tc.w8, ts.w0, ts.w2);
-            f_8C08552E(&m->c22);
-            f_8C085B90(q->vtx, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, m->c22.b4);
-            f_8C086EFC(w);
+            quad_uv_cut(q->vtx, tc.w2, tc.w4, tc.w6, tc.w8, ts.w0, ts.w2);
+            color_frame(&m->c22);
+            quad_colors(q->vtx, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, m->c22.b4);
+            object_draw_quad(w);
         }
     }
 }
 
 /* draw an object's quad */
-void f_8C086EFC(SOBJ *w)
+void object_draw_quad(SOBJ *w)
 {
     char l32[36];
     float f28;
@@ -1072,29 +1072,29 @@ void f_8C086EFC(SOBJ *w)
     f24 = 0.0f;
     f20 = 0.0f;
     f16 = 0.0f;
-    f_8C08660C(&w->pt, &w->q, w->b121, w->f124, w->f128, 1);
+    draw_stage_quad(&w->pt, &w->q, w->b121, w->f124, w->f128, 1);
 }
 
 /* hold the stage (0) or let it go (1), and redo the layers */
-void f_8C086F54(long m)
+void stage_hold(long m)
 {
     switch (m) {
     case 1:
-        g_8C2179C4.flags &= 0xFFFD;
+        g_stage_state.flags &= 0xFFFD;
         break;
     case 0:
-        g_8C2179C4.flags |= 2;
+        g_stage_state.flags |= 2;
         break;
     }
-    g_8C2179C4.flags |= 1;
+    g_stage_state.flags |= 1;
     return;
 }
 
 /* reset a quad's texture and placing */
-void f_8C086F9C(QUAD *q)
+void quad_reset(QUAD *q)
 {
     q->l120 = 0;
-    q->p4 = &g_8C12A914;
+    q->p4 = &g_stage_textures;
     q->l124 = 1;
     q->b138 = 0;
     q->w134 = 0;
@@ -1102,77 +1102,77 @@ void f_8C086F9C(QUAD *q)
 }
 
 /* start a shake of the stage: small, middle or big */
-void f_8C086FE0(long k)
+void stage_shake_start(long k)
 {
-    g_8C2179C4.flags |= 20;
+    g_stage_state.flags |= 20;
     switch (k) {
     case 0:
-        g_8C2179C4.b9 = 1;
-        g_8C2179C4.w12 = 0;
-        g_8C2179C4.w14 = 4;
-        g_8C2179C4.b7 = 20;
-        g_8C2179C4.b6 = 1;
+        g_stage_state.b9 = 1;
+        g_stage_state.w12 = 0;
+        g_stage_state.w14 = 4;
+        g_stage_state.b7 = 20;
+        g_stage_state.b6 = 1;
         break;
     case 1:
-        g_8C2179C4.b9 = 1;
-        g_8C2179C4.w12 = 0;
-        g_8C2179C4.w14 = 8;
-        g_8C2179C4.b7 = 20;
-        g_8C2179C4.b6 = 2;
+        g_stage_state.b9 = 1;
+        g_stage_state.w12 = 0;
+        g_stage_state.w14 = 8;
+        g_stage_state.b7 = 20;
+        g_stage_state.b6 = 2;
         break;
     case 2:
-        g_8C2179C4.b9 = 1;
-        g_8C2179C4.w12 = 0;
-        g_8C2179C4.w14 = 12;
-        g_8C2179C4.b7 = 20;
-        g_8C2179C4.b6 = 3;
+        g_stage_state.b9 = 1;
+        g_stage_state.w12 = 0;
+        g_stage_state.w14 = 12;
+        g_stage_state.b7 = 20;
+        g_stage_state.b6 = 3;
         break;
     }
-    g_8C2179C4.b10 = 0;
-    g_8C2179C4.b8 = 0;
+    g_stage_state.b10 = 0;
+    g_stage_state.b8 = 0;
     return;
 }
 
 /* a frame of the shake */
-void f_8C08709E(void)
+void stage_shake_frame(void)
 {
-    if (g_8C2179C4.flags & 4) {
-        if (g_8C2179C4.b10 >= g_8C2179C4.b9) {
-            g_8C2179C4.b10 = 0;
-            g_8C2179C4.w12 = -g_8C2179C4.w12;
-            g_8C2179C4.w14 = -g_8C2179C4.w14;
-            if (g_8C27CAB4 >= g_8C2179A0.h + -512) {
-                g_8C2179C4.dx = g_8C2179C4.w12;
-                g_8C2179C4.dy = g_8C2179C4.w14 + njAbs(g_8C2179C4.w14);
+    if (g_stage_state.flags & 4) {
+        if (g_stage_state.b10 >= g_stage_state.b9) {
+            g_stage_state.b10 = 0;
+            g_stage_state.w12 = -g_stage_state.w12;
+            g_stage_state.w14 = -g_stage_state.w14;
+            if (g_view_top >= g_stage.h + -512) {
+                g_stage_state.dx = g_stage_state.w12;
+                g_stage_state.dy = g_stage_state.w14 + njAbs(g_stage_state.w14);
             } else {
-                g_8C2179C4.dx = g_8C2179C4.w12;
-                g_8C2179C4.dy = g_8C2179C4.w14 - njAbs(g_8C2179C4.w14);
+                g_stage_state.dx = g_stage_state.w12;
+                g_stage_state.dy = g_stage_state.w14 - njAbs(g_stage_state.w14);
             }
         }
-        g_8C2179C4.b10++;
-        g_8C2179C4.b8++;
-        if (g_8C2179C4.b8 >= g_8C2179C4.b7) {
-            g_8C2179C4.flags &= 0xFFFB;
-            g_8C2179C4.b6 = 0;
+        g_stage_state.b10++;
+        g_stage_state.b8++;
+        if (g_stage_state.b8 >= g_stage_state.b7) {
+            g_stage_state.flags &= 0xFFFB;
+            g_stage_state.b6 = 0;
         }
     } else {
-        g_8C2179C4.dx = 0;
-        g_8C2179C4.dy = 0;
-        g_8C2179C4.b6 = 0;
+        g_stage_state.dx = 0;
+        g_stage_state.dy = 0;
+        g_stage_state.b6 = 0;
     }
-    g_8C2179C4.flags &= 0xFFEF;
+    g_stage_state.flags &= 0xFFEF;
     return;
 }
 
 /* block k of the stage's data: a table of offsets at its start */
-void *f_8C0871D4(unsigned char k)
+void *stage_block(unsigned char k)
 {
     unsigned char *b;
     unsigned char *p;
     unsigned short off;
     short s0;
 
-    b = g_8C2179A0.data;
+    b = g_stage.data;
     if (b) {
         p = b + k * 2;
         off = *(unsigned short *)p;
@@ -1184,46 +1184,46 @@ void *f_8C0871D4(unsigned char k)
 }
 
 /* the stage's size, and where the fighters can go */
-int f_8C08721C(void)
+int stage_size_load(void)
 {
     unsigned short *p;
     long l8;
     long l4;
     long l0;
 
-    p = f_8C0871D4(2);
-    g_8C2179A0.w = *p++;
-    g_8C2179A0.h = *p++;
-    if (g_8C2179A0.w <= 0) {
-        g_8C2179A0.w = 1526;
+    p = stage_block(2);
+    g_stage.w = *p++;
+    g_stage.h = *p++;
+    if (g_stage.w <= 0) {
+        g_stage.w = 1526;
     }
-    if (g_8C2179A0.h <= 0) {
-        g_8C2179A0.h = 704;
+    if (g_stage.h <= 0) {
+        g_stage.h = 704;
     }
-    g_8C2179A0.hw = g_8C2179A0.w / 2;
-    g_8C2179A0.hh = g_8C2179A0.h / 2;
-    g_8C2179A0.centre.x = g_8C2179A0.w / 2;
-    g_8C2179A0.centre.y = g_8C2179A0.h + -240;
-    g_8C2179A0.left = 0;
-    g_8C2179A0.right = g_8C2179A0.w;
-    g_8C2179A0.top = 0;
-    g_8C2179A0.bottom = g_8C2179A0.h;
-    g_8C217998.top = g_8C2179A0.top;
-    g_8C217998.floor = g_8C2179A0.bottom - 32;
-    g_8C217998.left = g_8C2179A0.left + 32;
-    g_8C217998.right = g_8C2179A0.right - 32;
+    g_stage.hw = g_stage.w / 2;
+    g_stage.hh = g_stage.h / 2;
+    g_stage.centre.x = g_stage.w / 2;
+    g_stage.centre.y = g_stage.h + -240;
+    g_stage.left = 0;
+    g_stage.right = g_stage.w;
+    g_stage.top = 0;
+    g_stage.bottom = g_stage.h;
+    g_stage_limits.top = g_stage.top;
+    g_stage_limits.floor = g_stage.bottom - 32;
+    g_stage_limits.left = g_stage.left + 32;
+    g_stage_limits.right = g_stage.right - 32;
     return 0;
 }
 
 /* the colour behind the stage */
-int f_8C08733C(void)
+int stage_back_color(void)
 {
     unsigned long *p;
     unsigned long c2;
     unsigned long c1;
     unsigned long c0;
 
-    p = f_8C0871D4(3);
+    p = stage_block(3);
     c0 = *p++;
     c1 = *p++;
     c2 = *p++;
@@ -1232,15 +1232,15 @@ int f_8C08733C(void)
 }
 
 /* the stage's fog */
-int f_8C087390(void)
+int stage_fog_load(void)
 {
     unsigned char *p;
     unsigned short *q;
     unsigned long v;
 
-    p = f_8C0871D4(3);
+    p = stage_block(3);
     q = (unsigned short *)(p += 12);
-    g_8C35AB2C = *q++;
+    g_fog = *q++;
     v = *q;
     g_8C35AB30 = ((v >> 8) & 255) / 100.0f;
     g_8C35AB34 = v;
@@ -1248,7 +1248,7 @@ int f_8C087390(void)
 }
 
 /* the stage's layers: how they scroll, how deep, their lights */
-int f_8C087404(void)
+int stage_layers_load(void)
 {
     unsigned short w;
     unsigned short *p;
@@ -1257,10 +1257,10 @@ int f_8C087404(void)
     long l4;
     LAYER *l;
 
-    p = f_8C0871D4(7);
-    g_8C217D1C = *p++;
-    for (i = 0; i < g_8C217D1C; i++) {
-        l = &g_8C217B8C[i];
+    p = stage_block(7);
+    g_stage_layers_count = *p++;
+    for (i = 0; i < g_stage_layers_count; i++) {
+        l = &g_stage_layers[i];
         q = (float *)p;
         l->f0 = *q++;
         l->f4 = *q++;
@@ -1278,39 +1278,39 @@ int f_8C087404(void)
 }
 
 /* how many objects the stage has */
-int f_8C08750C(void)
+int stage_objects_count(void)
 {
     unsigned short *p;
 
-    p = f_8C0871D4(11);
+    p = stage_block(11);
     return *p;
 }
 
 /* how many pieces the stage has */
-int f_8C087530(void)
+int stage_pieces_count(void)
 {
     unsigned short *p;
 
-    p = f_8C0871D4(10);
+    p = stage_block(10);
     return *p;
 }
 
 /* how many records block 4 has */
-int f_8C087550(void)
+int stage_block4_count(void)
 {
     unsigned short *p;
 
-    p = f_8C0871D4(4);
+    p = stage_block(4);
     return *p;
 }
 
 /* record i of block 4 (16 bytes each) */
-unsigned short *f_8C087570(long i)
+unsigned short *stage_block4_record(long i)
 {
     unsigned short n;
     unsigned short *p;
 
-    p = f_8C0871D4(4);
+    p = stage_block(4);
     n = *p++;
     if (n >= i) {
         p += i * 8;
@@ -1319,12 +1319,12 @@ unsigned short *f_8C087570(long i)
 }
 
 /* record i of block 5 (16 bytes each) */
-unsigned short *f_8C0875B4(long i)
+unsigned short *stage_block5_record(long i)
 {
     unsigned short n;
     unsigned short *p;
 
-    p = f_8C0871D4(5);
+    p = stage_block(5);
     n = *p++;
     if (n >= i) {
         p += i * 8;
@@ -1333,13 +1333,13 @@ unsigned short *f_8C0875B4(long i)
 }
 
 /* piece i of the stage, unpacked */
-long f_8C0875F8(PIECE *r, long i)
+long stage_piece(PIECE *r, long i)
 {
     unsigned short w;
     unsigned short n;
     unsigned short *p;
 
-    p = f_8C0871D4(10);
+    p = stage_block(10);
     n = *p++;
     if (n >= i) {
         p += i * 7;
@@ -1365,13 +1365,13 @@ long f_8C0875F8(PIECE *r, long i)
 }
 
 /* object i of the stage, unpacked */
-long f_8C087710(SOREC *r, long i)
+long stage_object(SOREC *r, long i)
 {
     unsigned short w;
     unsigned short n;
     unsigned short *p;
 
-    p = f_8C0871D4(11);
+    p = stage_block(11);
     n = *p++;
     if (n >= i) {
         p += i * 5;
@@ -1394,13 +1394,13 @@ long f_8C087710(SOREC *r, long i)
 }
 
 /* colour quad i of the stage: its size and corners */
-long f_8C087800(CQUAD *c, long i)
+long stage_color_quad(CQUAD *c, long i)
 {
     unsigned short n;
     unsigned short *p;
     unsigned long *q;
 
-    p = f_8C0871D4(9);
+    p = stage_block(9);
     n = *p++;
     if (n >= i) {
         p += i * 10;
@@ -1418,13 +1418,13 @@ long f_8C087800(CQUAD *c, long i)
 }
 
 /* texture cut i of the stage */
-long f_8C0878B0(TCUT *c, long i)
+long stage_texture_cut(TCUT *c, long i)
 {
     unsigned short w;
     unsigned short n;
     unsigned short *p;
 
-    p = f_8C0871D4(8);
+    p = stage_block(8);
     n = *p++;
     if (n >= i) {
         p += i * 5;
@@ -1442,13 +1442,13 @@ long f_8C0878B0(TCUT *c, long i)
 }
 
 /* the size of texture i of the stage */
-long f_8C08796C(TSIZE *z, long i)
+long stage_texture_size(TSIZE *z, long i)
 {
     unsigned short w;
     unsigned short n;
     unsigned short *p;
 
-    p = f_8C0871D4(6);
+    p = stage_block(6);
     n = *p++;
     if (n >= i) {
         p += i * 2;
@@ -1461,7 +1461,7 @@ long f_8C08796C(TSIZE *z, long i)
 }
 
 /* whether pt is inside one of the stage's floors for fighter k, m above it */
-long f_8C0879D6(long k, SPOINT *pt, long m)
+long stage_floor_under(long k, SPOINT *pt, long m)
 {
     unsigned short w;
     unsigned short n;
@@ -1470,14 +1470,14 @@ long f_8C0879D6(long k, SPOINT *pt, long m)
     unsigned short y[2];
     long i;
 
-    p = f_8C0871D4(1);
+    p = stage_block(1);
     n = *p++;
     for (i = 0; i < n; i++) {
         x[0] = *p++;
         x[1] = *p++;
         y[0] = *p++;
         y[1] = *p++;
-        if (x[0] <= pt->x && pt->x <= x[1] && pt->y >= g_8C2179A0.h - y[k] - m) {
+        if (x[0] <= pt->x && pt->x <= x[1] && pt->y >= g_stage.h - y[k] - m) {
             return 1;
         }
     }
@@ -1485,14 +1485,14 @@ long f_8C0879D6(long k, SPOINT *pt, long m)
 }
 
 /* block k of the objects' motion data: a table of offsets at its start */
-void *f_8C087A96(unsigned char k)
+void *stage_motion_block(unsigned char k)
 {
     unsigned char *b;
     unsigned char *p;
     unsigned short off;
     short s0;
 
-    b = g_8C2179A0.mdata;
+    b = g_stage.mdata;
     if (b) {
         p = b + k * 2;
         off = *(unsigned short *)p;
@@ -1504,7 +1504,7 @@ void *f_8C087A96(unsigned char k)
 }
 
 /* the motion of an object's set m: one of its four, at random, skipping the empty ones */
-short f_8C087ADC(unsigned short m)
+short stage_motion_of_set(unsigned short m)
 {
     unsigned short n;
     unsigned short *p;
@@ -1513,7 +1513,7 @@ short f_8C087ADC(unsigned short m)
     unsigned short r;
 
     r = 0;
-    p = f_8C087A96(0);
+    p = stage_motion_block(0);
     n = *p++;
     if (n >= m) {
         p += m * 4;
@@ -1531,7 +1531,7 @@ short f_8C087ADC(unsigned short m)
 }
 
 /* entry m of the motion data's second block */
-long f_8C087B98(unsigned short m)
+long stage_motion_entry(unsigned short m)
 {
     long l16;
     long l12;
@@ -1540,7 +1540,7 @@ long f_8C087B98(unsigned short m)
     unsigned short n;
     unsigned short *p;
 
-    p = f_8C087A96(1);
+    p = stage_motion_block(1);
     n = *p++;
     if (n >= m) {
         r = p[m];
@@ -1558,21 +1558,21 @@ typedef struct {
 
 /* what this file reads of a fighter */
 typedef struct {
-    short w0;                   /* 0: x */
+    short x;                    /* 0: x */
     char unk2[8];
-    short w10;                  /* 10 */
-    char unk12[2];
-    short w14;                  /* 14 */
-    char unk16[2];
-    short w18;                  /* 18 */
+    short last_x;               /* 10 */
+    char last_y[2];
+    short motion_x;             /* 14 */
+    char motion_y[2];
+    short cam_x;                /* 18 */
     char unk20[40];
-    short w60;                  /* 60 */
+    short base_x;               /* 60 */
     char unk62[158];
-    unsigned long l220;         /* 220: state flags */
+    unsigned long id;           /* 220: state flags */
     char unk224[856];
     unsigned char b1080;        /* 1080 */
     char unk1081[419];
-    HELD *p1500;                /* 1500 */
+    HELD *own_task;             /* 1500 */
 } FIGHTER;
 
 /* a snowflake (20 bytes) */
@@ -1600,64 +1600,64 @@ typedef struct {
 extern short g_8C27CAD2;            /* how far the stage moved this frame */
 
 void njColorBlendingMode(long target, long mode);
-void f_8C079B32(void (*func)(TASK *t), TASK *t);
-void f_8C079B50(TASK *t);
-void f_8C07A156(const char *name);
-unsigned short f_8C07A52A(long port, long which);
-void f_8C0B9354(void);
-void f_8C060B48(void);
-void f_8C095854(void);
-void f_8C079850(void);
-void f_8C0A0906(void);
-void f_8C0A9C54(void);
-void f_8C060FF2(void);
-void f_8C061084(unsigned short first, unsigned short last, float z0, float dz);
-void f_8C0DB690(void);
-void f_8C087E48(TASK *t);
-void f_8C087F40(TASK *t);
-void f_8C087F6C(TASK *t);
-void f_8C087F86(TASK *t);
-void f_8C0880B8(void);
-void f_8C0880F8(void);
-short f_8C0886AC(void);
-void f_8C0859A4(void);
-void f_8C088010(TASK *t);
-void f_8C0DB580(void);
-void f_8C093654(float wd, unsigned long col, long a, float *v, float z, long n);
-void f_8C0A2038(void);
-void f_8C060E54(void);
-void f_8C08900C(void);
-extern unsigned long g_8C18929C[8]; /* the debug pad: 0 held, 2 repeated, 6 pressed */
-extern char g_8C12B080;
+void task_set(void (*func)(TASK *t), TASK *t);
+void task_rewind(TASK *t);
+void scene_set_name(const char *name);
+unsigned short pad_read_board(long port, long which);
+void debug_stage_select(void);
+void movies_clear(void);
+void players_give_records(void);
+void tasks_clear(void);
+void sounds_cut_all(void);
+void file_slots_close(void);
+void clips_reset(void);
+void clip_sprites_depth(unsigned short first, unsigned short last, float z0, float dz);
+void camera_center(void);
+void debug_stage_start(TASK *t);
+void debug_stage_wait(TASK *t);
+void debug_stage_end(TASK *t);
+void debug_stage_director(TASK *t);
+void stage_stop(void);
+void debug_stage_menu(void);
+short stage_load(void);
+void stage_start(void);
+void debug_stage_frame(TASK *t);
+void camera_edges(void);
+void draw_line_strip(float wd, unsigned long col, long a, float *v, float z, long n);
+void music_stop(void);
+void movies_free(void);
+void stage_free(void);
+extern unsigned long g_debug_pad[8]; /* the debug pad: 0 held, 2 repeated, 6 pressed */
+extern char g_draw_with_depth;
 extern float g_8C131A98;            /* the 3D camera */
 extern float g_8C131A9C;
 extern float g_8C131AA0;
-void f_8C0C8758(unsigned long col);
-void f_8C0C8774(long x, ...);
+void fixed_font_color(unsigned long col);
+void fixed_font_print(long x, ...);
 int sprintf(char *s, const char *fmt, ...);
-unsigned long *f_8C0E9498(char *name, long a, long b);
-char f_8C0E9478(void);
-unsigned long *f_8C0EBEEC(unsigned long *p);
-void f_8C0BEB70(unsigned long **pp);
-long f_8C091E82(void);
-void f_8C091F22(NJS_TEXLIST *tl);
+unsigned long *behind_read(char *name, long a, long b);
+char behind_is_done(void);
+unsigned long *unpack_lz(unsigned long *p);
+void free_and_clear(unsigned long **pp);
+long textures_are_loaded(void);
+void texture_queue_add(NJS_TEXLIST *tl);
 void njSetPaletteMode(long mode);
 void njSetPaletteData(long offset, long count, void *data);
 void njSetTextureInfo(NJS_TEXINFO *info, void *tex, long type, long w, long h);
 void njSetTextureName(NJS_TEXNAME *name, void *addr, unsigned long index, unsigned long attr);
-void f_8C060D00(long data, long start, NJS_TEXLIST *tl, long slot, long count);
-long f_8C0BC214(const char *dir, char *name, long n);
-void f_8C0A9CB8(void);
-int f_8C087550(void);
-void f_8C0937F8(NJS_POLYGON_VTX *v, long n, long trans);
-void f_8C0BEA54(long n);
+void movie_add_with_tables(long data, long start, NJS_TEXLIST *tl, long slot, long count);
+long sound_tables_load(const char *dir, char *name, long n);
+void file_slots_clear(void);
+int stage_block4_count(void);
+void draw_flat(NJS_POLYGON_VTX *v, long n, long trans);
+void sound_tables_free(long n);
 void njReleaseTexture(NJS_TEXLIST *tl);
-unsigned long *f_8C0BD75E(char *name);
+unsigned long *file_read(char *name);
 void nuLoadTexture(NJS_TEXLIST *tl);
 
 /* the debug flags: 4 and 8 keep the fighters in place as the stage moves */
-char g_8C12A91C = 0;               /* the layer picked on the debug screen */
-unsigned char g_8C12A91D = 0;
+char g_debug_layer = 0;               /* the layer picked on the debug screen */
+unsigned char g_debug_stage_flags = 0;
 
 /* the effects' textures */
 char *g_8C12A920[4] = { "TAMA1.lz", "WA1.lz", "NIJI1.lz", "TAMA2.lz" };
@@ -1665,9 +1665,9 @@ char *g_8C12A920[4] = { "TAMA1.lz", "WA1.lz", "NIJI1.lz", "TAMA2.lz" };
 /* the file's variables, in the order they have in RAM (8C217E48-8C217F20) */
 NJS_TEXNAME g_8C217E48[4];              /* the effects' textures */
 NJS_TEXINFO g_8C217E78[4];
-unsigned long *g_8C217F08[4];           /* the effects' files */
-unsigned long *g_8C217F18;              /* the stage's data file */
-unsigned long *g_8C217F1C;              /* the file being loaded */
+unsigned long *g_effect_files[4];           /* the effects' files */
+unsigned long *g_stage_file;              /* the stage's data file */
+unsigned long *g_stage_texture_file;              /* the file being loaded */
 
 NJS_TEXLIST g_8C12A930 = { g_8C217E48, 4 };
 
@@ -1681,7 +1681,7 @@ long g_8C12A940 = 0;
 float g_8C12A944[7] = { 0.65f, 0.74000001f, 0.84f, 0.85000003f, 0.9f, 0.97000003f, 1.0f };
 float g_8C12A960[7] = { 0.80000002f, 0.60000003f, 0.7f, 0.40000001f, 0.5f, 1.0f, 1.0f };
 /* the flare's ends: 0-1 the start of its line, 2-3 where it goes, 4-5 the sun */
-long g_8C12A97C[6] = { 320, 180, 480, 240, 1536, -352 };
+long g_flare_kinds[6] = { 320, 180, 480, 240, 1536, -352 };
 
 /* how bright the flare is as the camera moves: -1 takes the mean of the two around it */
 typedef struct {
@@ -1689,14 +1689,14 @@ typedef struct {
     short a;
 } FLAREKEY;
 
-FLAREKEY g_8C12A994[10] = {
+FLAREKEY g_flare_keys[10] = {
     { 0, 0 }, { 320, 0 }, { 466, -1 }, { 655, 219 }, { 671, 25 },
     { 735, 219 }, { 751, 25 }, { 752, 219 }, { 896, -1 }, { 1536, 255 },
 };
 long g_8C12A9BC = 9;
 
 /* the debug screen's background: a quad over the whole screen */
-void f_8C087BE8(void)
+void debug_stage_background(void)
 {
     NJS_POLYGON_VTX v[4];
 
@@ -1724,144 +1724,144 @@ void f_8C087BE8(void)
 }
 
 /* keep a fighter where it is on the screen while the debug screen moves the stage */
-void f_8C087CAA(FIGHTER *o)
+void debug_follow_stage(FIGHTER *o)
 {
     HELD *p;
     long l0;
 
-    if (o->l220 & 0x8300) {
-        if (g_8C12A91D & 4) {
-            o->w0 -= g_8C27CAD2;
-            o->w18 = o->w0;
-            o->w60 = o->w0;
-            o->w10 = o->w0;
-            o->w14 = o->w0;
+    if (o->id & 0x8300) {
+        if (g_debug_stage_flags & 4) {
+            o->x -= g_8C27CAD2;
+            o->cam_x = o->x;
+            o->base_x = o->x;
+            o->last_x = o->x;
+            o->motion_x = o->x;
         }
-    } else if (o->l220 & 0x40000) {
-        p = o->p1500;
-        if (g_8C12A91D & 8) {
-            o->w0 -= g_8C27CAD2;
-            o->w18 = o->w0;
-            o->w60 = o->w0;
-            o->w10 = o->w0;
-            o->w14 = o->w0;
+    } else if (o->id & 0x40000) {
+        p = o->own_task;
+        if (g_debug_stage_flags & 8) {
+            o->x -= g_8C27CAD2;
+            o->cam_x = o->x;
+            o->base_x = o->x;
+            o->last_x = o->x;
+            o->motion_x = o->x;
         }
-    } else if (g_8C12A91D & 8) {
+    } else if (g_debug_stage_flags & 8) {
         if (!(o->b1080 & 128)) {
-            p = o->p1500;
+            p = o->own_task;
             if (p->w32) {
-                o->w0 -= g_8C27CAD2;
-                o->w18 = o->w0;
-                o->w60 = o->w0;
-                o->w10 = o->w0;
-                o->w14 = o->w0;
+                o->x -= g_8C27CAD2;
+                o->cam_x = o->x;
+                o->base_x = o->x;
+                o->last_x = o->x;
+                o->motion_x = o->x;
             }
         }
     }
 }
 
 /* the director's task while running: open the debug screen with a button */
-void f_8C087DD4(TASK *t)
+void debug_stage_run(TASK *t)
 {
     unsigned long b;
 
     njSetBackColor(0, 0xFFFF00, 0);
-    b = f_8C07A52A(0, 2);
-    f_8C0B9354();
+    b = pad_read_board(0, 2);
+    debug_stage_select();
     if (b & 0x3F00) {
-        f_8C060B48();
-        f_8C07A156("STAGE DEBUG");
-        f_8C079B32(f_8C087E48, t);
+        movies_clear();
+        scene_set_name("STAGE DEBUG");
+        task_set(debug_stage_start, t);
     }
 }
 
 /* the debug screen: reset the scheduler and the sprites, start the director */
-void f_8C087E48(TASK *t)
+void debug_stage_start(TASK *t)
 {
-    f_8C095854();
-    f_8C079850();
-    f_8C0A0906();
-    f_8C0A9C54();
+    players_give_records();
+    tasks_clear();
+    sounds_cut_all();
+    file_slots_close();
     g_8C12A93C = 0;
     g_8C12A93D = 0;
-    f_8C060FF2();
-    f_8C061084(1, 5, 3.0f, 0.01f);
-    f_8C061084(6, 100, 15.0f, 0.01f);
-    f_8C061084(256, 300, 2.6f, 0.0001f);
-    f_8C0DB690();
-    f_8C079918(f_8C087F86, "Stage Director", 15, 4, 0)->work;
-    f_8C07A156("STAGE DEBUG");
-    f_8C079B32(f_8C087F40, t);
+    clips_reset();
+    clip_sprites_depth(1, 5, 3.0f, 0.01f);
+    clip_sprites_depth(6, 100, 15.0f, 0.01f);
+    clip_sprites_depth(256, 300, 2.6f, 0.0001f);
+    camera_center();
+    task_start(debug_stage_director, "Stage Director", 15, 4, 0)->work;
+    scene_set_name("STAGE DEBUG");
+    task_set(debug_stage_wait, t);
 }
 
 /* wait until the debug screen is left */
-void f_8C087F40(TASK *t)
+void debug_stage_wait(TASK *t)
 {
     if (g_8C12A93D) {
-        f_8C079B32(f_8C087F6C, t);
+        task_set(debug_stage_end, t);
     }
 }
 
 /* leave the debug screen */
-void f_8C087F6C(TASK *t)
+void debug_stage_end(TASK *t)
 {
-    f_8C0880B8();
-    f_8C079B50(t);
+    stage_stop();
+    task_rewind(t);
 }
 
 /* the director: load the stage set by the menu, then run it */
-void f_8C087F86(TASK *t)
+void debug_stage_director(TASK *t)
 {
     switch (g_8C12A93C) {
     case 0:
-        g_8C2179A0.b0 = g_8C2179A0.b1;
-        g_8C217E44 = 0;
+        g_stage.b0 = g_stage.b1;
+        g_stage_load_step = 0;
         g_8C12A93C++;
     case 1:
-        if (f_8C0886AC()) {
+        if (stage_load()) {
             g_8C12A93C++;
         }
         break;
     case 2:
-        f_8C0859A4();
-        f_8C079B32(f_8C088010, t);
+        stage_start();
+        task_set(debug_stage_frame, t);
         break;
     }
 }
 
 /* a frame of the debug screen: its menu, then the camera's frame in red */
-void f_8C088010(TASK *t)
+void debug_stage_frame(TASK *t)
 {
     float v[10];
 
-    f_8C0880F8();
-    f_8C0DB580();
-    v[0] = g_8C27CAA8.x0;
+    debug_stage_menu();
+    camera_edges();
+    v[0] = g_camera.x0;
     v[2] = v[0];
-    v[4] = g_8C27CAA8.x1;
+    v[4] = g_camera.x1;
     v[6] = v[4];
     v[8] = v[0];
-    v[1] = g_8C27CAA8.y0;
-    v[3] = g_8C27CAA8.y1;
+    v[1] = g_camera.y0;
+    v[3] = g_camera.y1;
     v[5] = v[3];
     v[7] = v[1];
     v[9] = v[1];
-    f_8C093654(1.0f, 0xFF0000, 0, v, 3.0f, 5);
+    draw_line_strip(1.0f, 0xFF0000, 0, v, 3.0f, 5);
 }
 
 /* stop the stage */
-void f_8C0880B8(void)
+void stage_stop(void)
 {
-    f_8C079850();
-    f_8C0A0906();
-    f_8C0A2038();
-    f_8C0A9C54();
-    f_8C060E54();
-    f_8C08900C();
+    tasks_clear();
+    sounds_cut_all();
+    music_stop();
+    file_slots_close();
+    movies_free();
+    stage_free();
 }
 
 /* the debug screen's menu: move the camera, switch layers, move the 3D camera */
-void f_8C0880F8(void)
+void debug_stage_menu(void)
 {
     long i;
     short s138;
@@ -1871,144 +1871,144 @@ void f_8C0880F8(void)
     long sel;
 
     page = 0;
-    if (g_8C18929C[0] & 0x20000000) {
+    if (g_debug_pad[0] & 0x20000000) {
         page = 1;
         sel = 0;
     }
-    if (g_8C18929C[0] & 0x08000000) {
+    if (g_debug_pad[0] & 0x08000000) {
         page = 2;
         sel = 1;
     }
-    if (g_8C18929C[0] & 64) {
+    if (g_debug_pad[0] & 64) {
         page = 3;
     }
     d = 1;
-    if (g_8C18929C[0] & 0x40000000) {
+    if (g_debug_pad[0] & 0x40000000) {
         d = 8;
     }
-    if (g_8C18929C[0] & 0x80000000) {
+    if (g_debug_pad[0] & 0x80000000) {
         d = 16;
     }
-    if (g_8C18929C[1] & 1) {
+    if (g_debug_pad[1] & 1) {
         d = 32;
     }
-    if (g_8C18929C[1] & 2) {
+    if (g_debug_pad[1] & 2) {
         d = 48;
     }
-    if (g_8C18929C[1] & 4) {
+    if (g_debug_pad[1] & 4) {
         d = 52;
     }
-    if (g_8C18929C[6] & 256) {
-        g_8C12B080 ^= 1;
-        g_8C12B080 &= 1;
+    if (g_debug_pad[6] & 256) {
+        g_draw_with_depth ^= 1;
+        g_draw_with_depth &= 1;
     }
     switch (page) {
     case 0:
-        if (g_8C18929C[2] & 0x40000) {
-            g_8C27CAA8.y -= d;
+        if (g_debug_pad[2] & 0x40000) {
+            g_camera.y -= d;
         }
-        if (g_8C18929C[2] & 0x20000) {
-            g_8C27CAA8.y += d;
+        if (g_debug_pad[2] & 0x20000) {
+            g_camera.y += d;
         }
-        if (g_8C18929C[2] & 0x10000) {
-            g_8C27CAA8.x -= d;
+        if (g_debug_pad[2] & 0x10000) {
+            g_camera.x -= d;
         }
-        if (g_8C18929C[2] & 0x8000) {
-            g_8C27CAA8.x += d;
+        if (g_debug_pad[2] & 0x8000) {
+            g_camera.x += d;
         }
-        if (g_8C27CAA8.zoom * 640.0f >= g_8C2179A0.w) {
-            g_8C27CAA8.zoom = g_8C2179A0.w / 640;
+        if (g_camera.zoom * 640.0f >= g_stage.w) {
+            g_camera.zoom = g_stage.w / 640;
         }
-        if (g_8C27CAA8.zoom * 480.0f >= g_8C2179A0.h) {
-            g_8C27CAA8.zoom = g_8C2179A0.h / 480;
+        if (g_camera.zoom * 480.0f >= g_stage.h) {
+            g_camera.zoom = g_stage.h / 480;
         }
-        if (g_8C27CAA8.x <= 0) {
-            g_8C27CAA8.x = 0;
+        if (g_camera.x <= 0) {
+            g_camera.x = 0;
         }
-        if (g_8C27CAA8.x >= g_8C2179A0.w - 640) {
-            g_8C27CAA8.x = g_8C2179A0.w - 640;
+        if (g_camera.x >= g_stage.w - 640) {
+            g_camera.x = g_stage.w - 640;
         }
-        if (g_8C27CAA8.y <= 0) {
-            g_8C27CAA8.y = 0;
+        if (g_camera.y <= 0) {
+            g_camera.y = 0;
         }
-        if (g_8C27CAA8.y >= g_8C2179A0.h - 480) {
-            g_8C27CAA8.y = g_8C2179A0.h - 480;
+        if (g_camera.y >= g_stage.h - 480) {
+            g_camera.y = g_stage.h - 480;
         }
-        f_8C0DB580();
+        camera_edges();
         break;
     case 1:
     case 2:
-        if (g_8C18929C[7] & 0x40000) {
-            if (--g_8C12A91C < 0) {
-                g_8C12A91C = g_8C217D1C - 1;
+        if (g_debug_pad[7] & 0x40000) {
+            if (--g_debug_layer < 0) {
+                g_debug_layer = g_stage_layers_count - 1;
             }
         }
-        if (g_8C18929C[7] & 0x20000) {
-            g_8C12A91C++;
-            if (g_8C12A91C >= g_8C217D1C) {
-                g_8C12A91C = 0;
+        if (g_debug_pad[7] & 0x20000) {
+            g_debug_layer++;
+            if (g_debug_layer >= g_stage_layers_count) {
+                g_debug_layer = 0;
             }
         }
-        if (g_8C18929C[7] & 0x10000) {
-            g_8C217D1D[g_8C12A91C][sel] ^= 1;
+        if (g_debug_pad[7] & 0x10000) {
+            g_8C217D1D[g_debug_layer][sel] ^= 1;
         }
-        if (g_8C18929C[7] & 0x8000) {
-            g_8C217D1D[g_8C12A91C][sel] ^= 1;
+        if (g_debug_pad[7] & 0x8000) {
+            g_8C217D1D[g_debug_layer][sel] ^= 1;
         }
         if (sel == 0) {
-            f_8C0C8774(5, 4, "PANEL");
+            fixed_font_print(5, 4, "PANEL");
         } else {
-            f_8C0C8774(5, 4, "ACTER");
+            fixed_font_print(5, 4, "ACTER");
         }
-        for (i = 0; i < g_8C217D1C; i++) {
-            if (g_8C12A91C == i) {
-                f_8C0C8758(0xFFFF0000);
+        for (i = 0; i < g_stage_layers_count; i++) {
+            if (g_debug_layer == i) {
+                fixed_font_color(0xFFFF0000);
             } else {
-                f_8C0C8758(-1);
+                fixed_font_color(-1);
             }
             if (g_8C217D1D[i][sel] & 1) {
-                f_8C0C8774(5, i + 5, "LAYER%02d:OFF", i);
+                fixed_font_print(5, i + 5, "LAYER%02d:OFF", i);
             } else {
-                f_8C0C8774(5, i + 5, "LAYER%02d:ON", i);
+                fixed_font_print(5, i + 5, "LAYER%02d:ON", i);
             }
         }
-        f_8C0C8758(-1);
-        f_8C0C8774(5, i + 5, "ACTER:%d", g_8C2179D4);
+        fixed_font_color(-1);
+        fixed_font_print(5, i + 5, "ACTER:%d", g_8C2179D4);
         break;
     case 3:
-        if (g_8C18929C[2] & 0x40000) {
+        if (g_debug_pad[2] & 0x40000) {
             g_8C131A9C -= d;
         }
-        if (g_8C18929C[2] & 0x20000) {
+        if (g_debug_pad[2] & 0x20000) {
             g_8C131A9C += d;
         }
-        if (g_8C18929C[2] & 0x10000) {
+        if (g_debug_pad[2] & 0x10000) {
             g_8C131A98 -= d;
         }
-        if (g_8C18929C[2] & 0x8000) {
+        if (g_debug_pad[2] & 0x8000) {
             g_8C131A98 += d;
         }
-        if (g_8C18929C[2] & 2048) {
+        if (g_debug_pad[2] & 2048) {
             g_8C131AA0 -= d * 10;
         }
-        if (g_8C18929C[2] & 16384) {
+        if (g_debug_pad[2] & 16384) {
             g_8C131AA0 += d * 10;
         }
-        if (g_8C18929C[1] & 256) {
+        if (g_debug_pad[1] & 256) {
             g_8C131A98 = 320.0f;
             g_8C131A9C = 240.0f;
             g_8C131AA0 = 540.0f;
         }
-        f_8C0C8774(5, 4, "CAMERA");
-        sprintf(buf, "%d-%d", g_8C27CAA8.x, g_8C27CAA8.y);
-        f_8C0C8774(5, 5, buf);
+        fixed_font_print(5, 4, "CAMERA");
+        sprintf(buf, "%d-%d", g_camera.x, g_camera.y);
+        fixed_font_print(5, 5, buf);
         break;
     }
 }
 
 /* load the stage, a step a frame: its data, its textures and palette, the effects' textures,
  * its sounds. 1 when done */
-short f_8C0886AC(void)
+short stage_load(void)
 {
     char name[32];
     long i;
@@ -2022,17 +2022,17 @@ short f_8C0886AC(void)
     long n;
 
     n = 0;
-    switch (g_8C217E44) {
+    switch (g_stage_load_step) {
     case 0:
-        sprintf(name, "ST_%02X_DT.pk", g_8C2179A0.b0);
-        g_8C217F18 = f_8C0E9498(name, 254, 13200);
-        g_8C217E44++;
+        sprintf(name, "ST_%02X_DT.pk", g_stage.b0);
+        g_stage_file = behind_read(name, 254, 13200);
+        g_stage_load_step++;
         break;
     case 1:
-        if (f_8C0E9478() != 1) {
+        if (behind_is_done() != 1) {
             break;
         }
-        base = g_8C217F18;
+        base = g_stage_file;
         count = *base;
         for (i = 0; i < count; i++) {
             entry = (base + i)[1];
@@ -2040,40 +2040,40 @@ short f_8C0886AC(void)
             off = entry & 0xFFFFFF;
             switch (kind) {
             case 0:
-                g_8C2179A0.data = (unsigned char *)base + off;
+                g_stage.data = (unsigned char *)base + off;
                 break;
             case 1:
-                g_8C2179A0.mdata = (unsigned char *)base + off;
+                g_stage.mdata = (unsigned char *)base + off;
                 break;
             case 2:
-                g_8C2179A0.p32 = (unsigned char *)base + off;
+                g_stage.p32 = (unsigned char *)base + off;
                 break;
                 break;      /* a second break in SNK's source: no code, but SHC's registers move on */
             case 3:
-                f_8C060D00((long)base, 3, &g_8C12A914, 1, 256);
+                movie_add_with_tables((long)base, 3, &g_stage_textures, 1, 256);
                 break;
             default:
                 break;
             }
         }
-        g_8C217E44++;
+        g_stage_load_step++;
         break;
     case 2:
-        sprintf(name, "ST_%02X_GP.lz", g_8C2179A0.b0);
-        g_8C217F1C = f_8C0E9498(name, 254, 13200);
-        g_8C217E44++;
+        sprintf(name, "ST_%02X_GP.lz", g_stage.b0);
+        g_stage_texture_file = behind_read(name, 254, 13200);
+        g_stage_load_step++;
         break;
     case 3:
-        if (f_8C0E9478() != 1) {
+        if (behind_is_done() != 1) {
             break;
         }
-        p = g_8C217F1C;
-        g_8C217F1C = f_8C0EBEEC(p);
-        f_8C0BEB70(&p);
-        g_8C217E44++;
+        p = g_stage_texture_file;
+        g_stage_texture_file = unpack_lz(p);
+        free_and_clear(&p);
+        g_stage_load_step++;
         break;
     case 4:
-        base = g_8C217F1C;
+        base = g_stage_texture_file;
         count = *base;
         entry = base[1];
         kind = (entry >> 24) & 255;
@@ -2090,33 +2090,33 @@ short f_8C0886AC(void)
             njSetTextureName(&g_8C217B2C[n], &g_8C217A0C[n], i + 32, 0x40800000);
             n++;
         }
-        g_8C12A914.nbTexture = f_8C087550();
-        f_8C091F22(&g_8C12A914);
-        g_8C217E44++;
+        g_stage_textures.nbTexture = stage_block4_count();
+        texture_queue_add(&g_stage_textures);
+        g_stage_load_step++;
         break;
     case 5:
-        if (!f_8C091E82()) {
+        if (!textures_are_loaded()) {
             break;
         }
-        f_8C0BEB70(&g_8C217F1C);
-        g_8C217E44++;
+        free_and_clear(&g_stage_texture_file);
+        g_stage_load_step++;
         break;
     case 6:
         sprintf(name, "ST_EFF_GP.lz");
-        g_8C217F1C = f_8C0E9498(name, 254, 13200);
-        g_8C217E44++;
+        g_stage_texture_file = behind_read(name, 254, 13200);
+        g_stage_load_step++;
         break;
     case 7:
-        if (f_8C0E9478() != 1) {
+        if (behind_is_done() != 1) {
             break;
         }
-        p = g_8C217F1C;
-        g_8C217F1C = f_8C0EBEEC(p);
-        f_8C0BEB70(&p);
-        g_8C217E44++;
+        p = g_stage_texture_file;
+        g_stage_texture_file = unpack_lz(p);
+        free_and_clear(&p);
+        g_stage_load_step++;
         break;
     case 8:
-        base = g_8C217F1C;
+        base = g_stage_texture_file;
         count = *base;
         for (i = 0; i < count; i++) {
             entry = (base + i)[1];
@@ -2127,21 +2127,21 @@ short f_8C0886AC(void)
             njSetTextureName(&g_8C217E48[i], &g_8C217E78[i], i + 160, 0x40800000);
         }
         g_8C12A930.nbTexture = 4;
-        f_8C091F22(&g_8C12A930);
-        g_8C217E44++;
+        texture_queue_add(&g_8C12A930);
+        g_stage_load_step++;
         break;
     case 9:
-        if (!f_8C091E82()) {
+        if (!textures_are_loaded()) {
             break;
         }
-        f_8C0BEB70(&g_8C217F1C);
-        g_8C217E44++;
+        free_and_clear(&g_stage_texture_file);
+        g_stage_load_step++;
         break;
     case 10:
-        sprintf(name, "ST%02x_SE", g_8C2179A0.b0);
-        if (f_8C0BC214("", name, 2)) {
-            g_8C217E44++;
-            f_8C0A9CB8();
+        sprintf(name, "ST%02x_SE", g_stage.b0);
+        if (sound_tables_load("", name, 2)) {
+            g_stage_load_step++;
+            file_slots_clear();
         }
         break;
     case 11:
@@ -2151,7 +2151,7 @@ short f_8C0886AC(void)
 }
 
 /* load stage k all at once */
-long f_8C088C24(long k)
+long stage_load_at_once(long k)
 {
     char name[64];
     long i;
@@ -2164,8 +2164,8 @@ long f_8C088C24(long k)
     unsigned long *p;
 
     sprintf(name, "ST_%02X_DT.pk", k);
-    g_8C217F18 = f_8C0BD75E(name);
-    base = g_8C217F18;
+    g_stage_file = file_read(name);
+    base = g_stage_file;
     count = *base;
     for (i = 0; i < count; i++) {
         entry = (base + i)[1];
@@ -2173,36 +2173,36 @@ long f_8C088C24(long k)
         off = entry & 0xFFFFFF;
         switch (kind) {
         case 0:
-            g_8C2179A0.data = (unsigned char *)base + off;
+            g_stage.data = (unsigned char *)base + off;
             break;
         case 1:
-            g_8C2179A0.mdata = (unsigned char *)base + off;
+            g_stage.mdata = (unsigned char *)base + off;
             break;
         case 2:
-            g_8C2179A0.p32 = (unsigned char *)base + off;
+            g_stage.p32 = (unsigned char *)base + off;
             break;
             break;          /* the same second break */
         case 3:
-            f_8C060D00((long)base, 3, &g_8C12A914, 1, 256);
+            movie_add_with_tables((long)base, 3, &g_stage_textures, 1, 256);
             break;
         default:
             break;
         }
     }
     sprintf(name, "ST_%02X_GP.lz", k);
-    p = f_8C0BD75E(name);
-    g_8C217F1C = f_8C0EBEEC(p);
-    f_8C0BEB70(&p);
+    p = file_read(name);
+    g_stage_texture_file = unpack_lz(p);
+    free_and_clear(&p);
     for (i = 0; i < sizeof(g_8C12A920) / sizeof(g_8C12A920[0]); i++) {
-        p = f_8C0BD75E(g_8C12A920[i]);
-        g_8C217F08[i] = f_8C0EBEEC(p);
-        f_8C0BEB70(&p);
+        p = file_read(g_8C12A920[i]);
+        g_effect_files[i] = unpack_lz(p);
+        free_and_clear(&p);
     }
     return 1;
 }
 
-/* set up the textures loaded by f_8C088C24 */
-long f_8C088DC2(void)
+/* set up the textures loaded by stage_load_at_once */
+long stage_textures_set(void)
 {
     long l36;
     TSIZE ts;
@@ -2216,34 +2216,34 @@ long f_8C088DC2(void)
     unsigned long kind;
 
     n = 0;
-    base = g_8C217F1C;
+    base = g_stage_texture_file;
     count = *base;
     for (i = 1; i < count; i++) {
         entry = (base + i)[1];
         kind = (entry >> 24) & 255;
         off = entry & 0xFFFFFF;
         g_8C2179EC[n] = (unsigned char *)base + off;
-        f_8C08796C(&ts, n);
+        stage_texture_size(&ts, n);
         njSetTextureInfo(&g_8C217A0C[n], g_8C2179EC[n], 0, 0, 0);
         njSetTextureName(&g_8C217B2C[n], &g_8C217A0C[n], i + 32, 0x40800000);
         n++;
     }
-    g_8C12A914.nbTexture = f_8C087550();
-    nuLoadTexture(&g_8C12A914);
-    for (i = 0; i < sizeof(g_8C217F08) / sizeof(g_8C217F08[0]); i++) {
-        njSetTextureInfo(&g_8C217E78[i], g_8C217F08[i], 0, 0, 0);
+    g_stage_textures.nbTexture = stage_block4_count();
+    nuLoadTexture(&g_stage_textures);
+    for (i = 0; i < sizeof(g_effect_files) / sizeof(g_effect_files[0]); i++) {
+        njSetTextureInfo(&g_8C217E78[i], g_effect_files[i], 0, 0, 0);
         njSetTextureName(&g_8C217E48[i], &g_8C217E78[i], i + 160, 0x40800000);
     }
     g_8C12A930.nbTexture = 4;
     nuLoadTexture(&g_8C12A930);
-    for (i = 0; i < sizeof(g_8C217F08) / sizeof(g_8C217F08[0]); i++) {
-        f_8C0BEB70(&g_8C217F08[i]);
+    for (i = 0; i < sizeof(g_effect_files) / sizeof(g_effect_files[0]); i++) {
+        free_and_clear(&g_effect_files[i]);
     }
     return 1;
 }
 
 /* the stage's palette, from the texture file */
-long f_8C088FA0(void)
+long stage_palette_set(void)
 {
     long l28;
     long l24;
@@ -2254,7 +2254,7 @@ long f_8C088FA0(void)
     unsigned long off;
     unsigned char *p;
 
-    base = g_8C217F1C;
+    base = g_stage_texture_file;
     count = *base;
     entry = base[1];
     kind = (entry >> 24) & 255;
@@ -2266,26 +2266,26 @@ long f_8C088FA0(void)
 }
 
 /* free the stage's files and textures */
-void f_8C08900C(void)
+void stage_free(void)
 {
     unsigned long i;
 
-    for (i = 0; i < sizeof(g_8C217F08) / sizeof(g_8C217F08[0]); i++) {
-        f_8C0BEB70(&g_8C217F08[i]);
+    for (i = 0; i < sizeof(g_effect_files) / sizeof(g_effect_files[0]); i++) {
+        free_and_clear(&g_effect_files[i]);
     }
-    f_8C0BEB70(&g_8C217F1C);
-    f_8C0BEB70(&g_8C217F18);
-    g_8C217F18 = 0;
-    g_8C2179A0.data = 0;
-    g_8C2179A0.mdata = 0;
-    g_8C2179A0.p32 = 0;
-    f_8C0BEA54(2);
-    njReleaseTexture(&g_8C12A914);
+    free_and_clear(&g_stage_texture_file);
+    free_and_clear(&g_stage_file);
+    g_stage_file = 0;
+    g_stage.data = 0;
+    g_stage.mdata = 0;
+    g_stage.p32 = 0;
+    sound_tables_free(2);
+    njReleaseTexture(&g_stage_textures);
     njReleaseTexture(&g_8C12A930);
 }
 
 /* a quad of four colours */
-void f_8C0890A8(long x, long y, long w, long h, float z, unsigned long c0, unsigned long c1,
+void draw_gradient(long x, long y, long w, long h, float z, unsigned long c0, unsigned long c1,
                 unsigned long c2, unsigned long c3)
 {
     NJS_POLYGON_VTX v[4];
@@ -2306,11 +2306,11 @@ void f_8C0890A8(long x, long y, long w, long h, float z, unsigned long c0, unsig
     v[3].y = y + h;
     v[3].z = z;
     v[3].col = c3;
-    f_8C0937F8(v, 4, 1);
+    draw_flat(v, 4, 1);
 }
 
 /* the lens flare's task */
-void f_8C089194(TASK *t)
+void lens_flare_task(TASK *t)
 {
     long i;
     char unk292[908];
@@ -2345,21 +2345,21 @@ void f_8C089194(TASK *t)
     unsigned long col;
 
     z = 11.8000002f;
-    if (g_8C2179C4.flags & 2) {
+    if (g_stage_state.flags & 2) {
         return;
     }
-    x0 = g_8C12A97C[4];
-    y0 = g_8C12A97C[5];
-    px = (float)(g_8C12A97C[2] - g_8C12A97C[0]) * (g_8C27CAA8.x0 / 896.0f) + (g_8C27CAA8.x0 + g_8C12A97C[0]);
-    py = (float)(g_8C12A97C[3] - g_8C12A97C[1]) * (g_8C27CAA8.x0 / 896.0f) + (g_8C27CAA8.y0 + g_8C12A97C[1]);
+    x0 = g_flare_kinds[4];
+    y0 = g_flare_kinds[5];
+    px = (float)(g_flare_kinds[2] - g_flare_kinds[0]) * (g_camera.x0 / 896.0f) + (g_camera.x0 + g_flare_kinds[0]);
+    py = (float)(g_flare_kinds[3] - g_flare_kinds[1]) * (g_camera.x0 / 896.0f) + (g_camera.y0 + g_flare_kinds[1]);
     for (i = 1; i < 10; i++) {
-        if (g_8C27CAA8.x <= g_8C12A994[i].x) {
-            f = (float)(g_8C27CAA8.x - g_8C12A994[i - 1].x) /
-                (float)(g_8C12A994[i].x - g_8C12A994[i - 1].x);
-            if (g_8C12A994[i].a < 0) {
-                a = ((g_8C12A994 + 1)[i].a - g_8C12A994[i - 1].a) * f + g_8C12A994[i - 1].a;
+        if (g_camera.x <= g_flare_keys[i].x) {
+            f = (float)(g_camera.x - g_flare_keys[i - 1].x) /
+                (float)(g_flare_keys[i].x - g_flare_keys[i - 1].x);
+            if (g_flare_keys[i].a < 0) {
+                a = ((g_flare_keys + 1)[i].a - g_flare_keys[i - 1].a) * f + g_flare_keys[i - 1].a;
             } else {
-                a = g_8C12A994[i].a;
+                a = g_flare_keys[i].a;
             }
             break;
         }
@@ -2420,27 +2420,27 @@ void f_8C089194(TASK *t)
         vp->col = col;
         vp->ocol = 0;
         njSetTextureNum(tex[i]);
-        f_8C0932D8(v, 4, 1, 0);
+        draw_textured(v, 4, 1, 0);
     }
 }
 
 /* the snow's falling flakes: move them, put them back on top when they reach the bottom */
-void f_8C089708(TASK *t)
+void snow_task(TASK *t)
 {
     long i;
     SNOW *w;
     FLAKE *f;
 
     w = t->work;
-    if (g_8C2179C4.flags & 2) {
+    if (g_stage_state.flags & 2) {
         return;
     }
     for (i = 0; i < 50; i++) {
         f = &w->f[i];
-        if (!(g_8C2179C4.flags & 32)) {
+        if (!(g_stage_state.flags & 32)) {
             f->y += f->dy;
             if (f->y >= 704.0f) {
-                f->y = g_8C27CAA8.y0;
+                f->y = g_camera.y0;
                 f->x = rand() * (1390.0f / 32768.0f);
                 if ((long)(rand() * (5.0f / 32768.0f)) & 1) {
                     f->z = 2.6f;
@@ -2450,15 +2450,15 @@ void f_8C089708(TASK *t)
             }
         }
         if (f->z == 11.8000002f) {
-            f_8C0890A8(f->x, f->y, 1, 10, f->z, 0x20FFFFFF, 0x80FFFFFF, 0x20FFFFFF, 0x80FFFFFF);
+            draw_gradient(f->x, f->y, 1, 10, f->z, 0x20FFFFFF, 0x80FFFFFF, 0x20FFFFFF, 0x80FFFFFF);
         } else {
-            f_8C0890A8(f->x, f->y, 1, 10, f->z, 0x10FFFFFF, 0x30FFFFFF, 0x10FFFFFF, 0x30FFFFFF);
+            draw_gradient(f->x, f->y, 1, 10, f->z, 0x10FFFFFF, 0x30FFFFFF, 0x10FFFFFF, 0x30FFFFFF);
         }
     }
 }
 
 /* scatter the snow's flakes */
-void f_8C089876(SNOW *w)
+void snow_scatter(SNOW *w)
 {
     long i;
     FLAKE *f;
@@ -2477,14 +2477,14 @@ void f_8C089876(SNOW *w)
 }
 
 /* the snowstorm's task: a wind that changes now and then, and flakes of three sizes */
-void f_8C089950(TASK *t)
+void snowstorm_task(TASK *t)
 {
     long i;
     STORM *w;
     FLAKE *f;
 
     w = t->work;
-    if (g_8C2179C4.flags & 2) {
+    if (g_stage_state.flags & 2) {
         return;
     }
     if (!w->timer--) {
@@ -2493,13 +2493,13 @@ void f_8C089950(TASK *t)
     }
     for (i = 0; i < 100; i++) {
         f = &w->f[i];
-        if (!(g_8C2179C4.flags & 32)) {
+        if (!(g_stage_state.flags & 32)) {
             f->y += f->dy;
             f->x += w->wind;
             if (i >= 70) {
                 if (f->y >= 704.0f || f->x < 0.0f) {
-                    f->y = g_8C27CAA8.y0 + rand() * (480.0f / 32768.0f);
-                    f->x = g_8C27CAA8.x1 + rand() * (160.0f / 32768.0f);
+                    f->y = g_camera.y0 + rand() * (480.0f / 32768.0f);
+                    f->x = g_camera.x1 + rand() * (160.0f / 32768.0f);
                     if ((long)(rand() * (5.0f / 32768.0f)) & 1) {
                         f->z = 2.6f;
                     } else {
@@ -2507,7 +2507,7 @@ void f_8C089950(TASK *t)
                     }
                 }
             } else if (f->y >= 704.0f || f->x < 0.0f || f->x > 1536.0f) {
-                f->y = g_8C27CAA8.y0;
+                f->y = g_camera.y0;
                 f->x = rand() * (1536.0f / 32768.0f);
                 if ((long)(rand() * (5.0f / 32768.0f)) & 1) {
                     f->z = 2.6f;
@@ -2518,23 +2518,23 @@ void f_8C089950(TASK *t)
         }
         switch (f->b16) {
         case 0:
-            f_8C0890A8(f->x, f->y, 1, 1, f->z, -1, -1, -1, -1);
+            draw_gradient(f->x, f->y, 1, 1, f->z, -1, -1, -1, -1);
             break;
         case 1:
-            f_8C0890A8(f->x, f->y, 2, 2, f->z, -1, -1, -1, -1);
+            draw_gradient(f->x, f->y, 2, 2, f->z, -1, -1, -1, -1);
             break;
         case 2:
-            f_8C0890A8(f->x, f->y, 2, 2, f->z, -1, -1, -1, -1);
+            draw_gradient(f->x, f->y, 2, 2, f->z, -1, -1, -1, -1);
             break;
         default:
-            f_8C0890A8(f->x, f->y, 1, 1, f->z, -1, -1, -1, -1);
+            draw_gradient(f->x, f->y, 1, 1, f->z, -1, -1, -1, -1);
             break;
         }
     }
 }
 
 /* scatter the snowstorm's flakes */
-void f_8C089C5A(STORM *w)
+void snowstorm_scatter(STORM *w)
 {
     long i;
     FLAKE *f;

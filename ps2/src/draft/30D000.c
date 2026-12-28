@@ -49,7 +49,7 @@ typedef struct N_30D300 {
     s32 kBC;
 } N_30D300;
 
-extern f32 D_009BD9C0;
+extern f32 g_fade_level;
 extern s32 D_01D11DF0;
 extern s32 D_01D21E08;
 extern s32 D_01D21E10;
@@ -58,71 +58,71 @@ extern s32 D_01D21E28;
 extern s32 D_01D21E30;
 extern s32 D_01D31E60;
 extern s32 D_01D31E68;
-extern s8 D_01D347A0;
+extern s8 g_scene3d_lists;
 extern u16 D_01D21E40;
 extern u16 scene;
-extern u8 D_009BD9C8;
+extern u8 g_fade_flags;
 extern u8 D_009CB286;
-extern u8 D_009E9738;
+extern u8 g_paused;
 extern u8 D_01D21E38;
 extern u8 game_mode;
 extern void *D_01D34778;
 
 extern s32 order_select_load(void);
-extern void func_003098C0(void);
-extern void func_0030AA00(s8 *);
-extern void func_0030B230(s8 *);
-extern void func_0030B260(void);
-extern void func_0030BF00(s32 *);
-extern void func_0030C780(s8 *);
-extern void func_0030D2B0(s8 *);
-extern void func_0030D300(s32, N_30D300 *, s32);
-extern void func_0030D3D0(s32, s8 *);
-extern void func_0030D4A0(s32);
-extern void func_0030D4F0(void);
-extern void func_0030D500(void);
-extern void func_0030D630(void);
-extern void func_0030D680(void);
-extern void func_0031F0A0(f32 fp);
+extern void scene3d_textures_send_fixed(void);
+extern void scene3d_scenes_draw(s8 *);
+extern void scene3d_matrices(s8 *);
+extern void scene3d_camera(void);
+extern void scene3d_skins_frame(s32 *);
+extern void scene3d_uv_move(s8 *);
+extern void scene3d_uv_move_frame(s8 *);
+extern void scene3d_tree_hide(s32, N_30D300 *, s32);
+extern void scene3d_event_end(s32, s8 *);
+extern void scene3d_animate(s32);
+extern void scene3d_draw_ask(void);
+extern void scene3d_frame(void);
+extern void scene3d_moving_show(void);
+extern void scene3d_moving_hide(void);
+extern void gs_registers_default(f32 fp);
 
 /* 0x30D2B0 */
-void func_0030D2B0(s8 *arg0) {
+void scene3d_uv_move_frame(s8 *arg0) {
     s8 *var_s0;
 
     var_s0 = FIELD(arg0, s8 *, 0x18);
     if (var_s0 != NULL) {
         do {
-            func_0030C780(FIELD(var_s0, s8 *, 8));
+            scene3d_uv_move(FIELD(var_s0, s8 *, 8));
             var_s0 = FIELD(var_s0, s8 *, 4);
         } while (var_s0 != NULL);
     }
 }
 
 /* 0x30D300 */
-void func_0030D300(s32 a, N_30D300 *o, s32 c) {
+void scene3d_tree_hide(s32 a, N_30D300 *o, s32 c) {
     o->m->f |= 0x10000000;
     if (o->child) {
-        func_0030D300(a, o->child, c);
+        scene3d_tree_hide(a, o->child, c);
     }
     if (o->next) {
-        func_0030D300(a, o->next, c);
+        scene3d_tree_hide(a, o->next, c);
     }
 }
 
 /* 0x30D3D0 */
-void func_0030D3D0(s32 arg0, s8 *arg1) {
+void scene3d_event_end(s32 arg0, s8 *arg1) {
     FIELD(arg1, s32, 0xC) = (s32)(FIELD(arg1, s32, 0xC) | 0x10000000);
 }
 
 /* 0x30D4F0 */
-void func_0030D4F0(void) {
+void scene3d_draw_ask(void) {
     D_01D11DF0 = 1;
 }
 
 /* 0x30D500 */
-void func_0030D500(void) {
+void scene3d_frame(void) {
     if (D_01D21E40 == 0) {
-        if (D_009E9738 != 0) {
+        if (g_paused != 0) {
             if (D_01D21E38 == 0) {
                 return;
             }
@@ -140,16 +140,16 @@ void func_0030D500(void) {
         D_01D31E60 = 0;
         D_01D21E28 = 0;
         D_01D31E68 = -1;
-        if (D_009E9738 == 0) {
-            func_0030D4A0((s32)&D_01D347A0);
+        if (g_paused == 0) {
+            scene3d_animate((s32)&g_scene3d_lists);
         }
-        func_0030B230(&D_01D347A0);
-        func_0030BF00((s32 *)&D_01D347A0);
-        func_0030B260();
-        func_003098C0();
-        func_0030AA00(&D_01D347A0);
-        if (D_009BD9C8 & 2) {
-            func_0031F0A0(D_009BD9C0);
+        scene3d_matrices(&g_scene3d_lists);
+        scene3d_skins_frame((s32 *)&g_scene3d_lists);
+        scene3d_camera();
+        scene3d_textures_send_fixed();
+        scene3d_scenes_draw(&g_scene3d_lists);
+        if (g_fade_flags & 2) {
+            gs_registers_default(g_fade_level);
         }
         D_01D21E38 |= 0xF0;
         D_01D11DF0 = 0;
@@ -157,7 +157,7 @@ void func_0030D500(void) {
 }
 
 /* 0x30D630 */
-void func_0030D630(void) {
+void scene3d_moving_show(void) {
     void *temp_a1;
     void *temp_a1_2;
     void *var_a3;
@@ -175,7 +175,7 @@ void func_0030D630(void) {
 }
 
 /* 0x30D680 */
-void func_0030D680(void) {
+void scene3d_moving_hide(void) {
     void *temp_a1;
     void *var_a2;
 

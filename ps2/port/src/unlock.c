@@ -27,17 +27,17 @@ u8 *port_gallery(void) { return all(options.gallery, save_gallery, 0xFF); }
 u8 *port_challenges(void) { return all(options.challenges, save_challenges, 1); }
 
 /* the main menu's frame, with "Complete": what the game asks for is earned, or all of it is open from the options */
-extern s32 func_00342940(void);             /* the whole gallery */
+extern s32 gallery_complete(void);             /* the whole gallery */
 int port_complete(void)
 {
-    return ((save_unlock_mask & 0x3FFF) == 0x3FFF && func_00342940()) || (options.hidden && options.bosses && options.gallery && options.challenges);
+    return ((save_unlock_mask & 0x3FFF) == 0x3FFF && gallery_complete()) || (options.hidden && options.bosses && options.gallery && options.challenges);
 }
 
 /* GAME OPTION > GRAPHIC SETTING was for a television: its place, its lines and how sharp the console sent the picture. It is not in the menu,
  * and what a save has of it does not count: the picture is the arcade's. DEMO CUT, that was there too, is STORY SCENES in F1. */
-extern u8 D_009CB280[7];                    /* screen, character, focus, position across and down, demo cut, load type */
+extern u8 g_options_display[7];                    /* screen, character, focus, position across and down, demo cut, load type */
 void port_graphic_setting(void)
 {
-    memset(D_009CB280, 0, 7);
-    D_009CB280[5] = !options.scenes;
+    memset(g_options_display, 0, 7);
+    g_options_display[5] = !options.scenes;
 }

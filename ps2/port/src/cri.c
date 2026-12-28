@@ -213,7 +213,7 @@ static int arcade_effect(const u8 *bank, int n)         /* which one is to be he
     return -1;
 }
 
-int func_001AEF20(int part, const char *name, void *dir, void *work)        /* ADXF_LoadPartitionNw */
+int ADXF_LoadPartitionNw(int part, const char *name, void *dir, void *work)        /* ADXF_LoadPartitionNw */
 {
     u32 size, head[512];
     char path[200];
@@ -227,7 +227,7 @@ int func_001AEF20(int part, const char *name, void *dir, void *work)        /* A
     disc_read(afs_lsn, (afs_count * 8 + 8 + 2047) / 2048, afs);
     return 0;
 }
-int func_001AF940(int part) { return 3; }                                   /* ADXF_GetPtStat: read */
+int ADXF_GetPtStat(int part) { return 3; }                                   /* ADXF_GetPtStat: read */
 
 static int afs_file(u32 n, u32 *lsn, u32 *size)
 {
@@ -235,7 +235,7 @@ static int afs_file(u32 n, u32 *lsn, u32 *size)
     *lsn = afs_lsn + afs[2 + 2 * n] / 2048, *size = afs[3 + 2 * n];
     return 1;
 }
-FILE_AFS *func_001B0348(int part, int n)                                    /* ADXF_OpenAfs */
+FILE_AFS *ADXF_OpenAfs(int part, int n)                                    /* ADXF_OpenAfs */
 {
     int i;
 
@@ -244,7 +244,7 @@ FILE_AFS *func_001B0348(int part, int n)                                    /* A
     files[i].used = 1, files[i].state = 1, files[i].got = 0, files[i].piece = n;
     return &files[i];
 }
-int func_001B0A60(FILE_AFS *f, int sectors, void *to)                       /* ADXF_ReadNw */
+int ADXF_ReadNw(FILE_AFS *f, int sectors, void *to)                       /* ADXF_ReadNw */
 {
     if (!f) return 0;
     disc_read(f->lsn, sectors, to);
@@ -269,9 +269,9 @@ int func_001B0A60(FILE_AFS *f, int sectors, void *to)                       /* A
     }
     return sectors;
 }
-int func_001B1048(FILE_AFS *f) { return f ? (f->size + 2047) / 2048 : 0; }  /* ADXF_GetFsizeSct */
-int func_001B12C0(FILE_AFS *f) { return f ? f->got : 0; }                   /* ADXF_GetNumReadSct */
-int func_001B1328(FILE_AFS *f) { return f ? f->state : 4; }                 /* ADXF_GetStat */
+int ADXF_GetFsizeSct(FILE_AFS *f) { return f ? (f->size + 2047) / 2048 : 0; }  /* ADXF_GetFsizeSct */
+int ADXF_GetNumReadSct(FILE_AFS *f) { return f ? f->got : 0; }                   /* ADXF_GetNumReadSct */
+int ADXF_GetStat(FILE_AFS *f) { return f ? f->state : 4; }                 /* ADXF_GetStat */
 void ADXF_Close(FILE_AFS *f) { if (f) f->used = 0; }
 
 /* ---- the players ---- */
@@ -279,7 +279,7 @@ typedef struct { int used, state, paused, vol, pan[2]; const u8 *data; u8 *own; 
 static PLAYER players[32];
 #define VOICE(p) ((int)((p) - players))
 
-PLAYER *func_001B87B8(int channels, void *work, int size)                   /* ADXT_Create */
+PLAYER *ADXT_Create(int channels, void *work, int size)                   /* ADXT_Create */
 {
     int i;
 
@@ -305,7 +305,7 @@ static void start(PLAYER *p, const u8 *d, u32 size, const u8 *heard, int effect,
     sound_music(VOICE(p), size != 0 && p->own), sound_level(VOICE(p), p->vol, p->pan), sound_pause(VOICE(p), p->paused);
 }
 void sdShotStop(PLAYER *p) { if (p) sound_stop(VOICE(p)), p->state = 0, port_free(p->own), p->own = 0; }       /* ADXT_Stop */
-void func_001BBE20(PLAYER *p, int part, int n)                              /* ADXT_StartAfs */
+void ADXT_StartAfs(PLAYER *p, int part, int n)                              /* ADXT_StartAfs */
 {
     u32 lsn, size;
 
@@ -315,19 +315,19 @@ void func_001BBE20(PLAYER *p, int part, int n)                              /* A
     disc_read(lsn, (size + 2047) / 2048, p->own);
     start(p, p->own, size, 0, -1, 127);
 }
-void func_001BC0E0(PLAYER *p, const u8 *d) { sdShotStop(p), start(p, d, 0, 0, -1, 127); }          /* ADXT_StartMem */
-void func_001BC260(PLAYER *p, const u8 *bank, int n)                        /* ADXT_StartMemIdx: a bank of sounds (.acx) */
+void ADXT_StartMem(PLAYER *p, const u8 *d) { sdShotStop(p), start(p, d, 0, 0, -1, 127); }          /* ADXT_StartMem */
+void ADXT_StartMemIdx(PLAYER *p, const u8 *bank, int n)                        /* ADXT_StartMemIdx: a bank of sounds (.acx) */
 {
     sdShotStop(p);
     if (n < 0 || n >= (int)be32(bank + 4)) { p->state = 5; return; }
     start(p, bank + be32(bank + 8 + 8 * n), be32(bank + 12 + 8 * n), bank == common12 && common ? common + be32(common + 8 + 8 * n) : 0, arcade_effect(bank, n), echo_steps(bank, n));
 }
 int ADXT_GetStat(PLAYER *p) { return p ? p->state : 0; }
-void func_001BB010(PLAYER *p, int on) { if (p) p->paused = on, sound_pause(VOICE(p), on); }            /* ADXT_Pause */
-void func_001B9D68(PLAYER *p, int ch, int pan) { if (p) p->pan[ch & 1] = pan, sound_level(VOICE(p), p->vol, p->pan); }     /* ADXT_SetOutPan */
-void func_001BA088(PLAYER *p, int vol) { if (p) p->vol = vol, sound_level(VOICE(p), vol, p->pan); }             /* ADXT_SetOutVol */
-int func_001BA138(PLAYER *p) { return p ? p->vol : 0; }                     /* ADXT_GetOutVol */
-void func_001BA638(PLAYER *p, int n) { }                                    /* ADXT_SetReloadSct */
+void ADXT_Pause(PLAYER *p, int on) { if (p) p->paused = on, sound_pause(VOICE(p), on); }            /* ADXT_Pause */
+void ADXT_SetOutPan(PLAYER *p, int ch, int pan) { if (p) p->pan[ch & 1] = pan, sound_level(VOICE(p), p->vol, p->pan); }     /* ADXT_SetOutPan */
+void ADXT_SetOutVol(PLAYER *p, int vol) { if (p) p->vol = vol, sound_level(VOICE(p), vol, p->pan); }             /* ADXT_SetOutVol */
+int ADXT_GetOutVol(PLAYER *p) { return p ? p->vol : 0; }                     /* ADXT_GetOutVol */
+void ADXT_SetReloadSct(PLAYER *p, int n) { }                                    /* ADXT_SetReloadSct */
 void func_001B4A30(PLAYER *p, int on) { }                                   /* with the chip's echo or not: its depth is 0 anyway */
 void func_001BBB70(int on) { }                                              /* ADXT_PauseAll? */
 

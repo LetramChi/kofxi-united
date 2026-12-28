@@ -17,15 +17,15 @@ typedef struct {
 
 extern s8 D_003DE920[];
 
-extern K_1982C0 *func_00155B50(void (*)(void), s8 *, s32, s32, s32);
+extern K_1982C0 *task_start(void (*)(void), s8 *, s32, s32, s32);
 extern s8 *strcpy(s8 *, s8 *);
-extern void func_001982C0(s8 *, s32 *, s32);
-extern void func_0032CDD0(void);
+extern void file_load_queue(s8 *, s32 *, s32);
+extern void file_read_begin_unpack(void);
 extern void syMemSet(void *, s32, s32);
 
 /* 0x1982C0 */
-void func_001982C0(s8 *name, s32 *r, s32 a) {
-    K_1982C0 *k = func_00155B50(func_0032CDD0, D_003DE920, 0x3F, 0x4C, 0);
+void file_load_queue(s8 *name, s32 *r, s32 a) {
+    K_1982C0 *k = task_start(file_read_begin_unpack, D_003DE920, 0x3F, 0x4C, 0);
     W_1982C0 *w;
     if (k == 0) {
         *r = -3;

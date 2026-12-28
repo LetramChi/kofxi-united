@@ -26,75 +26,75 @@ typedef struct {
 
 extern P_351300 D_009BDB51[];
 extern T_350E10 teams[];
-extern s16 D_01DE4310;
+extern s16 g_texture_reads_count;
 extern s32 D_009BDB94;
 extern s32 D_009BDDDC;
-extern s32 D_009E9478;
+extern s32 g_network_state;
 extern s32 D_01DDFE58;
 extern s32 D_01DDFE60;
-extern s32 D_01DFBEC0;
-extern s8 *D_01DFBE80;
+extern s32 g_match_seed;
+extern s8 *g_task_shared;
 extern s8 D_00405490[];
 extern s8 D_009E95A0;
 extern s8 D_01DE4340;
-extern u16 D_01DFBE90;
-extern u8 D_009E9488;
-extern u8 D_009E9490;
+extern u16 g_task_count;
+extern u8 g_network_rival_side;
+extern u8 g_network_side;
 extern u8 D_01DE4338;
 
 extern s32 func_002ED2F0(u8 *, s32, s32 *, u8 *);
 extern s32 func_002ED460(void *, s32);
 extern s32 func_002EDA40(s32 *, s32 *);
-extern s32 func_00351300(void);
-extern s32 func_00351390(void);
+extern s32 match_leader_receive(void);
+extern s32 match_order_send(void);
 extern s8 *memset(s8 *, s32, s32);
-extern void func_0010F948(s8 *, ...);
-extern void func_00128EE0(s64);
-extern void func_00346C60(s16);
-extern void func_00350DC0(void);
-extern void func_00351BB0(void);
+extern void scePrintf(s8 *, ...);
+extern void game_srand(s64);
+extern void network_failure(s16);
+extern void match_wait_count(void);
+extern void match_sync_wait(void);
 extern void task_set_next(s8 *);
 
 /* 0x351300 */
-s32 func_00351300(void) {
+s32 match_leader_receive(void) {
     u8 from;
     u8 b[4];
     s32 n;
-    func_00350DC0();
-    if (func_002ED2F0(b, 4, &n, &from) && from != D_009E9490) {
-        D_009BDB51[D_009E9488].a = b[0];
+    match_wait_count();
+    if (func_002ED2F0(b, 4, &n, &from) && from != g_network_side) {
+        D_009BDB51[g_network_rival_side].a = b[0];
         return 1;
     }
     return 0;
 }
 
 /* 0x351390 */
-s32 func_00351390(void) {
+s32 match_order_send(void) {
     u8 b[4];
-    func_00350DC0();
-    b[0] = teams[D_009E9490].ord[0];
-    b[1] = teams[D_009E9490].ord[1];
-    b[2] = teams[D_009E9490].ord[2];
-    func_0010F948(D_00405490);
+    match_wait_count();
+    b[0] = teams[g_network_side].ord[0];
+    b[1] = teams[g_network_side].ord[1];
+    b[2] = teams[g_network_side].ord[2];
+    scePrintf(D_00405490);
     return func_002ED460(b, 4) != 0;
 }
 
 /* 0x351BB0 */
-void func_00351BB0(void) {
+void match_sync_wait(void) {
     if (func_002EDA40(&D_01DDFE60, &D_01DDFE58) == 7) {
-        D_009E9478 = 0xFF000000;
-        func_00128EE0((s64)D_01DFBEC0);
-        D_01DE4310 = 0;
+        g_network_state = 0xFF000000;
+        game_srand((s64)g_match_seed);
+        g_texture_reads_count = 0;
         D_01DE4340 = 0;
         memset(&D_009E95A0, 0, 0x14);
         D_01DE4338 = 0xFF;
         D_009BDB94 = 0;
         D_009BDDDC = 0;
-        task_set_next(D_01DFBE80);
+        task_set_next(g_task_shared);
         return;
     }
-    D_01DFBE90 += 1;
-    if ((s32)D_01DFBE90 >= 0x708) {
-        func_00346C60(9);
+    g_task_count += 1;
+    if ((s32)g_task_count >= 0x708) {
+        network_failure(9);
     }
 }

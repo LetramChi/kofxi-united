@@ -47,99 +47,99 @@ extern R_330D40 D_003D3804;
 extern R_330D40 D_003D3810;
 extern R_330D40 D_003D381C;
 extern T_33E170 teams[];
-extern s32 D_01DDE7C8;
-extern s32 D_01DDE7D0;
-extern s32 D_01DDE7E8;
-extern s32 D_01DDE808;
-extern s32 D_01DDEA60;
-extern s32 D_01DDEA64;
-extern s32 D_01DDEA68;
+extern s32 g_menu_items_in;
+extern s32 g_menu_frames;
+extern s32 g_menu_fade;
+extern s32 g_menu_cursor;
+extern s32 g_gallery_view;
+extern s32 g_gallery_page;
+extern s32 g_gallery_cursor;
 extern s32 D_01DDEA6C;
-extern s32 D_01DDEA78;
+extern s32 g_gallery_kind;
 extern s32 main_menu_column;
 extern s32 main_menu_row;
 extern s8 D_00404F08[];
 extern u8 D_003D3F08[];
-extern u8 D_009CB248;
-extern u8 D_01DDE810;
-extern u8 D_01DDE818;
-extern u8 D_01DDE820;
+extern u8 g_practice_teams;
+extern u8 g_menu_flags;
+extern u8 g_menu_step;
+extern u8 g_menu_which;
 
-extern K_331CA0 *func_00155B50(void (*)(void), s8 *, s32, s32, s32);
-extern void func_0014B240(void);
-extern void func_00155CA0(K_331CA0 *);
-extern void func_00302AE0(R_330D40 *, s32, s32);
-extern void func_00302BA0(R_330D40 *, s32, s32, s32);
-extern void func_00302E00(R_330D40 *, s32, s32, s32, s32);
-extern void func_00302EA0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0030D680(void);
-extern void func_00311270(M_33E170 *, u16);
-extern void func_0032FCD0(void);
-extern void func_0032FF70(void (*)(void), s8, s8, s16, s32, s32);
-extern void func_0033DFC0(u32);
-extern void func_0033E0B0(u32);
-extern void func_0033E170(s32);
-extern void func_0033E330(void (*fn)(void), s8, s8, s16, s16, s32, s32, s32, s32, s32);
-extern void func_0033E400(void);
-extern void func_0033E790(K_331CA0 *);
-extern void func_0033EA40(void);
-extern void func_0033F940(void);
-extern void func_00340870(void);
-extern void func_00340E10(void);
-extern void func_00341080(void);
+extern K_331CA0 *task_start(void (*)(void), s8 *, s32, s32, s32);
+extern void team_voices_reload(void);
+extern void task_end(K_331CA0 *);
+extern void menu_part_draw(R_330D40 *, s32, s32);
+extern void menu_part_draw_alpha(R_330D40 *, s32, s32, s32);
+extern void menu_part_draw_stretched(R_330D40 *, s32, s32, s32, s32);
+extern void menu_quad_add(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void scene3d_moving_hide(void);
+extern void member_files_free(M_33E170 *, u16);
+extern void menu_screen_begin(void);
+extern void menu_item_slide_in(void (*)(void), s8, s8, s16, s32, s32);
+extern void random_team_for_side(u32);
+extern void random_team_for_side_any(u32);
+extern void practice_teams_change(s32);
+extern void gallery_item_start(void (*fn)(void), s8, s8, s16, s16, s32, s32, s32, s32, s32);
+extern void gallery_menu(void);
+extern void gallery_menu_item_task(K_331CA0 *);
+extern void gallery_picture_list(void);
+extern void gallery_list_item_task(void);
+extern void gallery_input_task(void);
+extern void gallery_picture_view_task(void);
+extern void gallery_state_clear(void);
 extern void task_set(void (*)(void));
 
 /* 0x33E170 */
-void func_0033E170(s32 a) {
-    switch (D_009CB248 = D_009CB248) {
+void practice_teams_change(s32 a) {
+    switch (g_practice_teams = g_practice_teams) {
         T_33E170 *t;
         u8 k;
     case 0:
-        func_0014B240();
+        team_voices_reload();
         break;
 
     case 1:
         teams[0].on = 0;
         1 [(T_33E170 *)teams].on = 1;
-        func_0033DFC0(0);
-        func_0014B240();
+        random_team_for_side(0);
+        team_voices_reload();
         break;
 
     case 2:
         teams[1].on = 0;
         teams[0].on = 1;
-        func_0033DFC0(1);
-        func_0014B240();
+        random_team_for_side(1);
+        team_voices_reload();
         break;
 
     case 4:
         if (a != 0) {
             teams[k = ((u8)a) - 1].on = 1;
             teams[k ^ 1].on = 0;
-            func_0033DFC0((u8)(k ^ 1));
-            func_0014B240();
+            random_team_for_side((u8)(k ^ 1));
+            team_voices_reload();
             break;
         }
 
     case 3:
         teams[0].on = 0;
         teams[1].on = 0;
-        func_00311270(teams[0].m + 0, 0);
-        func_00311270(teams[0].m + 1, 1);
-        func_00311270(teams[0].m + 2, 2);
+        member_files_free(teams[0].m + 0, 0);
+        member_files_free(teams[0].m + 1, 1);
+        member_files_free(teams[0].m + 2, 2);
         t = teams + 1;
-        func_00311270(&t->m[0], 3);
-        func_00311270(&1 [t->m], 4);
-        func_00311270(t->m + 2, 5);
-        func_0033E0B0(0);
-        func_0033E0B0(1);
-        func_0014B240();
+        member_files_free(&t->m[0], 3);
+        member_files_free(&1 [t->m], 4);
+        member_files_free(t->m + 2, 5);
+        random_team_for_side_any(0);
+        random_team_for_side_any(1);
+        team_voices_reload();
         break;
     }
 }
 
 /* 0x33E790 */
-void func_0033E790(K_331CA0 *t) {
+void gallery_menu_item_task(K_331CA0 *t) {
     W_331CA0 *w;
     s32 x, y, n;
     R_330D40 *r;
@@ -160,13 +160,13 @@ void func_0033E790(K_331CA0 *t) {
                 x = w->v18;
                 w->st++;
                 if (w->id == 3) {
-                    D_01DDE810 |= 2;
+                    g_menu_flags |= 2;
                 }
             }
         }
         break;
     case 1:
-        if (D_01DDE818 >= 3) {
+        if (g_menu_step >= 3) {
             w->st++;
         }
         break;
@@ -174,15 +174,15 @@ void func_0033E790(K_331CA0 *t) {
         if (w->vC == 0) {
             x -= 0x30;
             if (x <= -0x120) {
-                D_01DDE810 |= 2;
-                func_00155CA0(t);
+                g_menu_flags |= 2;
+                task_end(t);
                 return;
             }
         } else {
             x += 0x30;
             if (x > 0x280) {
-                D_01DDE810 |= 2;
-                func_00155CA0(t);
+                g_menu_flags |= 2;
+                task_end(t);
                 return;
             }
         }
@@ -195,154 +195,154 @@ void func_0033E790(K_331CA0 *t) {
         n = 0x40;
     }
     if (main_menu_row == w->id) {
-        func_00302AE0(&D_003D3804, x, y);
-        func_00302E00(&D_003D3810, x + 0x20, y, n, 0x20);
-        func_00302AE0(&D_003D381C, x + 0x20 + n, y);
-        func_00302AE0(&D_003D37B0[w->id], x, y);
+        menu_part_draw(&D_003D3804, x, y);
+        menu_part_draw_stretched(&D_003D3810, x + 0x20, y, n, 0x20);
+        menu_part_draw(&D_003D381C, x + 0x20 + n, y);
+        menu_part_draw(&D_003D37B0[w->id], x, y);
     } else {
-        func_00302BA0(&D_003D37E0, x, y, 0xA0);
+        menu_part_draw_alpha(&D_003D37E0, x, y, 0xA0);
         r = (R_330D40 *)(s32)&D_003D37EC;
-        func_00302EA0(x + 0x20, y - 16, -0x57CD, n, 0x20, r->x, r->y, r->w, r->h, 0xA0, 0, 1);
-        func_00302BA0(&D_003D37F8, x + 0x20 + n, y, 0xA0);
-        func_00302AE0(&D_003D37B0[w->id], x, y);
+        menu_quad_add(x + 0x20, y - 16, -0x57CD, n, 0x20, r->x, r->y, r->w, r->h, 0xA0, 0, 1);
+        menu_part_draw_alpha(&D_003D37F8, x + 0x20 + n, y, 0xA0);
+        menu_part_draw(&D_003D37B0[w->id], x, y);
     }
 }
 
 /* 0x33EA40 */
-void func_0033EA40(void) {
+void gallery_picture_list(void) {
     s32 n;
-    switch (D_01DDE818) {
+    switch (g_menu_step) {
     case 0:
-        func_0032FCD0();
-        D_01DDE808 = 0;
+        menu_screen_begin();
+        g_menu_cursor = 0;
         main_menu_row = 0;
         main_menu_column = 0;
-        D_01DDE818++;
+        g_menu_step++;
         break;
     case 1:
-        if ((D_01DDE7D0 & 3) == 0) {
-            switch (D_01DDE7C8) {
+        if ((g_menu_frames & 3) == 0) {
+            switch (g_menu_items_in) {
             case 0:
-                func_0032FF70(func_0033F940, 1, D_01DDE7C8, 0x280, 0x50, 0x140);
-                D_01DDE7C8++;
+                menu_item_slide_in(gallery_list_item_task, 1, g_menu_items_in, 0x280, 0x50, 0x140);
+                g_menu_items_in++;
                 break;
             case 1:
             case 2:
-                n = (D_01DDE7C8 - 1) * 3;
-                func_0033E330(func_0033F940, 0, D_01DDE7C8, -0x120, 0x80, 0, n, n + 1, n + 2, 0);
-                func_0033E330(func_0033F940, 1, D_01DDE7C8 + 1, 0x260, 0x80, 0x140, n + 3, n + 4, n + 5, 0);
-                D_01DDE7C8 += 2;
+                n = (g_menu_items_in - 1) * 3;
+                gallery_item_start(gallery_list_item_task, 0, g_menu_items_in, -0x120, 0x80, 0, n, n + 1, n + 2, 0);
+                gallery_item_start(gallery_list_item_task, 1, g_menu_items_in + 1, 0x260, 0x80, 0x140, n + 3, n + 4, n + 5, 0);
+                g_menu_items_in += 2;
                 break;
             case 3:
             case 4:
-                n = (D_01DDE7C8 - 1) * 3;
-                func_0033E330(func_0033F940, 0, D_01DDE7C8, -0x120, 0xD8, 0x18, n, n + 1, n + 2, 0);
-                func_0033E330(func_0033F940, 1, D_01DDE7C8 + 1, 0x260, 0xD8, 0x158, n + 3, n + 4, n + 5, 0);
-                D_01DDE7C8 += 2;
+                n = (g_menu_items_in - 1) * 3;
+                gallery_item_start(gallery_list_item_task, 0, g_menu_items_in, -0x120, 0xD8, 0x18, n, n + 1, n + 2, 0);
+                gallery_item_start(gallery_list_item_task, 1, g_menu_items_in + 1, 0x260, 0xD8, 0x158, n + 3, n + 4, n + 5, 0);
+                g_menu_items_in += 2;
                 break;
             case 5:
             case 6:
-                n = (D_01DDE7C8 - 1) * 3;
-                func_0033E330(func_0033F940, 0, D_01DDE7C8, -0x120, 0x130, 0, n, n + 1, n + 2, 0);
-                func_0033E330(func_0033F940, 1, D_01DDE7C8 + 1, 0x260, 0x130, 0x140, n + 3, n + 4, n + 5, 1);
-                D_01DDE7C8 += 2;
+                n = (g_menu_items_in - 1) * 3;
+                gallery_item_start(gallery_list_item_task, 0, g_menu_items_in, -0x120, 0x130, 0, n, n + 1, n + 2, 0);
+                gallery_item_start(gallery_list_item_task, 1, g_menu_items_in + 1, 0x260, 0x130, 0x140, n + 3, n + 4, n + 5, 1);
+                g_menu_items_in += 2;
                 break;
             case 7:
-                func_0032FF70(func_0033F940, 0, 7, -0x120, 0x190, 0x40);
-                D_01DDE7C8++;
+                menu_item_slide_in(gallery_list_item_task, 0, 7, -0x120, 0x190, 0x40);
+                g_menu_items_in++;
                 break;
             case 8:
-                func_0032FF70(func_0033F940, 1, 8, 0x280, 0x190, 0x1E0);
-                D_01DDE7C8++;
+                menu_item_slide_in(gallery_list_item_task, 1, 8, 0x280, 0x190, 0x1E0);
+                g_menu_items_in++;
                 break;
             }
         }
-        if (D_01DDE810 & 1 && D_01DDE810 & 2 && D_01DDE7C8 >= 9) {
-            func_00155B50(func_00340870, D_00404F08, 0, 0, 0);
-            D_01DDE810 = 0;
-            D_01DDE818++;
+        if (g_menu_flags & 1 && g_menu_flags & 2 && g_menu_items_in >= 9) {
+            task_start(gallery_input_task, D_00404F08, 0, 0, 0);
+            g_menu_flags = 0;
+            g_menu_step++;
         }
-        D_01DDE7D0++;
+        g_menu_frames++;
         break;
     case 2:
-        if (D_01DDE7D0 < 0x55) {
-            D_01DDE7D0++;
-            if (D_01DDE7D0 == 0x55) {
-                func_0030D680();
+        if (g_menu_frames < 0x55) {
+            g_menu_frames++;
+            if (g_menu_frames == 0x55) {
+                scene3d_moving_hide();
             }
         }
         break;
     case 3:
-        if (D_01DDE810 & 2) {
-            D_01DDEA64 += D_01DDEA6C;
-            if (D_01DDEA64 < 0) {
-                D_01DDEA64 = D_003D3F08[D_01DDEA78] - 1;
-            } else if (D_01DDEA64 >= D_003D3F08[D_01DDEA78]) {
-                D_01DDEA64 = 0;
+        if (g_menu_flags & 2) {
+            g_gallery_page += D_01DDEA6C;
+            if (g_gallery_page < 0) {
+                g_gallery_page = D_003D3F08[g_gallery_kind] - 1;
+            } else if (g_gallery_page >= D_003D3F08[g_gallery_kind]) {
+                g_gallery_page = 0;
             }
-            D_01DDEA68 = 0;
-            D_01DDE810 = 0;
-            D_01DDE7D0 = 0;
-            D_01DDE7C8 = 0;
-            D_01DDE818 = 4;
+            g_gallery_cursor = 0;
+            g_menu_flags = 0;
+            g_menu_frames = 0;
+            g_menu_items_in = 0;
+            g_menu_step = 4;
         }
         break;
     case 4:
-        if ((D_01DDE7D0++ & 3) == 0) {
-            switch (D_01DDE7C8) {
+        if ((g_menu_frames++ & 3) == 0) {
+            switch (g_menu_items_in) {
             case 1:
             case 2:
-                n = (D_01DDE7C8 - 1) * 3;
-                func_0033E330(func_0033F940, 0, D_01DDE7C8, -0x120, 0x80, 0, n, n + 1, n + 2, 0);
-                func_0033E330(func_0033F940, 1, D_01DDE7C8 + 1, 0x260, 0x80, 0x140, n + 3, n + 4, n + 5, 0);
-                D_01DDE7C8 += 2;
+                n = (g_menu_items_in - 1) * 3;
+                gallery_item_start(gallery_list_item_task, 0, g_menu_items_in, -0x120, 0x80, 0, n, n + 1, n + 2, 0);
+                gallery_item_start(gallery_list_item_task, 1, g_menu_items_in + 1, 0x260, 0x80, 0x140, n + 3, n + 4, n + 5, 0);
+                g_menu_items_in += 2;
                 break;
             case 3:
             case 4:
-                n = (D_01DDE7C8 - 1) * 3;
-                func_0033E330(func_0033F940, 0, D_01DDE7C8, -0x120, 0xD8, 0x18, n, n + 1, n + 2, 0);
-                func_0033E330(func_0033F940, 1, D_01DDE7C8 + 1, 0x260, 0xD8, 0x158, n + 3, n + 4, n + 5, 0);
-                D_01DDE7C8 += 2;
+                n = (g_menu_items_in - 1) * 3;
+                gallery_item_start(gallery_list_item_task, 0, g_menu_items_in, -0x120, 0xD8, 0x18, n, n + 1, n + 2, 0);
+                gallery_item_start(gallery_list_item_task, 1, g_menu_items_in + 1, 0x260, 0xD8, 0x158, n + 3, n + 4, n + 5, 0);
+                g_menu_items_in += 2;
                 break;
             case 5:
             case 6:
-                n = (D_01DDE7C8 - 1) * 3;
-                func_0033E330(func_0033F940, 0, D_01DDE7C8, -0x120, 0x130, 0, n, n + 1, n + 2, 0);
-                func_0033E330(func_0033F940, 1, D_01DDE7C8 + 1, 0x260, 0x130, 0x140, n + 3, n + 4, n + 5, 1);
-                D_01DDE7C8 += 2;
+                n = (g_menu_items_in - 1) * 3;
+                gallery_item_start(gallery_list_item_task, 0, g_menu_items_in, -0x120, 0x130, 0, n, n + 1, n + 2, 0);
+                gallery_item_start(gallery_list_item_task, 1, g_menu_items_in + 1, 0x260, 0x130, 0x140, n + 3, n + 4, n + 5, 1);
+                g_menu_items_in += 2;
                 break;
             case 0:
             case 7:
             case 8:
-                D_01DDE7C8++;
+                g_menu_items_in++;
                 break;
             }
         }
-        if (D_01DDE810 & 2) {
-            func_00155B50(func_00340870, D_00404F08, 0, 0, 0);
-            D_01DDE810 = 0;
-            D_01DDE818 = 2;
+        if (g_menu_flags & 2) {
+            task_start(gallery_input_task, D_00404F08, 0, 0, 0);
+            g_menu_flags = 0;
+            g_menu_step = 2;
         }
         break;
     case 9:
-        if (D_01DDE810 & 1 && D_01DDE810 & 2 && D_01DDE810 & 4) {
-            D_01DDEA60 = 2;
-            task_set(func_00340E10);
-            D_01DDE818 = 0;
-            func_00302EA0(0, -0x10, -1, 0x280, 0x1E0, 0, 0, 16, 16, (u8)D_01DDE7E8, 0, 0);
-            D_01DDE820 = 18;
+        if (g_menu_flags & 1 && g_menu_flags & 2 && g_menu_flags & 4) {
+            g_gallery_view = 2;
+            task_set(gallery_picture_view_task);
+            g_menu_step = 0;
+            menu_quad_add(0, -0x10, -1, 0x280, 0x1E0, 0, 0, 16, 16, (u8)g_menu_fade, 0, 0);
+            g_menu_which = 18;
         }
         break;
     case 10:
-        if (D_01DDE810 & 1 && D_01DDE810 & 2) {
-            task_set(func_0033E400);
-            D_01DDE820 = 14;
-            D_01DDE818 = 0;
+        if (g_menu_flags & 1 && g_menu_flags & 2) {
+            task_set(gallery_menu);
+            g_menu_which = 14;
+            g_menu_step = 0;
             main_menu_row = 1;
-            if (D_01DDEA78 == 0) {
+            if (g_gallery_kind == 0) {
                 main_menu_row = 0;
             }
-            func_00341080();
+            gallery_state_clear();
         }
         break;
     }

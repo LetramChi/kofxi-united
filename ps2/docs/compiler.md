@@ -4,7 +4,7 @@
 functions written in C (`src/check/compiler_check.c`) come out byte for byte with every 3.0.1 build decomp.me keeps
 (b44-030325 to b210-060308) and with none of the others (22 Dec 2026, `make compiler-check`). `func_002FD060` (the
 memory card's start, `src/game/mcard.c`) then ruled out every 3.0.1 build before b198: **b198-051011, b205-051227 or
-b210-060308**, the last three, which fits the game's date (CRI's libraries are built in Nov-Dec 2005). `func_002FD160` then
+b210-060308**, the last three, which fits the game's date (CRI's libraries are built in Nov-Dec 2005). `card_snapshot_differs` then
 differed with b210. The last two were told apart by the arcade's C: some functions only match with b198, none only with b205.
 **It is b198-051011**, with `-O4,p` (level 4, speed: loops unrolled) and the options below.
 

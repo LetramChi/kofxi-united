@@ -3,102 +3,102 @@
 
 #include "game/mcard.h"
 
-extern int D_01C0A490;
-extern int D_01C0A458;
+extern int g_tile_packet;
+extern int g_tile_packet_at;
 extern unsigned char D_00415CF0;
-extern void func_003013A0(int);
+extern void card_message_part_draw(int);
 extern void gs_set_mode(void);
-extern void func_001A1450(void);
-extern void func_001A4740(unsigned short);
+extern void gs_screen_buffers_make(void);
+extern void card_message_picture_load(unsigned short);
 
-void func_00300830(void);
-void func_00300850(void);
-void func_00300860(void);
-void func_003008A0(void);
+void progressive_ask(void);
+void progressive_try(void);
+void progressive_keep_ask(void);
+void progressive_undo(void);
 
-/* 0x300780: draws the parts of the card screen asked for this frame (D_01CB0C40, one bit each), then clears them */
-void func_00300780(void) {
+/* 0x300780: draws the parts of the card screen asked for this frame (g_card_screen_parts, one bit each), then clears them */
+void card_screen_draw(void) {
     int i;
 
-    D_01C0A458 = D_01C0A490 + 0x10;
+    g_tile_packet_at = g_tile_packet + 0x10;
     for (i = 0; i < 3; i++) {
-        if (D_01CB0C40 & (1 << i)) {
-            func_003013A0(i);
+        if (g_card_screen_parts & (1 << i)) {
+            card_message_part_draw(i);
         }
     }
-    D_01CB0C40 = 0;
+    g_card_screen_parts = 0;
 }
 
 /* 0x3007F0 */
-void func_003007F0(void) {
-    func_001A4610(2);
-    D_009E9728 = 1;
-    func_002FDFA0(func_00300830);
+void progressive_ask_start(void) {
+    screen_memory_layout(2);
+    g_soft_reset_off = 1;
+    card_blank_then(progressive_ask);
 }
 
 /* 0x300830: asks message 1000 */
-void func_00300830(void) {
-    card_ask(1000, TASK(func_00300850), 0);
+void progressive_ask(void) {
+    card_ask(1000, TASK(progressive_try), 0);
 }
 
 /* 0x300850 */
-void func_00300850(void) {
-    func_002FDFA0(func_00300860);
+void progressive_try(void) {
+    card_blank_then(progressive_keep_ask);
 }
 
 /* 0x300860: unless D_00415CF0, the display mode again, and message 1001 */
-void func_00300860(void) {
+void progressive_keep_ask(void) {
     if (D_00415CF0 == 0) {
         gs_set_mode();
-        func_002FE330(1001, 0, TASK(func_003008A0));
+        card_ask_timed(1001, 0, TASK(progressive_undo));
     }
 }
 
 /* 0x3008A0 */
-void func_003008A0(void) {
+void progressive_undo(void) {
     if (D_00415CF0 == 0) {
-        func_001A1450();
-        task_set_next(func_00300830);
+        gs_screen_buffers_make();
+        task_set_next(progressive_ask);
     }
 }
 
 /* 0x3008E0: a message until Circle; next 0 goes on to 0x2FDA30, 1 to 0x2FDA50, anything else is the task itself */
-void func_003008E0(int msg, int next) {
-    func_001A4740(msg);
+void card_message_then_network(int msg, int next) {
+    card_message_picture_load(msg);
     if (next == 0) {
-        D_01DFBE80.next = func_002FDA30;
+        g_task_shared.next = card_screen_end_to_network;
     } else if (next == 1) {
-        D_01DFBE80.next = func_002FDA50;
+        g_task_shared.next = card_screen_end_to_settings_pick;
     } else {
-        D_01DFBE80.next = (TaskFn)next;
+        g_task_shared.next = (TaskFn)next;
     }
-    task_set_next(func_002FDB40);
+    task_set_next(card_message_button_wait_pad);
 }
 
 /* 0x300960: the same for 2 frames */
-void func_00300960(int msg, int next) {
-    func_001A4740(msg);
+void card_message_2_frames(int msg, int next) {
+    card_message_picture_load(msg);
     if (next == 0) {
-        D_01DFBE80.next = func_002FDA30;
+        g_task_shared.next = card_screen_end_to_network;
     } else if (next == 1) {
-        D_01DFBE80.next = func_002FDA50;
+        g_task_shared.next = card_screen_end_to_settings_pick;
     } else {
-        D_01DFBE80.next = (TaskFn)next;
+        g_task_shared.next = (TaskFn)next;
     }
-    D_01DFBE80.timer = 2;
-    task_set_next(func_002FDAE0);
+    g_task_shared.timer = 2;
+    task_set_next(card_message_timed_wait);
 }
 
 /* 0x3009E0: the same for 60 frames */
-void func_003009E0(int msg, int next) {
-    func_001A4740(msg);
+void card_message_60_frames(int msg, int next) {
+    card_message_picture_load(msg);
     if (next == 0) {
-        D_01DFBE80.next = func_002FDA30;
+        g_task_shared.next = card_screen_end_to_network;
     } else if (next == 1) {
-        D_01DFBE80.next = func_002FDA50;
+        g_task_shared.next = card_screen_end_to_settings_pick;
     } else {
-        D_01DFBE80.next = (TaskFn)next;
+        g_task_shared.next = (TaskFn)next;
     }
-    D_01DFBE80.timer = 60;
-    task_set_next(func_002FDAE0);
+    g_task_shared.timer = 60;
+    task_set_next(card_message_timed_wait);
 }

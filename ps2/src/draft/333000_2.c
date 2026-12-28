@@ -37,69 +37,69 @@ extern R_330D40 D_003D1B10[];
 extern R_330D40 D_003D1CE4;
 extern R_330D40 D_003D1CF0;
 extern R_330D40 D_003D1CFC;
-extern s32 D_01DDE7C8;
-extern s32 D_01DDE7D0;
-extern s32 D_01DDE7F0[];
+extern s32 g_menu_items_in;
+extern s32 g_menu_frames;
+extern s32 g_key_setting_cursors[];
 extern s32 main_menu_column;
 extern s32 main_menu_row;
 extern s8 D_00404650[];
 extern u8 D_0035E068;
 extern u8 D_003D1E58[];
 extern u8 D_003D1E68[];
-extern u8 D_009CB268;
-extern u8 D_009CB269;
-extern u8 D_009CB26A;
-extern u8 D_009CB26B;
-extern u8 D_01DDE810;
-extern u8 D_01DDE818;
+extern u8 g_options_sound;
+extern u8 g_music_arranged;
+extern u8 g_music_volume;
+extern u8 g_effects_volume;
+extern u8 g_menu_flags;
+extern u8 g_menu_step;
 extern u8 game_mode;
 extern u8 key_setting_1p[][9];
 
-extern K_331CA0 *func_00155B50(void (*)(void), s8 *, s32, s32, s32);
-extern s32 func_00336A10(s32, s8);
-extern s8 func_003365E0(s8, s32, s8);
-extern s8 func_003366D0(s8, s32, s8);
-extern void func_0014E3F0(s32, s32);
-extern void func_001A2E20(u8);
-extern void func_001A30F0(u8, s32);
-extern void func_001A3180(void);
-extern void func_00301AE0(s32, s32);
-extern void func_00302AE0(R_330D40 *, s32, s32);
-extern void func_00302CB0(R_330D40 *, s32, s32, s32, s32);
-extern void func_00302EA0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_003059E0(void (*)(void));
-extern void func_00306C90(void);
-extern void func_00330220(void *);
-extern void func_003302F0(void);
-extern void func_00332F20(void);
-extern void func_00333180(void);
-extern void func_00333300(void);
-extern void func_00333D60(K_331CA0 *);
-extern void func_00336EA0(void (*)(void), s32, s32, s32, s32, s32);
-extern void func_00336F40(void (*)(void), s32, s32, s32, s32, s32);
-extern void func_00337E70(void);
-extern void func_00339930(void);
+extern K_331CA0 *task_start(void (*)(void), s8 *, s32, s32, s32);
+extern s32 menu_button_alone_of(s32, s8);
+extern s8 menu_cursor_up_down_of(s8, s32, s8);
+extern s8 menu_cursor_left_right_of(s8, s32, s8);
+extern void sound_play(s32, s32);
+extern void key_setting_default(u8);
+extern void vibration_start(u8, s32);
+extern void vibration_stop(void);
+extern void menu_page_load(s32, s32);
+extern void menu_part_draw(R_330D40 *, s32, s32);
+extern void menu_part_draw_depth_alpha(R_330D40 *, s32, s32, s32, s32);
+extern void menu_quad_add(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void pause_function_set(void (*)(void));
+extern void pause_menu_reopen(void);
+extern void menu_item_move(void *);
+extern void menu_state_clear(void);
+extern void key_setting_item_task(void);
+extern void key_setting_cursor_task(void);
+extern void key_setting_menu_from_pause(void);
+extern void sound_setting_item_task(K_331CA0 *);
+extern void pause_item_slide_in(void (*)(void), s32, s32, s32, s32, s32);
+extern void pause_item_slide_in_last(void (*)(void), s32, s32, s32, s32, s32);
+extern void pause_menu_practice(void);
+extern void practice_setting_open(void);
 
 /* 0x333300 */
-void func_00333300(void) {
+void key_setting_menu_from_pause(void) {
     u16 i;
     u16 e;
-    switch (D_01DDE818) {
+    switch (g_menu_step) {
     case 0:
         if (game_mode != 8) {
-            func_00301AE0(0, 5);
+            menu_page_load(0, 5);
         } else {
-            func_00301AE0(0, 4);
+            menu_page_load(0, 4);
         }
-        D_01DDE7F0[1] = 0;
-        D_01DDE7F0[0] = 0;
-        func_003302F0();
-        D_01DDE818++;
+        g_key_setting_cursors[1] = 0;
+        g_key_setting_cursors[0] = 0;
+        menu_state_clear();
+        g_menu_step++;
         break;
     case 1:
-        if ((D_01DDE7D0 & 1) == 0 && D_01DDE7C8 < 13) {
+        if ((g_menu_frames & 1) == 0 && g_menu_items_in < 13) {
             for (i = 0; i < 2; i++) {
-                switch (D_01DDE7C8) {
+                switch (g_menu_items_in) {
                 case 1:
                 case 2:
                 case 3:
@@ -111,92 +111,92 @@ void func_00333300(void) {
                 case 9:
                 case 10:
                     if (i == 0) {
-                        func_00336EA0(func_00332F20, i, D_01DDE7C8, -0xC0, (D_01DDE7C8 - 1) * 32 + 0x50, 0x60);
+                        pause_item_slide_in(key_setting_item_task, i, g_menu_items_in, -0xC0, (g_menu_items_in - 1) * 32 + 0x50, 0x60);
                     } else {
-                        func_00336EA0(func_00332F20, i, D_01DDE7C8, 0x280, (D_01DDE7C8 - 1) * 32 + 0x50, 0x160);
-                        D_01DDE7C8++;
+                        pause_item_slide_in(key_setting_item_task, i, g_menu_items_in, 0x280, (g_menu_items_in - 1) * 32 + 0x50, 0x160);
+                        g_menu_items_in++;
                     }
                     break;
                 case 0:
                     break;
                 }
             }
-            switch (D_01DDE7C8) {
+            switch (g_menu_items_in) {
             case 0:
-                func_00336EA0(func_00332F20, 1, 0, 0x280, 0x30, 0x160);
-                D_01DDE7C8++;
+                pause_item_slide_in(key_setting_item_task, 1, 0, 0x280, 0x30, 0x160);
+                g_menu_items_in++;
                 break;
             case 11:
-                func_00336F40(func_00332F20, 0, 11, -0x200, 0x190, 0xC0);
-                D_01DDE7C8++;
+                pause_item_slide_in_last(key_setting_item_task, 0, 11, -0x200, 0x190, 0xC0);
+                g_menu_items_in++;
                 break;
             case 12:
-                func_00336EA0(func_00332F20, 1, 12, 0x280, 0x190, 0x1E0);
-                D_01DDE7C8++;
+                pause_item_slide_in(key_setting_item_task, 1, 12, 0x280, 0x190, 0x1E0);
+                g_menu_items_in++;
                 break;
             }
         }
-        if (D_01DDE7D0 > 0x32) {
-            D_01DDE818++;
-            D_01DDE810 = 0;
+        if (g_menu_frames > 0x32) {
+            g_menu_step++;
+            g_menu_flags = 0;
             for (i = 0; i < 2; i++) {
-                K_331CA0 *k = func_00155B50(func_00333180, D_00404650, 0, 0x34, 0);
+                K_331CA0 *k = task_start(key_setting_cursor_task, D_00404650, 0, 0x34, 0);
                 k->w->v1C = i;
             }
         }
-        D_01DDE7D0++;
+        g_menu_frames++;
         break;
     case 2:
         for (i = 0; i < 2; i++) {
             e = pads[i].k[1];
-            D_01DDE7F0[i] = func_003365E0(D_01DDE7F0[i], 10, i + 1);
+            g_key_setting_cursors[i] = menu_cursor_up_down_of(g_key_setting_cursors[i], 10, i + 1);
             if (e & 1) {
-                func_0014E3F0(0x126, 0);
-                func_001A2E20(i);
-            } else if (D_01DDE7F0[i] < 8) {
-                key_setting_1p[i][D_01DDE7F0[i]] = func_003366D0(key_setting_1p[i][D_01DDE7F0[i]], 13, i + 1);
-            } else if (D_01DDE7F0[i] == 8) {
+                sound_play(0x126, 0);
+                key_setting_default(i);
+            } else if (g_key_setting_cursors[i] < 8) {
+                key_setting_1p[i][g_key_setting_cursors[i]] = menu_cursor_left_right_of(key_setting_1p[i][g_key_setting_cursors[i]], 13, i + 1);
+            } else if (g_key_setting_cursors[i] == 8) {
                 if (e & 0xA0) {
-                    key_setting_1p[i][8] = func_003366D0(key_setting_1p[i][8], 2, i + 1);
+                    key_setting_1p[i][8] = menu_cursor_left_right_of(key_setting_1p[i][8], 2, i + 1);
                     if (key_setting_1p[i][8]) {
-                        func_001A30F0(i, 20);
+                        vibration_start(i, 20);
                     }
                 } else if (e & 0x2000) {
-                    func_0014E3F0(0x125, 0);
+                    sound_play(0x125, 0);
                     key_setting_1p[i][8] ^= 1;
                     if (key_setting_1p[i][8]) {
-                        func_001A30F0(i, 20);
+                        vibration_start(i, 20);
                     }
                 }
             }
-            if ((func_00336A10(0x2000, i + 1) && D_01DDE7F0[i] == 9) || func_00336A10(0x4000, i + 1)) {
-                if (func_00336A10(0x2000, i + 1) && D_01DDE7F0[i] == 9) {
-                    func_0014E3F0(0x126, 0);
+            if ((menu_button_alone_of(0x2000, i + 1) && g_key_setting_cursors[i] == 9) || menu_button_alone_of(0x4000, i + 1)) {
+                if (menu_button_alone_of(0x2000, i + 1) && g_key_setting_cursors[i] == 9) {
+                    sound_play(0x126, 0);
                 } else {
-                    func_0014E3F0(0x13E, 0);
+                    sound_play(0x13E, 0);
                 }
-                func_001A3180();
-                func_003302F0();
-                D_01DDE818 = 9;
+                vibration_stop();
+                menu_state_clear();
+                g_menu_step = 9;
             }
         }
         break;
     case 9:
-        if (D_01DDE7D0++ > 0x1E) {
-            func_003302F0();
+        if (g_menu_frames++ > 0x1E) {
+            menu_state_clear();
             main_menu_row = 2;
             main_menu_column = 0;
-            D_01DDE818 = 1;
+            g_menu_step = 1;
             if (game_mode == 8) {
-                func_00339930();
-                func_003059E0(func_00337E70);
-                func_00301AE0(0, 3);
-                func_003302F0();
-                D_01DDE810 |= 1;
-                D_01DDE818 = 1;
+                practice_setting_open();
+                pause_function_set(pause_menu_practice);
+                menu_page_load(0, 3);
+                menu_state_clear();
+                g_menu_flags |= 1;
+                g_menu_step = 1;
             } else {
-                func_003059E0(func_00306C90);
-                D_01DDE810 |= 1;
+                pause_function_set(pause_menu_reopen);
+                g_menu_flags |= 1;
             }
         }
         break;
@@ -204,66 +204,66 @@ void func_00333300(void) {
 }
 
 /* 0x333D60 */
-void func_00333D60(K_331CA0 *t) {
+void sound_setting_item_task(K_331CA0 *t) {
     R_330D40 *b;
     R_330D40 *r;
     s32 x, y;
     b = (R_330D40 *)(s32)D_003D1B10;
-    func_00330220(t);
+    menu_item_move(t);
     x = t->w->x;
     y = t->w->y;
     switch (t->w->id) {
     case 0:
-        func_00302AE0(&b[42], x, y);
+        menu_part_draw(&b[42], x, y);
         break;
     case 1:
-        func_00302AE0(&b[43], x - 0x80, y);
-        func_00302AE0(&b[8], x, y);
-        if (D_009CB268) {
-            func_00302AE0(&b[47], x + 0x20, y);
+        menu_part_draw(&b[43], x - 0x80, y);
+        menu_part_draw(&b[8], x, y);
+        if (g_options_sound) {
+            menu_part_draw(&b[47], x + 0x20, y);
         } else {
-            func_00302AE0(&b[48], x + 0x20, y);
+            menu_part_draw(&b[48], x + 0x20, y);
         }
         break;
     case 2:
-        func_00302AE0(&b[49], x - 0x40, y);
-        func_00302AE0(&b[8], x, y);
-        if (D_009CB269) {
-            func_00302AE0(&b[50], x + 0x20, y);
+        menu_part_draw(&b[49], x - 0x40, y);
+        menu_part_draw(&b[8], x, y);
+        if (g_music_arranged) {
+            menu_part_draw(&b[50], x + 0x20, y);
         } else {
-            func_00302AE0(&b[51], x + 0x20, y);
+            menu_part_draw(&b[51], x + 0x20, y);
         }
         break;
     case 3:
-        func_00302AE0(&b[44], x - 0xA0, y);
-        func_00302AE0(&b[8], x, y);
-        func_00302AE0(&b[D_003D1E58[D_009CB26A]], x + 0x20, y);
+        menu_part_draw(&b[44], x - 0xA0, y);
+        menu_part_draw(&b[8], x, y);
+        menu_part_draw(&b[D_003D1E58[g_music_volume]], x + 0x20, y);
         break;
     case 4:
-        func_00302AE0(&b[45], x - 0x80, y);
-        func_00302AE0(&b[8], x, y);
-        func_00302AE0(&b[D_003D1E58[D_009CB26B]], x + 0x20, y);
+        menu_part_draw(&b[45], x - 0x80, y);
+        menu_part_draw(&b[8], x, y);
+        menu_part_draw(&b[D_003D1E58[g_effects_volume]], x + 0x20, y);
         break;
     case 5:
-        func_00302AE0(&b[46], x - 0xA0, y);
-        func_00302AE0(&b[8], x, y);
+        menu_part_draw(&b[46], x - 0xA0, y);
+        menu_part_draw(&b[8], x, y);
         if (main_menu_column != D_0035E068) {
-            func_00302AE0(&b[D_003D1E58[(main_menu_column + 1) / 10]], x + 0x20, y);
-            func_00302AE0(&b[D_003D1E58[(main_menu_column + 1) % 10]], x + 0x34, y);
+            menu_part_draw(&b[D_003D1E58[(main_menu_column + 1) / 10]], x + 0x20, y);
+            menu_part_draw(&b[D_003D1E58[(main_menu_column + 1) % 10]], x + 0x34, y);
         } else {
-            func_00302AE0(&b[D_003D1E68[(main_menu_column + 1) / 10]], x + 0x20, y);
-            func_00302AE0(&b[D_003D1E68[(main_menu_column + 1) % 10]], x + 0x34, y);
+            menu_part_draw(&b[D_003D1E68[(main_menu_column + 1) / 10]], x + 0x20, y);
+            menu_part_draw(&b[D_003D1E68[(main_menu_column + 1) % 10]], x + 0x34, y);
         }
         break;
     case 7:
-        func_00302AE0(&b[9], x, y);
-        func_00302CB0(&D_003D1CE4, x, y, -0x57D8, 0xA0);
+        menu_part_draw(&b[9], x, y);
+        menu_part_draw_depth_alpha(&D_003D1CE4, x, y, -0x57D8, 0xA0);
         r = (R_330D40 *)(s32)&D_003D1CF0;
-        func_00302EA0(x + 0x20, y - 16, -0x57D8, 0x40, 0x20, r->x, r->y, r->w, r->h, 0xA0, 0, 1);
-        func_00302CB0(&D_003D1CFC, x + 0x60, y, -0x57D8, 0xA0);
+        menu_quad_add(x + 0x20, y - 16, -0x57D8, 0x40, 0x20, r->x, r->y, r->w, r->h, 0xA0, 0, 1);
+        menu_part_draw_depth_alpha(&D_003D1CFC, x + 0x60, y, -0x57D8, 0xA0);
         break;
     case 6:
-        func_00302AE0(&b[10], x, y);
+        menu_part_draw(&b[10], x, y);
         break;
     }
 }

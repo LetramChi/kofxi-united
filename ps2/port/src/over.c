@@ -11,7 +11,11 @@
 #include "training.h"
 #include "meter.h"
 #include "over.h"
+#include "curtain.h"
 #include "signs.h"
+#include "netplay.h"
+#include "practice.h"
+#include "skills.h"
 
 LAYER over[OVERS];
 unsigned long inputs_now[2];            /* what each one presses, as the board has it, START (0x8000) too */
@@ -87,7 +91,7 @@ void over_tick(void)
 {
     static int was, started;
     static char alive[2][3];            /* in this fight: until it begins, the last one's life is there */
-    int fight = g_8C27CB64 == 0x303, i, k;
+    int fight = g_scene_number == 0x303, i, k;
 
     if (!started) { started = 1; over_restart(); }
     if (fight && !was) memset(alive, 0, sizeof alive);
@@ -210,6 +214,7 @@ void over_write(LAYER *l, int x, int y, int k, const char *s, unsigned long c)
 
     for (; *s; s++, x += 6 * k) {
         int ch = *s >= 'a' && *s <= 'z' ? *s - 32 : *s;
+        if (ch == '|') over_box(l, x + 2 * k, y, k, 7 * k, c);
         if (ch <= ' ' || ch > '_') continue;
         for (j = 0; j < 7; j++) for (i = 0; i < 5; i++) if (font[ch - ' '][j] >> (4 - i) & 1) over_box(l, x + i * k, y + j * k, k, k, c);
     }
@@ -512,6 +517,10 @@ void over_frame(int sw, int sh, int fps)
     frame_meter(x, y, w, h);
     combo_signs(0, x, y, w, h);
     combo_signs(1, x, y, w, h);
+    netplay_over(x, y, w, h);
+    practice_over(x, y, w, h);
+    skills_over(x, y, w, h);
+    curtain_over(sw, sh);
     sides = options.wide && x >= 60;
     now.sw = sw; now.sh = sh; now.fps = fps; now.pressed = options.inputs ? pressed : 0;
     now.labels = options.labels; now.teams = options.teams; now.inputs = options.inputs; now.wide = options.wide;

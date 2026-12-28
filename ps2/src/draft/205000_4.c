@@ -15,36 +15,36 @@ typedef struct {
     s8 p[10];
 } K_205510;
 
-extern G_205510 *D_01C09BF8;
+extern G_205510 *g_colorset;
 extern K_205510 D_009BEA26[];
-extern u8 D_009E9480;
+extern u8 g_active_pad;
 
-extern u8 func_00342B80(s8, u8, u16);
-extern void func_00203960(u8 *, u8 *, u8 *, s32, u32);
-extern void func_00203BA0(u8, u8, u8, s32, s32);
-extern void func_00205250(void);
-extern void func_00205510(void);
+extern u8 menu_cursor_left_right_wrap(s8, u8, u16);
+extern void colorset_color_get(u8 *, u8 *, u8 *, s32, u32);
+extern void colorset_color_put(u8, u8, u8, s32, s32);
+extern void colorset_color_to_screen(void);
+extern void colorset_rgb_edit(void);
 
 /* 0x205510 */
-void func_00205510(void) {
+void colorset_rgb_edit(void) {
     s8 x;
     s8 y;
     s8 z;
-    func_00203960(&x, &y, &z, D_01C09BF8->b, D_01C09BF8->a + 1);
-    switch (D_01C09BF8->c) {
+    colorset_color_get(&x, &y, &z, g_colorset->b, g_colorset->a + 1);
+    switch (g_colorset->c) {
     case 0:
-        x = func_00342B80(32, x, D_009BEA26[(s32)D_009E9480].k);
+        x = menu_cursor_left_right_wrap(32, x, D_009BEA26[(s32)g_active_pad].k);
         break;
 
     case 1:
-        y = func_00342B80(32, y, (*(D_009E9480 + D_009BEA26)).k);
+        y = menu_cursor_left_right_wrap(32, y, (*(g_active_pad + D_009BEA26)).k);
         break;
 
     case 2:
-        z = func_00342B80(32, z, (*(D_009E9480 + D_009BEA26)).k);
+        z = menu_cursor_left_right_wrap(32, z, (*(g_active_pad + D_009BEA26)).k);
         break;
     }
 
-    func_00203BA0(x, y, z, D_01C09BF8->b, D_01C09BF8->a + 1);
-    func_00205250();
+    colorset_color_put(x, y, z, g_colorset->b, g_colorset->a + 1);
+    colorset_color_to_screen();
 }

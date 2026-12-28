@@ -6,54 +6,54 @@
 extern s32 D_01DE42F8;
 extern u16 *D_003D4050;
 extern u16 *D_003D4058;
-extern u16 D_01DFBE90;
+extern u16 g_task_count;
 extern void (*next_task)(void);
 
-extern u16 func_001A3420(s32, s32, s32);
-extern void func_0014E3F0(s32, s32);
-extern void func_002099E0(void (*)(void), s32);
-extern void func_00344650(void);
-extern void func_003447D0(void);
-extern void func_00344CA0(void);
-extern void func_00344D10(void);
-extern void func_00344D70(void);
-extern void func_00344FA0(void);
-extern void func_00345020(void);
+extern u16 pads_pressed(s32, s32, s32);
+extern void sound_play(s32, s32);
+extern void network_draw_task_set(void (*)(void), s32);
+extern void network_message_wait_or_button(void);
+extern void network_settings_pick_draw(void);
+extern void network_settings_combine_get(void);
+extern void network_settings_combine_next(void);
+extern void network_settings_link(void);
+extern void network_settings_pick_open(void);
+extern void network_settings_pick_show(void);
 extern void task_set_next(void (*)(void));
 
 /* 0x344650 */
-void func_00344650(void) {
-    (*(volatile u16 *)(s32)&D_01DFBE90)--;
-    if (*(volatile u16 *)(s32)&D_01DFBE90 == 0) {
-        func_0014E3F0(0x126, 0);
+void network_message_wait_or_button(void) {
+    (*(volatile u16 *)(s32)&g_task_count)--;
+    if (*(volatile u16 *)(s32)&g_task_count == 0) {
+        sound_play(0x126, 0);
         task_set_next(next_task);
     }
-    if (func_001A3420(3, 0, 0x2000)) {
-        func_0014E3F0(0x126, 0);
+    if (pads_pressed(3, 0, 0x2000)) {
+        sound_play(0x126, 0);
         task_set_next(next_task);
     }
 }
 
 /* 0x344D10 */
-void func_00344D10(void) {
-    u16 *p = (u16 *)(s32)&D_01DFBE90;
+void network_settings_combine_next(void) {
+    u16 *p = (u16 *)(s32)&g_task_count;
     if (*p + 1 >= D_01DE42F8) {
-        task_set_next(func_00344D70);
+        task_set_next(network_settings_link);
     } else {
         ++*p;
-        task_set_next(func_00344CA0);
-        func_00344CA0();
+        task_set_next(network_settings_combine_get);
+        network_settings_combine_get();
     }
 }
 
 /* 0x344FA0 */
-void func_00344FA0(void) {
-    (*(volatile u16 *)(s32)&D_01DFBE90)--;
-    if (*(volatile u16 *)(s32)&D_01DFBE90 == 0) {
+void network_settings_pick_open(void) {
+    (*(volatile u16 *)(s32)&g_task_count)--;
+    if (*(volatile u16 *)(s32)&g_task_count == 0) {
         D_003D4050[0] = 0xFFFF;
         D_003D4058[0] = 0xFFFF;
-        func_002099E0(func_003447D0, 1);
-        task_set_next(func_00345020);
-        func_00345020();
+        network_draw_task_set(network_settings_pick_draw, 1);
+        task_set_next(network_settings_pick_show);
+        network_settings_pick_show();
     }
 }

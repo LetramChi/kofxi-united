@@ -31,41 +31,41 @@ typedef struct P_30BF50 {
     u32 t;
 } P_30BF50;
 
-extern s32 func_0010CEE0(s32);
-extern s32 func_0030BB20();
-extern s32 func_0030BC40(s32 *, s32);
-extern s32 func_0030BDD0(s32 *, s32);
-extern void func_00103AC8(void *, F_30AB40 *);
-extern void func_0030BF00(s32 *);
-extern void func_0030BF50(P_30BF50 *, s32);
+extern s32 ps2_FlushCache(s32);
+extern s32 scene3d_skins_reset();
+extern s32 scene3d_skin_tree_clear(s32 *, s32);
+extern s32 scene3d_skin_tree(s32 *, s32);
+extern void sceVu0CopyVector(void *, F_30AB40 *);
+extern void scene3d_skins_frame(s32 *);
+extern void scene3d_mesh_key_set(P_30BF50 *, s32);
 
 /* 0x30BF00 */
-void func_0030BF00(s32 *arg0) {
-    func_0030BB20();
-    func_0030BC40(arg0, *arg0);
-    func_0010CEE0(0);
-    func_0030BDD0(arg0, *arg0);
+void scene3d_skins_frame(s32 *arg0) {
+    scene3d_skins_reset();
+    scene3d_skin_tree_clear(arg0, *arg0);
+    ps2_FlushCache(0);
+    scene3d_skin_tree(arg0, *arg0);
 }
 
 /* 0x30BF50 */
-void func_0030BF50(P_30BF50 *p, s32 i) {
+void scene3d_mesh_key_set(P_30BF50 *p, s32 i) {
     H_30BF50 *h = p->h;
     N_30BF50 *n = h->n;
     F_30AB40 *s = (F_30AB40 *)(((u32)h->f) + (i * 0x60));
     s8 *d = n->d;
     if (h->n->o->k) {
-        func_00103AC8(d, s++);
-        func_00103AC8(d + 0x30, s++);
-        func_00103AC8(d + 0x60, s++);
-        func_00103AC8(d + 0x90, s++);
-        func_00103AC8(d + 0xC0, s++);
-        func_00103AC8(d + 0xF0, s++);
+        sceVu0CopyVector(d, s++);
+        sceVu0CopyVector(d + 0x30, s++);
+        sceVu0CopyVector(d + 0x60, s++);
+        sceVu0CopyVector(d + 0x90, s++);
+        sceVu0CopyVector(d + 0xC0, s++);
+        sceVu0CopyVector(d + 0xF0, s++);
     } else {
-        func_00103AC8(d, s++);
-        func_00103AC8(d + 0x20, s++);
-        func_00103AC8(d + 0x40, s++);
-        func_00103AC8(d + 0x60, s++);
-        func_00103AC8(d + 0x80, s++);
-        func_00103AC8(d + 0xA0, s++);
+        sceVu0CopyVector(d, s++);
+        sceVu0CopyVector(d + 0x20, s++);
+        sceVu0CopyVector(d + 0x40, s++);
+        sceVu0CopyVector(d + 0x60, s++);
+        sceVu0CopyVector(d + 0x80, s++);
+        sceVu0CopyVector(d + 0xA0, s++);
     }
 }

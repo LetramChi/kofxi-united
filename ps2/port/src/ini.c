@@ -68,6 +68,7 @@ int ini_save(const char *mine)
     fprintf(f, "; The King of Fighters XI - the options, also in the game's menu (F1)\n");
     for (i = 0; i < a.n; i++) if (a.l[i].name) for (k = 0; k < old.n; k++)
         if (old.l[k].name && same(old.l[k].name, a.l[i].name) && (same(old.l[k].section, a.l[i].section) || (same(a.l[i].section, "both_games") && own_game(old.l[k].section)))) old.l[k].done = 1;
+    for (k = 0; k < old.n; k++) if (same(old.l[k].section, "dummy") || same(old.l[k].section, "practice")) old.l[k].done = 1;       /* they were of the menu: now PRACTICE has its own pages */
     for (k = 0; k < old.n; k++) if (old.l[k].name && same(old.l[k].name, "atomiswave_resolution")) old.l[k].done = 1;       /* it was of one: now RESOLUTION is of both */
     for (i = 0; i < a.n; i++) {
         if (a.l[i].title) {

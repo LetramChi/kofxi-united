@@ -23,7 +23,7 @@ int training_join(void);                /* only.c: the player that is not there 
 #include "report.h"
 #include "united.h"
 
-extern unsigned short g_8C27CB64;       /* the scene; 0x3..: from the choice of the characters on */
+extern unsigned short g_scene_number;       /* the scene; 0x3..: from the choice of the characters on */
 
 int select_ask(void);                   /* event.c */
 
@@ -31,12 +31,13 @@ int select_ask(void);                   /* event.c */
 enum { RESUME = -1, HELP = -2, RESTART = -4, QUIT = -5, NETPLAY = -6, OTHER = -7 };
 static const struct { const char *name; int page; const char *help; const char *really; } list[] = {
     { "RESUME", RESUME, "BACK TO THE GAME" },
-    { "TRAINING", TRAINING, "WHAT IS SEEN OF THE FIGHT, LIFE, GAUGES AND CLOCK" },
-    { "DUMMY", DUMMY, "WHAT THE OTHER ONE DOES, AND ITS RECORDINGS" },
+    { "TRAINING", TRAINING, "WHAT IS SEEN OF THE FIGHT, ITS SPEED AND WHO MOVES WHOM" },
     { "GAME", GAME, "CHARACTERS, MATCHES AND TOURNAMENTS" },
     { "ARCADE BOARD", BOARD, "THE ATOMISWAVE'S SETTINGS, AND ITS OWN TEST MENU" },
     { "NETPLAY", NETPLAY, "NOT READY YET" },
+#ifndef KOFXI_UNITED                    /* there it is in the main menu: ps2/port/src/watch.c */
     { "REPLAYS", REPLAYS, "YOUR LAST FIGHTS, TO SEE THEM AGAIN" },
+#endif
     { "CONTROLS", CONTROLS, "THE KEYBOARD, THE GAMEPADS AND THEIR BUTTONS" },
     { "VIDEO & SOUND", VIDEO, "THE WINDOW, THE PICTURE AND THE VOLUMES" },
     { "HELP", HELP, "THE HOTKEYS, AND WHO MADE THIS" },
@@ -95,13 +96,15 @@ void menu_notice(const char *what, const char *value)
 }
 
 /* the rows on the right: of the table, or less than 0. BIND - d: the key and the button of DO_ d. TITLE - i: the title of option i */
-enum { PLAYER = -1, FACTORY = -2, QUICK = -3, JOIN = -4, TRY = -5, SELECT = -6, DEVICE = -11, CHANGE = -12, TEST = -13, LAYOUT = -14, STOP_IT = -15, HOTKEYS = -7, ABOUT = -8, GAUGES = -10, BIND = -50, TITLE = -100, SEEN = -400 };
+enum { PLAYER = -1, FACTORY = -2, QUICK = -3, JOIN = -4, TRY = -5, SELECT = -6, DEVICE = -11, CHANGE = -12, TEST = -13, LAYOUT = -14, STOP_IT = -15, HOTKEYS = -7, ABOUT = -8, BIND = -50, TITLE = -100, SEEN = -400 };
 #define IS_BIND(r) ((r) <= BIND && (r) > TITLE)
 #define IS_TITLE(r) ((r) <= TITLE && (r) > SEEN)
 #define IS_REPLAY(r) ((r) <= SEEN)      /* SEEN - i: the i-th fight of the list */
 #define MANY 11                         /* of them at once */
-static REPLAY replays[200];
-static int replay_count, replay_from, seen_one;         /* the first one on the screen; the last one that was looked at */
+static REPLAY replays[400];
+static struct { int at, n; } listed[400];                /* a row: that fight, and if n is more than 0, the n of its set: all those that follow it. In a set, from the first one */
+static struct { unsigned long set[2]; int number; } inside;             /* the set that is open; number 0: none */
+static int on_disk, replay_count, replay_from, seen_one;         /* the first one on the screen; the last one that was looked at */
 
 static int is_device(const OPTION *o) { return o->value == &options.device[0] || o->value == &options.device[1]; }
 /* whether the option is of the page that is seen: the file has more groups than the menu */
@@ -110,7 +113,6 @@ static int mine(const OPTION *o)
     int page = list[item].page;
 
     if (!o->label) return 0;
-    if (page == TRAINING) return o->page == TRAINING || o->page == PRACTICE;
     if (page == VIDEO) return o->page == VIDEO || o->page == SOUND;
     if (page != CONTROLS) return o->page == page;
     if (under_controls == CHOOSE_ONE) return o->page == CONTROLS || is_device(o);
@@ -133,17 +135,15 @@ static int rows(int *row)
     }
     if (page == CONTROLS && under_controls == BUTTONS_PAGE) {
         row[n++] = PLAYER;
-        for (i = 0; i < DO_COUNT; i++) row[n++] = BIND - i;
+        for (i = 0; i < DO_COUNT; i++) if (i != DO_TAPE) row[n++] = BIND - i;            /* the dummy is of the console's PRACTICE */
         row[n++] = FACTORY;
         return n;
     }
     for (i = 0; i < options_count; i++) if (mine(&table[i]) && !is_device(&table[i])) {
         const int *v = table[i].value;
-        if (v == &options.skill || v == &options.guard_gauge) continue;
         if (table[i].title) row[n++] = TITLE - i;
-        row[n++] = v == &options.power ? GAUGES : i;
-        if (v == &options.swap) row[n++] = JOIN;
-        if (v == &options.time_stop) row[n++] = SELECT;
+        row[n++] = i;
+        if (v == &options.swap) row[n++] = JOIN, row[n++] = SELECT;
     }
     if (page == REPLAYS) {
         if (replay_playing()) row[n++] = STOP_IT;
@@ -155,29 +155,60 @@ static int rows(int *row)
     return n;
 }
 
-/* the three gauges in one row; the file has them apart */
-static const OPTION *gauge(void)
+/* ---- the replays: those of one set online are one row, that opens ---- */
+#define SHOWN(r) (&replays[listed[SEEN - (r)].at])
+static int of_set(const REPLAY *p, const unsigned long *set, int number) { return number && p->number == number && p->set[0] == set[0] && p->set[1] == set[1]; }
+
+static void find_replays(void)
+{
+    int n = on_disk = replay_list(replays, sizeof replays / sizeof replays[0]), i, k;
+
+    for (;;) {
+        replay_count = 0;
+        if (inside.number) { for (i = n - 1; i >= 0; i--) if (of_set(&replays[i], inside.set, inside.number)) listed[replay_count].at = i, listed[replay_count++].n = 0; }
+        else for (i = 0; i < n; i++) {
+            for (k = 0; k < i && !of_set(&replays[i], replays[k].set, replays[k].number); k++) {}
+            if (k < i) continue;                        /* it is in the row of its set */
+            for (k = i, listed[replay_count].n = 0; k < n; k++) listed[replay_count].n += of_set(&replays[k], replays[i].set, replays[i].number);
+            listed[replay_count++].at = i;
+        }
+        if (replay_count || !inside.number) break;
+        inside.number = 0;                              /* its last one has been deleted */
+    }
+    if (replay_from > replay_count - MANY) replay_from = replay_count > MANY ? replay_count - MANY : 0;
+}
+
+static void go_in(const REPLAY *p)              /* to its set; 0: out of it */
+{
+    int i = 0, row[ROWS], n;
+    REPLAY was = replays[0];
+
+    if (!p && replay_count) was = replays[listed[0].at];
+    inside.number = p ? p->number : 0;
+    if (p) inside.set[0] = p->set[0], inside.set[1] = p->set[1];
+    replay_from = sure = 0;
+    find_replays();
+    if (!p) for (i = 0; i < replay_count; i++) if (of_set(&was, replays[listed[i].at].set, replays[listed[i].at].number)) { replay_from = i >= MANY ? i - MANY + 1 : 0; break; }
+    n = rows(row);
+    for (line = 0; line < n - 1 && !(IS_REPLAY(row[line]) && (p || SEEN - row[line] == i)); line++) {}
+    last_line = line;
+    dirty = 1;
+}
+
+/* how it was: 3 - 2 */
+static void score_of(const REPLAY *p, int won[2])
 {
     int i;
-
-    for (i = 0; table[i].value != &options.power; i++) {}
-    return &table[i];
+    won[0] = won[1] = 0;
+    for (i = 0; i < on_disk; i++) if (of_set(&replays[i], p->set, p->number) && replays[i].winner >= 0) won[replays[i].winner & 1]++;
 }
-static int gauges_mixed(void) { return options.power != options.skill || options.power != options.guard_gauge; }
 
 /* why an option does nothing now; 0: it does */
 static const char *idle(const OPTION *o)
 {
-    const int *of_dummy[] = { &options.dummy_guard, &options.throws, &options.ukemi, &options.dummy_counter, &options.tape,
-                              &options.record_delay, &options.plays, &options.dummy_reversal };
-    unsigned i;
-
     if (options.event) {
-        for (i = 0; i < sizeof of_dummy / sizeof of_dummy[0]; i++) if (o->value == of_dummy[i]) return "NOT IN THE EVENT MODE";
-        if (o->value == &options.dummy || o->value == &options.life_of[0] || o->value == &options.life_of[1]) return "NOT IN THE EVENT MODE";
         if (o->value == &options.free_play || o->value == &options.vs_mode) return "ALWAYS ON IN THE EVENT MODE";
     }
-    if (!options.dummy) for (i = 0; i < sizeof of_dummy / sizeof of_dummy[0]; i++) if (o->value == of_dummy[i]) return "ONLY WITH THE DUMMY ON";
     if (o->value == &options.swap && training_people() == 1) return "THE OTHER SIDE IS THE COMPUTER'S. IT HAS TO JOIN FIRST";
     return 0;
 }
@@ -187,7 +218,7 @@ static void read_it(LAYER *l)
 {
     static const char *const keys[][2] = {
         { "F1", "THIS MENU" }, { "F2, F3", "THE BOARD'S TEST AND SERVICE" }, { "F4", "FRAME METER" }, { "F5", "KEEPS THE TRAINING POINT" },
-        { "F6", "DUMMY: RECORDS, AND ENDS IT" }, { "F7", "HITBOXES" }, { "F8", "BACK TO THE TRAINING POINT" }, { "F9", "DUMMY: PLAYS THE SLOT, AND STOPS" },
+        { "F7", "HITBOXES" }, { "F8", "BACK TO THE TRAINING POINT" },
         { "F10", "PAUSE, WITHOUT THE MENU" }, { "F11", "FULL SCREEN. ALT + ENTER TOO" }, { "F12", "ONE FRAME, AND PAUSE" },
         { "BACKSPACE", "START POSITIONS. HOLDING LEFT OR" }, { "", "RIGHT: THAT CORNER" }, { "ENTER", "START TOO, IF NOBODY USES IT" }, { 0, 0 } };
     int y = TOP;
@@ -220,14 +251,21 @@ static void disc(LAYER *l, int x, int y, int r, unsigned long c)
     }
 }
 
-/* the panel of player p: the lever, and the buttons as its layout has them. r: of a button; how: 2 hot, 1 done, 0 nothing, for each */
+/* the panel of player p: the lever, and the buttons where they are on the gamepad (or the keyboard), if they are the five of always; if not, as
+ * the arcade's, and so while they are being chosen. r: of a button; how: 2 hot, 1 done, 0 nothing, for each */
 static void panel(LAYER *l, int p, int x, int y, int r, int dx, int dy, const int *how, const char (*under_it)[16])
 {
     typedef struct { int x, y; char name[2]; } PLACE;
-    static const PLACE layouts[2][5] = {
-        { { 0, 0, "A" }, { 0, 1, "B" }, { 1, 0, "C" }, { 1, 1, "D" }, { 2, 0, "E" } },       /* the arcade's */
-        { { 0, 0, "A" }, { 1, 0, "B" }, { 0, 1, "C" }, { 1, 1, "D" }, { 2, 0, "E" } } };
-    const PLACE *at = layouts[!!options.layout[p]];
+    static const PLACE official[5] = { { 0, 0, "A" }, { 0, 1, "B" }, { 1, 0, "C" }, { 1, 1, "D" }, { 2, 0, "E" } };
+    PLACE at[5];
+    int place, five = !mapping;
+
+    memcpy(at, official, sizeof at);
+    for (int b = 0; b < 5 && five; b++) {
+        if ((place = buttons_place(p, b)) < 0) { five = 0; break; }
+        at[b].x = official[place].x, at[b].y = official[place].y;
+    }
+    if (!five) memcpy(at, official, sizeof at);
     int k, step = 2 * r + 6, big = r > 15 ? 2 : 1;
 
     disc(l, x + r + 6, y + r + 8, r + 6, 0xFF2A2C34UL);
@@ -315,7 +353,7 @@ static void menu(LAYER *l)
 {
     static const unsigned long back = 0xEC0E0F13UL, rule = 0xFF34363EUL;
     int i, y, row[ROWS], n = rows(row);
-    const char *help = sure && !right && list[item].page == OTHER && (g_8C27CB64 & 0xFF00) == 0x300 ? "THIS GAME WILL END" : list[item].help;
+    const char *help = sure && !right && list[item].page == OTHER && (g_scene_number & 0xFF00) == 0x300 ? "THIS GAME WILL END" : list[item].help;
     char s[80];
 
     over_box(l, 0, 0, W, H, back);
@@ -333,7 +371,7 @@ static void menu(LAYER *l)
         over_write(l, 13, y, 1, name, here ? right ? C_ORANGE : 0xFF101010UL : C_GREY);
     }
     if (reading) read_it(l);
-    if (trying) { try_them(l); help = "THE LEVER AND THE BUTTONS, AS THE GAME GETS THEM"; }
+    if (trying) { try_them(l); help = "THE LEVER AND THE BUTTONS, AS THE FIGHT GETS THEM"; }
     if (mapping) quick_remap(l);
     for (i = 0, y = TOP; i < n && !trying && !reading && !mapping; i++, y += ROW) {
         int here = right && i == line;
@@ -348,7 +386,8 @@ static void menu(LAYER *l)
         }
         if (row[i] == FACTORY || row[i] == TEST) y += GAP;
         if (IS_REPLAY(row[i]) && row[i] == SEEN - replay_from) {
-            snprintf(s, sizeof s, replay_count > MANY ? "THE LAST FIGHTS, %d TO %d OF %d" : "THE LAST FIGHTS", replay_from + 1, replay_from + n - i, replay_count);
+            const char *what = inside.number ? "THE FIGHTS OF THE SET" : "THE LAST FIGHTS";
+            snprintf(s, sizeof s, replay_count > MANY ? "%s, %d TO %d OF %d" : "%s", what, replay_from + 1, replay_from + n - i, replay_count);
             y += GAP;
             over_write(l, LEFT + 2, y, 1, s, C_ORANGE);
             y += ROW;
@@ -364,22 +403,39 @@ static void menu(LAYER *l)
         if (o && idle(o)) { strcpy(s, options.event && (o->value == &options.free_play || o->value == &options.vs_mode) ? "ON" : "-----"); if (!here) c = C_DIM; }
         if (row[i] == PLAYER) strcpy(s, player ? "2" : "1");
         if (row[i] == DEVICE) { device_name(player, s, sizeof s); s[17] = 0; }
-        if (row[i] == LAYOUT) strcpy(s, options.layout[player] ? "TYPE B" : "TYPE A");
-        if (row[i] == GAUGES) { if (gauges_mixed()) strcpy(s, "EACH ITS OWN"); else options_say(gauge(), s, sizeof s); }
+        if (row[i] == LAYOUT) { static const char *const types[] = { "TYPE A", "TYPE B", "CUSTOM" }; strcpy(s, types[buttons_type(player)]); }
         if (o && o->kind == 'P' && *o->value) {
             const char *name = pads_button(options.device[player] - 1, *o->value, 0);
             if (name) strcpy(s, name);
         }
         if (IS_REPLAY(row[i])) {
-            const REPLAY *p = &replays[SEEN - row[i]];
+            const REPLAY *p = SHOWN(row[i]);
             time_t when = (time_t)p->when;
             struct tm *t = localtime(&when);
             if (t) strftime(s, sizeof s, "%Y-%m-%d %H:%M", t);
             over_write(l, LEFT + 2, y, 1, s, c);
+            if (p->number) {            /* online */
+                int won[2], many = listed[SEEN - row[i]].n;
+                const char *a = p->name[0][0] ? p->name[0] : "1P", *b = p->name[1][0] ? p->name[1] : "2P";
+                score_of(p, won);
+                if (here && sure) snprintf(s, sizeof s, sure == 2 ? "DELETE?" : "SEE IT?");
+                else {                  /* in the letters there are up to the edge */
+                    int room = (W - 12 - LEFT - 110) / 6, each = (room - 7) / 2;
+                    if (many) snprintf(s, sizeof s, "%.*s %d-%d %.*s", each, a, won[0], won[1], each, b);
+                    else snprintf(s, sizeof s, p->winner < 0 ? "%d: %.*s" : "%d: %.*s WINS", p->match, room - 16, p->winner < 0 ? "NOBODY WINS" : p->winner ? b : a);
+                }
+                over_write(l, LEFT + 110, y, 1, s, here && sure ? C_GOLD : c);
+                if (!many) {
+                    snprintf(s, sizeof s, "%lu:%02lu", p->frames / 3600, p->frames / 60 % 60);
+                    over_write(l, W - 12 - 6 * (int)strlen(s), y, 1, s, c);
+                }
+                goto wrote;
+            }
             over_write(l, LEFT + 110, y, 1, p->winner < 0 ? "NOBODY WINS" : p->people != 3 && !(p->people >> p->winner & 1) ? "THE CPU WINS" : p->winner ? "2P WINS" : "1P WINS", c);
             snprintf(s, sizeof s, "%lu:%02lu", p->frames / 3600, p->frames / 60 % 60);
             over_write(l, LEFT + 200, y, 1, s, c);
             if (here && sure) over_write(l, LEFT + 236, y, 1, sure == 2 ? "DELETE?" : "SEE IT?", C_GOLD);
+        wrote:;
         } else if (row[i] == PLAYER && under_controls == BUTTONS_PAGE) {         /* and the name of each column */
             const int *d = &options.device[player];
             over_write(l, LEFT + 2, y, 1, "PLAYER", c);
@@ -404,7 +460,7 @@ static void menu(LAYER *l)
             }
         } else {
             over_write(l, LEFT + 2, y, 1, o ? o->label : row[i] == PLAYER ? "PLAYER" : row[i] == DEVICE ? "DEVICE" : row[i] == LAYOUT ? "BUTTON LAYOUT" : row[i] == CHANGE ? "CHANGE BUTTONS..." : row[i] == TEST ? "TEST MENU" : row[i] == STOP_IT ? "STOP THE REPLAY" : row[i] == JOIN ? "THE OTHER PLAYER JOINS" : row[i] == SELECT ? "CHARACTER SELECT" :
-                       row[i] == TRY ? "TEST CONTROLLER" : row[i] == QUICK ? "QUICK REMAP" : row[i] == GAUGES ? "GAUGES" :
+                       row[i] == TRY ? "TEST CONTROLLER" : row[i] == QUICK ? "QUICK REMAP" :
                        row[i] == HOTKEYS ? "HOTKEYS" : row[i] == ABOUT ? "ABOUT" : here && sure ? "REALLY RESET THIS PAGE?" : "RESET THIS PAGE", c);
             if (here && waiting) over_write(l, VALUE, y, 1, "PRESS A BUTTON", C_GOLD);
             else over_write(l, VALUE, y, 1, s, c);
@@ -415,17 +471,20 @@ static void menu(LAYER *l)
         }
         if (!here) continue;
         help = o ? o->help : row[i] == FACTORY ? (sure ? "ENTER AGAIN TO DO IT" : list[item].page == CONTROLS && !under_controls ? "BOTH PLAYERS, AS IT CAME. NOT THE BUTTONS: THEY HAVE THEIR OWN" : "EVERYTHING HERE, AS IT CAME") : row[i] == QUICK ? "PRESS THE BUTTONS IN ORDER: A TO E, START AND COIN" :
-               row[i] == JOIN ? "PUTS A CREDIT AND PRESSES THE OTHER SIDE'S START" : row[i] == SELECT ? (options.dummy ? "LEAVES THE FIGHT. YOU CHOOSE YOUR TEAM AND THE DUMMY'S" : "LEAVES THE FIGHT, TO CHOOSE THE CHARACTERS AGAIN") :
-               row[i] == TRY ? "SEE WHAT EACH ONE SENDS TO THE GAME" : row[i] == HOTKEYS ? "WHAT EACH KEY DOES" : row[i] == ABOUT ? "WHO MADE THIS" : row[i] == PLAYER ? "WHOSE CONTROLS ARE HERE" : row[i] == LAYOUT ? "HOW ITS PANEL IS DRAWN. A: A C E / B D, OFFICIAL. B: A B E / C D" : row[i] == DEVICE ? (!options.device[player] ? "ONLY THE KEYBOARD" : pads_name(options.device[player] - 1) ? "THE KEYBOARD WORKS TOO" : "IT IS NOT PLUGGED IN. THE KEYBOARD WORKS TOO") :
+               row[i] == JOIN ? "PUTS A CREDIT AND PRESSES THE OTHER SIDE'S START" : row[i] == SELECT ? "LEAVES THE FIGHT, TO CHOOSE THE CHARACTERS AGAIN" :
+               row[i] == TRY ? "SEE WHAT EACH ONE SENDS TO THE GAME" : row[i] == HOTKEYS ? "WHAT EACH KEY DOES" : row[i] == ABOUT ? "WHO MADE THIS" : row[i] == PLAYER ? "WHOSE CONTROLS ARE HERE" : row[i] == LAYOUT ? buttons_type(player) == 2 ? "AS IT IS IN CHANGE BUTTONS. LEFT OR RIGHT: TYPE A OR B" : "A: A C E OVER B D, OFFICIAL. B: A B E OVER C D" : row[i] == DEVICE ? (!options.device[player] ? "ONLY THE KEYBOARD" : pads_name(options.device[player] - 1) ? "THE KEYBOARD WORKS TOO" : "IT IS NOT PLUGGED IN. THE KEYBOARD WORKS TOO") :
                row[i] == CHANGE ? "EACH KEY AND EACH BUTTON OF THIS PLAYER" : row[i] == TEST ? "THE GAME'S OWN (F2): COINS, LANGUAGE AND THE REST. LEAVES THE FIGHT" :
-               row[i] == STOP_IT ? "THE GAME STARTS AGAIN" : row[i] == GAUGES ? "SUPERS, SHIFTS AND GUARD. RECOVERS: SPENT, AND BACK AFTER THE COMBO" :
+               row[i] == STOP_IT ? "THE GAME STARTS AGAIN" :
                IS_BIND(row[i]) ? BIND - row[i] > DO_COIN ? "OF THE GAMEPAD, FOR TRAINING. THE KEYS ARE ALWAYS THOSE" : "A KEY OR A BUTTON OF ITS GAMEPAD: EACH GOES TO ITS PLACE" : "";
         if (IS_REPLAY(row[i])) {
             static char teams[80];
-            const REPLAY *p = &replays[SEEN - row[i]];
-            snprintf(teams, sizeof teams, "%s, %s, %s  V  %s, %s, %s", over_name(p->who[0][0]), over_name(p->who[0][1]), over_name(p->who[0][2]),
+            const REPLAY *p = SHOWN(row[i]);
+            int many = listed[SEEN - row[i]].n;
+            if (many && p->first_to) snprintf(teams, sizeof teams, "ONLINE, SET %d, FT%d. FIGHTS: %d", p->number, p->first_to, many);
+            else if (many) snprintf(teams, sizeof teams, "ONLINE. FIGHTS: %d", many);
+            else snprintf(teams, sizeof teams, "%s, %s, %s  V  %s, %s, %s", over_name(p->who[0][0]), over_name(p->who[0][1]), over_name(p->who[0][2]),
                      over_name(p->who[1][0]), over_name(p->who[1][1]), over_name(p->who[1][2]));
-            help = sure == 2 ? "DELETE AGAIN: IT IS GONE" : sure ? "ENTER AGAIN: THE GAME THERE IS NOW IS LEFT" : teams;
+            help = sure == 2 ? many ? "DELETE AGAIN: ALL ITS FIGHTS ARE GONE" : "DELETE AGAIN: IT IS GONE" : sure ? "ENTER AGAIN: THE GAME THERE IS NOW IS LEFT" : teams;
         }
         if (row[i] == PLAYER && under_controls && pads_name(options.device[player] - 1)) help = pads_name(options.device[player] - 1);
         if (o && o->value == &options.renderer) help = gpu_name() ? gpu_name() : "SOFTWARE: THE PROCESSOR DRAWS THE GAME";
@@ -445,7 +504,7 @@ static void menu(LAYER *l)
     }
     over_write(l, 12, H - 13, 1, reading ? "ESC: BACK" : trying ? "HOLD START, OR ESC: BACK" : mapping > MAPPED ? "ANY BUTTON: BACK" : mapping ? "HOLD START, OR ESC: STOP   HOLD BACK, OR F2: SKIP IT" : !right ? "UP/DOWN: MOVE   ENTER: CHOOSE   ESC: BACK TO THE GAME" :
                IS_BIND(row[line]) || (row[line] >= 0 && table[row[line]].kind) ? "ENTER: CHANGE   DELETE: NONE   ESC: BACK" :
-               IS_REPLAY(row[line]) ? "ENTER: SEE IT   DELETE: DELETE IT   ESC: BACK" :
+               IS_REPLAY(row[line]) ? listed[SEEN - row[line]].n ? "ENTER: ITS FIGHTS   DELETE: DELETE THEM ALL   ESC: BACK" : "ENTER: SEE IT   DELETE: DELETE IT   ESC: BACK" :
                "UP/DOWN: MOVE   LEFT/RIGHT: CHANGE   ESC: BACK", C_DIM);
 }
 
@@ -454,7 +513,7 @@ void menu_draw(int sw, int sh)
     static int w0, h0;
     LAYER *l = &over[OVER_MENU];
     int gx, gy, gw, gh, k;
-    const char *say = notice_left ? notice : paused ? "PAUSE   F10: GO ON   F12: ONE FRAME" : replay_says() ? replay_says() : dummy_says();
+    const char *say = notice_left ? notice : paused ? "PAUSE   F10: GO ON   F12: ONE FRAME" : dummy_says();
     static char said[64];
 
     if (notice_left && !--notice_left) dirty = 1;
@@ -490,8 +549,7 @@ static void open_it(int yes)
     open = yes;
     dirty = 1;
     sure = waiting = mapping = trying = reading = 0;
-    replay_count = yes ? replay_list(replays, sizeof replays / sizeof replays[0]) : 0;
-    if (replay_from >= replay_count) replay_from = 0;
+    if (yes) find_replays();
     if (yes) {                          /* where it was: with the training one comes back to the same options */
         item = last_item;
         line = last_line;
@@ -560,14 +618,13 @@ static void change(int row, int by, int ok)
     int i;
 
     if (row == PLAYER && (by || ok)) player = !player;
-    else if (row == DEVICE && (by || ok)) options.device[player] = (options.device[player] + (by < 0 ? 4 : 1)) % 5;
-    else if (row == LAYOUT && (by || ok)) options.layout[player] = !options.layout[player];
+    else if (row == DEVICE && (by || ok)) options.device[player] = (options.device[player] + (by < 0 ? 4 : 1)) % 5, buttons_changed(0);
+    else if (row == LAYOUT && (by || ok)) { int type = buttons_type(player); buttons_set(player, type == 2 ? by < 0 : !type); }
     else if (row == CHANGE && ok) { under_controls = BUTTONS_PAGE; line = 0; }
     else if (row == TEST && ok) {
         open_it(0);
         if (!board_testing()) board_test();
     }
-    else if (row == GAUGES && (by || ok)) options.skill = options.guard_gauge = options.power = (options.power + (by < 0 ? 6 : 1)) % 7;
     else if (IS_BIND(row)) waiting = ok;
     else if (row == TRY && ok) { trying = 1; leaving = 0; }
     else if (row == JOIN && ok) {
@@ -584,9 +641,10 @@ static void change(int row, int by, int ok)
         board_again();
     } else if (IS_REPLAY(row) && ok) {
         char path[60];
+        if (listed[SEEN - row].n) { go_in(SHOWN(row)); return; }
         if (sure != 1) { sure = 1; return; }
         seen_one = SEEN - row;
-        snprintf(path, sizeof path, "replays/%s", replays[SEEN - row].file);
+        snprintf(path, sizeof path, "replays/%s", SHOWN(row)->file);
         open_it(0);
         if (!replay_open(path)) menu_notice("REPLAY", replay_wrong());
         else board_again();
@@ -595,7 +653,8 @@ static void change(int row, int by, int ok)
         if (!sure) { sure = 1; return; }
         sure = 0;
         for (i = 0; i < options_count; i++) if (mine(&table[i])) *table[i].value = table[i].def;
-        if (list[item].page == CONTROLS && under_controls == CHOOSE_ONE) options.layout[0] = options.layout[1] = 0;
+        if (under_controls == CHOOSE_ONE) buttons_changed(0);
+        if (list[item].page == CONTROLS && under_controls == CHOOSE_ONE) buttons_set(0, 0), buttons_set(1, 0);
         changed();
     } else if (row == QUICK && ok) {
         mapping = 1;
@@ -623,7 +682,7 @@ static int under(int x, int y, int side, const int *row, int n)
 /* the keys that work without the menu */
 static int alone(int key)
 {
-    if (replay_playing() && (key == KEY_F5 || key == KEY_F8 || key == KEY_BACKSPACE || key == KEY_F6 || key == KEY_F9)) {
+    if (replay_playing() && (key == KEY_F5 || key == KEY_F8 || key == KEY_BACKSPACE)) {
         menu_notice("NOT IN A REPLAY", 0);
         key = 0;
     }
@@ -644,12 +703,6 @@ static int alone(int key)
         else if (paused) step = 1;      /* to see it */
     }
     if (key == KEY_BACKSPACE) place_ask();
-    if (key == KEY_F6 || key == KEY_F9) {
-        if (options.event) menu_notice("THE DUMMY", "NOT IN THE EVENT MODE");
-        else if (!options.dummy) menu_notice("THE DUMMY", "OFF. F1, DUMMY");
-        else if (key == KEY_F6) dummy_record();
-        else dummy_play();
-    }
     if (key == KEY_F10) { paused = !paused; dirty = 1; }
     if (key == KEY_F12) {
         if (paused) step = 1;
@@ -669,8 +722,12 @@ void menu_replays(void)
     last_line = 1;                      /* on the one that was seen: who still holds right to go fast changes nothing */
     open_it(1);
     if (seen_one < replay_count) {
-        if (seen_one < replay_from || seen_one >= replay_from + MANY) replay_from = seen_one;
-        line = last_line = 1 + seen_one - replay_from;
+        int row[ROWS], n;
+        if (inside.number && seen_one < replay_count - 1) seen_one++;        /* the next one of the set */
+        if (seen_one < replay_from || seen_one >= replay_from + MANY) replay_from = seen_one > replay_count - MANY ? replay_count > MANY ? replay_count - MANY : 0 : seen_one;
+        n = rows(row);
+        for (line = 0; line < n - 1 && row[line] != SEEN - seen_one; line++) {}
+        last_line = line;
     } else if (!replay_count) line = last_line = 0;
 }
 
@@ -703,6 +760,7 @@ int menu_frame(void)
     }
     if (key || now || m.left || m.right || m.wheel || m.moved) dirty = 1;
     n = rows(row);
+    if (!mapping) buttons_changed(1);       /* what was done by hand may be of another type */
     if (waiting) {
         int done = 0;
         int d = IS_BIND(row[line]) ? BIND - row[line] : -1;
@@ -791,14 +849,14 @@ int menu_frame(void)
         int x = (m.x - l->x) / l->times, y = (m.y - l->y) / l->times, at = under(x, y, 0, row, LIST);
         if (at >= 0) {
             if (at != item) sure = 0;
-            if (at != item || right) { item = at; right = under_controls = 0; line = 0; }
+            if (at != item || right) { if (inside.number) inside.number = 0, find_replays(); item = at; right = under_controls = 0; line = 0; }
             if (m.left) ok = 1;
         } else if ((at = under(x, y, 1, row, n)) >= 0) {
             right = 1;
             line = at;
             if (line != last_line) sure = 0;
             if (m.left) {               /* to the left of the value it goes back */
-                if (row[at] >= 0 ? !table[row[at]].kind : row[at] == PLAYER || row[at] == GAUGES || row[at] == DEVICE || row[at] == LAYOUT) { if (x < VALUE && x >= VALUE - 14) less = 1; else more = 1; }
+                if (row[at] >= 0 ? !table[row[at]].kind : row[at] == PLAYER || row[at] == DEVICE || row[at] == LAYOUT) { if (x < VALUE && x >= VALUE - 14) less = 1; else more = 1; }
                 else ok = 1;
             }
         }
@@ -827,7 +885,8 @@ int menu_frame(void)
     if (back || less) sure = 0;
     last_item = item;
     last_line = line;
-    if (back || (less && (o ? o->kind : row[line] != PLAYER && row[line] != GAUGES && row[line] != DEVICE && row[line] != LAYOUT))) {
+    if (back || (less && (o ? o->kind : row[line] != PLAYER && row[line] != DEVICE && row[line] != LAYOUT))) {
+        if (inside.number && list[item].page == REPLAYS) { go_in(0); return 1; }
         if (under_controls) {
             under_controls = CHOOSE_ONE;
             n = rows(row);
@@ -843,11 +902,15 @@ int menu_frame(void)
         if (sure != 2) sure = 2;
         else {
             char path[60];
-            snprintf(path, sizeof path, "replays/%s", replays[SEEN - row[line]].file);
-            remove(path);
+            const REPLAY *p = SHOWN(row[line]);
+            int all = listed[SEEN - row[line]].n;
+            for (i = 0; i < on_disk; i++) {
+                if (all ? !of_set(&replays[i], p->set, p->number) : p != &replays[i]) continue;
+                snprintf(path, sizeof path, "replays/%s", replays[i].file);
+                remove(path);
+            }
             sure = 0;
-            replay_count = replay_list(replays, sizeof replays / sizeof replays[0]);
-            if (replay_from && replay_from > replay_count - MANY) replay_from--;
+            find_replays();
         }
         dirty = 1;
     }

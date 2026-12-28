@@ -3,18 +3,18 @@
 
 #include "game/types.h"
 
-extern s8 D_00361DF0[];
+extern s8 g_character_helpers[];
 
-extern s32 func_00163150(s32, s32);
-extern s32 func_0018EA60(s32);
+extern s32 helper_file_load(s32, s32);
+extern s32 character_file_load_now(s32);
 
 /* 0x163150 */
-s32 func_00163150(s32 arg0, s32 arg1) {
+s32 helper_file_load(s32 arg0, s32 arg1) {
     u8 temp_a0;
 
-    temp_a0 = *(u8 *)(((arg1 & 0xFF) * 2) + (D_00361DF0 + (arg0 * 4)));
+    temp_a0 = *(u8 *)(((arg1 & 0xFF) * 2) + (g_character_helpers + (arg0 * 4)));
     if (temp_a0 != 0xFF) {
-        func_0018EA60((s32)temp_a0);
+        character_file_load_now((s32)temp_a0);
         return 1;
     }
     return 0;

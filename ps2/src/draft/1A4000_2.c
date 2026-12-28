@@ -14,7 +14,7 @@ typedef struct {
     s32 s;
 } F_1A4270;
 
-extern F_1A4270 D_00366DE0[];
+extern F_1A4270 g_disc_files[];
 extern s32 D_009EB7E8;
 extern s8 D_003E6860[];
 extern s8 D_003E68B8[];
@@ -29,36 +29,36 @@ extern s8 D_003E6990[];
 extern s8 D_009EB8A0[];
 extern s8 D_009EB900[];
 extern s8 D_009ED840[];
-extern void *D_009EB7D8;
-extern void *D_009EB8F0;
+extern void *g_message_picture;
+extern void *g_heap_first;
 
-extern s32 func_0011B970(s32);
-extern s32 func_0011C658();
-extern s32 func_0011C7A8();
-extern s32 func_00154310(s8 *);
-extern s32 func_001A3F30(s8 *, s32, s32);
-extern s32 func_001A4270(s8 *, s32 *, s32 *, s32 *);
-extern s32 func_001A5870(s32, s8 *);
+extern s32 sceCdSync(s32);
+extern s32 sceCdGetError();
+extern s32 sceCdBreak();
+extern s32 stage_blank_start(s8 *);
+extern s32 disc_file_read_unpack(s8 *, s32, s32);
+extern s32 disc_file_find(s8 *, s32 *, s32 *, s32 *);
+extern s32 heap_multi_clear(s32, s8 *);
 extern s32 memset(s8 *, s32, s32);
 extern s32 sprintf(s8 *, s8 *, ...);
 extern s32 strcmp(s8 *, s8 *);
-extern void *func_001A49D0();
-extern void func_001A3DB0(s8 *, void *);
-extern void func_001A4330(void);
-extern void func_001A4740(s32);
-extern void func_001A47C0(s32);
-extern void func_001A4810(s32);
-extern void func_001A48C0(s32);
-extern void func_001A4910(void);
-extern void func_001A4B00(void);
+extern void *heap_node_new();
+extern void disc_file_read(s8 *, void *);
+extern void disc_wait_ready(void);
+extern void card_message_picture_load(s32);
+extern void network_picture_load(s32);
+extern void patch_message_picture_load(s32);
+extern void network_message_picture_load(s32);
+extern void network_menu_files_load(void);
+extern void heap_reset(void);
 
 /* 0x1A4270 */
-s32 func_001A4270(s8 *n, s32 *a, s32 *b, s32 *c) {
+s32 disc_file_find(s8 *n, s32 *a, s32 *b, s32 *c) {
     s8 s[256];
     s32 i;
     F_1A4270 *f;
     sprintf(s, D_003E6860, n);
-    for (i = 0, f = D_00366DE0; i < 0x398; i++, f++) {
+    for (i = 0, f = g_disc_files; i < 0x398; i++, f++) {
         if (strcmp(s, f->name) == 0) {
             *a = f->a;
             *b = f->b;
@@ -73,18 +73,18 @@ s32 func_001A4270(s8 *n, s32 *a, s32 *b, s32 *c) {
 }
 
 /* 0x1A4330 */
-void func_001A4330(void) {
+void disc_wait_ready(void) {
     do {
     loop_1:
-        if (func_0011C7A8() == 0) {
+        if (sceCdBreak() == 0) {
             goto loop_1;
         }
-        func_0011B970(0);
-    } while (func_0011C658() != 1);
+        sceCdSync(0);
+    } while (sceCdGetError() != 1);
 }
 
 /* 0x1A4740 */
-void func_001A4740(s32 n) {
+void card_message_picture_load(s32 n) {
     s8 b[0x100];
     if (n == 1000) {
         sprintf(b, D_003E68B8);
@@ -93,21 +93,21 @@ void func_001A4740(s32 n) {
     } else {
         sprintf(b, D_003E68D8, n);
     }
-    func_001A3DB0(b, D_009EB7D8);
+    disc_file_read(b, g_message_picture);
 }
 
 /* 0x1A47C0 */
-void func_001A47C0(s32 n) {
+void network_picture_load(s32 n) {
     s8 b[0x40];
     if (n >= 16) {
         n = 16;
     }
     sprintf(b, D_003E68F0, n);
-    func_001A3DB0(b, D_009EB7D8);
+    disc_file_read(b, g_message_picture);
 }
 
 /* 0x1A4810 */
-void func_001A4810(s32 n) {
+void patch_message_picture_load(s32 n) {
     s8 b[0x40];
     if (n > 0x320) {
         n = 0x320;
@@ -119,34 +119,34 @@ void func_001A4810(s32 n) {
     } else {
         sprintf(b, D_003E6930, n);
     }
-    func_001A3DB0(b, D_009EB7D8);
+    disc_file_read(b, g_message_picture);
 }
 
 /* 0x1A48C0 */
-void func_001A48C0(s32 n) {
+void network_message_picture_load(s32 n) {
     s8 b[0x20];
     sprintf(b, D_003E6960, n / 32, n);
-    func_001A3DB0(b, D_009EB7D8);
+    disc_file_read(b, g_message_picture);
 }
 
 /* 0x1A4910 */
-void func_001A4910(void) {
-    func_001A3F30(D_003E6980, D_009EB7E8, 0x300000);
-    func_00154310(D_003E6990);
+void network_menu_files_load(void) {
+    disc_file_read_unpack(D_003E6980, D_009EB7E8, 0x300000);
+    stage_blank_start(D_003E6990);
 }
 
 /* 0x1A4B00 */
-void func_001A4B00(void) {
+void heap_reset(void) {
     void *temp_v0;
 
     memset(D_009EB900, 0, 0x1F40);
     memset(D_009EB8A0, 0, 0x50);
-    temp_v0 = func_001A49D0();
-    D_009EB8F0 = temp_v0;
+    temp_v0 = heap_node_new();
+    g_heap_first = temp_v0;
     FIELD(temp_v0, s32, 0) = 0;
     FIELD(temp_v0, s32, 4) = 0;
     FIELD(temp_v0, s8 *, 8) = D_009ED840;
     FIELD(temp_v0, s32, 0xC) = 1;
     FIELD(temp_v0, s32, 0x10) = 0x01200000;
-    func_001A5870(1, D_009ED840);
+    heap_multi_clear(1, D_009ED840);
 }

@@ -13,43 +13,43 @@ typedef struct {
 extern E_32DEE0 *D_01DA4790;
 extern s32 D_01DCF368;
 extern s8 D_003D1820[];
-extern s8 D_009E9700;
+extern s8 g_preloaded_characters;
 extern s8 D_01DCF3C0[];
 extern s8 D_01DDE760[];
-extern u8 D_0092F35B;
-extern u8 D_009E9708;
+extern u8 g_game_settings;
+extern u8 g_preloaded_files;
 
-extern s32 func_0032CF90(s32, s32);
-extern s32 func_0032D170(void);
-extern void func_00101150(s32, s32);
-extern void func_001014C8(void *, s16, s32, s32, s32, s32, s32, s32);
-extern void func_001017F0(void *, void *);
-extern void func_0010CEE0(s32);
-extern void func_0032C890(s32, s32);
-extern void func_0032D220(void);
-extern void func_0032DEE0(u16, u16, E_32DEE0 *, s8 *);
+extern s32 file_load_checked(s32, s32);
+extern s32 palettes_file_load(void);
+extern void sceGsSyncPath(s32, s32);
+extern void sceGsSetDefLoadImage(void *, s16, s32, s32, s32, s32, s32, s32);
+extern void sceGsExecLoadImage(void *, void *);
+extern void ps2_FlushCache(s32);
+extern void file_slot_set(s32, s32);
+extern void preloaded_free(void);
+extern void cell_picture_send(u16, u16, E_32DEE0 *, s8 *);
 extern void syFree(s32);
 
 /* 0x32D170 */
-s32 func_0032D170(void) {
+s32 palettes_file_load(void) {
     s32 temp_v0;
 
-    temp_v0 = func_0032CF90((s32)(D_003D1820 + (D_0092F35B * 0x14)), 0x400000);
+    temp_v0 = file_load_checked((s32)(D_003D1820 + (g_game_settings * 0x14)), 0x400000);
     D_01DCF368 = temp_v0;
-    func_0032C890(5, temp_v0);
+    file_slot_set(5, temp_v0);
     return 1;
 }
 
 /* 0x32D220 */
-void func_0032D220(void) {
+void preloaded_free(void) {
     s32 temp_a0;
     s32 var_s2;
     s32 *var_s1;
     u8 *var_s0;
 
     var_s2 = 0;
-    var_s1 = &D_009E9708;
-    var_s0 = &D_009E9700;
+    var_s1 = &g_preloaded_files;
+    var_s0 = &g_preloaded_characters;
     do {
         temp_a0 = *var_s1;
         if (temp_a0 != 0) {
@@ -64,7 +64,7 @@ void func_0032D220(void) {
 }
 
 /* 0x32DEE0 */
-void func_0032DEE0(u16 u, u16 v, E_32DEE0 *p, s8 *b) {
+void cell_picture_send(u16 u, u16 v, E_32DEE0 *p, s8 *b) {
     s8 *s;
     u16 x, y, h, n;
     if (p == D_01DA4790) {
@@ -74,15 +74,15 @@ void func_0032DEE0(u16 u, u16 v, E_32DEE0 *p, s8 *b) {
         n = p->a;
         p++;
         s = b + n * 64 / 2;
-        func_001014C8(D_01DDE760, 0x3480, 8, 0x14, 0, 0, (s16)(u * 8), (s16)(v * 8));
-        func_0010CEE0(0);
-        func_001017F0(D_01DDE760, s);
-        func_00101150(0, 0);
+        sceGsSetDefLoadImage(D_01DDE760, 0x3480, 8, 0x14, 0, 0, (s16)(u * 8), (s16)(v * 8));
+        ps2_FlushCache(0);
+        sceGsExecLoadImage(D_01DDE760, s);
+        sceGsSyncPath(0, 0);
     } else {
-        func_001014C8(D_01DDE760, 0x3480, 8, 0x14, 0, 0, (s16)(u * 8 + 8), (s16)(v * 8 + 8));
-        func_0010CEE0(0);
-        func_001017F0(D_01DDE760, D_01DCF3C0);
-        func_00101150(0, 0);
+        sceGsSetDefLoadImage(D_01DDE760, 0x3480, 8, 0x14, 0, 0, (s16)(u * 8 + 8), (s16)(v * 8 + 8));
+        ps2_FlushCache(0);
+        sceGsExecLoadImage(D_01DDE760, D_01DCF3C0);
+        sceGsSyncPath(0, 0);
         for (; p->a;) {
             h = p->b;
             {
@@ -92,10 +92,10 @@ void func_0032DEE0(u16 u, u16 v, E_32DEE0 *p, s8 *b) {
                 p++;
                 s = b + (n << 6) / 2;
             }
-            func_001014C8(D_01DDE760, 0x3480, 8, 0x14, (s16)(y * 8), (s16)(x * 8), 8, (s16)(h * 8));
-            func_0010CEE0(0);
-            func_001017F0(D_01DDE760, s);
-            func_00101150(0, 0);
+            sceGsSetDefLoadImage(D_01DDE760, 0x3480, 8, 0x14, (s16)(y * 8), (s16)(x * 8), 8, (s16)(h * 8));
+            ps2_FlushCache(0);
+            sceGsExecLoadImage(D_01DDE760, s);
+            sceGsSyncPath(0, 0);
         }
     }
     D_01DA4790 = p;

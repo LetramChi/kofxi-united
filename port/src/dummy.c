@@ -3,7 +3,7 @@
  *
  * It is the computer's side; with two people, 2P (1P with SWAP CONTROLS) as long as nobody touches its controls.
  * It only holds the stick, as a person would: the guard, its stun and what goes through it are the game's.
- * SNK had an automatic guard for its test menu (cpu.c, f_8C0E3C12 and f_8C0E3C86, that nothing calls). When to guard
+ * SNK had an automatic guard for its test menu (cpu.c, cpu_guard_always and cpu_guard_after_hit, that nothing calls). When to guard
  * after the first hit is as there; how high, it takes from a table of what the other is doing, and here from the
  * attack itself.
  *
@@ -31,6 +31,8 @@
 #define IS_HELD 0x400UL                 /* by a hit it guarded */
 
 static struct { int hit, free, near, move, guards; } now;
+static int guarding;                    /* it holds the guard */
+static int acts;                        /* what it presses is this file's, and not the game's PRACTICE */
 static int person;                      /* frames left for who took the controls */
 static unsigned long pressing;          /* what it presses in this frame */
 unsigned long dummy_pressed[2];
@@ -88,9 +90,9 @@ static int height(char *me, int side)
 
     for (i = 0; i < 3; i++) for (k = 0; k < its[i].n; k++) {
         char *task = ((char **)(SIDE_AT(side) + its[i].at))[k], *it = task ? *(char **)(task + 16) : 0;
-        if (!it || !f_8C0B7EC8(it, me)) continue;
+        if (!it || !throw_in_range(it, me)) continue;
         says = it[928];
-        if (!i && !(says & 0xC0) && (script = f_8C0BC7B8(SHORT(it, 234)))) says = script[WORD(it, 616) + 4];
+        if (!i && !(says & 0xC0) && (script = character_motions(SHORT(it, 234)))) says = script[WORD(it, 616) + 4];
         if (says & 0x80) return 2;
         if (says & 0x40) is = 1;
         else if (!i && !is && g_8C11305E[(unsigned char)it[516]] == 4) is = 2;
@@ -100,13 +102,16 @@ static int height(char *me, int side)
 
 static int holds(int side)
 {
-    char *me = f_8C0A3866(side), *other = f_8C0A3866(!side);
-    int near, low = options.dummy == DUMMY_CROUCHES;
+    char *me = side_fighter(side), *other = side_fighter(!side);
+    int near, low = options.dummy == DUMMY_CROUCHES || (game_practice() && game_crouches());
+
+    guarding = 0;
 
     if (!me || !other) return 0;
-    near = f_8C0B81E4(me, !side) != 0;
+    near = throw_range_any(me, !side) != 0;
     if (guards(me, other, near) && (near || WORD(me, 1172) & IS_GUARDING)) {
         int how = options.dummy_guard == GUARD_AS_IT_IS || options.dummy_guard == GUARD_RANDOM ? 0 : height(me, !side);
+        guarding = 1;
         return how == 2 || (low && how != 1) ? DOWN | BACK : BACK;
     }
     return low ? DOWN : options.dummy == DUMMY_JUMPS ? UP : options.dummy == DUMMY_JUMPS_FRONT ? UP | FRONT : options.dummy == DUMMY_JUMPS_BACK ? UP | BACK : 0;
@@ -117,7 +122,7 @@ int dummy_side(void)
 {
     int people = training_people();
 
-    if (!options.dummy || !game_trains() || g_8C27CB64 != 0x303 || !people) return -1;
+    if (!(options.dummy || game_practice()) || !game_trains() || g_scene_number != 0x303 || !people) return -1;
     return people == 3 ? !options.swap : people == 1;
 }
 
@@ -125,14 +130,14 @@ static int which(void)
 {
     int people = training_people();
 
-    if (!(options.dummy || placing) || !game_trains() || g_8C27CB64 != 0x303 || !people) return -1;
+    if (!(options.dummy || placing || game_practice()) || !game_trains() || g_scene_number != 0x303 || !people) return -1;
     return people == 3 ? !options.swap : people == 1;
 }
 
 /* from the screen's left and right to the fighter's back and front, or the other way */
 static unsigned long turned(const char *me, unsigned long bits)
 {
-    if (!(f_8C07A47E(f_8C07A3E2(WORD(me, 220)), 4) & 1)) return bits;
+    if (!(pad_read(pad_of(WORD(me, 220)), 4) & 1)) return bits;
     return (bits & ~12UL) | (bits & BACK) << 1 | (bits & FRONT) >> 1;
 }
 
@@ -224,7 +229,7 @@ void dummy_frame(void)
 {
     static int frames;
 
-    if (!options.dummy) { frames = 0; return; }
+    if (!options.dummy && !game_practice()) { frames = 0; return; }
     if (dummy_held) {
         if (!frames && records) { stop_recording(); frames = 30; }
         else if (++frames == 30) dummy_record();
@@ -251,7 +256,7 @@ const char *dummy_says(void)
 /* the game reads a frame of a port's controls, from the board's bits; what is held */
 static int feed(long port, unsigned long b, int before)
 {
-    static const unsigned long bits[6][2] = { { 0x10, 256 }, { 0x20, 512 }, { 0x40, 1024 }, { 0x80, 2048 }, { 0x100, 4096 }, { 0x8000, 8192 } };
+    static const unsigned long bits[6][2] = { { 0x10, SAYS_A }, { 0x20, SAYS_C }, { 0x40, SAYS_E }, { 0x80, SAYS_B }, { 0x100, SAYS_D }, { 0x8000, 8192 } };
     short *to = PORT_SAYS(port);
     int i, held = b & 15;
 
@@ -260,7 +265,7 @@ static int feed(long port, unsigned long b, int before)
     to[2] = held;
     to[3] = held & ~before;
     to[4] = before & ~held;
-    f_8C07B0F2(port);
+    pad_to_game(port);
     return held;
 }
 
@@ -305,7 +310,7 @@ static void look(const char *me)
 static void reversal(const char *me)
 {
     unsigned long suffers = WORD(me, 1172);
-    long port = f_8C07A3E2(WORD(me, 220));
+    long port = pad_of(WORD(me, 220));
     int i, up = 0, was = stun, when;
 
     stun = suffers & IS_DOWN || SHORT(me, 236) == 293 || SHORT(me, 236) == 294 ? WAKES :        /* an ukemi, to the front and back */
@@ -329,7 +334,7 @@ static void reversal(const char *me)
 /* A + B, in the frames that the game takes it; with the lever to the front it goes there */
 static unsigned long ukemi(char *me, unsigned long b)
 {
-    if (!(WORD(me, 1172) & IS_HIT) || !f_8C0A4158(me)) { falls = 0; return b; }
+    if (!(WORD(me, 1172) & IS_HIT) || !falls_from_high(me)) { falls = 0; return b; }
     if (!falls) falls = 1 + (options.ukemi == 3 ? dice() % 3 : options.ukemi);
     return falls == 1 ? b : falls == 2 ? 0x90 : 0x90 | turned(me, FRONT);
 }
@@ -341,7 +346,8 @@ void dummy_input(void)
     char *me;
 
     dummy_pressed[0] = dummy_pressed[1] = pressing = 0;
-    if (side < 0 || !(me = f_8C0A3866(side))) {
+    acts = 1;
+    if (side < 0 || !(me = side_fighter(side))) {
         if (records) stop_recording();
         play.plays = person = 0;
         stale = 1;
@@ -359,14 +365,18 @@ void dummy_input(void)
         pressing = b;
     } else {
         if (training_people() == 3 && board_pad[side]) { person = 60; play.plays = 0; }
-        if (person) { person--; return; }
+        if (person) { person--; acts = 0; return; }
         look(me);
         reversal(me);
         if (play.plays) {
             pressing = turned(me, tape[play.tape].bits[play.at]);
             if (++play.at >= tape[play.tape].n && (play.plays == 2 || options.plays == PLAYS_ONCE || !choose())) play.plays = 0;
-        } else pressing = ukemi(me, turned(me, holds(side)));
+        } else {
+            pressing = ukemi(me, turned(me, holds(side)));
+            if (game_practice()) acts = guarding || falls > 1;
+        }
     }
+    if (!acts) return;
     if (training_people() == 3) board_pad[side] = pressing;
     else dummy_pressed[side] = pressing;
 }
@@ -387,7 +397,8 @@ int dummy_escapes(long side)
 long dummy_plays(long id)
 {
     if (which() != (id >> 2 & 3) || training_people() == 3) return 0;
-    last = feed(f_8C07A3E2(id), pressing, last);
+    if (!acts) { last = PORT_SAYS(pad_of(id))[2]; return 0; }
+    last = feed(pad_of(id), pressing, last);
     return 1;
 }
 

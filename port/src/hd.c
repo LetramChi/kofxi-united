@@ -5,6 +5,7 @@
  *
  * Of the game there is nothing here but where each sign is and which colours it has. It is made once, in a thread: while it is not
  * ready the game's own are drawn. It only changes what is seen: nothing of the match depends on it. */
+#include <stdio.h>
 #include <math.h>
 #include <pthread.h>
 #include <stdlib.h>
@@ -12,6 +13,10 @@
 #include "hd.h"
 #include "anton.h"
 #include "archivo.h"
+#include "words.h"
+#include "phrases.h"
+#include "challenges.h"
+#include "titles.h"
 #include "letters_at.h"
 
 #define WIDE 1024                       /* of the pictures made, before times */
@@ -27,8 +32,9 @@
  * EDGE: SOFT with an edge of the paper's colour. SEEN: black, more or less, over whatever there is behind. GLOW: white, and around it the inks
  * one after another, a dot each. ROUND: see drawn. DISC: SOFT on a disc of the ink, with its paper.
  * BUTTON: EDGE, and over it the PlayStation's shape if it is there. LIGHT: the dots only say how much there is, of the first ink.
- * PANEL: SOFT, with a black disc at its left with something white in it. LOCAL: any colours, that may be seen through */
-enum { PLAIN, SOFT, BOX, EDGE, SEEN, GLOW, ROUND, DISC, BUTTON, LIGHT, PANEL, LOCAL };
+ * PANEL: SOFT, with a black disc at its left with something white in it. LOCAL: any colours, that may be seen through.
+ * SQUARE: the outline of each colour, of straight lines; CURVED, of curves */
+enum { PLAIN, SOFT, BOX, EDGE, SEEN, GLOW, ROUND, DISC, BUTTON, LIGHT, PANEL, LOCAL, SQUARE, CURVED };
 static const struct { short sheet, x, y, w, h; unsigned ink[INKS]; char how; } sign[] = {     /* 0: no more */        /* the tallest first */
     { HD_SIGNS, 296, 584, 216, 152, { 0xFFFFFFF7, 0xFF4A5A5A, 0xFFFF9C00 } }, /* ready?, */
     { HD_SIGNS, 512, 584, 144, 144, { 0xFFFFFFF7, 0xFF4A5A5A } },            /* and what goes behind GO */
@@ -58,6 +64,11 @@ static const struct { short sheet, x, y, w, h; unsigned ink[INKS]; char how; } s
     { HD_SIGNS, 128, 744, 112, 32, { 0xFFFFF77B, 0xFFFF4A00 } },        /* QUICK */
     { HD_SIGNS, 440, 48, 144, 24, { 0xFFFFFFFF } },                   /* the power */
     { HD_SIGNS, 304, 240, 120, 24, { 0xFFFFFFFF, 0xFF104A94, 0xFF9CFF9C } },   /* HIT COMBO */
+    /* what the lives, the power and the faces go in: see hud. A little wider than the game's: what is beside them goes on in the next picture */
+    { HD_SIGNS, 0, 0, 298, 96, { 0xFFFFFFE7, BLACK }, ROUND }, { HD_SIGNS, 302, 0, 54, 96, { 0xFFFFFFE7, BLACK }, ROUND }, { HD_SIGNS, 0, 104, 298, 96, { 0xFFFFFFE7, BLACK }, ROUND },
+    { HD_SIGNS, 0, 205, 210, 51, { 0xFFFFFFE7, BLACK }, ROUND }, { HD_SIGNS, 214, 205, 44, 51, { 0xFFFFFFE7, BLACK }, ROUND }, { HD_SIGNS, 262, 220, 36, 36, { BLACK }, ROUND },
+    { HD_SIGNS, 302, 102, 36, 36, { BLACK }, ROUND }, { HD_SIGNS, 302, 142, 36, 34, { BLACK }, ROUND }, { HD_SIGNS, 303, 176, 10, 9, { BLACK }, ROUND }, { HD_SIGNS, 319, 176, 10, 9, { BLACK }, ROUND },
+    { HD_SIGNS, 263, 207, 10, 10, { BLACK }, ROUND }, { HD_SIGNS, 279, 207, 10, 10, { BLACK }, ROUND },
     /* white letters with a black edge: one by one, CHALLENGER, SCORE, PRESS START... The cartridge's is larger, with the ranking's titles */
     { HD_LETTERS, 0, 0, 256, 240, { 0xFFFFFFFF, BLACK } },
     { HD_LETTERS, 0, 240, 256, 16, { 0xFFFFFFFF, BLACK } },
@@ -104,6 +115,37 @@ static const struct { short sheet, x, y, w, h; unsigned ink[INKS]; char how; } s
     { HD_RESULTS, 0, 448, 128, 64 }, { HD_RESULTS, 0, 0, 128, 32 }, { HD_RESULTS, 0, 32, 128, 32 }, { HD_RESULTS, 184, 192, 72, 32 }, { HD_RESULTS, 184, 224, 72, 32 },
     { HD_RESULTS, 0, 256, 256, 32 }, { HD_RESULTS, 0, 288, 256, 32 }, { HD_RESULTS, 128, 448, 128, 32 }, { HD_RESULTS, 128, 480, 128, 32 },
     { HD_CSET, 0, 32, 256, 64 }, { HD_CSET, 0, 96, 64, 64 }, { HD_CSET, 0, 0, 220, 32 }, { HD_CSET, 64, 96, 96, 32 }, { HD_CSET, 160, 96, 96, 32 },
+/* PRACTICE's menu */
+    { HD_PRACTICE, 0, 0, 256, 32 }, { HD_PRACTICE, 0, 32, 256, 32 }, { HD_PRACTICE, 0, 64, 256, 32 }, { HD_PRACTICE, 0, 96, 256, 32 }, { HD_PRACTICE, 0, 128, 256, 32 }, { HD_PRACTICE, 0, 160, 256, 32 }, { HD_PRACTICE, 0, 192, 256, 32 }, { HD_PRACTICE, 0, 224, 256, 32 }, { HD_PRACTICE, 0, 256, 200, 32 }, { HD_PRACTICE, 0, 288, 194, 32 }, { HD_PRACTICE, 0, 320, 194, 32 }, { HD_PRACTICE, 0, 352, 96, 32 }, { HD_PRACTICE, 0, 384, 96, 32 }, { HD_PRACTICE, 96, 384, 98, 32 }, { HD_PRACTICE, 0, 416, 224, 32 }, { HD_PRACTICE, 0, 448, 224, 32 }, { HD_PRACTICE, 0, 480, 224, 32 }, { HD_PRACTICE, 224, 256, 32, 256 },
+    /* PRACTICE's command screen, and the square letters that the pauses and the ranking have too */
+    { HD_COMMAND, 0, 0, 32, 32 }, { HD_COMMAND, 32, 0, 64, 32, { 0 }, SQUARE }, { HD_COMMAND, 96, 0, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 128, 0, 64, 32, { 0 }, SQUARE }, { HD_COMMAND, 192, 0, 32, 32, { 0 }, SQUARE },
+    { HD_COMMAND, 224, 0, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 0, 32, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 32, 32, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 64, 32, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 96, 32, 32, 32, { 0 }, SQUARE },
+    { HD_COMMAND, 128, 32, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 160, 32, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 192, 32, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 224, 32, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 0, 64, 32, 32, { 0 }, SQUARE },
+    { HD_COMMAND, 32, 64, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 64, 64, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 96, 64, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 128, 64, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 160, 64, 32, 32, { 0 }, SQUARE },
+    { HD_COMMAND, 192, 64, 64, 32, { 0 }, SQUARE }, { HD_COMMAND, 0, 96, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 32, 96, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 64, 96, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 96, 96, 32, 32, { 0 }, SQUARE },
+    { HD_COMMAND, 128, 96, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 160, 96, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 192, 96, 64, 32, { 0 }, SQUARE }, { HD_COMMAND, 160, 240, 96, 32 }, { HD_COMMAND, 0, 272, 128, 32 },
+    { HD_COMMAND, 160, 272, 96, 32 }, { HD_COMMAND, 0, 240, 16, 32, { 0 }, CURVED }, { HD_COMMAND, 16, 240, 112, 32, { 0 }, SQUARE }, { HD_COMMAND, 128, 240, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 128, 272, 32, 16, { 0 }, SQUARE },
+    { HD_COMMAND, 128, 288, 32, 16, { 0 }, LOCAL }, { HD_COMMAND, 0, 304, 256, 16 }, { HD_COMMAND, 0, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 16, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 32, 128, 16, 16, { 0 }, SQUARE },
+    { HD_COMMAND, 48, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 64, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 80, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 96, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 112, 128, 16, 16, { 0 }, SQUARE },
+    { HD_COMMAND, 128, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 144, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 160, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 176, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 192, 128, 16, 16, { 0 }, SQUARE },
+    { HD_COMMAND, 208, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 224, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 240, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 320, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 336, 256, 16, { 0 }, SQUARE },
+    { HD_COMMAND, 0, 352, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 368, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 384, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 400, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 416, 256, 16, { 0 }, SQUARE },
+    { HD_COMMAND, 0, 432, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 448, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 464, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 480, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 496, 256, 16, { 0 }, SQUARE },
+    { HD_RANKLIST, 0, 320, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 336, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 352, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 368, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 384, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 400, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 416, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 432, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 448, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 464, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 480, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 496, 256, 16, { 0 }, SQUARE },
+    { HD_PRACTICE, 96, 352, 96, 32, { 0 }, SQUARE },
+    /* GALLERY's; and what the buttons do there, that is in the sheet of the results */
+    { HD_GALLERY, 0, 0, 32, 32 }, { HD_GALLERY, 64, 0, 96, 32 }, { HD_GALLERY, 160, 0, 96, 32 }, { HD_GALLERY, 64, 32, 64, 32 }, { HD_GALLERY, 128, 32, 64, 32 },
+    { HD_GALLERY, 0, 32, 64, 32 }, { HD_GALLERY, 0, 64, 64, 32 }, { HD_GALLERY, 64, 64, 64, 32 }, { HD_GALLERY, 0, 96, 64, 32 }, { HD_GALLERY, 127, 96, 129, 32 }, { HD_GALLERY, 0, 128, 256, 32 },
+    { HD_GALLERY, 0, 160, 256, 32 }, { HD_GALLERY, 0, 192, 256, 32 }, { HD_GALLERY, 0, 224, 128, 32 }, { HD_GALLERY, 0, 256, 128, 32 }, { HD_GALLERY, 128, 224, 64, 64 },
+    { HD_GALLERY, 192, 224, 64, 64, { 0 }, CURVED }, { HD_GALLERY, 128, 288, 128, 64 }, { HD_GALLERY, 128, 352, 128, 64, { 0 }, CURVED }, { HD_GALLERY, 0, 288, 128, 64 }, { HD_GALLERY, 0, 352, 128, 64 },
+    { HD_GALLERY, 0, 416, 128, 64 },
+    { HD_RESULTS, 128, 0, 64, 32 }, { HD_RESULTS, 128, 32, 64, 32 }, { HD_RESULTS, 0, 64, 32, 32 }, { HD_RESULTS, 64, 64, 192, 64 }, { HD_RESULTS, 0, 128, 256, 64 }, { HD_RESULTS, 0, 192, 256, 64 },
+    /* CHALLENGE's: the title is in two pieces */
+    { HD_CHALLENGE, 0, 32, 256, 64 }, { HD_CHALLENGE, 0, 96, 96, 64 }, { HD_CHALLENGE, 64, 0, 96, 32 }, { HD_CHALLENGE, 160, 0, 96, 32 }, { HD_CHALLENGE, 0, 0, 32, 32 }, { HD_CHALLENGE, 128, 96, 128, 32 },
+    { HD_CHALLENGE, 96, 128, 32, 32 }, { HD_CHALLENGE, 96, 160, 32, 32 }, { HD_CHALLENGE, 144, 144, 32, 32 }, { HD_CHALLENGE, 192, 128, 64, 64 }, { HD_CHALLENGE, 0, 192, 256, 32 }, { HD_CHALLENGE, 0, 224, 256, 32 },
+    { HD_CHALLENGE, 0, 256, 256, 32 }, { HD_CHALLENGE, 0, 288, 256, 32 }, { HD_CHALLENGE, 0, 320, 256, 32 }, { HD_CHALLENGE, 0, 448, 256, 64 },
+    { HD_BLANK, 32, 0, 192, 512 }, { HD_BACK, 32, 0, 192, 512 }, { HD_CARD, 32, 0, 192, 512 }, { HD_DONE, 0, 0, 256, 512 },
+    TITLE_PIECES
     { HD_CSET, 128, 128, 128, 32 }, { HD_CSET, 0, 160, 256, 16 }, { HD_CSET, 0, 272, 256, 16 }, { HD_FACES, 0, 416, 256, 32 }, { HD_FACES, 0, 448, 256, 32 }, { HD_FACES, 0, 480, 256, 32 },
     { HD_WHEEL, 0, 0, 64, 32, { BLACK } },
     { HD_WHEEL, 0, 32, 64, 64, TITLE },
@@ -120,10 +162,13 @@ static const struct { short sheet, x, y, w, h; unsigned ink[INKS]; char how; } s
 #define WHITE 0xFFFFFFFF
 #define GREY 0xFF626262
     { HD_SELECT, 0, 0, 376, 376, { 0xFFF65A73, WHITE }, ROUND }, { HD_SELECT, 376, 0, 376, 376, { 0xFF5A8BFF, WHITE }, ROUND },      /* PLAYER ONE PLEASE SELECT */
-    { HD_SELECT, 0, 392, 960, 144, { WHITE, BLACK }, SOFT }, { HD_SELECT, 0, 784, 960, 24, { WHITE, BLACK }, SOFT }, { HD_SELECT, 832, 760, 128, 24, { WHITE, BLACK }, SOFT },   /* the names */
+    { HD_SELECT, 0, 392, 960, 144, { WHITE, BLACK }, SOFT }, { HD_SELECT, 0, 784, 960, 24, { WHITE, BLACK }, SOFT }, { HD_SELECT, 832, 760, 128, 24, { WHITE, BLACK }, SOFT }, { HD_SELECT, 752, 112, 272, 96, { WHITE, BLACK }, SOFT },   /* the names */
     { HD_SELECT, 760, 0, 40, 40, { BLACK }, ROUND }, { HD_SELECT, 808, 0, 40, 40, { BLACK }, ROUND }, { HD_SELECT, 856, 0, 40, 40, { BLACK }, ROUND },
     { HD_SELECT, 752, 48, 272, 40, { BLACK }, ROUND }, { HD_SELECT, 904, 0, 120, 16, { 0xFF101010, WHITE }, BOX }, { HD_SELECT, 904, 16, 120, 16, { BLACK, WHITE }, BOX },
     { HD_SELECT, 0, 376, 504, 16, { 0xFF101010, WHITE }, BOX },
+    { HD_ROUND + 0, 0, 0, 64, 64, { 0xFFFF77AA }, ROUND }, { HD_ROUND + 1, 0, 0, 64, 64, { 0xFF77AAFF }, ROUND }, { HD_ROUND + 2, 0, 0, 64, 64, { 0xFFFF0066 }, ROUND },
+    { HD_ROUND + 3, 0, 0, 64, 64, { 0xFFFF88BB }, ROUND }, { HD_ROUND + 4, 0, 0, 64, 64, { 0xFF3300FF }, ROUND }, { HD_ROUND + 5, 0, 0, 64, 64, { 0xFF7799FF }, ROUND },
+    { HD_SELECT, 752, 88, 16, 16, { BLACK, WHITE }, ROUND },      /* more at the side */
     { HD_ORDER, 0, 664, 176, 360, { 0xFFFFA4B4, WHITE }, DISC }, { HD_ORDER, 176, 664, 176, 360, { 0xFFA4C5FF, WHITE }, DISC },         /* 1 and 2 */
     { HD_ORDER, 0, 0, 200, 200, { 0xFFEEEEE6 }, ROUND },
     { HD_ORDER, 0, 208, 144, 144, { BLACK }, ROUND }, { HD_ORDER, 152, 208, 144, 144, { BLACK }, ROUND }, { HD_ORDER, 304, 208, 144, 144, { BLACK }, ROUND },
@@ -156,7 +201,7 @@ static const struct { short sheet, x, y, w, h; unsigned ink[INKS]; char how; } s
     { HD_RANK, 72, 160, 408, 16, { BLACK, WHITE }, SOFT }, { HD_RANK, 72, 176, 72, 16, { BLACK, WHITE }, SOFT }, { HD_RANK, 0, 200, 344, 40, { BLACK, WHITE }, SOFT }, { HD_RANK, 0, 240, 256, 40, { BLACK, WHITE }, SOFT },
     { HD_RANK, 0, 160, 40, 40, { BLACK }, ROUND }, { HD_RANKS, 0, 0, 256, 256, { BLACK, WHITE }, SOFT },
     { HD_COMES, 0, 184, 200, 200, { 0xFF00FF88 }, ROUND }, { HD_COMES, 0, 0, 264, 64, { BLACK }, LOCAL }, { HD_COMES, 0, 64, 32, 56, { BLACK }, LOCAL }, { HD_COMES, 0, 120, 368, 64, { BLACK }, LOCAL },
-    { HD_NEXT, 0, 0, 512, 256, { WHITE }, LOCAL }, { HD_NEXT, 0, 256, 512, 256, { WHITE }, LOCAL }, { HD_HOW, 0, 0, 1024, 960, { WHITE }, LOCAL } };
+    { HD_NEXT, 0, 0, 512, 256, { WHITE }, LOCAL }, { HD_NEXT, 0, 256, 512, 256, { WHITE }, LOCAL }, { HD_HOW, 0, 0, 1024, 960, { WHITE }, LOCAL }, { HD_PHRASES, 0, 0, 1024, 72, { WHITE, BLACK } }, { HD_NARROW, 0, 0, 1024, 48, { WHITE, BLACK } } };
 /* the first ink is the one on top, for those drawn by their outlines */
 #define SIGNS (int)(sizeof sign / sizeof *sign)
 #define ROOM (40 << 20)                 /* dots kept, of all of them: from there on the one not used for longest goes */
@@ -165,8 +210,9 @@ static const struct { short sheet, x, y, w, h; unsigned ink[INKS]; char how; } s
 #define EMPTY 0xFF8C9C9C                  /* what fills the sheet where there is nothing */
 
 static struct { short x, y; } place[SIGNS];
-static struct { unsigned *dots; int w, h, wanted; unsigned used; unsigned long long sum; } sheet[HD_SHEETS];      /* the game's; wanted: the times it was asked for; used: when, last */
+static struct { unsigned *dots; int w, h, wanted, ahead; unsigned used; unsigned long long sum; } sheet[HD_SHEETS];      /* the game's; wanted: the times it was asked for; used: when, last */
 static unsigned asked;
+static int kept_n;
 static int working;                     /* a thread is at one of them, and 1 */
 static unsigned *new_dots;
 static int new_h, done;                 /* set by the thread, the last thing */
@@ -467,8 +513,56 @@ static void filled(const float *turn, int W, int H, float *to)
     for (y = 0; y < H; y++) { float all = 0, v; for (x = 0; x < W; x++) all += turn[y * (W + 2) + x], v = fabsf(all), to[y * W + x] = v > 0.996f ? 1 : v < 0.004f ? 0 : v; }      /* what the sums leave over is not a dot */
 }
 
-/* all the outlines of what is in mask (w x h), filled into to (w * times by h * times): how much of each dot, 0 to 1 */
-static int trace(const unsigned char *mask, int w, int h, int times, float *to)
+/* the same for square letters: no curves. Stairs that go only two ways, of steps of up to 2 dots, are one line; all the rest stays as it is */
+static int squared(const DOT *p, int n, PT *o)
+{
+    DOT *c = malloc((n + 1) * sizeof *c);           /* only the corners */
+    int i, j, k, m = 0, first, many = 0;
+
+    if (!c) return 0;
+    for (i = 0; i < n; i++) {
+        const DOT *a = &p[(i + n - 1) % n], *b = &p[i], *d = &p[(i + 1) % n];
+        if ((b->x - a->x) * (d->y - b->y) != (b->y - a->y) * (d->x - b->x)) c[m].x = 2 * b->x, c[m++].y = 2 * b->y;      /* in halves of a dot */
+    }
+#define LONG(i) ((abs(c[((i) + 1) % m].x - c[(i) % m].x) + abs(c[((i) + 1) % m].y - c[(i) % m].y)) / 2)
+#define WAY(i) (c[((i) + 1) % m].x > c[(i) % m].x ? 0 : c[((i) + 1) % m].x < c[(i) % m].x ? 2 : c[((i) + 1) % m].y > c[(i) % m].y ? 1 : 3)
+    for (i = 0; m > 8 && i < m; i++)                 /* a nick of one dot in a side: a waist, as a V */
+        if (LONG(i + 1) == 1 && LONG(i + 2) <= 2 && LONG(i + 3) == 1 && WAY(i) == WAY(i + 2) && WAY(i + 2) == WAY(i + 4) && WAY(i + 1) != WAY(i + 3) && LONG(i) > 2 && LONG(i + 4) > 2) {
+            char *gone = calloc(m, 1);
+            if (!gone) break;
+            DOT *u = &c[(i + 1) % m], *v = &c[(i + 2) % m], *x = &c[(i + 3) % m], *y = &c[(i + 4) % m];
+            v->x = (v->x + x->x) / 2; v->y = (v->y + x->y) / 2;
+            u->x -= WAY(i) == 0 ? 2 : WAY(i) == 2 ? -2 : 0; u->y -= WAY(i) == 1 ? 2 : WAY(i) == 3 ? -2 : 0;
+            y->x += WAY(i) == 0 ? 2 : WAY(i) == 2 ? -2 : 0; y->y += WAY(i) == 1 ? 2 : WAY(i) == 3 ? -2 : 0;
+            gone[(i + 3) % m] = 1;
+            for (j = k = 0; k < m; k++) if (!gone[k]) c[j++] = c[k];
+            free(gone);
+            m = j; i = -1;
+        }
+    for (first = 0; first < m && LONG(first) <= 2; first++) {}      /* from a side that is no step; */
+    if (first == m) for (first = 0; first < m && WAY(first) == WAY((first + m - 2) % m); first++) {}     /* or where stairs turn */
+    first %= m ? m : 1;
+    for (i = 0; i < m; i = j) {
+        int a = first + i, last;
+        o[many].x = c[a % m].x / 2.0f; o[many++].y = c[a % m].y / 2.0f;
+        for (last = i + 1; LONG(a) <= 2 && last < m && LONG(first + last) <= 2 && (last == i + 1 || WAY(first + last) == WAY(first + last - 2)); last++) {}
+        for (j = last; j > i + 1; j--) {                /* the longest line that goes by all of its steps; a corner that is cut is of 1 and 1 */
+            float dx = c[(first + j) % m].x - c[a % m].x, dy = c[(first + j) % m].y - c[a % m].y, l = hypotf(dx, dy), far = 0;
+            int two[2] = { 0, 0 };
+            for (k = i; k < j; k++) two[(k - i) & 1] += LONG(first + k) == 2;
+            if ((two[0] || two[1]) && (j < i + 4 || (two[0] && two[1]) || two[0] + two[1] < 2)) continue;       /* a 2 among all 1 is the end of a stroke */
+            for (k = i; k < j; k++) { float d = fabsf((c[(first + k) % m].x - c[a % m].x) * dy - (c[(first + k) % m].y - c[a % m].y) * dx) / l / 2; if (d > far) far = d; }
+            if (far < (j > i + 6 ? 1.6f : 1.1f)) break;
+        }
+    }
+#undef LONG
+#undef WAY
+    free(c);
+    return many;
+}
+
+/* all the outlines of what is in mask (w x h), filled into to (w * times by h * times): how much of each dot, 0 to 1. square: of straight letters */
+static int trace(const unsigned char *mask, int w, int h, int times, float *to, int square)
 {
     int W = w * times, H = h * times, x, y, i, n, m;
     unsigned char *seen = calloc((w + 1) * (h + 1), 1);
@@ -495,7 +589,7 @@ static int trace(const unsigned char *mask, int w, int h, int times, float *to)
                 else if (IN(ax, ay)) { int t = dx; dx = dy; dy = -t; }                  /* to the left */
             }
         } while (px != x || py != y || dx != 1);
-        m = smooth(p, n, o, 14 * 2 * (w + 1) * (h + 1));
+        m = square ? squared(p, n, o) : smooth(p, n, o, 14 * 2 * (w + 1) * (h + 1));
         for (i = 0; i < m; i++) edge(turn, W, H, o[i], o[(i + 1) % m], times, times);
     }
     if (ok) filled(turn, W, H, to);
@@ -525,7 +619,7 @@ static int outlines(int n, int times)
         }
         for (j = 0; ok && j < inks; j++) {      /* where there is that one or one over it: so they have the same outline where they end together */
             for (i = 0; i < w * h; i++) mask[i] = which[i] <= j;
-            ok = trace(mask, w, h, times, part + j * W * H);
+            ok = trace(mask, w, h, times, part + j * W * H, 0);
         }
     }
     for (y = 0; ok && y < H; y++) for (x = 0; x < W; x++) {
@@ -564,6 +658,9 @@ static const char *const letter[] = {
     ['8'] = "168 M84 0 C132 0 160 20 160 55 C160 76 150 90 130 99 C156 108 168 124 168 148 C168 188 136 210 84 210 C32 210 0 188 0 148 C0 124 12 108 38 99 C18 90 8 76 8 55 C8 20 36 0 84 0 M84 40 C70 40 62 48 62 61 C62 74 70 82 84 82 C98 82 106 74 106 61 C106 48 98 40 84 40 M84 120 C68 120 58 129 58 144 C58 160 68 169 84 169 C100 169 110 160 110 144 C110 129 100 120 84 120",
     ['9'] = "166 M6 158 L62 150 C64 162 72 168 82 168 C100 168 108 154 110 122 C100 134 86 140 68 140 C28 140 0 112 0 72 C0 28 32 0 80 0 C138 0 166 36 166 102 C166 172 136 210 78 210 C36 210 12 192 6 158 M82 100 C98 100 108 90 108 72 C108 53 98 42 82 42 C66 42 57 53 57 72 C57 90 66 100 82 100",
     ['F'] = "160 M0 0 L160 0 L160 50 L64 50 L64 84 L146 84 L146 132 L64 132 L64 210 L0 210",
+    ['.'] = "70 M0 140 L70 140 L70 210 L0 210",
+    [','] = "70 M0 140 L70 140 L70 196 C70 226 50 240 8 244 L8 222 C28 220 36 216 36 210 L0 210",
+    ['!'] = "76 M0 0 L76 0 L62 126 L14 126 M4 142 L72 142 L72 210 L4 210",
     ['-'] = "90 M0 110 L90 110 L90 154 L0 154",
     [':'] = "56 M0 50 L56 50 L56 104 L0 104 M0 156 L56 156 L56 210 L0 210",
     ['/'] = "100 M62 0 L100 0 L38 210 L0 210",
@@ -613,6 +710,7 @@ static const struct { short sheet; float y, h; unsigned ink, around; const char 
     { HD_NAMES, 326, 17, 0, 0, "NETWORKMATCH", { 140, 160, 320, 130, 460, 150, 610, 210, 830, 160, 1010, 150, 1170, 170, 1400, 180, 1580, 170, 1750, 150, 1910, 140, 2070, 160 } },
     { HD_NAMES, 358, 17, 0, 0, "GALLERY", { 1160, 160, 1320, 170, 1500, 120, 1640, 120, 1780, 130, 1930, 150, 2070, 170 } },
     { HD_NAMES, 390, 17, 0, 0, "GAMEOPTION", { 590, 160, 750, 170, 930, 180, 1130, 130, 1330, 160, 1510, 130, 1650, 150, 1810, 50, 1890, 160, 2070, 160 } },
+    { HD_NAMES, 422, 17, 0, 0, "EXITGAME", { 960, 130, 1100, 170, 1280, 50, 1340, 150, 1560, 160, 1720, 170, 1900, 180, 2100, 130 } },      /* the port's (mainmenu.c) */
     { HD_NAMES, 11, 16, 0, 0, "VS", { 340, 160, 520, 140 } },
     { HD_NAMES, 11, 16, 0, 0, "VS", { 980, 160, 1160, 140 } },
     { HD_NAMES, 11, 16, 0, 0, "VS", { 1620, 160, 1800, 140 } },
@@ -719,6 +817,33 @@ static const struct { short sheet; float y, h; unsigned ink, around; const char 
     { HD_CSET, 9, 15, 0xFF34C6B6, 0xFFFFFFFF, "YES", { 330, 138, 499, 118, 656, 127 } }, { HD_CSET, 9, 15, 0xFF8E8E8E, 0xFFFFFFFF, "NO", { 900, 120, 1040, 140 } },
     { HD_CSET, 9, 15, 0xFF8E8E8E, 0xFFFFFFFF, "YES", { 1290, 138, 1459, 118, 1616, 127 } }, { HD_CSET, 9, 15, 0xFF34C6B6, 0xFFFFFFFF, "NO", { 1860, 120, 2000, 140 } },
     { HD_CSET, 135, 14.85f, 0, 0, "EXIT", { 1670, 108, 1790, 150, 1970, 39, 2031, 136 } },
+    { HD_CHALLENGE, 53, 22, 0, 0, "CHALLENGE", { 800, 190, 1030, 180, 1240, 210, 1480, 150, 1670, 150, 1860, 160, 2060, 180, 2280, 200, 2520, 160 } }, { HD_CHALLENGE, 117, 22, 0, 0, "E", { -40, 160 } },
+    { HD_CHALLENGE, 103, 14.85f, 0, 0, "EXIT", { 1670, 108, 1790, 150, 1970, 39, 2031, 136 } },
+    { HD_COMMAND, 279, 14.85f, 0, 0, "EXIT", { 390, 108, 510, 150, 690, 39, 751, 136 } },
+    { HD_GALLERY, 231, 14.85f, 0, 0, "EXIT", { 390, 108, 510, 150, 690, 39, 751, 136 } },
+    { HD_GALLERY, 105, 14.85f, 0xFFFFFFFF, 0xFFF07500, "ARTWORK", { 1296, 156, 1480, 140, 1622, 136, 1828, 210, 2032, 155, 2220, 140, 2380, 150 } },
+    { HD_GALLERY, 137, 14.85f, 0xFFFFFFFF, 0xFFF07500, "CHARACTERENDING", { 165, 147, 340, 129, 486, 156, 670, 140, 806, 156, 975, 147, 1131, 136, 1290, 108, 1430, 140, 1670, 108, 1810, 128, 1980, 131, 2140, 39, 2220, 128, 2378, 153 } },
+    { HD_GALLERY, 169, 14.85f, 0xFFFFFFFF, 0xFFF07500, "12345678", { 50, 78, 353, 112, 673, 112, 984, 119, 1313, 105, 1633, 112, 1953, 110, 2273, 116 } },
+    { HD_GALLERY, 201, 14.85f, 0xFF838383, 0xFF3B3B3B, "12345678", { 50, 78, 353, 112, 673, 112, 984, 119, 1313, 105, 1633, 112, 1953, 110, 2273, 116 } },
+    /* the menu of PRACTICE */
+    { HD_PRACTICE, 9, 15, 0xFF34C6B6, 0xFFFFFFFF, "YES", { 340, 120, 500, 120, 660, 120 } },
+    { HD_PRACTICE, 9, 15, 0xFF8E8E8E, 0xFFFFFFFF, "NO", { 900, 120, 1060, 120 } },
+    { HD_PRACTICE, 9, 15, 0xFF8E8E8E, 0xFFFFFFFF, "YES", { 1300, 120, 1460, 120, 1620, 120 } },
+    { HD_PRACTICE, 9, 15, 0xFF34C6B6, 0xFFFFFFFF, "NO", { 1860, 120, 2020, 120 } },
+    { HD_PRACTICE, 42, 15, 0xFFF07500, 0xFFFFFFFF, "STAGESELECTLIFE", { 40, 130, 170, 150, 310, 170, 490, 160, 660, 130, 880, 130, 1020, 130, 1160, 120, 1300, 130, 1440, 140, 1590, 150, 1960, 120, 2090, 50, 2160, 120, 2290, 130 } },
+    { HD_PRACTICE, 74, 15, 0xFFF07500, 0xFFFFFFFF, "COMMANDCOUNTER", { 40, 140, 190, 160, 360, 180, 560, 180, 730, 170, 910, 160, 1080, 140, 1320, 140, 1470, 160, 1640, 160, 1820, 160, 1980, 150, 2130, 130, 2280, 150 } },
+    { HD_PRACTICE, 106, 15, 0xFFF07500, 0xFFFFFFFF, "KEYSETTINGGAUGE", { 40, 170, 210, 130, 340, 170, 590, 130, 730, 130, 860, 150, 1010, 150, 1160, 50, 1230, 160, 1410, 160, 1640, 160, 1790, 170, 1970, 160, 2140, 160, 2310, 130 } },
+    { HD_PRACTICE, 138, 15, 0xFFF07500, 0xFFFFFFFF, "CHARACTERSELECT", { 40, 140, 190, 160, 350, 170, 520, 150, 660, 170, 840, 140, 980, 150, 1140, 130, 1280, 150, 1510, 130, 1650, 130, 1790, 120, 1930, 130, 2070, 140, 2220, 150 } },
+    { HD_PRACTICE, 170, 15, 0xFFF07500, 0xFFFFFFFF, "CONTROLATTACK", { 40, 140, 190, 160, 360, 160, 530, 150, 680, 150, 840, 160, 1010, 120, 1300, 170, 1470, 150, 1620, 150, 1750, 170, 1930, 140, 2080, 170 } },
+    { HD_PRACTICE, 202, 15, 0xFFF07500, 0xFFFFFFFF, "AUTOCHARACTER", { 20, 170, 200, 160, 360, 150, 510, 160, 760, 140, 910, 160, 1070, 170, 1240, 150, 1380, 170, 1560, 140, 1710, 150, 1860, 130, 2000, 150 } },
+    { HD_PRACTICE, 234, 15, 0xFFF07500, 0xFFFFFFFF, "SELECTBUTTON", { 40, 130, 180, 130, 320, 120, 460, 130, 600, 140, 750, 150, 970, 140, 1120, 160, 1290, 150, 1430, 150, 1590, 160, 1760, 160 } },
+    { HD_PRACTICE, 266, 15, 0xFFF07500, 0xFFFFFFFF, "ACTIONGUARD", { 20, 170, 200, 140, 340, 150, 500, 50, 570, 160, 740, 160, 1000, 160, 1170, 160, 1320, 170, 1500, 150, 1650, 140 } },
+    { HD_PRACTICE, 297, 15, 0, 0, "GAMESTART", { 220, 150, 370, 170, 550, 180, 740, 130, 950, 130, 1090, 150, 1230, 170, 1390, 160, 1550, 150 } },
+    { HD_PRACTICE, 329, 15, 0, 0, "GAMEEXIT", { 290, 150, 440, 170, 620, 180, 810, 130, 1020, 130, 1150, 170, 1320, 50, 1390, 150 } },
+    { HD_PRACTICE, 426, 15, 0xFF34C6B6, 0xFFFFFFFF, "0123456789,.+-", { 20, 120, 190, 90, 340, 120, 500, 120, 660, 120, 820, 120, 980, 120, 1140, 120, 1300, 120, 1460, 120, 1620, 50, 1780, 50, 1940, 110, 2120, 70 } },
+    { HD_PRACTICE, 458, 15, 0xFF34C6B6, 0xFFFFFFFF, "ABCDEFGHIJKLMN", { 20, 120, 180, 120, 340, 120, 500, 120, 660, 120, 830, 110, 980, 120, 1140, 120, 1340, 40, 1460, 120, 1620, 120, 1780, 110, 1940, 120, 2100, 120 } },
+    { HD_PRACTICE, 490, 15, 0xFF34C6B6, 0xFFFFFFFF, "OPQRSTUVWXYZ!?", { 20, 120, 180, 120, 340, 120, 500, 120, 660, 120, 820, 120, 980, 120, 1140, 120, 1300, 120, 1460, 120, 1620, 120, 1780, 120, 1970, 50, 2100, 120 } },
+    { HD_PRACTICE, 235, -11, 0xFFF07500, 0xFFFFFFFF, "SELECTBUTTONTODEFAULT", { 110, 80, 210, 80, 310, 70, 400, 80, 500, 90, 600, 90, 760, 90, 870, 100, 980, 90, 1080, 90, 1190, 100, 1310, 100, 1480, 90, 1590, 100, 1760, 90, 1870, 80, 1970, 70, 2050, 110, 2170, 100, 2290, 70, 2370, 90 } },      /* this one goes up: from the line 512, and y is its left */
     { HD_FACES, 424.85f, 15.15f, 0xFFBE1D1D, 0xFFFFFFFF, "01234567", { 110, 109, 442, 78, 750, 112, 1071, 112, 1381, 119, 1716, 102, 2030, 112, 2345, 110 } },
     { HD_FACES, 457, 15.1f, 0xFFBE1D1D, 0xFFFFFFFF, "89+-/AB:", { 106, 116, 428, 110, 752, 104, 1092, 54, 1409, 60, 1635, 158, 1960, 129, 2380, 40 } },
     { HD_FACES, 489, 14.85f, 0xFFFFFFFF, 0xFFF07500, "CHARACTERSELECT", { 78, 142, 240, 159, 399, 171, 580, 151, 718, 172, 898, 142, 1051, 146, 1210, 128, 1361, 150, 1588, 135, 1740, 128, 1890, 120, 2030, 128, 2178, 142, 2331, 146 } },
@@ -735,15 +860,18 @@ static int letters(int which, int x, int y, int w, int h, int times, unsigned in
     for (i = 0; i < NAMED; i++) for (k = 0; name[i].sheet == which && name[i].ink == ink && name[i].around == around && name[i].text[k]; k++) {
         const char *s = letter[(unsigned char)name[i].text[k]];
         char *end, how;
-        float left = name[i].at[k * 2] / 10.0f - x, top = name[i].y - y, across = name[i].at[k * 2 + 1] / 10.0f / strtol(s, &end, 10), down = name[i].h / 210.0f;
+        int up = name[i].h < 0;             /* it goes up, its top at the left */
+        float left = name[i].at[k * 2] / 10.0f - x, top = name[i].y - y, across = name[i].at[k * 2 + 1] / 10.0f / strtol(s, &end, 10), down = fabsf(name[i].h) / 210.0f;
         PT first = { 0, 0 }, now = { 0, 0 }, p[3];
-        if (top + name[i].h * 1.2f <= 0 || top >= h || left >= w || left + name[i].at[k * 2 + 1] / 10.0f <= 0) continue;
+        if (up) { if (w != 32) continue; left += x, top += y - x; }
+        else if (top + name[i].h * 1.2f <= 0 || top >= h || left >= w || left + name[i].at[k * 2 + 1] / 10.0f <= 0) continue;
         for (;;) {
             for (s = end; *s == ' '; s++) {}
             how = *s;
             if (how == 'M' || !how) edge(turn, W, H, now, first, times, times);
             if (!how) break;
             for (end = (char *)s + 1, j = 0; j < (how == 'C' ? 3 : 1); j++) p[j].x = left + strtol(end, &end, 10) * across, p[j].y = top + strtol(end, &end, 10) * down;
+            if (up) for (j = 0; j < (how == 'C' ? 3 : 1); j++) { float t = p[j].x; p[j].x = p[j].y, p[j].y = 512 - y - t; }
             if (how == 'M') first = p[0];
             else if (how == 'L') edge(turn, W, H, now, p[0], times, times);
             else {
@@ -793,6 +921,67 @@ static void cut(PAINT *p, float far) { float v = 1 - part_of(p, far); p->r *= v;
 #define COLOURED 6                      /* colours of the texts of one piece, at the most */
 #define FAR 1000                        /* it goes on out of the piece */
 
+static float rounded(float x, float y, float x0, float x1, float y0, float y1, float r)
+{
+    float a = fabsf(x - (x0 + x1) / 2) - (x1 - x0) / 2 + r, b = fabsf(y - (y0 + y1) / 2) - (y1 - y0) / 2 + r, in = a > b ? a : b;
+    return hypotf(a > 0 ? a : 0, b > 0 ? b : 0) + (in < 0 ? in : 0) - r;
+}
+static unsigned mixed(unsigned a, unsigned b, float t)
+{
+    unsigned c = 0xFF;
+    int i;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    for (i = 16; i >= 0; i -= 8) c = c << 8 | (unsigned)((a >> i & 255) * (1 - t) + (b >> i & 255) * t + 0.5f);
+    return c;
+}
+static float both(float a, float b) { return a > b ? a : b; }         /* inside the two */
+/* the circle and the cross of the buttons, with their middle there */
+static void circle(PAINT *p, float x, float y, float cx, float cy)
+{
+    float far = disc(x, y, cx, cy, 0);
+    put(p, far - 10.1f, BLACK); put(p, far - 8.9f, mixed(0xFFB70404, 0xFFF06E6E, (y - cy + 9) / 18)); put(p, far - 3.9f, BLACK); cut(p, far - 2.7f);
+}
+static void cross(PAINT *p, float x, float y, float cx, float cy)
+{
+    float a = (fabsf(x - cx) + fabsf(y - cy)) / 2, u = fabsf(x - cx) - (a > 5.4f ? 5.4f : a), v = fabsf(y - cy) - (a > 5.4f ? 5.4f : a), far = hypotf(u, v);
+    put(p, far - 4.5f, BLACK); put(p, far - 3.3f, mixed(0xFF004CDB, 0xFF86CCE6, (y - cy + 9) / 18));
+}
+/* where the game has the one of yes and the one of no: with the other CONFIRM BUTTON it is the other way (hd_crossed) */
+static int crossed, crossed_made;
+static void sign_o(PAINT *p, float x, float y, float cx, float cy) { (crossed_made ? cross : circle)(p, x, y, cx, cy); }
+static void sign_x(PAINT *p, float x, float y, float cx, float cy) { (crossed_made ? circle : cross)(p, x, y, cx, cy); }
+
+static void sign_pad(PAINT *p, float x, float y, float cx, float cy)
+{
+    int i;
+    float far = FAR;
+    for (i = 0; i < 4; i++) {                   /* each arm ends in a point at the middle */
+        float along = i == 0 ? x - cx : i == 1 ? cx - x : i == 2 ? y - cy : cy - y, aside = fabsf(i < 2 ? y - cy : x - cx), d = (aside - along + 1.8f) * 0.7071f;
+        if (aside - 3.1f > d) d = aside - 3.1f;
+        if (along - 9 > d) d = along - 9;
+        if (d < far) far = d;
+    }
+    put(p, far - 1.2f, BLACK); put(p, far, mixed(0xFF707070, 0xFFDCDCDC, (y - cy + 9) / 18));
+}
+/* the triangle and the square: of the line round them, how far; and its hole */
+static void sign_hole(PAINT *p, float far, float thick, float t, unsigned top, unsigned low)
+{
+    put(p, far - 1.2f, BLACK); put(p, far, mixed(top, low, t)); put(p, far + thick, BLACK); cut(p, far + thick + 1.3f);
+}
+static void sign_triangle(PAINT *p, float x, float y, float cx, float cy)
+{
+    float side = (fabsf(x - cx) - 1 - (y - cy + 9) * 0.4444f) * 0.9138f, far = fabsf(y - cy) - 9;
+    sign_hole(p, side > far ? side : far, 3.3f, (y - cy + 9) / 18, 0xFF14B414, 0xFF9CE69C);
+}
+static void sign_square(PAINT *p, float x, float y, float cx, float cy) { sign_hole(p, box(x, y, cx - 9, cx + 9, cy - 9, cy + 9), 5, (y - cy + 9) / 18, 0xFF9A28BA, 0xFFDC9CE6); }
+/* what frames each picture of GALLERY: from cx0 to cx1 */
+static void frame(PAINT *p, float x, float y, float cx0, float cx1, float cy, unsigned out, unsigned line, unsigned in)
+{
+    float far = bar(x, y, cx0 - 25, cx1 + 25, cy, 25), high = fabsf(y - cy) - 25;
+    put(p, both(far - 4, high), out);
+    put(p, far, BLACK); put(p, far + 2, line); put(p, far + 3, in);
+}
+
 /* a button's edge, 2 dots thick, at a line of the sheet. The one with VS is 4 dots lower, and begins at x0 */
 static void button(PAINT *p, float x, float y) { put(p, bar(x, y, 1, 255, 14, 14), DARK); cut(p, bar(x, y, 3, 253, 14, 12)); }
 
@@ -800,6 +989,107 @@ static float box_round(float x, float y, float x0, float x1, float y0, float y1,
 {
     float cx = x < x0 + r ? x0 + r : x > x1 - r ? x1 - r : x, cy = y < y0 + r ? y0 + r : y > y1 - r ? y1 - r : y;
     return x == cx && y == cy ? -r : disc(x, y, cx, cy, r);
+}
+
+/* ---- what the lives, the power and the faces go in ----
+ * It is on the signs' sheet: straight lines and circles, measured on the game's. A place in it, as the game has it: the ring of the face in
+ * play, the two small ones (or one, when they go one by one: its picture is 104 dots lower), the bars. Where the faces show, the black goes
+ * a little further in, over their own edge, that has steps */
+#define PALE 0xFFFFFFE7
+#define SHADOW 0xFF94947B
+static float slant(float x, float y, float x0, float y0, float slope) { return (x - x0 - (y - y0) * slope) / sqrtf(1 + slope * slope); }    /* right of a line: more than 0 */
+
+/* the ring, pale at one side and of the player's colour at the other, with a black line between them. side: 1, the colour at its right */
+static void ring(PAINT *p, float x, float y, float cx, float cy, float r, float black, float hole, const float cuts[4], float y0, float y1, int side, unsigned ink)
+{
+    float line = y < cy ? slant(x, y, cuts[0], y0, cuts[1]) : slant(x, y, cuts[2], y1, cuts[3]), in = disc(x, y, cx, cy, r);
+
+    put(p, both(in, side * line - 0.5f), PALE);             /* under the black line: no pale edge around the colour */
+    put(p, both(in, -side * line - 0.5f), ink);
+    put(p, both(in, fabsf(line) - 1.08f), BLACK);
+    put(p, disc(x, y, cx, cy, black), BLACK);
+    cut(p, disc(x, y, cx, cy, hole));
+}
+
+static void small_ring(PAINT *p, float x, float y, float cx, float cy)
+{
+    put(p, disc(x, y, cx + 0.1f, cy - 0.1f, 20.8f), PALE); put(p, disc(x, y, cx, cy, 17), BLACK); cut(p, disc(x, y, cx, cy, 13.7f));
+}
+
+static int hud(float x, float y, PAINT *p)                  /* 0: it is not of those */
+{
+    static const float large[4] = { 252.95f, 0.514f, 259.09f, -0.394f }, red[4] = { 347.04f, -0.515f, 340.87f, 0.391f },
+        power[4] = { 170.1f, 0.548f, 174.53f, -0.414f }, power_red[4] = { 253.4f, -0.548f, 248.51f, 0.43f };
+    float far, a;
+
+    if (y < 202 && x < 300) {
+        int one = y > 100;
+        if (one) y -= 104;
+        far = disc(x, y, 274.3f, 47.55f, 0);
+        put(p, box(x, y, 143.3f, 240, 19, 20), PALE);                           /* the thin line over the bars */
+        a = ((x - 131) + (y - 32)) * 0.7071f;
+        put(p, both(fabsf(a) - 0.42f, both(y - 32.5f, 19 - y)), PALE);
+        if (one) {                                                              /* and under them */
+            put(p, box(x, y, 116.5f, 210, 67, 68), PALE);
+            put(p, both(fabsf(slant(x, y, 116.5f, 67.5f, 2)) - 0.42f, both(53 - y, y - 68)), PALE);
+            put(p, both(-slant(x, y, 142.5f, 53, 1.88f), both(box(x, y, 140, 215, 52, 62), -FAR)), PALE);
+            put(p, box(x, y, 173, 199, 55, 56), SHADOW);
+        }
+        put(p, box_round(x, y, 177, 245, 25, 40, 2), PALE);                     /* the small bar */
+        put(p, box(x, y, 183, 240, 27, 32), BLACK);
+        cut(p, both(box(x, y, 185, 240, 28, 31), 50.9f - far));
+        a = y < 42.5f ? 7.05f - 4.1f * square((42.5f - y) / 10.5f) : 7.05f;     /* the life */
+        put(p, both(a - x, box(x, y, 0, 245, 32, 50)), PALE);
+        put(p, box(x, y, 16, 240, 35, 47), BLACK);
+        cut(p, box(x, y, 18, 225.2f, 37, 45));
+        if (!one) put(p, both(disc(x, y, 112.1f, 64.4f, 22.5f), y - 47), BLACK);
+        put(p, both(disc(x, y, 219.1f, 63.4f, 22.5f), y - 47), BLACK);
+        if (one) put(p, box(x, y, 7, 215, 52, 54), PALE);
+        else {                                                                  /* those of the two who wait */
+            put(p, box(x, y, 7, 215, 52, 54), PALE); put(p, box(x, y, 23, 215, 52, 64), PALE);
+            put(p, box(x, y, 25, 210, 54, 62), BLACK);
+            cut(p, both(box(x, y, 27, 210, 56, 60), both(23.1f - disc(x, y, 112.1f, 64.4f, 0), 23.1f - disc(x, y, 219.1f, 63.4f, 0))));
+        }
+        a = far - (y > 35 && y < 47 ? 46.4f : 47.5f);
+        put(p, both(a, x - 250), PALE);
+        put(p, both(a, both(x - 240, 64 - y)), SHADOW);                         /* the shadow of the small one on it */
+        if (!one) small_ring(p, x, y, 112, 64.5f);
+        small_ring(p, x, y, 219, 63.5f);
+        if (x > 225) {
+            PAINT q = *p;
+            ring(p, x, y, 274.3f, 47.55f, 47.5f, 36.05f, 31.7f, large, 4, 82, 1, 0xFF4A73F7);
+            if (far > 36.6f && (x < 246 || (y > 35 && y < 60 && x < 260))) *p = q;                 /* its pale part is there already, with what goes over it */
+        }
+    } else if (y < 100 && x < 356) ring(p, x, y, 325.86f, 47.55f, 47.5f, 36.05f, 31.7f, red, 4, 82, -1, 0xFFEF3152);
+    else if (x > 298 && x < 338 && y > 100 && y < 176) {                        /* who has won */
+        a = disc(x, y, 320, y < 138 ? 119.55f : 159.55f, 0);
+        put(p, a - 16.1f, BLACK); put(p, a - 13.7f, y < 138 ? 0xFF4A73F7 : 0xFFF73152);
+    } else if (y >= 176 && y < 186 && x > 300 && x < 332) put(p, disc(x, y, x < 314 ? 307.5f : 323.5f, 179.5f, 3.6f), x < 314 ? 0xFF39295A : 0xFFFFFFFF);
+    else if (y >= 206 && y < 218 && x > 262 && x < 292) put(p, disc(x, y, x < 276 ? 267.5f : 283.5f, 211.5f, 3.6f), x < 276 ? 0xFF007BFF : 0xFFFFD600);
+    else if (y >= 204 && y < 258 && x < 300) {
+        unsigned top = sheet[HD_SIGNS].dots[206 * sheet[HD_SIGNS].w + 181];     /* the PS2 version's is two dots higher */
+        if (top == EMPTY || !top) y -= 2;
+        if (x > 262) put(p, disc(x, y, 278.84f, 237.17f, 15.26f), BLACK);
+        else if (x > 212) ring(p, x, y, 241.6f, 229.48f, 23.45f, 15.95f, 13.5f, power_red, 209, 245, -1, 0xFFEF3152);
+        else {
+            far = disc(x, y, 181.37f, 229.48f, 0);
+            put(p, box_round(x, y, 50, 160, 220, 229, 1.4f), PALE);
+            put(p, box(x, y, 53, 135, 222, 227), BLACK); cut(p, box(x, y, 54, 134, 223, 226));
+            put(p, box_round(x, y, 4, 176, 231, 244, 2.6f), PALE);
+            put(p, box(x, y, 8, 156, 233, 242), BLACK); cut(p, box(x, y, 10, 154, 235, 240));
+            put(p, disc(x, y, 143.5f, 224.5f, 8.6f), PALE);
+            {
+                PAINT q = *p;
+                ring(p, x, y, 181.37f, 229.48f, 23.45f, 15.95f, 13.5f, power, 209, 245, 1, 0xFF2973E7);
+                if (far > 16.5f && x < 166) { *p = q; put(p, far - 23.45f, PALE); }
+            }
+            a = disc(x, y, 156.5f, 224.5f, 0);
+            if (far > 17 && y > 229) put(p, both(a - 10.4f, both(far - 23.45f, 156 - x)), 0xFFCECEBD);
+            put(p, a - 8.6f, PALE);
+            for (a = 143.5f; a < 160; a += 13) put(p, disc(x, y, a, 224.5f, 5), BLACK), cut(p, disc(x, y, a, 224.5f, 3.75f));
+        }
+    } else return 0;
+    return 1;
 }
 
 static int drawn(int which, float x, float y, PAINT *p)     /* 0: it is not of those */
@@ -847,13 +1137,46 @@ static int drawn(int which, float x, float y, PAINT *p)     /* 0: it is not of t
             { HD_KEYS, 224, 256, 162, 254, 241, 12, ORANGE }, { HD_KEYS, 224, 256, 171, 245, 241, 10, WHITE },
             { HD_RESULTS, 0, 32, 34, 126, 14, 13, SHADE }, { HD_RESULTS, 32, 64, 34, 126, 46, 13, ORANGE }, { HD_RESULTS, 448, 512, 8, 120, 480, 24, WHITE }, { HD_RESULTS, 480, 512, 129, 255, 494, 14, 0 },
             { HD_RANKLIST, 0, 32, 66, 158, 14, 13, SHADE }, { HD_RANKLIST, 0, 32, 162, 254, 14, 13, ORANGE }, { HD_RANKLIST, 192, 224, 1, 127, 206, 14, 0 }, { HD_RANKLIST, 304, 320, 0, 256, 312, 8, 0xFFFFAF4C },
+            { HD_PRACTICE, 352, 384, 2, 94, 369, 13, SHADE }, { HD_PRACTICE, 384, 416, 2, 94, 401, 13, ORANGE }, { HD_PRACTICE, 384, 416, 98, 190, 401, 12, ORANGE }, { HD_PRACTICE, 384, 416, 107, 181, 401, 10, WHITE },
+            { HD_COMMAND, 240, 272, 162, 254, 254, 13, ORANGE }, { HD_COMMAND, 272, 304, 162, 254, 286, 13, SHADE }, { HD_COMMAND, 272, 304, 1, 127, 286, 14, 0 }, { HD_COMMAND, 304, 320, 0, 256, 312, 8, 0xFFFFAF4C },
+            { HD_GALLERY, 0, 32, 66, 158, 14, 13, SHADE }, { HD_GALLERY, 0, 32, 162, 254, 14, 13, ORANGE }, { HD_GALLERY, 224, 256, 1, 127, 238, 14, 0 }, { HD_GALLERY, 256, 288, 1, 127, 270, 14, 0 },
+            { HD_CHALLENGE, 0, 32, 66, 158, 14, 13, SHADE }, { HD_CHALLENGE, 0, 32, 162, 254, 14, 13, ORANGE },
             { HD_CSET, 96, 128, 66, 158, 110, 13, SHADE }, { HD_CSET, 96, 128, 162, 254, 110, 13, ORANGE }, { HD_CSET, 128, 160, 129, 255, 142, 14, 0 }, { HD_CSET, 160, 176, 0, 256, 168, 8, 0xFF686868 }, { HD_CSET, 272, 288, 0, 256, 280, 8, 0xFFFFAF4C } };
         int i;
         if (x < 32 && y < 32) put(p, -1, BLACK);
+        if (which == HD_CHALLENGE && y >= 32 && y < 160 && (y < 96 || x < 96)) {
+            float a = y < 96 ? x : x + 256, b = y < 96 ? y : y - 64;
+            put(p, bar(a, b, 17, 335, 64, 28), ORANGE); put(p, bar(a, b, 21.6f, 330.4f, 64, 25), WHITE); put(p, bar(a, b, 38.5f, 313.5f, 64, 22), ORANGE);
+        } else if (which == HD_CHALLENGE && y >= 96 && y < 128) { put(p, bar(x, y, 129, 255, 110, 14), DARK); cut(p, bar(x, y, 131, 253, 110, 12)); }
+        else if (which == HD_CHALLENGE && y >= 128 && y < 192) {
+            static const struct { float r; unsigned ink; } ring[] = { { 22, WHITE }, { 20, ORANGE }, { 18, WHITE }, { 16, ORANGE } };
+            if (x < 128 && y < 160) put(p, disc(x, y, 112, 144, 16), BLACK), put(p, disc(x, y, 112, 144, 14), 0xFFA7A7A7);
+            else if (x < 128) put(p, disc(x, y, 112, 176, 16), ORANGE);
+            else if (x < 192) put(p, disc(x, y, 160, 160, 16), 0xFF979797);
+            else { for (i = 0; i < 4; i++) put(p, disc(x, y, 224, 160, ring[i].r), ring[i].ink); cut(p, disc(x, y, 224, 160, 14)); }
+        }
+        if (which == HD_CHALLENGE && y >= 448) { sign_o(p, x, y, 138, 457.7f); sign_x(p, x, y, 138, 490.2f); }
+        if (which == HD_RESULTS && y >= 64 && y < 128 && x < 64) put(p, -1, 0xFF474A47);
+        if (which == HD_RESULTS && y >= 128 && y < 256) {
+            sign_pad(p, x, y, 10, 146); sign_triangle(p, x, y, 10, 173); sign_square(p, x, y, 120, 173); sign_o(p, x, y, 252, 173);
+            sign_o(p, x, y, -4, 237); sign_x(p, x, y, 98.5f, 237);
+        }
+        if (which == HD_GALLERY && y >= 64 && y < 128) { sign_o(p, x, y, 10, 74); sign_x(p, x, y, 73.5f, 74); if (y >= 96) sign_pad(p, x, y, 10, 106); }
+        if (which == HD_GALLERY && y >= 224 && x >= 128) {
+            if (y < 288) x < 192 ? frame(p, x, y, 160, 160, 257, 0xFFF3A600, 0xFFF3F3F3, 0xFFF3A600) : frame(p, x, y, 224, 224, 257, WHITE, 0xFFA2A0A1, 0xFFA2A0A1);
+            else if (y < 352) frame(p, x, y, 160, 224, 321, 0xFFF3A600, 0xFFF3F3F3, 0xFFF3A600);
+            else frame(p, x, y, 160, 224, 385, WHITE, 0xFFA2A0A1, 0xFFA2A0A1);
+        } else if (which == HD_GALLERY && y >= 288) {
+            if (y < 352) put(p, box(x, y, -FAR, FAR, 296, 298), BLACK), put(p, box(x, y, -FAR, FAR, 344, 346), BLACK);
+            else put(p, y < 416 ? box(x, y, -FAR, FAR, 361, 409) : box(x, y, -FAR, FAR, 425, 473), y < 416 ? 0xFF6B6B6B : 0xFF003E96);
+        }
+        if (which == HD_BACK) put(p, rounded(x, y, 32, 224, 0, 512, 15.9f), ORANGE);
+        if (which == HD_BACK || which == HD_BLANK) put(p, rounded(x, y, 35, 221, 3, 509, 13.3f), WHITE);
         if (which == HD_CSET && y >= 32 && y < 160 && (y < 96 || x < 64)) {        /* the title is in two pieces */
             float a = y < 96 ? x : x + 256, b = y < 96 ? y : y - 64;
             put(p, bar(a, b, 17, 319, 64, 28), ORANGE); put(p, bar(a, b, 21.6f, 314.4f, 64, 25), WHITE); put(p, bar(a, b, 38.5f, 297.5f, 64, 22), ORANGE);
         }
+        if (which == HD_PRACTICE && y >= 288 && y < 352) { float d = bar(x, y, 1, 191, y < 320 ? 305 : 337, 14); put(p, d, DARK); cut(p, d + 2); }
         if (which == HD_SCREEN && x < 32 && y >= 32 && y < 64) put(p, -1, 0xFF222222);
         for (i = 0; i < (int)(sizeof round / sizeof *round); i++) if (round[i].sheet == which && y >= round[i].y0 && y < round[i].y1) {
             put(p, bar(x, y, round[i].x0, round[i].x1, round[i].cy, round[i].r), round[i].ink ? round[i].ink : DARK);
@@ -908,9 +1231,13 @@ static int drawn(int which, float x, float y, PAINT *p)     /* 0: it is not of t
     } else if (which == HD_SELECT && x >= 760 && x < 896 && y < 48) {
         float r = disc(x, y, x < 804 ? 780.17f : x < 852 ? 828.17f : 876.17f, 20.17f, 0);
         put(p, r - 20.2f, 0xFFE6FFFF); put(p, r - 19.2f, 0xFF52B4A4); put(p, r - 18.5f, BLACK);
+    } else if (which == HD_SELECT && y >= 88) {
+        float d = (x - 764.6f + fabsf(y - 96) * 1.92f) * 0.462f;
+        put(p, box(x, y, 755, 765, 91, 101), WHITE); put(p, both(d, 755.9f - x), 0xFF101010);
     } else if (which == HD_SELECT) put(p, box_round(x, y, 752, 1021, 48, 84, 10), BLACK);
     else if (which == HD_ORDER && y < 200) put(p, x < 200 ? disc(x, y, 97.17f, 97.17f, 96.8f) : disc(x, y, 220.17f, 172.17f, 11.1f), x < 200 ? 0xFFEEEEE6 : 0xFF7B7B7B);
     else if (which == HD_TIME) { if (y >= 64) { put(p, disc(x, y, 63.67f, 64.8f, 43.3f), WHITE); cut(p, disc(x, y, 63.67f, 64.8f, 32.83f)); } }
+    else if (which == HD_SIGNS && hud(x, y, p)) return 1;
     else if (which == HD_SIGNS) {                           /* what is behind ready?, and behind GO */
         if (y < 72) put(p, disc(x, y, 396.55f, 36.45f, 32.3f), BLACK);      /* the game's shows a little at the side of the ring around it: here it is under it */
         else if (x > 512) put(p, disc(x, y, 584, 656, 68.6f), 0xFFFFFFF7), put(p, disc(x, y, 584, 656, 64.05f), 0xFF4A5A5A);
@@ -919,6 +1246,18 @@ static int drawn(int which, float x, float y, PAINT *p)     /* 0: it is not of t
         put(p, disc(x, y, 63.55f, 64.45f, y > 48 && y < 66 ? 35.1f : 33.65f), 0xFFFFFFEE); cut(p, disc(x, y, 63.55f, 64.45f, 30.9f)); }
     else if (which == HD_HAND) { put(p, box_round(x, y, 20, 31, 64, 65, 0.2f), WHITE); put(p, box_round(x, y, 96, 107, 64, 65, 0.2f), WHITE); put(p, box_round(x, y, 63, 64, 96, 108, 0.2f), 0xFFFFFFE7); }
     else if (which == HD_CONTINUE) put(p, disc(x, y, 347.17f, 139.17f, 26.75f), 0xFF313131);
+    else if (which >= HD_ROUND && which < HD_ROUND + 6) {
+        static const unsigned light[6] = { 0xFF77AA, 0x77AAFF, 0xFF0066, 0xFF88BB, 0x3300FF, 0x7799FF };
+        unsigned c = light[which - HD_ROUND];
+        float far = disc(x, y, which < HD_ROUND + 2 ? 29 : 32, which < HD_ROUND + 2 ? 29 : 32, 0), a, t;
+        int k;
+        if (which < HD_ROUND + 2) a = 0.21f * (far < 28 ? 1 : far > 29.3f ? 0 : (29.3f - far) / 1.3f), t = far < 28 ? 0 : (far - 28) / 1.3f;      /* a little light around it, whiter and whiter */
+        else a = 0.87f * ((31.95f - far) * p->sharp + 0.5f), t = 0;
+        a = a < 0 ? 0 : a > 0.87f ? 0.87f : a; t = t > 1 ? 1 : t;
+        { float part[3]; for (k = 0; k < 3; k++) part[k] = ((c >> (16 - 8 * k) & 255) * (1 - t) + 255 * t) * a; p->r = part[0]; p->g = part[1]; p->b = part[2]; p->a = a; }
+        if (which < HD_ROUND + 2) t = far < 23.3f ? 0 : 0.1f * (far - 23.3f), put(p, far - 26.75f, which == HD_ROUND ? 0xFF000000 | (unsigned)(255 * t) << 16 : 0xFF000000 | (unsigned)(255 * t));
+        else put(p, far - 26.15f, BLACK);
+    }
     else if (which == HD_MASK) put(p, disc(x, y, 27.18f, 27.2f, 26.65f), 0xFF333333);
     else if (which == HD_COMES) put(p, disc(x, y, 100.17f, 284.17f, 93.95f), 0xFF00FF88);
     else if (which == HD_RANK) { put(p, disc(x, y, 20.17f, 180.17f, 20.2f), 0xFFE6FFFF); put(p, disc(x, y, 20.17f, 180.17f, 19.2f), 0xFF52B4A4); put(p, disc(x, y, 20.17f, 180.17f, 18.5f), BLACK); }
@@ -1109,6 +1448,46 @@ static int local(int n, int times)
     return ok;
 }
 
+/* each colour by its outline, the darkest first, and each with those that are lighter under it: no line is left between two of them */
+static int layers(int n, int times)
+{
+    int w = sign[n].w, h = sign[n].h, W = w * times, H = h * times, i, k, x, y, many = 0, ok, wide = sheet[sign[n].sheet].w;
+    const unsigned *from = sheet[sign[n].sheet].dots + sign[n].y * wide + sign[n].x;
+    unsigned *to = new_dots + place[n].y * times * (WIDE * times) + place[n].x * times, of[INKS], last = 0, t;
+    unsigned char *mask = malloc(w * h);
+    float *part = malloc(W * H * sizeof *part);
+    PAINT *on = malloc(W * H * sizeof *on);
+
+#define SHINE(c) (((c) >> 16 & 255) * 3 + ((c) >> 8 & 255) * 6 + ((c) & 255))
+    for (i = 0; i < w * h; i++) {                       /* the colours there are; some are nearly another */
+        unsigned c = from[i / w * wide + i % w];
+        if (!c) continue;
+        for (k = 0; k < many && abs((int)(c >> 16 & 255) - (int)(of[k] >> 16 & 255)) + abs((int)(c >> 8 & 255) - (int)(of[k] >> 8 & 255)) + abs((int)(c & 255) - (int)(of[k] & 255)) > 24; k++) {}
+        if (k == many && many < INKS) of[many++] = c;
+    }
+    for (i = 0; i < many; i++) for (k = i + 1; k < many; k++) if (SHINE(of[k]) < SHINE(of[i])) t = of[i], of[i] = of[k], of[k] = t;
+    ok = mask && part && on;
+    for (i = 0; ok && i < W * H; i++) { PAINT p = { 0, 0, 0, 0, times }; on[i] = p; }
+    for (k = 0; ok && k < many; k++) {
+        for (i = 0; i < w * h; i++) { unsigned c = from[i / w * wide + i % w]; mask[i] = c && (!k || SHINE(c) * 2 > SHINE(of[k]) + SHINE(of[k - 1])); }
+        if ((ok = trace(mask, w, h, times, part, sign[n].how == SQUARE))) for (i = 0; i < W * H; i++) if (part[i] > 0) put(&on[i], (0.5f - part[i]) / times, of[k]);
+    }
+    for (y = 0; ok && y < H; y++) for (x = 0; x < W; x++) {
+        PAINT *p = &on[y * W + x];
+        if (sign[n].sheet == HD_GALLERY) {              /* only the drawing in the middle: what frames it, by its measures */
+            float a = sign[n].x + (x + 0.5f) / times, b = sign[n].y + (y + 0.5f) / times, t = 0.5f - (bar(a, b, w == 64 ? 201 : 137, 247, w == 64 ? 257 : 385, 23) + 0.2f) * times;
+            PAINT q = { 0, 0, 0, 0, times };
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            drawn(HD_GALLERY, a, b, &q);
+            p->r = p->r * t + q.r * (1 - t); p->g = p->g * t + q.g * (1 - t); p->b = p->b * t + q.b * (1 - t); p->a = p->a * t + q.a * (1 - t);
+        }
+        to[y * WIDE * times + x] = last = dot_of(p, last);
+    }
+    free(mask); free(part); free(on);
+    return ok;
+}
+
+static int texts(int n, int times, PAINT *on);
 static int geometry(int n, int times)
 {
     int w = sign[n].w, h = sign[n].h, W = w * times, H = h * times, x, y, i, k, ok = 1, which = sign[n].sheet, many = 0;
@@ -1116,7 +1495,8 @@ static int geometry(int n, int times)
     struct { unsigned ink, around; float *part, *out; } of[COLOURED];
 
     for (i = 0; i < NAMED; i++) {                       /* the colours there are in this piece */
-        if (name[i].sheet != which || name[i].y + name[i].h < sign[n].y || name[i].y > sign[n].y + h || name[i].at[0] > (sign[n].x + w) * 10) continue;
+        if (name[i].sheet == which && (name[i].h < 0) != (which == HD_PRACTICE && w == 32)) continue;
+        if (name[i].sheet != which || (name[i].h > 0 && name[i].y + name[i].h < sign[n].y) || name[i].y > sign[n].y + h || name[i].at[0] > (sign[n].x + w) * 10) continue;
         for (k = 0; k < many && !(of[k].ink == name[i].ink && of[k].around == name[i].around); k++) {}
         if (k < many || many == COLOURED) continue;
         of[many].ink = name[i].ink; of[many].around = name[i].around; of[many].out = 0;
@@ -1124,6 +1504,19 @@ static int geometry(int n, int times)
         ok = ok && of[many].part && letters(which, sign[n].x, sign[n].y, w, h, times, name[i].ink, name[i].around, of[many].part);
         if (ok && name[i].around) ok = (of[many].out = malloc(W * H * sizeof(float))) != 0 && away(of[many].part, W, H, of[many].out, 3 * times);
         many++;
+    }
+    if (ok && texts(n, times, 0)) {                     /* they need what is under them first */
+        PAINT *on = malloc(W * H * sizeof *on);
+        for (y = 0; on && y < H; y++) for (x = 0; x < W; x++) { PAINT p = { 0, 0, 0, 0, times }; on[y * W + x] = p; drawn(which, sign[n].x + (x + 0.5f) / times, sign[n].y + (y + 0.5f) / times, &on[y * W + x]); }
+        for (k = 0; on && k < many; k++) for (i = 0; i < W * H; i++) {
+            if (of[k].out) put(&on[i], of[k].out[i] / times - 1.9f, of[k].around);
+            put(&on[i], (0.5f - of[k].part[i]) / times, of[k].ink ? of[k].ink : WHITE);
+        }
+        ok = on && texts(n, times, on);
+        for (y = 0; ok && y < H; y++) for (x = 0; x < W; x++) to[y * WIDE * times + x] = last = dot_of(&on[y * W + x], last);
+        free(on);
+        for (k = 0; k < many; k++) free(of[k].part), free(of[k].out);
+        return ok;
     }
     for (y = 0; ok && y < H; y++) for (x = 0; x < W; x++) {
         PAINT p = { 0, 0, 0, 0, times };
@@ -1197,6 +1590,14 @@ static const struct { short sheet, y, h; float at_y[5]; const char *text; short 
     { HD_SELECT, 784, 24, { 19.85f, 4.35f, 2.25f, 2.00f, 22.60f }, "tung", { 14337, 152, 14514, 216, 14765, 210, 15008, 222 } },
     { HD_SELECT, 784, 24, { 19.90f, 4.40f, 1.00f, 1.10f, 22.25f }, "EXkyo", { 17013, 174, 17192, 233, 17555, 227, 17766, 230, 17992, 213 } },
     { HD_SELECT, 760, 24, { 19.90f, 4.35f, 2.25f, 2.00f, 24.65f }, "tizoc", { 17067, 150, 17244, 93, 17355, 172, 17546, 206, 17787, 203 } },
+    { HD_SELECT, 112, 24, { 19.90f, 4.50f, 2.15f, 2.00f, 24.10f }, "mai", { 15977, 333, 16342, 206, 16585, 92 } },       /* and where they are in the arcade version: disc.c */
+    { HD_SELECT, 112, 24, { 20.00f, 4.25f, 1.50f, 2.00f, 24.00f }, "robert", { 18432, 169, 18606, 206, 18853, 217, 19105, 208, 19345, 167, 19499, 148 } },
+    { HD_SELECT, 136, 24, { 20.00f, 4.25f, 0.00f, 1.00f, 24.00f }, "Mr.BIG", { 15728, 317, 16080, 160, 16202, 64, 16287, 243, 16560, 97, 16690, 235 } },
+    { HD_SELECT, 136, 24, { 20.00f, 4.25f, -0.25f, 2.00f, 22.50f }, "geese", { 18379, 219, 18635, 208, 18875, 208, 19115, 210, 19355, 208 } },
+    { HD_SELECT, 160, 24, { 19.90f, 4.50f, 1.50f, 2.00f, 24.10f }, "hotaru", { 15605, 210, 15852, 214, 16079, 148, 16250, 205, 16493, 166, 16667, 208 } },
+    { HD_SELECT, 160, 24, { 19.85f, 4.35f, 2.25f, 2.00f, 22.60f }, "tung", { 18497, 152, 18674, 216, 18925, 210, 19168, 222 } },
+    { HD_SELECT, 184, 24, { 19.90f, 4.40f, 1.00f, 1.10f, 22.25f }, "EXkyo", { 15733, 174, 15912, 233, 16275, 227, 16486, 230, 16712, 213 } },
+    { HD_SELECT, 784, 24, { 19.90f, 4.35f, 2.25f, 2.00f, 24.65f }, "tizoc", { 747, 150, 924, 93, 1035, 172, 1226, 206, 1467, 203 } },
     { HD_SELECT, 0, 16, { 11.75f, 3.75f, 2.60f, 2.00f, 14.50f }, "timecount", { 18118, 92, 18235, 55, 18322, 215, 18562, 128, 18723, 124, 18882, 128, 19040, 135, 19207, 135, 19350, 90 } },
     { HD_SELECT, 16, 16, { 13.90f, 4.50f, 2.00f, 3.75f, 16.50f }, "THEKINGOFFIGHTERS", { 18117, 115, 18250, 117, 18395, 90, 18550, 126, 18690, 47, 18765, 110, 18905, 118, 19093, 114, 19240, 88, 19390, 88, 19495, 48, 19570, 117, 19709, 118, 19845, 107, 19980, 91, 20084, 116, 20218, 120 } },
     { HD_SELECT, 376, 16, { 12.10f, 4.50f, 2.00f, 1.75f, 15.50f }, "0", { 97, 138 } },
@@ -1410,6 +1811,249 @@ static void letter_of(PAGE *g, const char *s, const SPOT *a)
     }
 }
 
+/* ---- texts by their outlines, over what is drawn ----
+ * Of the challenges' list and of what each asks for, and of what the buttons do. base: the line they are on; high: a capital. low: the ink at
+ * their feet, if it is not the same as at the top. at, in tenths of a dot: the left of each letter and how wide it is; or, for a whole word, its left and how wide it is in all */
+enum { ANTON, ARCHIVO, REGULAR, HEAVY, HEAVY_NARROW, BOLD, BOLD_NARROW };
+static struct { const char *const *letter; int cap; } alphabet[] = { { anton, ANTON_CAP }, { archivo, ARCHIVO_CAP }, { plain_letter, 686 }, { challenge_letter[0], 686 }, { challenge_letter[1], 686 }, { title_letter[0], 686 }, { title_letter[1], 686 }, { words_anton, WORDS_ANTON_CAP }, { words_archivo, WORDS_ARCHIVO_CAP }, { 0, 700 } };
+const char *(*hd_letter)(const char **s);
+void hd_other(const char *(*letter)(const char **), int cap) { hd_letter = letter, alphabet[WRITE_OTHER].cap = cap; }
+static const struct { short sheet, font; float base, high; unsigned ink, low, around; float edge; const char *text; short at[34]; } wrote[] = {
+    { HD_CHALLENGE, ANTON, 215, 14, WHITE, WHITE, 0, 0, "0102030405060708", { 70, 80, 170, 60, 390, 80, 490, 70, 710, 80, 810, 80, 1030, 80, 1120, 90, 1350, 80, 1450, 80, 1670, 80, 1770, 80, 1990, 80, 2090, 70, 2310, 80, 2410, 80 } },
+    { HD_CHALLENGE, ANTON, 247, 14, WHITE, WHITE, 0, 0, "0910111213141516", { 70, 80, 170, 80, 400, 60, 490, 80, 720, 60, 810, 60, 1040, 60, 1130, 70, 1360, 60, 1440, 80, 1680, 60, 1760, 90, 2000, 60, 2090, 80, 2320, 60, 2410, 80 } },
+    { HD_CHALLENGE, ANTON, 279, 14, WHITE, WHITE, 0, 0, "1718192021222324", { 80, 60, 170, 70, 400, 60, 490, 80, 720, 60, 810, 80, 1040, 70, 1130, 80, 1360, 70, 1450, 60, 1680, 70, 1770, 70, 2000, 70, 2090, 80, 2320, 70, 2400, 90 } },
+    { HD_CHALLENGE, ANTON, 311, 14, WHITE, WHITE, 0, 0, "2526272829303132", { 80, 70, 170, 80, 400, 70, 490, 80, 720, 70, 810, 70, 1040, 70, 1130, 80, 1360, 70, 1450, 80, 1670, 80, 1770, 80, 1990, 80, 2090, 60, 2310, 80, 2410, 70 } },
+    { HD_CHALLENGE, ANTON, 343, 14, WHITE, WHITE, 0, 0, "3334353637383940", { 70, 80, 170, 80, 390, 80, 480, 90, 710, 80, 810, 80, 1030, 80, 1130, 80, 1350, 80, 1450, 70, 1670, 80, 1770, 80, 1990, 80, 2090, 80, 2310, 90, 2410, 80 } },
+#define SILVER 0xFF707070, 0xFFDCDCDC, BLACK, 1.2f
+#define CLEAR WHITE, WHITE, BLACK, 1.6f
+    { HD_CHALLENGE, ARCHIVO, 472, 14.9f, SILVER, "R2", { 10, 135, 148, 118 } }, { HD_CHALLENGE, ARCHIVO, 472, 14.9f, SILVER, "L2", { 650, 105, 768, 118 } },
+    { HD_CHALLENGE, REGULAR, 478, 11.6f, CLEAR, "Next", { 270, 342 } }, { HD_CHALLENGE, REGULAR, 478, 11.6f, CLEAR, "Back", { 860, 395 } }, { HD_CHALLENGE, REGULAR, 478, 11.6f, CLEAR, "OK", { 1478, 236 } },
+    { HD_CHALLENGE, REGULAR, 509.8f, 11.6f, CLEAR, "CANCEL", { 1498, 706 } },
+    /* the results' sheet: in GALLERY, seeing a picture */
+    { HD_RESULTS, ARCHIVO, 16, 14.9f, SILVER, "R2", { 1290, 135, 1430, 118 } }, { HD_RESULTS, ARCHIVO, 48, 14.9f, SILVER, "L2", { 1290, 105, 1410, 118 } },
+    { HD_RESULTS, REGULAR, 30, 11.6f, CLEAR, "Next", { 1550, 342 } }, { HD_RESULTS, REGULAR, 62, 11.6f, CLEAR, "Back", { 1500, 395 } },
+    { HD_RESULTS, HEAVY, 118, 9, SILVER, "START", { 1010, 72, 1088, 66, 1158, 76, 1240, 72, 1316, 66 } },
+    { HD_RESULTS, REGULAR, 118, 11.6f, CLEAR, "Menu", { 1440, 400 } }, { HD_RESULTS, REGULAR, 118, 11.6f, CLEAR, "On", { 1910, 200 } }, { HD_RESULTS, REGULAR, 118, 11.6f, CLEAR, "Off", { 2180, 220 } },
+    { HD_RESULTS, REGULAR, 155, 11.6f, CLEAR, "Move", { 270, 400 } }, { HD_RESULTS, HEAVY, 155, 14.9f, SILVER, "R1", { 1080, 135, 1220, 82 } },
+    { HD_RESULTS, REGULAR, 155, 11.6f, CLEAR, "Speed", { 1400, 500 } }, { HD_RESULTS, REGULAR, 155, 11.6f, CLEAR, "UP", { 1970, 220 } }, { HD_RESULTS, ARCHIVO, 155, 14.9f, SILVER, "R2", { 2370, 135, 2510, 118 } },
+    { HD_RESULTS, REGULAR, 182, 11.6f, CLEAR, "Zoom", { 270, 430 } }, { HD_RESULTS, REGULAR, 182, 11.6f, CLEAR, "In", { 755, 118 } },
+    { HD_RESULTS, REGULAR, 182, 11.6f, CLEAR, "Zoom", { 1400, 430 } }, { HD_RESULTS, REGULAR, 182, 11.6f, CLEAR, "Out", { 1885, 262 } },
+    { HD_RESULTS, ARCHIVO, 219, 14.9f, SILVER, "R2", { -190, 135, -50, 118 } }, { HD_RESULTS, REGULAR, 219, 11.6f, CLEAR, "Next", { 180, 342 } },
+    { HD_RESULTS, ARCHIVO, 219, 14.9f, SILVER, "L2", { 860, 105, 980, 118 } }, { HD_RESULTS, REGULAR, 219, 11.6f, CLEAR, "Back", { 1190, 395 } },
+    { HD_RESULTS, REGULAR, 246, 11.6f, CLEAR, "Reset", { 180, 445 } }, { HD_RESULTS, REGULAR, 246, 11.6f, CLEAR, "Exit", { 1200, 290 } },
+    { HD_GALLERY, ARCHIVO, 48, 14.9f, SILVER, "R2", { 650, 135, 790, 118 } }, { HD_GALLERY, ARCHIVO, 48, 14.9f, SILVER, "L2", { 1290, 105, 1410, 118 } },
+    { HD_GALLERY, REGULAR, 62, 11.6f, CLEAR, "Next", { 910, 342 } }, { HD_GALLERY, REGULAR, 62, 11.6f, CLEAR, "Back", { 1500, 395 } },
+    { HD_GALLERY, REGULAR, 94, 11.6f, CLEAR, "Enter", { 200, 410 } }, { HD_GALLERY, REGULAR, 94, 11.6f, CLEAR, "Exit", { 860, 290 } }, { HD_GALLERY, REGULAR, 126, 11.6f, CLEAR, "Move", { 210, 400 } },
+    /* turned, as the challenges' texts: here they are straight */
+    { HD_DONE, ANTON, 104, 80, 0xFFFFFEF4, 0xFFFFFEF4, 0xFF505B5A, 8, "CLEAR!!", { 200, 810, 1110, 550, 1720, 600, 2360, 870, 3270, 770, 4130, 360, 4550, 360 } },
+    { HD_DONE, ANTON, 233, 80, 0xFFFFFEF4, 0xFFFFFEF4, 0xFF505B5A, 8, "FAILED!!", { 140, 580, 700, 870, 1600, 340, 2050, 550, 2650, 600, 3320, 800, 4200, 360, 4620, 360 } },
+};
+#define WROTE (int)(sizeof wrote / sizeof *wrote)
+/* the text up to its end or to a |. At x; returns where it ends. across: dots for each unit of the letter */
+static float text_line(PAGE *g, int font, const char *s, float x, float base, float across, float down)
+{
+    float at[5];
+    int k;
+    for (k = 0; k < 5; k++) at[k] = k == 0 ? base : base - down * alphabet[font].cap;
+    at[4] = base - down * ANTON_DESC;
+    while (*s && (*s != '|' || font >= WRITE_ANTON)) {          /* in what the port writes it is a letter like the others: a player's name may have it */
+        const char *o = font == WRITE_OTHER ? hd_letter(&s) : alphabet[font].letter[(unsigned char)*s++];
+        SPOT a = { x, across, 0, at, 0, 0, 0, 0, alphabet[font].cap, 0 };
+        if (!o) continue;
+        if (g) letter_of(g, o, &a);
+        x += strtol(o, 0, 10) * across;
+    }
+    return x;
+}
+/* what is written on w x h dots of g, put on them */
+static int inks(PAGE *g, PAINT *on, float y0, float top, float high, unsigned ink, unsigned low, unsigned around, float edge)
+{
+    int i, n = g->W * g->H;
+    float *part = malloc(n * sizeof *part), *far = around ? malloc(n * sizeof *far) : 0, *shut = 0;
+    int ok = part && (far || !around);
+
+    if (ok) filled(g->turn, g->W, g->H, part);
+    if (ok && around) ok = away(part, g->W, g->H, far, (int)(edge > 6 ? edge + 6 : edge + 3) * g->times);
+    if (ok && edge > 6 && (shut = calloc(2 * n, sizeof *shut))) {      /* the narrow gaps that such an edge leaves are of it too: those where a disc of 4 dots does not fit */
+        for (i = 0; i < n; i++) shut[n + i] = far[i] > (edge + 4) * g->times;
+        if (!away(shut + n, g->W, g->H, shut, 8 * g->times)) free(shut), shut = 0;
+    }
+    for (i = 0; ok && i < n; i++) {
+        if (around) { float d = far[i] / g->times - edge, e = shut ? 4 - shut[i] / g->times : d; put(&on[i], e < d ? e : d, around); }
+        if (part[i] > 0) put(&on[i], (0.5f - part[i]) / g->times, ink == low ? ink : mixed(ink, low, ((i / g->W + 0.5f) / g->times + y0 - top) / high));
+    }
+    free(part); free(far); free(shut);
+    memset(g->turn, 0, (g->W + 2) * g->H * sizeof *g->turn);
+    return ok;
+}
+/* those of w x h dots of a sheet from x0, y0. on: 0, are there any? */
+float hd_write(unsigned *to, int w, int h, int font, const char *s, float x, float base, float cap, unsigned ink, unsigned around, float edge)
+{
+    float k = cap / alphabet[font].cap, end = text_line(0, font, s, x, 0, k, k);
+    int room = (int)edge + 3, x0 = (int)x - room, y0 = (int)(base - cap * 1.3f) - room, i, j, c;
+    PAGE g = { 0, 0, (int)(end - x) + 2 * room + 1, (int)(cap * 1.7f) + 2 * room + 1, 1, 0 };
+    PAINT *on;
+
+    if (!to || !*s) return end;
+    g.turn = calloc((g.W + 2) * g.H, sizeof *g.turn);
+    on = calloc(g.W * g.H, sizeof *on);
+    for (i = 0; on && i < g.W * g.H; i++) on[i].sharp = 1;
+    if (g.turn && on) {
+        text_line(&g, font, s, x - x0, base - y0, k, k);
+        if (inks(&g, on, 0, 0, 1, ink, ink, around, edge)) for (j = 0; j < g.H; j++) for (i = 0; i < g.W; i++) {
+            const PAINT *p = &on[j * g.W + i];
+            unsigned *d;
+            float a, left;
+            if (p->a <= 0 || i + x0 < 0 || i + x0 >= w || j + y0 < 0 || j + y0 >= h) continue;
+            d = &to[(j + y0) * w + i + x0];
+            left = (*d >> 24) / 255.0f * (1 - p->a);            /* of what there was */
+            a = p->a + left;
+            unsigned r = (unsigned)(a * 255 + 0.5f) << 24;
+            for (c = 0; c < 3; c++) {
+                float v = ((c == 0 ? p->r : c == 1 ? p->g : p->b) + (*d >> (16 - 8 * c) & 255) * left) / a + 0.5f;
+                r |= (unsigned)(v > 255 ? 255 : v) << (16 - 8 * c);
+            }
+            *d = r;
+        }
+    }
+    free(g.turn); free(on);
+    return end;
+}
+static int texts_of(int which, int x0, int y0, int w, int h, int times, PAINT *on)
+{
+    PAGE g = { 0, 0, w * times, h * times, times, 0 };
+    int i, k, some = 0, ok = 1;
+
+    for (i = 0; i < WROTE; i++) {
+        float down = wrote[i].high / alphabet[wrote[i].font].cap;
+        if (wrote[i].sheet != which || wrote[i].base < y0 || wrote[i].base > y0 + h + 1) continue;
+        if (!on) return 1;
+        if (!g.turn && !(g.turn = calloc((g.W + 2) * g.H, sizeof(float)))) return 0;
+        if (!wrote[i].at[2] && wrote[i].text[1]) {
+            float wide = text_line(0, wrote[i].font, wrote[i].text, 0, 0, 1, 1);
+            text_line(&g, wrote[i].font, wrote[i].text, wrote[i].at[0] / 10.0f - x0, wrote[i].base - y0, wrote[i].at[1] / 10.0f / wide, down);
+        } else for (k = 0; wrote[i].text[k]; k++) {
+            char one[2] = { wrote[i].text[k], 0 };
+            text_line(&g, wrote[i].font, one, wrote[i].at[2 * k] / 10.0f - x0, wrote[i].base - y0, wrote[i].at[2 * k + 1] / 10.0f / strtol(alphabet[wrote[i].font].letter[(unsigned char)*one], 0, 10), down);
+        }
+        some = 1;
+        if (!(ok = inks(&g, on, y0, wrote[i].base - wrote[i].high, wrote[i].high, wrote[i].ink, wrote[i].low, wrote[i].around, wrote[i].edge))) break;
+    }
+    free(g.turn);
+    return ok && some;
+}
+static int texts(int n, int times, PAINT *on) { return texts_of(sign[n].sheet, sign[n].x, sign[n].y, sign[n].w, sign[n].h, times, on); }
+
+/* ---- what a challenge asks for ----
+ * 512 x 192, and in the game's sheet it is turned: it goes up from its last line */
+static int card_is, card_made;              /* the challenge, and 40 more in Spanish; which one the thread is at */
+static float card_text(PAGE *g, const char *s, float x, float y, float size, float most);
+/* a title of GALLERY's ENDING, in the middle of its place */
+static int titles_are, titles_made;         /* 1: in Spanish; what the thread is at */
+static int title_of(int n, int spanish, int times, PAINT *on)
+{
+    PAGE g = { calloc((title[n].w * times + 2) * TITLE_HIGH * times, sizeof(float)), 0, title[n].w * times, TITLE_HIGH * times, times, 0 };
+    const char *s = title[n].text[spanish];
+    float size = 19.5f, most = title[n].w - 6, wide = text_line(0, BOLD, s, 0, 0, size / 1000, 0);
+    int i, ok, font = BOLD;
+
+    if (!g.turn) return 0;
+    if (wide > 158) font = BOLD_NARROW, wide = text_line(0, font, s, 0, 0, size / 1000, 0);
+    if (wide > most) size *= most / wide, wide = most;
+    for (i = 0; i < g.W * g.H; i++) { PAINT p = { 0, 0, 0, 0, times }; on[i] = p; }
+    text_line(&g, font, s, (title[n].w - wide) / 2, 17, size / 1000, size / 1000);
+    ok = inks(&g, on, 0, 0, 1, 0xFF3F3F3F, 0xFF3F3F3F, WHITE, 1.7f);
+    free(g.turn);
+    return ok;
+}
+static int title_piece(int n, int times)
+{
+    int i, x, y, ok, W = sign[n].w * times, H = sign[n].h * times;
+    unsigned *to = new_dots + place[n].y * times * (WIDE * times) + place[n].x * times;
+    PAINT *on = malloc(W * H * sizeof *on);
+
+    for (i = 0; i < TITLES && !(title[i].x == sign[n].x && title[i].y == sign[n].y); i++) {}
+    if ((ok = on && i < TITLES && title_of(i, titles_made, times, on))) for (y = 0; y < H; y++) for (x = 0; x < W; x++) to[y * WIDE * times + x] = dot_of(&on[y * W + x], WHITE);
+    free(on);
+    return ok;
+}
+int hd_title_dots(unsigned *to)
+{
+    PAINT *on = malloc(256 * TITLE_HIGH * sizeof *on);
+    int n, x, y, ok = on != 0;
+
+    memset(to, 0, 256 * 512 * sizeof *to);
+    for (n = 0; ok && n < TITLES; n++) if ((ok = title_of(n, titles_are, 1, on)))
+        for (y = 0; y < TITLE_HIGH; y++) for (x = 0; x < title[n].w; x++) to[(title[n].y + y) * 256 + title[n].x + x] = dot_of(&on[y * title[n].w + x], 0);
+    free(on);
+    return ok;
+}
+int hd_title_at(int n, int *x, int *y, int *h)
+{
+    if (n < 0 || n >= TITLES) return 0;
+    *x = title[n].x; *y = title[n].y; *h = TITLE_HIGH;
+    return title[n].w;
+}
+static float card_text(PAGE *g, const char *s, float x, float y, float size, float most)
+{
+    float across = size / 1000, wide = text_line(0, HEAVY, s, 0, 0, across, across);
+    int font = HEAVY;
+    if (wide > most) font = HEAVY_NARROW, wide = text_line(0, HEAVY_NARROW, s, 0, 0, across, across);
+    text_line(g, font, s, x, y, wide > most ? across * most / wide : across, across);
+    return x + (wide > most ? most : wide);
+}
+static int card(int which, int times, PAINT *on)
+{
+    PAGE g = { calloc((512 * times + 2) * 192 * times, sizeof(float)), 0, 512 * times, 192 * times, times, 0 };
+    const char *const *w = challenge_word[which / 40];
+    char s[64];
+    int i, x, y, ok, pass;
+    float at;
+
+    if (!g.turn) return 0;
+    for (y = 0; y < g.H; y++) for (x = 0; x < g.W; x++) {       /* its edge */
+        PAINT p = { 0, 0, 0, 0, times };
+        float X = (x + 0.5f) / times, Y = (y + 0.5f) / times;
+        put(&p, rounded(X, Y, 0, 512, 0, 192, 15.9f), ORANGE); cut(&p, rounded(X, Y, 3, 509, 3, 189, 13.3f));
+        on[y * g.W + x] = p;
+    }
+    for (pass = 0, ok = 1; ok && pass < 2; pass++) {
+        if (!pass) {
+            snprintf(s, sizeof s, "%s %d", w[0], which % 40 + 1); at = card_text(&g, s, 18, 35, 18, 200) + 26;
+            snprintf(s, sizeof s, "%s %c", w[1], challenge[which % 40].level); at = card_text(&g, s, at, 35, 18, 120) + 26;
+            snprintf(s, sizeof s, "%s: %d", w[2], challenge[which % 40].members); card_text(&g, s, at, 35, 18, 190);
+        }
+        for (i = 0; i < 2; i++) {
+            const char *t = challenge[which % 40].text[which / 40][i];
+            if (!pass) card_text(&g, w[3 + i], 34, 63 + i * 63, 13, 300);
+            else for (y = 84 + i * 63; t; y += 20, t = strchr(t, '|'), t += t != 0) card_text(&g, t, 50, y, 16, 446);
+        }
+        ok = inks(&g, on, 0, 0, 1, pass ? 0xFFF07500 : 0xFF34C6B6, pass ? 0xFFF07500 : 0xFF34C6B6, 0xFF343434, 1.3f);
+    }
+    free(g.turn);
+    return ok;
+}
+static int card_piece(int n, int times)      /* and the other sheet that is turned */
+{
+    int W = 512 * times, H = sign[n].w * times, x, y, ok, done = sign[n].sheet == HD_DONE;
+    unsigned *to = new_dots + place[n].y * times * (WIDE * times) + place[n].x * times;
+    PAINT *on = malloc(W * H * sizeof *on);
+
+    if (on && done) for (x = 0; x < W * H; x++) { PAINT p = { 0, 0, 0, 0, times }; on[x] = p; }
+    if ((ok = on && (done ? texts_of(HD_DONE, 0, 0, 512, 256, times, on) : card(card_made, times, on)))) for (y = 0; y < H; y++) for (x = 0; x < W; x++) to[(W - 1 - x) * WIDE * times + y] = dot_of(&on[y * W + x], done ? 0x505B5A : 0x343434);
+    free(on);
+    return ok;
+}
+int hd_card_dots(unsigned *to)
+{
+    PAINT *on = malloc(512 * 192 * sizeof *on);
+    int i, ok;
+
+    if ((ok = on && card(card_is, 1, on))) for (i = 0; i < 512 * 192; i++) to[i] = dot_of(&on[i], 0);
+    free(on);
+    return ok;
+}
+
 /* one word, on a piece of a sheet that begins at x, y */
 static int anton_word(int n, int x, int y, int W, int H, int times, float *part)
 {
@@ -1451,6 +2095,7 @@ static int set_drawn(int k, int n, PAGE *g, float *part)
         const char *s = c < 128 ? (set[k].font ? archivo : anton)[c] : 0;
         SPOT a = { 0, 0, set[k].lean, set[k].at_y, !set[k].font && c >= 'a' && c <= 'z', set[k].round, sign[n].x, sign[n].y, set[k].font && ((c >= '0' && c <= '9') || c >= 'A') && c != '[' && c != ']' && c != '^' ? ARCHIVO_CAP : ANTON_CAP };
         if (!s) return 0;
+        if (set[k].round > 1 && c == 'L') s = "349 M0 0 L0 859 L172 859 L172 146 L299 146 L299 0 L0 0";      /* around the ring its foot is shorter: it does not touch the next one */
         a.left = set[k].at[i * 2] / (set[k].round ? 50.0f : 20.0f); a.across = set[k].at[i * 2 + 1] / (set[k].round ? 50.0f : 20.0f) / strtol(s, 0, 10);
         if (a.round > 1) a.turn = a.left, a.across *= 2.5f, a.left = set[k].at[i * 2 + 1] / -40.0f;
         letter_of(g, s, &a);
@@ -1697,6 +2342,52 @@ static int inked(int n, int times)
     return ok;
 }
 
+/* the letters of the phrases, one in each cell: 24 x 24, 42 in a row, in the PS2 version; 12 x 24, 85 in a row, in the arcade's. All of the piece */
+static int phrases(int n, int times)
+{
+    int W = sign[n].w * times, H = sign[n].h * times, wide = sign[n].sheet == HD_NARROW ? 12 : 24, row = 1020 / wide, i, j, k, x, y, ok;
+    unsigned *to = new_dots + place[n].y * times * (WIDE * times) + place[n].x * times, last = 0;
+    float *turn = calloc((W + 2) * H, sizeof *turn), *part = malloc(W * H * sizeof *part), *far = malloc(W * H * sizeof *far);
+
+    if ((ok = turn && part && far)) {
+        for (i = 0; i < (wide == 12 ? 98 : (int)(sizeof phrase / sizeof *phrase)); i++) {
+            const char *s = phrase[i];
+            char *end, how;
+            PT first = { 0, 0 }, now = { 0, 0 }, p[2];
+            for (; s; s = end) {
+                while (*s == ' ') s++;
+                how = *s;
+                if (how == 'M' || !how) edge(turn, W, H, now, first, times, times);
+                if (!how) break;
+                for (end = (char *)s + 1, j = 0; j < (how == 'Q' ? 2 : 1); j++) p[j].x = i % row * wide + strtol(end, &end, 10) / 100.0f, p[j].y = i / row * 24 + strtol(end, &end, 10) / 100.0f;
+                if (how == 'M') first = p[0];
+                else if (how == 'L') edge(turn, W, H, now, p[0], times, times);
+                else {
+                    PT from = now, on = now;
+                    for (k = 1; k <= 8; k++, from = on) {
+                        float t = k / 8.0f, u = 1 - t;
+                        on.x = u * u * now.x + 2 * u * t * p[0].x + t * t * p[1].x; on.y = u * u * now.y + 2 * u * t * p[0].y + t * t * p[1].y;
+                        edge(turn, W, H, from, on, times, times);
+                    }
+                    p[0] = p[1];
+                }
+                now = p[0];
+            }
+        }
+        filled(turn, W, H, part);
+        ok = away(part, W, H, far, 3 * times);
+    }
+    for (y = 0; ok && y < H; y++) for (x = 0; x < W; x++) {
+        PAINT p = { 0, 0, 0, 0, times };
+        if (x < 12 * times && y < 24 * times) put(&p, -1, BLACK);      /* the first is a black box */
+        put(&p, far[y * W + x] / times - 1.15f, sign[n].ink[1]);
+        put(&p, (0.5f - part[y * W + x]) / times, sign[n].ink[0]);
+        to[y * WIDE * times + x] = last = dot_of(&p, last);
+    }
+    free(turn); free(part); free(far);
+    return ok;
+}
+
 /* by their outlines, or, what we have not, larger from the game's own dots */
 static int either(int n, int times)
 {
@@ -1712,16 +2403,22 @@ static void *work(void *p)
 {
     int times = (int)(long)p, which = working - 1, i, ok;
 
+    crossed_made = crossed;
     new_h = arrange(which);
     new_dots = calloc(WIDE * times * new_h * times, sizeof *new_dots);
     ok = new_dots != 0;
-    for (i = 0; ok && i < SIGNS; i++) if (sign[i].sheet == which && sign[i].y + sign[i].h <= sheet[which].h) ok = sign[i].how == LOCAL ? local(i, times) : sign[i].how == LIGHT ? either(i, times) : sign[i].how ? (sign[i].how != ROUND || (which == HD_SELECT && sign[i].h == 376) ? inked : geometry)(i, times) : DRAWN ? geometry(i, times) : which == HD_RING ? outlines(i, times) : either(i, times);
+    for (i = 0; ok && i < SIGNS; i++) if (sign[i].sheet == which && sign[i].y + sign[i].h <= sheet[which].h) ok = sign[i].how >= SQUARE ? layers(i, times) : which == HD_CARD || which == HD_DONE ? card_piece(i, times) : which == HD_TITLES ? title_piece(i, times) : which == HD_PHRASES || which == HD_NARROW ? phrases(i, times) : sign[i].how == LOCAL ? local(i, times) : sign[i].how == LIGHT ? either(i, times) : sign[i].how ? (sign[i].how != ROUND || (which == HD_SELECT && sign[i].h == 376) ? inked : geometry)(i, times) : DRAWN ? geometry(i, times) : which == HD_RING ? outlines(i, times) : either(i, times);
+    for (i = 0; ok && i < SIGNS; i++) if (which == HD_SIGNS && sign[i].x == 440 && !sign[i].y) {      /* the 5 of the time goes a little into the 4's place: it would be seen at its side */
+        int y, x = (place[i].x + 5 * 24) * times - 1;
+        for (y = place[i].y * times; y < (place[i].y + sign[i].h) * times; y++) new_dots[y * WIDE * times + x] &= 0xFFFFFF;
+    }
     if (!ok) { free(new_dots); new_dots = 0; }
     __atomic_store_n(&done, times, __ATOMIC_RELEASE);
     return 0;
 }
 
 int hd_kept(int which) { return sheet[which].dots != 0; }
+unsigned hd_game(int which, int x, int y) { return sheet[which].dots && x < sheet[which].w && y < sheet[which].h ? sheet[which].dots[y * sheet[which].w + x] : 0; }
 
 void hd_keep(int which, int w, int h, unsigned (*dot)(int x, int y))
 {
@@ -1753,6 +2450,7 @@ void hd_keep(int which, int w, int h, unsigned (*dot)(int x, int y))
         }
     }
     sheet[which].dots = to; sheet[which].w = w; sheet[which].h = h;
+    sheet[which].ahead = ++kept_n;
 }
 
 static void want(int which, int times)
@@ -1763,6 +2461,7 @@ static void want(int which, int times)
     if (times < 2 || !sheet[which].dots || working || sheet[which].wanted == times) return;
     sheet[which].wanted = times;
     working = which + 1;
+    card_made = card_is; titles_made = titles_are;
     pthread_attr_init(&how);
     pthread_attr_setdetachstate(&how, PTHREAD_CREATE_DETACHED);
     pthread_attr_setstacksize(&how, 262144);
@@ -1784,6 +2483,36 @@ static void make_room(void)
     }
 }
 
+void hd_early(int which, int w, int h, int times)
+{
+    if (!sheet[which].dots && (sheet[which].dots = calloc(w * h, 4))) sheet[which].w = w, sheet[which].h = h;
+    hd_ready(which, times);
+}
+
+void hd_card(int which, int spanish)
+{
+    which += spanish ? 40 : 0;
+    if (which == card_is) return;
+    card_is = which;
+    sheet[HD_CARD].wanted = 0; hd[HD_CARD].times = 0;       /* made again, when it is asked for */
+}
+
+void hd_titles(int spanish)
+{
+    if (spanish == titles_are) return;
+    titles_are = spanish;
+    sheet[HD_TITLES].wanted = 0; hd[HD_TITLES].times = 0;
+}
+
+static int has_signs(int which) { return which == HD_CHALLENGE || which == HD_RESULTS || which == HD_GALLERY; }
+void hd_crossed(int yes)
+{
+    int i;
+    if (yes == crossed) return;
+    crossed = yes;
+    for (i = 0; i < HD_SHEETS; i++) if (has_signs(i)) sheet[i].wanted = 0, hd[i].times = 0;
+}
+
 int hd_ready(int which, int times)
 {
     int n = working ? __atomic_load_n(&done, __ATOMIC_ACQUIRE) : 0;
@@ -1794,6 +2523,7 @@ int hd_ready(int which, int times)
     if (n) {
         HD *h = &hd[working - 1];
         working = done = 0;
+        if (new_dots && ((h == &hd[HD_CARD] && card_made != card_is) || (h == &hd[HD_TITLES] && titles_made != titles_are) || (has_signs(h - hd) && crossed_made != crossed))) free(new_dots), new_dots = 0;        /* it is another by now */
         if (new_dots) {
             free(h->dots);
             h->dots = new_dots; h->w = WIDE; h->h = new_h; h->times = n; h->made++;
@@ -1805,12 +2535,21 @@ int hd_ready(int which, int times)
     return hd[which].dots && hd[which].times == times;
 }
 
+void hd_ahead(int times)
+{
+    int i, n = -1;
+
+    for (i = 0; i < HD_SHEETS; i++) if (sheet[i].ahead && (n < 0 || sheet[i].ahead > sheet[n].ahead)) n = i;     /* the last one first */
+    if (n >= 0 && hd_ready(n, times)) sheet[n].ahead = 0;
+}
+
 int hd_place(int which, float x0, float y0, float x1, float y1, float *dx, float *dy)
 {
     int i;
 
     for (i = 0; i < SIGNS; i++)
-        if (sign[i].sheet == which && x0 > sign[i].x - 0.6f && y0 > sign[i].y - 0.6f && x1 < sign[i].x + sign[i].w + 0.6f && y1 < sign[i].y + sign[i].h + 0.6f
+        if (which >= HD_PORTRAIT) { *dx = *dy = 0; return 1; }
+        else if (sign[i].sheet == which && x0 > sign[i].x - 0.6f && y0 > sign[i].y - 0.6f && x1 < sign[i].x + sign[i].w + 0.6f && y1 < sign[i].y + sign[i].h + 0.6f
             && sign[i].y + sign[i].h <= sheet[which].h) {
             *dx = place[i].x - sign[i].x; *dy = place[i].y - sign[i].y;
             return 1;
@@ -1822,7 +2561,7 @@ int hd_place(int which, float x0, float y0, float x1, float y1, float *dx, float
 int hd_large(int w, int h, unsigned (*dot)(int x, int y))
 {
     static const struct { short sheet, w, h; } size[] = { { HD_SELECT, 1024, 1024 }, { HD_ORDER, 1024, 1024 }, { HD_HOW, 1024, 1024 }, { HD_WIN, 1024, 512 }, { HD_TIME, 128, 128 }, { HD_CLOCK, 128, 128 }, { HD_HAND, 128, 128 }, { HD_OVER, 128, 128 },
-        { HD_CONTINUE, 512, 512 }, { HD_SERVICE, 512, 512 }, { HD_RANK, 512, 512 }, { HD_COMES, 512, 512 }, { HD_NEXT, 512, 512 }, { HD_NEXT, 512, 256 }, { HD_MASK, 64, 64 }, { HD_RANKS, 256, 256 } };
+        { HD_CONTINUE, 512, 512 }, { HD_SERVICE, 512, 512 }, { HD_RANK, 512, 512 }, { HD_COMES, 512, 512 }, { HD_NEXT, 512, 512 }, { HD_NEXT, 512, 256 }, { HD_MASK, 64, 64 }, { HD_ROUND + 0, 64, 64 }, { HD_ROUND + 1, 64, 64 }, { HD_ROUND + 2, 64, 64 }, { HD_ROUND + 3, 64, 64 }, { HD_ROUND + 4, 64, 64 }, { HD_ROUND + 5, 64, 64 }, { HD_NARROW, 1024, 1024 }, { HD_PHRASES, 1024, 1024 }, { HD_RANKS, 256, 256 } };
 #define PADDING 0x8B9C9C
     static const struct { short sheet, x, y; unsigned is; } at[] = {
         { HD_SELECT, 192, 184, 0x000020 }, { HD_SELECT, 568, 184, 0x000020 }, { HD_SELECT, 192, 50, 0x00FFDE }, { HD_SELECT, 568, 318, 0x00FFDE },
@@ -1832,6 +2571,12 @@ int hd_large(int w, int h, unsigned (*dot)(int x, int y))
         { HD_CLOCK, 63, 32, WHITE }, { HD_CLOCK, 63, 96, WHITE }, { HD_CLOCK, 31, 64, WHITE }, { HD_CLOCK, 95, 64, WHITE }, { HD_CLOCK, 63, 64, 0 }, { HD_CLOCK, 10, 10, 0 },
         { HD_HAND, 25, 64, WHITE }, { HD_HAND, 100, 64, WHITE }, { HD_HAND, 63, 100, 0xFFFFFFF0 }, { HD_HAND, 63, 64, 0 }, { HD_HAND, 40, 64, 0 }, { HD_HAND, 25, 66, 0 }, { HD_HAND, 63, 80, 0 }, { HD_HAND, 61, 100, 0 }, { HD_HAND, 63, 112, 0 },
         { HD_CONTINUE, 347, 139, 0x313131 }, { HD_CONTINUE, 460, 300, 0x8B9C9C }, { HD_CONTINUE, 300, 240, 0x8B9C9C }, { HD_CONTINUE, 400, 140, 0x8B9C9C }, { HD_CONTINUE, 332, 180, 0xFF000000 },
+        { HD_ROUND + 0, 32, 32, 0xFF000000 }, { HD_ROUND + 0, 1, 32, 0xFF77AA }, { HD_ROUND + 0, 0, 0, 0 }, { HD_ROUND + 0, 63, 63, 0 }, { HD_ROUND + 0, 60, 32, 0 },
+        { HD_ROUND + 1, 32, 32, 0xFF000000 }, { HD_ROUND + 1, 1, 32, 0x77AAFF }, { HD_ROUND + 1, 0, 0, 0 }, { HD_ROUND + 1, 63, 63, 0 }, { HD_ROUND + 1, 60, 32, 0 },
+        { HD_ROUND + 2, 32, 32, 0xFF000000 }, { HD_ROUND + 2, 1, 32, 0xFF0066 }, { HD_ROUND + 2, 0, 0, 0 }, { HD_ROUND + 2, 63, 63, 0 }, { HD_ROUND + 2, 60, 32, 0xFF0066 },
+        { HD_ROUND + 3, 32, 32, 0xFF000000 }, { HD_ROUND + 3, 1, 32, 0xFF88BB }, { HD_ROUND + 3, 0, 0, 0 }, { HD_ROUND + 3, 63, 63, 0 }, { HD_ROUND + 3, 60, 32, 0xFF88BB },
+        { HD_ROUND + 4, 32, 32, 0xFF000000 }, { HD_ROUND + 4, 1, 32, 0x3300FF }, { HD_ROUND + 4, 0, 0, 0 }, { HD_ROUND + 4, 63, 63, 0 }, { HD_ROUND + 4, 60, 32, 0x3300FF },
+        { HD_ROUND + 5, 32, 32, 0xFF000000 }, { HD_ROUND + 5, 1, 32, 0x7799FF }, { HD_ROUND + 5, 0, 0, 0 }, { HD_ROUND + 5, 63, 63, 0 }, { HD_ROUND + 5, 60, 32, 0x7799FF },
         { HD_MASK, 27, 27, 0x333333 }, { HD_MASK, 10, 27, 0x333333 }, { HD_MASK, 27, 44, 0x333333 }, { HD_MASK, 60, 60, 0x000000 }, { HD_MASK, 2, 2, 0x000000 },
         { HD_SERVICE, 5, 76, 0xFF000000 }, { HD_SERVICE, 261, 76, 0xFF000000 }, { HD_SERVICE, 5, 364, 0xFF000000 }, { HD_SERVICE, 250, 60, 0x8B9C9C }, { HD_SERVICE, 400, 470, 0x8B9C9C }, { HD_SERVICE, 240, 200, 0x000000 },
         { HD_OVER, 4, 4, 0xFFFFFF }, { HD_OVER, 60, 42, 0xFFFFFF }, { HD_OVER, 124, 50, 0xFF000000 }, { HD_OVER, 100, 120, 0x8B9C9C }, { HD_OVER, 124, 70, 0x18CD00 },
@@ -1839,6 +2584,8 @@ int hd_large(int w, int h, unsigned (*dot)(int x, int y))
         { HD_COMES, 100, 284, 0x00FF88 }, { HD_COMES, 20, 284, 0x00FF88 }, { HD_COMES, 180, 284, 0x00FF88 }, { HD_COMES, 380, 8, 0xFF000000 }, { HD_COMES, 4, 190, 0x000000 },
         { HD_RANKS, 24, 104, 0xFF000000 }, { HD_RANKS, 40, 104, 0xFF000000 }, { HD_RANKS, 56, 104, 0xFF000000 }, { HD_RANKS, 10, 10, 0 }, { HD_RANKS, 200, 200, 0 },
         { HD_HOW, 300, 40, 0xEEEEEE }, { HD_HOW, 675, 45, 0xFF7788 }, { HD_HOW, 930, 55, 0xFF7788 }, { HD_HOW, 700, 220, 0xFFEE99 }, { HD_HOW, 385, 325, 0xFFCC44 }, { HD_HOW, 38, 325, 0x00AAAA },
+        { HD_PHRASES, 510, 4, 0xFFFFFF }, { HD_PHRASES, 581, 5, 0xFFFFFF }, { HD_PHRASES, 388, 4, 0xFFFFFF }, { HD_PHRASES, 223, 11, 0xFFFFFF }, { HD_PHRASES, 774, 12, 0xFFFFFF }, { HD_PHRASES, 498, 6, 0 }, { HD_PHRASES, 833, 4, 0 }, { HD_PHRASES, 234, 4, 0 }, { HD_PHRASES, 691, 3, 0 },
+        { HD_NARROW, 402, 7, 0xFFFFFF }, { HD_NARROW, 726, 9, 0xFFFFFF }, { HD_NARROW, 66, 4, 0xFFFFFF }, { HD_NARROW, 103, 12, 0xFFFFFF }, { HD_NARROW, 32, 15, 0xFFFFFF }, { HD_NARROW, 435, 5, 0 }, { HD_NARROW, 510, 4, 0 }, { HD_NARROW, 441, 4, 0 }, { HD_NARROW, 895, 3, 0 },
         { HD_NEXT, 4, 4, 0xFFFFFF }, { HD_NEXT, 300, 60, 0xFFFFFF }, { HD_NEXT, 204, 93, 0x0054A6 }, { HD_NEXT, 400, 42, 0x000000 },
     };
     int i, k, n;

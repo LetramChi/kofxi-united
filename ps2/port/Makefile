@@ -11,17 +11,17 @@ ifdef WIN
 CC     := i686-w64-mingw32-gcc
 NM     := i686-w64-mingw32-nm
 OBJCOPY := i686-w64-mingw32-objcopy
-O      := $(B)/win
+O      := $(B)/win$(if $(DEV),-dev)
 P      := _
 EXE    := $(O)/kofxi-ps2.exe
-LINK   := -Wl,-T,$(O)/windows.ld -Wl,--image-base=0xF0000 -Wl,--disable-dynamicbase -Wl,--disable-reloc-section -Wl,--stack=8388608 -s -static -mwindows -lopengl32 -lgdi32 -lwinmm -lcomdlg32 \
+LINK   := -Wl,-T,$(O)/windows.ld -Wl,--image-base=0xF0000 -Wl,--large-address-aware -Wl,--disable-dynamicbase -Wl,--disable-reloc-section -Wl,--stack=8388608 -s -static -mwindows -lopengl32 -lgdi32 -lwinmm -lcomdlg32 \
           $(SDL)/lib/libSDL3.a -ldinput8 -lole32 -loleaut32 -limm32 -lversion -luuid -ladvapi32 -lsetupapi -lshell32 -luser32 -lgdi32 -lwinmm
 # both versions in one program: the arcade's is beside this folder (ARCADE= without it)
 ARCADE ?= $(patsubst %/port/Makefile,%,$(wildcard $(R)/../arcade/port/Makefile))
 ifneq ($(ARCADE),)
-EXE    := $(O)/kofxi.exe
-UNITED := $(ARCADE)/build/port-united/atomiswave.o
-LINK   += -lmsimg32 -lpthread
+EXE    := $(O)/kofxi$(if $(DEV),-dev).exe
+UNITED := $(ARCADE)/build/port-united$(if $(DEV),-dev)/atomiswave.o
+LINK   += -lmsimg32 -lws2_32 -lstdc++ -lpthread
 endif
 else
 CC     := gcc
@@ -42,7 +42,7 @@ ZERO   := -ftrivial-auto-var-init=zero -fno-aggressive-loop-optimizations
 # names of the C library: the game's own, not the PC's
 OWN    := $(foreach f,abs printf sprintf vsprintf memcpy memset strcmp strcpy strncpy rand sqrtf atanf main,-D$(f)=game_$(f))
 GAME   := $(FLAGS) $(ZERO) -std=gnu89 -w -fno-builtin -Dlong="long long" -DKOFXI_PORT -I$(R)/include $(OWN)
-PORT   := $(FLAGS) -O2 -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -std=gnu11 -Wall -Wno-unused-function -Iinclude -I$(R)/include -Isrc -I$(BOTH)
+PORT   := $(FLAGS) -O2 -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -std=gnu11 -Wall -Wno-unused-function -Iinclude -I$(R)/include -Isrc -I$(BOTH) $(if $(DEV),-DKOFXI_DEV)
 # Vans's languages, as he publishes them, inside the program (port/src/language.c)
 PATCH  := $(wildcard $(R)/build/KOFXI_International_PS2.xdelta)
 CSRC   := $(notdir $(wildcard $(R)/src/game/*.c $(R)/src/draft/*.c))
@@ -57,17 +57,17 @@ $(O)/windows.ld: Makefile | $(O)
 
 ifneq ($(UNITED),)
 $(UNITED): FORCE
-	$(MAKE) -C $(ARCADE)/port united SDL=$(abspath $(SDL)) VANS=$(abspath $(PATCH))
+	$(MAKE) -C $(ARCADE)/port united DEV=$(DEV) SDL=$(abspath $(SDL)) VANS=$(abspath $(PATCH))
 FORCE:
 $(O)/port_window_win32.o: PORT += -DWITH_ARCADE -I$(ARCADE)/port/src
 $(O)/icon.o: kofxi.rc $(BOTH)/release.h $(ARCADE)/port/res/kofxi.ico | $(O)
-	i686-w64-mingw32-windres -I $(ARCADE)/port/res -I $(BOTH) -O coff $< -o $@
+	i686-w64-mingw32-windres -I $(ARCADE)/port/res -I $(BOTH) -O coff $(if $(DEV),-DKOFXI_DEV) $< -o $@
 ICON   := $(O)/icon.o
 endif
 $(EXE): $(if $(WIN),$(O)/windows.ld) $(UNITED) $(ICON) $(GOBJ) $(POBJ) $(R)/tools/portsyms.py
 	cd $(R) && python3 tools/portsyms.py link build/rebuilt.elf $(patsubst $(R)/%,%,$(O)) "$(P)" $(NM) $(patsubst $(R)/%,%,$(GOBJ) $(POBJ))
 	$(CC) -m32 -c -o $(O)/table.o $(O)/table.c
-	$(CC) -m32 -o $@ $(GOBJ) $(POBJ) $(UNITED) $(UNITED:atomiswave.o=missing.ld) $(ICON) $(O)/table.o $(O)/syms.ld -lm $(if $(WIN),,-pthread) $(LINK)
+	$(CC) -m32 -o $@ $(GOBJ) $(POBJ) $(UNITED) $(UNITED:atomiswave.o=missing.ld) $(UNITED:atomiswave.o=gekko.a) $(ICON) $(O)/table.o $(O)/syms.ld -lm $(if $(WIN),,-pthread) $(LINK)
 	$(if $(WIN),cd $(R) && python3 tools/portcheck.py $(patsubst $(R)/%,%,$@) || { rm -f $(patsubst $(R)/%,%,$@); false; })
 
 $(B)/src/stamp: $(R)/tools/portprep.py calls.txt $(wildcard $(R)/src/game/*.c $(R)/src/draft/*.c)

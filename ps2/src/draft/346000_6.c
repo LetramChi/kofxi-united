@@ -7,13 +7,13 @@ extern s32 D_01DDEAD8;
 extern s32 next_task;
 extern s8 D_00405180[];
 
-extern s32 func_0010F948(s8 *);
+extern s32 scePrintf(s8 *);
 extern s32 task_set_next(s32);
-extern void func_00346C20(void);
+extern void network_failure_next(void);
 
 /* 0x346C20 */
-void func_00346C20(void) {
+void network_failure_next(void) {
     D_01DDEAD8 = next_task;
-    func_0010F948(D_00405180);
+    scePrintf(D_00405180);
     task_set_next(D_01DDEAD8);
 }

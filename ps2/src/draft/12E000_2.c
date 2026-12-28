@@ -20,14 +20,14 @@ typedef struct {
 
 extern TT_12ED00 teams[];
 extern u8 D_0035C2F0[];
-extern void *D_00411D10;
+extern void *g_palette_file;
 
-extern s32 func_0012ED00(PC_12ED00 *, u8);
-extern void *func_0032C8B0(s32, s32);
-extern void func_0012E9C0(void *, u8, u8, u8, u8);
+extern s32 member_palette_load_other(PC_12ED00 *, u8);
+extern void *file_part(s32, s32);
+extern void fighter_palette_load(void *, u8, u8, u8, u8);
 
 /* 0x12ED00 */
-s32 func_0012ED00(PC_12ED00 *c, u8 slot) {
+s32 member_palette_load_other(PC_12ED00 *c, u8 slot) {
 #ifndef KOFXI_PORT                      /* the PC port: the same character twice in a team (SAME CHARACTERS) has two colours */
     switch (slot) {
     case 1:
@@ -47,7 +47,7 @@ s32 func_0012ED00(PC_12ED00 *c, u8 slot) {
         break;
     }
 #endif
-    D_00411D10 = func_0032C8B0(5, D_0035C2F0[c->b4]);
-    func_0012E9C0(D_00411D10, slot, c->b4, c->b5, c->b6);
+    g_palette_file = file_part(5, D_0035C2F0[c->b4]);
+    fighter_palette_load(g_palette_file, slot, c->b4, c->b5, c->b6);
     return 1;
 }

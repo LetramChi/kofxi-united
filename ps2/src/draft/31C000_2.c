@@ -12,36 +12,36 @@ typedef struct {
     void (*fn)(void);
 } S_31C880;
 
-extern S_31C880 D_01DA4DF0[];
-extern s32 D_01DA29E0;
+extern S_31C880 g_draws[];
+extern s32 g_draws_count;
 
-extern void func_0031C880(void *, s32, s32, f32);
-extern void func_0031C9D0(void);
-extern void func_0031CFA0(void);
+extern void message_text_add(void *, s32, s32, f32);
+extern void message_text_draw(void);
+extern void message_text_draw_shadow(void);
 
 /* 0x31C880 */
-void func_0031C880(void *p, s32 n, s32 k8, f32 z) {
+void message_text_add(void *p, s32 n, s32 k8, f32 z) {
     S_31C880 *e;
     u32 q;
     if (n > 0) {
-        if (D_01DA29E0 >= 400) {
+        if (g_draws_count >= 400) {
             *(s32 *)1 = 1;
         }
-        e = &D_01DA4DF0[D_01DA29E0++];
+        e = &g_draws[g_draws_count++];
         q = (u32)(1000.0f * z);
         e->z = q + 0x80000000;
         e->k0 = p;
         e->k4 = n;
         e->k8 = k8;
-        e->fn = func_0031C9D0;
-        if (D_01DA29E0 >= 400) {
+        e->fn = message_text_draw;
+        if (g_draws_count >= 400) {
             *(s32 *)1 = 1;
         }
-        e = &D_01DA4DF0[D_01DA29E0++];
+        e = &g_draws[g_draws_count++];
         e->z = q + 0x7FFFFFFF;
         e->k0 = p;
         e->k4 = n;
         e->k8 = k8;
-        e->fn = func_0031CFA0;
+        e->fn = message_text_draw_shadow;
     }
 }

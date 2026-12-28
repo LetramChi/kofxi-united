@@ -20,8 +20,8 @@ typedef struct {
     unsigned long nbTexture;
 } NJS_TEXLIST;
 
-extern unsigned char g_8C27CAA4;
-extern void *g_8C35B158[32];
+extern unsigned char g_scene_ending;
+extern void *g_loaded_files[32];
 
 /* this file's data: the movie's settings, the picture's file and texture list */
 unsigned long g_8C130DEC[1] = {
@@ -121,167 +121,167 @@ char *g_8C1315EC[1] = { "go_000.lz" };
 void *g_8C369788[2];
 NJS_TEXNAME g_8C369790[1];
 short g_8C36979C;                       /* its frames */
-char g_8C36979E;                        /* the screen is done */
-long g_8C3697A0;                        /* the director's step */
+char g_game_over_done;                        /* the screen is done */
+long g_game_over_step;                        /* the director's step */
 
 NJS_TEXLIST g_8C1315F0 = { g_8C369790, 1 };
 
-TASK *f_8C079918(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
-void f_8C079B32(void (*func)(TASK *t), TASK *t);
-void f_8C079B50(TASK *t);
-void f_8C07A118(void (*func)(TASK *t));
-void f_8C0950CC(long n);
-void f_8C095854(void);
-void f_8C095800(void);
-void f_8C0DB304(void);
-void f_8C0DB380(void);
-void f_8C0CDB98(TASK *t);
-void *f_8C0BD75E(char *name);
-void *f_8C0EBEEC(void *p);
-void f_8C0BEB70(void **pp);
-void f_8C0BEB96(void);
-short f_8C0BEBCA(char **p, long n);
-long f_8C091E82(void);
-void f_8C091F22(NJS_TEXLIST *tl);
-void f_8C060B48(void);
-void f_8C060BF8(void *a, long b, NJS_TEXLIST *tl, void *c, void *d, long e, long f);
-void f_8C0A9CB8(void);
-void f_8C060FF2(void);
-void f_8C060E54(void);
-void f_8C06154C(long n, long a, long b);
-long f_8C06175A(long n, long a);
+TASK *task_start(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
+void task_set(void (*func)(TASK *t), TASK *t);
+void task_rewind(TASK *t);
+void scene_set_next(void (*func)(TASK *t));
+void scene_number_set(long n);
+void players_give_records(void);
+void join_forbid(void);
+void screen_reset(void);
+void mode_reset(void);
+void scene_after_stage(TASK *t);
+void *file_read(char *name);
+void *unpack_lz(void *p);
+void free_and_clear(void **pp);
+void file_list_clear(void);
+short file_list_load(char **p, long n);
+long textures_are_loaded(void);
+void texture_queue_add(NJS_TEXLIST *tl);
+void movies_clear(void);
+void movie_add(void *a, long b, NJS_TEXLIST *tl, void *c, void *d, long e, long f);
+void file_slots_clear(void);
+void clips_reset(void);
+void movies_free(void);
+void clip_play(long n, long a, long b);
+long clip_is_over(long n, long a);
 void njSetTextureName(NJS_TEXNAME *name, void *addr, unsigned long index, unsigned long attr);
 void njReleaseTexture(NJS_TEXLIST *tl);
 
-void f_8C0D7498(TASK *t);
-void f_8C0D74DC(TASK *t);
-void f_8C0D7510(TASK *t);
-void f_8C0D76F8(TASK *t);
-void f_8C0D7780(void);
+void game_over_wait(TASK *t);
+void game_over_end(TASK *t);
+void game_over_director(TASK *t);
+void game_over_play(TASK *t);
+void game_over_free(void);
 
 /* starts the game over screen */
-void f_8C0D7374(TASK *t)
+void game_over_start(TASK *t)
 {
     njSetBackColor(0, 0, 0);
-    f_8C0DB304();
-    f_8C095854();
-    f_8C079918(f_8C0D7510, "GamDemoDirector", 9, 0, 0);
-    g_8C3697A0 = 0;
-    g_8C36979E = 0;
-    f_8C095800();
-    f_8C079B32(f_8C0D7498, t);
+    screen_reset();
+    players_give_records();
+    task_start(game_over_director, "GamDemoDirector", 9, 0, 0);
+    g_game_over_step = 0;
+    g_game_over_done = 0;
+    join_forbid();
+    task_set(game_over_wait, t);
 }
 
-/* the same, going on to f_8C0CDB98 */
-void f_8C0D73F8(TASK *t)
+/* the same, going on to scene_after_stage */
+void game_over_start_after_stage(TASK *t)
 {
     njSetBackColor(0, 0, 0);
-    f_8C0DB304();
-    f_8C095854();
-    f_8C0950CC(774);
-    f_8C079918(f_8C0D7510, "GamDemoDirector", 9, 0, 0);
-    g_8C3697A0 = 0;
-    g_8C36979E = 0;
-    f_8C095800();
-    f_8C07A118(f_8C0CDB98);
-    f_8C079B32(f_8C0D7498, t);
+    screen_reset();
+    players_give_records();
+    scene_number_set(774);
+    task_start(game_over_director, "GamDemoDirector", 9, 0, 0);
+    g_game_over_step = 0;
+    g_game_over_done = 0;
+    join_forbid();
+    scene_set_next(scene_after_stage);
+    task_set(game_over_wait, t);
 }
 
 /* waits for the screen to be done, counting its frames */
-void f_8C0D7498(TASK *t)
+void game_over_wait(TASK *t)
 {
-    if (g_8C36979E) {
-        f_8C095800();
-        f_8C079B32(f_8C0D74DC, t);
+    if (g_game_over_done) {
+        join_forbid();
+        task_set(game_over_end, t);
     }
     g_8C36979C++;
 }
 
-void f_8C0D74DC(TASK *t)
+void game_over_end(TASK *t)
 {
-    g_8C27CAA4 = 255;
-    f_8C0DB380();
-    f_8C0D7780();
-    f_8C079B50(t);
+    g_scene_ending = 255;
+    mode_reset();
+    game_over_free();
+    task_rewind(t);
 }
 
 /* the director: loads the picture and the movie, then plays it */
-void f_8C0D7510(TASK *t)
+void game_over_director(TASK *t)
 {
     long i;
     void *p;
     char *names[1] = { "GameOver_Movie.Mdp" };
 
-    switch (g_8C3697A0) {
+    switch (g_game_over_step) {
     case 0:
         for (i = 0; i < 2; i++) {
             g_8C369788[i] = 0;
         }
-        f_8C060B48();
-        g_8C3697A0 = 16;
+        movies_clear();
+        g_game_over_step = 16;
     case 16:
-        p = f_8C0BD75E(g_8C1315EC[0]);
-        g_8C369788[0] = f_8C0EBEEC(p);
-        f_8C0BEB70(&p);
-        g_8C3697A0 = 32;
+        p = file_read(g_8C1315EC[0]);
+        g_8C369788[0] = unpack_lz(p);
+        free_and_clear(&p);
+        g_game_over_step = 32;
         break;
     case 32:
         for (i = 0; i < 1; i++) {
             njSetTextureName(&g_8C369790[i], g_8C369788[i], i + 16, 0x40800000);
         }
-        g_8C3697A0 = 33;
+        g_game_over_step = 33;
     case 33:
-        f_8C091F22(&g_8C1315F0);
-        f_8C0A9CB8();
-        f_8C0BEB96();
-        g_8C3697A0 = 34;
+        texture_queue_add(&g_8C1315F0);
+        file_slots_clear();
+        file_list_clear();
+        g_game_over_step = 34;
         break;
     case 34:
-        if (f_8C091E82()) {
+        if (textures_are_loaded()) {
             for (i = 0; i < 1; i++) {
-                f_8C0BEB70(&g_8C369788[0]);
+                free_and_clear(&g_8C369788[0]);
             }
-            g_8C3697A0 = 48;
+            g_game_over_step = 48;
         }
         break;
     case 48:
-        if (f_8C0BEBCA(names, 1)) {
-            f_8C060BF8(g_8C35B158[0], 0, &g_8C1315F0, g_8C130DEC, g_8C130DF0, 0, 0);
-            g_8C3697A0 = 0;
-            f_8C0BEB96();
-            f_8C079B32(f_8C0D76F8, t);
+        if (file_list_load(names, 1)) {
+            movie_add(g_loaded_files[0], 0, &g_8C1315F0, g_8C130DEC, g_8C130DF0, 0, 0);
+            g_game_over_step = 0;
+            file_list_clear();
+            task_set(game_over_play, t);
         }
         break;
     }
 }
 
 /* after the movie: the voice, then done */
-void f_8C0D76F8(TASK *t)
+void game_over_play(TASK *t)
 {
     long u4;
     long u0;
 
-    switch (g_8C3697A0) {
+    switch (g_game_over_step) {
     case 0:
         njSetBackColor(0xFFFFFF, 0xFFFFFF, 0xFFFFFF);
-        f_8C060FF2();
-        f_8C06154C(0, 1, 0);
-        g_8C3697A0 = 1;
+        clips_reset();
+        clip_play(0, 1, 0);
+        g_game_over_step = 1;
         break;
     case 1:
-        if (f_8C06175A(0, 0)) {
-            g_8C3697A0 = 48;
+        if (clip_is_over(0, 0)) {
+            g_game_over_step = 48;
         }
         break;
     case 48:
-        g_8C36979E = 1;
+        g_game_over_done = 1;
         break;
     }
 }
 
 /* frees the picture and the movie */
-void f_8C0D7780(void)
+void game_over_free(void)
 {
     njReleaseTexture(&g_8C1315F0);
-    f_8C060E54();
+    movies_free();
 }

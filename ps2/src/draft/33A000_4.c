@@ -4,19 +4,19 @@
 #include "game/types.h"
 
 extern s8 teams[];
-extern u32 D_0092F340;
-extern u8 D_009CB249;
+extern u32 g_stage_loaded;
+extern u8 g_practice_stage;
 
-extern s32 func_0014B510();
-extern s32 func_0033AC10(s8 *, s8 *, s32, s32);
+extern s32 stage_voice_load();
+extern s32 practice_life_refill(s8 *, s8 *, s32, s32);
 extern s32 rand();
-extern s8 func_001543F0();
-extern s8 func_00155A10();
-extern void func_0033A950(void);
-extern void func_0033ADB0(void);
+extern s8 stage_load_with_3d();
+extern s8 tasks_clear();
+extern void practice_life_apply(void);
+extern void practice_stage_random(void);
 
 /* 0x33A950 */
-void func_0033A950(void) {
+void practice_life_apply(void) {
     s8 *var_a0;
     s8 *var_a1;
     s32 var_a2;
@@ -40,22 +40,22 @@ void func_0033A950(void) {
         var_a3 += 1;
         var_a1 += 0x248;
     } while (var_a3 < 2);
-    func_0033AC10(var_a0, var_a1, var_a2, var_a3);
+    practice_life_refill(var_a0, var_a1, var_a2, var_a3);
 }
 
 /* 0x33ADB0 */
-void func_0033ADB0(void) {
+void practice_stage_random(void) {
     s32 temp_v0;
     s64 var_a0;
 
-    var_a0 = (u16)D_009CB249;
+    var_a0 = (u16)g_practice_stage;
     if (var_a0 == 0x11) {
         do {
             temp_v0 = rand();
             var_a0 = 0x11;
-        } while ((temp_v0 % 17) == (s8)D_0092F340);
-        func_00155A10();
-        func_001543F0((temp_v0 % 17));
-        func_0014B510((s8)D_0092F340);
+        } while ((temp_v0 % 17) == (s8)g_stage_loaded);
+        tasks_clear();
+        stage_load_with_3d((temp_v0 % 17));
+        stage_voice_load((s8)g_stage_loaded);
     }
 }

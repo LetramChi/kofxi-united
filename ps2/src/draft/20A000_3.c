@@ -17,19 +17,19 @@ extern s32 D_0039A850[];
 extern s32 D_0039A860[];
 extern s32 D_01C0A070;
 extern s32 D_01C0A078;
-extern volatile u8 D_009CB280;
+extern volatile u8 g_options_display;
 
-extern f32 func_003128D0(s32);
-extern f32 func_00312900(s32);
-extern u32 func_0020A680(u8);
-extern void func_0020AA20(s32, s32, u32, u32, s32, u32, s32, s32, s32, s32, s32, s32);
+extern f32 sine_degrees(s32);
+extern f32 cosine_degrees(s32);
+extern u32 menu_texture_page_slot(u8);
+extern void menu_sprite_piece_draw_turned(s32, s32, u32, u32, s32, u32, s32, s32, s32, s32, s32, s32);
 
 static int double_seen_20AA20(double x) {
     return x < 0;
 }
 
 /* 0x20AA20 */
-void func_0020AA20(s32 x, s32 y, u32 w, u32 h, s32 a, u32 k, s32 u, s32 v, s32 uw, s32 vh, s32 lay, s32 ang) {
+void menu_sprite_piece_draw_turned(s32 x, s32 y, u32 w, u32 h, s32 a, u32 k, s32 u, s32 v, s32 uw, s32 vh, s32 lay, s32 ang) {
     s32 xs[4];
     s32 ys[4];
     s32 i;
@@ -40,10 +40,10 @@ void func_0020AA20(s32 x, s32 y, u32 w, u32 h, s32 a, u32 k, s32 u, s32 v, s32 u
     s32 p;
     s32 q;
     u64 f;
-    n = func_0020A680(k);
+    n = menu_texture_page_slot(k);
     P = (lay == 0) ? (D_01C0A470) : (D_01C0A460);
-    si = func_003128D0(ang);
-    co = func_00312900(ang);
+    si = sine_degrees(ang);
+    co = cosine_degrees(ang);
     xs[0] = (xs[1] = x);
     xs[2] = (xs[3] = x + w);
     ys[0] = (ys[2] = y);
@@ -65,7 +65,7 @@ void func_0020AA20(s32 x, s32 y, u32 w, u32 h, s32 a, u32 k, s32 u, s32 v, s32 u
     P[2].d[0] =
         ((D_0039A850[n] | ((((u64)6) << 32) | 0x61310000)) | (((u64)D_0039A860[n]) << 37)) | (((u64)0x20000000) << 32);
     P[2].d[1] = 6;
-    f = (D_009CB280) ? (1) : (0);
+    f = (g_options_display) ? (1) : (0);
     P[3].d[0] = (f << 5) | (f << 6);
     P[3].d[1] = 0x14;
     P[4].d[0] = 5;
@@ -81,7 +81,7 @@ void func_0020AA20(s32 x, s32 y, u32 w, u32 h, s32 a, u32 k, s32 u, s32 v, s32 u
     P[7].w[2] = 0x80;
     P[7].w[3] = a;
     P[8].w[0] = (xs[0] * 16) + 0x6C00;
-    P[8].w[1] = (D_009CB280) ? ((~0xF) & ((((((s32)((ys[0] * 16) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000))
+    P[8].w[1] = (g_options_display) ? ((~0xF) & ((((((s32)((ys[0] * 16) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000))
                              : ((ys[0] * 16) + 0x7100);
     P[8].w[2] = 0xFFFFA833;
     P[8].w[3] = 0;
@@ -94,7 +94,7 @@ void func_0020AA20(s32 x, s32 y, u32 w, u32 h, s32 a, u32 k, s32 u, s32 v, s32 u
     P[10].w[2] = 0x80;
     P[10].w[3] = a;
     P[11].w[0] = (xs[1] * 16) + 0x6C00;
-    P[11].w[1] = (D_009CB280) ? (((((((s32)((ys[1] * 16) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
+    P[11].w[1] = (g_options_display) ? (((((((s32)((ys[1] * 16) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
                               : ((ys[1] * 16) + 0x7100);
     P[11].w[2] = 0xFFFFA833;
     P[11].w[3] = 0;
@@ -107,7 +107,7 @@ void func_0020AA20(s32 x, s32 y, u32 w, u32 h, s32 a, u32 k, s32 u, s32 v, s32 u
     P[13].w[2] = 0x80;
     P[13].w[3] = a;
     P[14].w[0] = (xs[2] * 16) + 0x6C00;
-    P[14].w[1] = (D_009CB280) ? (((((((s32)((ys[2] * 16) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
+    P[14].w[1] = (g_options_display) ? (((((((s32)((ys[2] * 16) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
                               : ((ys[2] * 16) + 0x7100);
     P[14].w[2] = 0xFFFFA833;
     P[14].w[3] = 0;
@@ -120,7 +120,7 @@ void func_0020AA20(s32 x, s32 y, u32 w, u32 h, s32 a, u32 k, s32 u, s32 v, s32 u
     P[16].w[2] = 0x80;
     P[16].w[3] = a;
     P[17].w[0] = (xs[3] * 16) + 0x6C00;
-    P[17].w[1] = (D_009CB280) ? (((((((s32)((ys[3] * 16) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
+    P[17].w[1] = (g_options_display) ? (((((((s32)((ys[3] * 16) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
                               : ((ys[3] * 16) + 0x7100);
     P[17].w[2] = 0xFFFFA833;
     P[17].w[3] = 0;

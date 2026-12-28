@@ -17,13 +17,13 @@ typedef struct {
     s16 *at;
 } O_143620;
 
-extern O_143620 *func_00189F60(s32);
-extern s32 func_00143620(W_143620 *, u8);
+extern O_143620 *rival_task_of(s32);
+extern s32 cpu_fighters_would_cross(W_143620 *, u8);
 
 /* 0x143620 */
-s32 func_00143620(W_143620 *w, u8 n) {
+s32 cpu_fighters_would_cross(W_143620 *w, u8 n) {
     s16 d = n * w->k;
-    s16 *b = func_00189F60(w->id)->at;
+    s16 *b = rival_task_of(w->id)->at;
     if (w->f & 2) {
         d = w->x + d;
     } else {

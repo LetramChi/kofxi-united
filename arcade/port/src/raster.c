@@ -11,6 +11,8 @@
 #include "gfx.h"
 #include "signs.h"
 #include "hd.h"
+#include "portraits.h"
+#include "logo.h"
 #include "gpu.h"
 #include "options.h"
 
@@ -31,7 +33,7 @@ static STRIP *strips;
 int gfx_vtx_n;
 #define nv gfx_vtx_n
 static int ns, maxv, maxs;
-int gfx_card, gfx_waiting;
+int gfx_card, gfx_waiting, gfx_parts;
 
 static int changed_n;
 void gfx_begin(void) { nv = ns = gfx_waiting = changed_n = 0; }
@@ -45,7 +47,7 @@ VTX *gfx_strip(int n, TEX *tex, int trans, int src, int dst, int filter, int cla
     if (ns == maxs) strips = realloc(strips, (maxs = maxs * 2 + 1024) * sizeof *strips);
     s = &strips[ns++];
     s->tex = tex; s->first = nv; s->n = n; s->trans = trans; s->src = src; s->dst = dst;
-    s->filter = filter; s->clamp = clamp; s->bank = tex ? tex->bank : 0;
+    s->filter = filter; s->clamp = clamp; s->joined = 0; s->bank = tex ? tex->bank : 0;
     nv += n;
     return &vtx[s->first];
 }
@@ -83,13 +85,6 @@ void gfx_signs(SIGNS *to)
     }
 }
 
-void gfx_forget(TEX *t)
-{
-    int i;
-    for (i = 0; i < ns; i++) if (strips[i].tex == t) strips[i].n = 0;
-    if (t == signs_from) signs_from = 0;
-    gpu_forget(t);
-}
 
 static unsigned long argb(unsigned long c, int fmt)
 {
@@ -137,7 +132,7 @@ static void decode(TEX *t)
     if (!t->pix) t->pix = malloc(w * h * sizeof *t->pix);
     t->dirty = 0;
     t->text = -1;
-    t->fresh = 1;
+    t->fresh = 1; t->sent = 0;
     for (s = w / 2; s; s /= 2) off += s * s;    /* the smaller copies come first */
     switch (kind) {
     case 5: case 6: case 7: case 8:
@@ -496,7 +491,7 @@ static void prepare(void)
 }
 
 /* the signs of the fight, from the picture of hd.c. Only for the card: here they are drawn at the game's own size */
-static struct { STRIP s, *at; float uv[8]; } changed[512];
+static struct { STRIP s, *at; float uv[8]; } changed[1024];
 static const STRIP *looked;                     /* whose texture is being looked at */
 static unsigned long texel(const STRIP *s, int x, int y);
 static unsigned sheet_dot(int x, int y)
@@ -528,7 +523,19 @@ static void look(const STRIP *s)
         if (t->w == 128 && t->h == 128 && (i = hd_large(128, 128, sheet_much)) && (i == 1 + HD_TIME || i == 1 + HD_CLOCK || i == 1 + HD_HAND)) dot = sheet_much;
         else i = hd_large(t->w, t->h, dot);
         if ((t->text = i)) hd_keep(i - 1, t->w, t->h, dot);
+        else if (t->w == 256 && t->h == 256 && (t->face = portrait_look(sheet_dot))) t->text = 1 + HD_PORTRAIT;
+        else if (t->w == 128 && t->h == 128 && (t->face = portrait_team_look(sheet_dot))) t->text = 1 + HD_TEAM;
+        else if (t->w == 64 && t->h == 64 && form == 2 && (t->face = logo_look(sheet_all))) t->text = 1 + HD_LOGO;
     }
+}
+
+void gfx_forget(TEX *t)
+{
+    int i;
+    for (i = 0; i < ns; i++) if (strips[i].tex == t) strips[i].n = 0;
+    for (i = 0; i < changed_n; i++) if (changed[i].s.tex == t) changed[i].at->n = 0;    /* those that have a larger one now, and would have this again */
+    if (t == signs_from) signs_from = 0;
+    gpu_forget(t);
 }
 
 static void hd_undo(void)
@@ -544,33 +551,219 @@ static void hd_undo(void)
     }
 }
 
+/* The fighters come in pieces 8 dots wide, a texture each, that the game smooths: a piece knows nothing of the one at its side, and drawn
+ * larger there is a cut between them. Here those that go together are put side by side in one texture, for the card to smooth across
+ * them. Around them goes on the dot of the edge, where there is no other. It is also less for the card: one texture instead of some 60 */
+#define JOIN 512
+#define NOTHING 0xFFFFFFFFUL
+#define JOINED 256
+typedef struct { STRIP *s; float x0, y0, x1, y1; int w, h, back, down, x, y; } PIECE;    /* in the screen; in dots, and which way; its place */
+
+static int piece_of(STRIP *s, PIECE *p)
+{
+    const VTX *v = &vtx[s->first];
+    float u0 = 0, u1 = 0, v0 = 0, v1 = 0;
+    int k, kind;
+
+    if (s->n != 4 || !s->tex || !s->filter || !s->trans || s->src != 8 || s->dst != 6 || s->tex->w > 64) return 0;
+    kind = s->tex->type >> 8 & 0xFF;
+    if (kind != 5 && kind != 6) return 0;
+    p->s = s;
+    p->x0 = p->x1 = v[0].x; p->y0 = p->y1 = v[0].y;
+    for (k = 1; k < 4; k++) {
+        if (v[k].z != v[0].z || v[k].col != v[0].col || v[k].off != v[0].off) return 0;
+        if (v[k].x < p->x0) p->x0 = v[k].x;
+        if (v[k].x > p->x1) p->x1 = v[k].x;
+        if (v[k].y < p->y0) p->y0 = v[k].y;
+        if (v[k].y > p->y1) p->y1 = v[k].y;
+    }
+    if (p->x1 <= p->x0 || p->y1 <= p->y0) return 0;
+    for (k = 0; k < 4; k++) {
+        if (v[k].x == p->x0) u0 = v[k].u * s->tex->w; else if (v[k].x == p->x1) u1 = v[k].u * s->tex->w; else return 0;
+        if (v[k].y == p->y0) v0 = v[k].v * s->tex->h; else if (v[k].y == p->y1) v1 = v[k].v * s->tex->h; else return 0;
+    }
+    for (k = 0; k < 4; k++)
+        if (fabsf(v[k].u * s->tex->w - (v[k].x == p->x0 ? u0 : u1)) > 0.01f || fabsf(v[k].v * s->tex->h - (v[k].y == p->y0 ? v0 : v1)) > 0.01f) return 0;
+    p->w = (int)floorf(fabsf(u1 - u0) + 0.5f); p->h = (int)floorf(fabsf(v1 - v0) + 0.5f);
+    p->back = u1 < u0; p->down = v1 < v0;
+    if (!p->w || !p->h || fabsf(fabsf(u1 - u0) - p->w) > 0.01f || fabsf(fabsf(v1 - v0) - p->h) > 0.01f) return 0;
+    /* whole textures, from their first dot */
+    return (u0 < u1 ? u0 : u1) < 0.01f && (v0 < v1 ? v0 : v1) < 0.01f && p->w <= (int)s->tex->w && p->h <= (int)s->tex->h;
+}
+
+static void join(int times)
+{
+    static TEX all;
+    static PIECE piece[JOINED];
+    int i = 0, k, n, x, y, left = 0, top = 0, row = 0, some = 0;
+
+    if (!options.filter || times < 2) return;
+    if (!all.pix) {
+        if (!(all.pix = malloc(JOIN * JOIN * sizeof *all.pix))) return;
+        all.type = 0x500; all.w = all.h = JOIN;
+    }
+    while (i < sorted_n) {
+        PIECE *a = piece;
+        float across, up, bottom;
+        int x0 = 0, y0 = 0, x1, y1, w, h;
+
+        if (!piece_of(sorted[i], a)) { i++; continue; }
+        a->x = a->y = 0; x1 = a->w; y1 = a->h;
+        across = (a->x1 - a->x0) / a->w; up = (a->y1 - a->y0) / a->h; bottom = a->y1;
+        for (n = 1; n < JOINED && i + n < sorted_n; n++) {          /* those that follow, of the same fighter: they are one after another */
+            PIECE *b = &piece[n];
+            const VTX *p = &vtx[a->s->first], *q;
+            float at, size;
+            if (!piece_of(sorted[i + n], b)) break;
+            q = &vtx[b->s->first];
+            if (q->z != p->z || q->col != p->col || q->off != p->off || b->s->bank != a->s->bank) break;
+            size = (b->x1 - b->x0) / b->w;
+            at = (b->x0 - a->x0) / across;
+            b->x = (int)floorf(at + 0.5f);
+            if (fabsf(size - across) > 0.01f * across || fabsf(at - b->x) > 0.05f) break;
+            /* a shadow is lower than the fighter, and its corners are in whole dots of the screen: it is not so exact */
+            size = (b->y1 - b->y0) / b->h;
+            if (b->h > a->h && fabsf(size - up) < 0.15f * up) up = size;
+            at = (b->y0 - a->y0) / up; b->y = (int)floorf(at + 0.5f);
+            if (fabsf(b->y1 - bottom) < 0.01f) b->y = a->y + a->h - b->h, at = b->y;
+            if (fabsf(size - up) > 0.15f * up || fabsf(at - b->y) > 0.45f) break;
+            w = b->x < x0 ? b->x : x0; h = b->x + b->w > x1 ? b->x + b->w : x1;
+            if (h - w > JOIN - 2) break;
+            x = b->y < y0 ? b->y : y0; y = b->y + b->h > y1 ? b->y + b->h : y1;
+            if (y - x > JOIN - 2) break;
+            x0 = w; x1 = h; y0 = x; y1 = y;
+        }
+        if (n < 2) { i++; continue; }
+        w = x1 - x0 + 2; h = y1 - y0 + 2;
+        if (left + w > JOIN) left = 0, top += row, row = 0;
+        if (left + w > JOIN || top + h > JOIN || changed_n + n > 1024) break;
+        for (y = 0; y < h; y++) for (x = 0; x < w; x++) all.pix[(top + y) * JOIN + left + x] = NOTHING;
+        for (k = 0; k < n; k++) {
+            PIECE *b = &piece[k];
+            const TEX *t = b->s->tex;
+            unsigned long *to;
+            b->x += left + 1 - x0; b->y += top + 1 - y0;
+            to = &all.pix[b->y * JOIN + b->x];
+            if (to[0] != NOTHING || to[b->w - 1] != NOTHING || to[(b->h - 1) * JOIN] != NOTHING || to[(b->h - 1) * JOIN + b->w - 1] != NOTHING) break;     /* over another: it begins the next ones */
+            for (y = 0; y < b->h; y++) for (x = 0; x < b->w; x++) to[y * JOIN + x] = t->pix[(b->down ? b->h - 1 - y : y) * t->w + (b->back ? b->w - 1 - x : x)];
+        }
+        n = k;
+        for (k = 0; k < n; k++) {
+            PIECE *b = &piece[k];
+            VTX *v = &vtx[b->s->first];
+            for (y = -1; y <= b->h; y++) for (x = -1; x <= b->w; x += y < 0 || y == b->h ? 1 : b->w + 1) {
+                unsigned long *to = &all.pix[(b->y + y) * JOIN + b->x + x];
+                if (*to == NOTHING) *to = all.pix[(b->y + (y < 0 ? 0 : y < b->h ? y : b->h - 1)) * JOIN + b->x + (x < 0 ? 0 : x < b->w ? x : b->w - 1)];
+            }
+            changed[changed_n].s = *b->s; changed[changed_n].at = b->s;
+            for (x = 0; x < 4; x++) {
+                changed[changed_n].uv[2 * x] = v[x].u; changed[changed_n].uv[2 * x + 1] = v[x].v;
+                v[x].u = (b->x + (v[x].x == b->x0 ? 0 : b->w)) / (float)JOIN; v[x].v = (b->y + (v[x].y == b->y0 ? 0 : b->h)) / (float)JOIN;
+            }
+            changed_n++;
+            b->s->tex = &all; b->s->clamp = b->s->joined = 1;
+        }
+        left += w; if (h > row) row = h;
+        some = top + row;
+        i += n;
+    }
+    if (some) all.fresh = 1, all.sent = 0, all.rows = some;
+}
+
+static void hd_signs(int times);
 void gfx_hd(int times)
 {
-    static TEX own[HD_SHEETS];
-    static int made[HD_SHEETS];
+    hd_undo();
+    hd_signs(times);
+    join(times);
+}
+
+static int sheet_of(const TEX *t, int times) { return !t || t->text <= 0 ? -1 : t->text == 1 + HD_PORTRAIT ? portrait_sheet(t->face, times) : t->text == 1 + HD_TEAM ? portrait_team(t->face, times) : t->text == 1 + HD_LOGO ? logo_sheet(times) : t->text - 1; }
+static TEX own[HD_SHEETS];
+static int made[HD_SHEETS];
+static void have(int i)                         /* the card is to have this one */
+{
+    TEX *t = &own[i];
+
+    if (made[i] == hd[i].made) return;
+    gpu_forget(t);
+    made[i] = hd[i].made;
+    t->type = 0x900; t->w = hd[i].w * hd[i].times; t->h = hd[i].h * hd[i].times;
+    t->pix = (unsigned long *)hd[i].dots;
+    t->fresh = 1; t->sent = 0;
+}
+static int hurry_for;                           /* 1 and which of own */
+static int there(int i)                         /* and it has all of it */
+{
+    TEX *t = &own[i];
+    if (!gfx_parts || !t->fresh || t->w * t->h * 4 < GFX_LARGE) return 1;
+    if (!hurry_for) hurry_for = 1 + i;
+    return 0;
+}
+
+TEX *gfx_soon(int *hurry)
+{
+    TEX *t;
+    int i;
+
+    *hurry = 0;
+    if (!gfx_parts || !options.filter) return 0;
+    if (hurry_for) { *hurry = 1; return &own[hurry_for - 1]; }
+    for (i = 0; i < HD_SHEETS; i++) if (hd[i].dots && hd[i].times) {
+        have(i);
+        if (own[i].fresh && own[i].w * own[i].h * 4 >= GFX_LARGE) return &own[i];
+    }
+    for (t = tex_all(); t; t = t->next) {       /* the game's: only those that never were there */
+        int kind = t->type >> 8 & 0xFF;
+        if (t->seen && t->pix && !t->dirty && (!t->card || t->sent) && t->fresh && (kind < 5 || kind > 8) && t->w * t->h * 4 >= GFX_LARGE) return t;
+    }
+    return 0;
+}
+
+/* What the game has loaded and does not draw yet: the large ones are made meanwhile, one of them in each frame. Not those with a palette */
+static void ahead(int times)
+{
+    TEX *t;
+    int teams = 0;
+
+    for (t = tex_all(); t; t = t->next) teams += t->text == 1 + HD_TEAM;
+    for (t = tex_all(); t; t = t->next) if (t->text == 1 + HD_TEAM && teams <= HD_TEAMS && portrait_team(t->face, times) < 0) break;
+    for (t = tex_all(); t; t = t->next) {
+        int kind = t->type >> 8 & 0xFF;
+        if (t->seen || t->w < 128 || t->h < 128 || !t->raw) continue;
+        t->seen = 1;
+        if (kind >= 5 && kind <= 8) continue;
+        if (t->dirty || !t->pix) decode(t);
+        if (t->text < 0) { STRIP s = { t }; s.clamp = 1; look(&s); }
+        return;
+    }
+}
+
+static void hd_signs(int times)
+{
     int i, k, ready[HD_SHEETS];
 
-    hd_undo();
-    if (!options.hd_text || !options.filter || times < 2) return;
+    hurry_for = 0;
+    if (!options.filter || times < 2) return;
     for (i = 0; i < ns; i++) if (strips[i].n && strips[i].tex) look(&strips[i]);
     memset(ready, 0, sizeof ready);
-    for (i = 0; i < ns; i++) if (strips[i].n && strips[i].tex && strips[i].tex->text > 0) ready[strips[i].tex->text - 1] = 1;
+    portrait_early(times);
+    logo_early(times);
+    ahead(times);
+    for (i = 0; i < ns; i++) if (strips[i].n && (k = sheet_of(strips[i].tex, times)) >= 0) ready[k] = 1;
     for (i = 0; i < HD_SHEETS; i++) {
         TEX *t = &own[i];
-        if (ready[i]) ready[i] = hd_ready(i, times);                /* only those that this frame has: the others may go */
+        if (i == HD_SMALL) ready[i] = ready[HD_SELECT] && hd[i].dots;
+        if (ready[i] && i < HD_PORTRAIT) ready[i] = hd_ready(i, times);                /* only those that this frame has: the others may go */
         if (!hd[i].times && made[i]) gpu_forget(t), t->pix = 0, made[i] = 0;
-        if (!ready[i] || made[i] == hd[i].made) continue;
-        gpu_forget(t);
-        made[i] = hd[i].made;
-        t->type = 0x900; t->w = hd[i].w * hd[i].times; t->h = hd[i].h * hd[i].times;
-        t->pix = (unsigned long *)hd[i].dots;
-        t->fresh = 1;
+        if (ready[i]) have(i), ready[i] = there(i);
     }
-    for (i = 0; i < ns && changed_n < 512; i++) {
+    for (i = 0; i < HD_SHEETS; i++) if (made[i] && (!hd[i].times || own[i].pix != (unsigned long *)hd[i].dots)) gpu_forget(&own[i]), own[i].pix = 0, made[i] = 0, ready[i] = 0;    /* hd_ready may have thrown away one that had been looked at */
+    for (i = 0; i < ns && changed_n < 1024; i++) {
         STRIP *s = &strips[i];
         VTX *v = &vtx[s->first];
         float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f, dx, dy;
-        int which = s->tex ? s->tex->text - 1 : -1;
+        int which = s->n == 4 ? sheet_of(s->tex, times) : -1;
         if (s->n != 4 || which < 0 || !ready[which] || !s->trans || s->src != 8 || s->dst != 6) continue;
         for (k = 0; k < 4; k++) {
             float x = v[k].u * s->tex->w, y = v[k].v * s->tex->h;
@@ -579,7 +772,14 @@ void gfx_hd(int times)
             if (y < y0) y0 = y;
             if (y > y1) y1 = y;
         }
-        if (!hd_place(which, x0, y0, x1, y1, &dx, &dy)) continue;
+        if (!hd_place(which, x0, y0, x1, y1, &dx, &dy)) {
+            if (which == HD_SIGNS) which = portrait_gauge(times, x0, y0, x1, y1, &dx, &dy);
+            else which = which == HD_SELECT && ready[HD_SMALL] && portrait_small(times, x0, y0, x1, y1, &dx, &dy) ? HD_SMALL : -1;
+            if (which < 0) continue;
+            have(which);
+            if (!there(which)) continue;
+        }
+        if (which == HD_LOGO) dx = LOGO_X(s->tex->face), dy = LOGO_Y(s->tex->face);
         changed[changed_n].s = *s; changed[changed_n].at = s;
         for (k = 0; k < 4; k++) {
             changed[changed_n].uv[2 * k] = v[k].u; changed[changed_n].uv[2 * k + 1] = v[k].v;
@@ -617,7 +817,7 @@ void gfx_end(int here)
 
 /* At 640 x 480 the game's pieces read the texture in the middle of its dots. Drawn larger they also read
  * between them, and on the edge of a piece that is a dot of the piece at its side in the texture: a line.
- * So there a flat piece keeps to the middle of its own first and last dots. */
+ * So there a flat piece keeps to the middle of its own first and last dots, but for those that have at their side what goes there (join). */
 void gfx_edges(const STRIP *s, int times, float *e)
 {
     const VTX *v = &vtx[s->first];
@@ -625,7 +825,7 @@ void gfx_edges(const STRIP *s, int times, float *e)
 
     e[0] = e[1] = -1e6f;
     e[2] = e[3] = 1e6f;
-    if (times < 2 || !s->tex || s->n != 4) return;
+    if (times < 2 || !s->tex || s->n != 4 || s->joined) return;
     for (i = 1; i < 4; i++) if (v[i].z != v[0].z) return;
     for (i = 0; i < 2; i++) {
         float size = i ? s->tex->h : s->tex->w, lo = 1e9f, hi = -1e9f;

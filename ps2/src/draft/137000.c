@@ -12,21 +12,21 @@ extern s32 D_00415944;
 extern s32 D_00415948;
 extern s8 D_0035D838[];
 
-extern s32 func_0014CC60();
-extern s32 func_0014D1F0();
-extern s32 func_00155A10();
-extern s32 func_0018F5A0();
-extern s32 func_0032C8E0(s32);
+extern s32 music_stop();
+extern s32 sounds_cut_all();
+extern s32 tasks_clear();
+extern s32 file_list_free();
+extern s32 file_slot_free(s32);
 extern s32 njReleaseTexture(s8 *);
-extern void func_001370B0(void);
+extern void leader_select_free(void);
 
 /* 0x1370B0 */
-void func_001370B0(void) {
-    func_00155A10();
-    func_0014D1F0();
-    func_0014CC60();
+void leader_select_free(void) {
+    tasks_clear();
+    sounds_cut_all();
+    music_stop();
     njReleaseTexture(D_0035D838);
-    func_0032C8E0(2);
+    file_slot_free(2);
     D_00415930 = 0;
     D_00415934 = 0;
     D_00415938 = 0;
@@ -34,5 +34,5 @@ void func_001370B0(void) {
     D_00415940 = 0;
     D_00415944 = 0;
     D_00415948 = 0;
-    func_0018F5A0();
+    file_list_free();
 }

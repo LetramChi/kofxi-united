@@ -11,92 +11,92 @@ typedef struct {
     s32 a10C;
 } Q_346F30;
 
-extern Q_346F30 *D_01DDEAD0;
-extern s32 D_003D40A0;
-extern s32 D_003D40A8;
+extern Q_346F30 *g_lobby_server;
+extern s32 g_network_socket;
+extern s32 g_network_interface;
 extern s32 D_003D41E0;
-extern s32 D_01DDEAB8;
+extern s32 g_lobby_socket;
 extern s8 D_00405160[];
-extern u16 D_01DFBE90;
+extern u16 g_task_count;
 extern void (*next_task)(void);
 
 extern s32 func_00221A58(s32);
-extern s32 func_003430A0(void);
-extern s32 func_00346040(void);
-extern s32 func_003463D0();
-extern s32 func_00346F20(void);
-extern void func_0010F948(s8 *, ...);
-extern void func_001A48C0(s32);
-extern void func_002099E0(void (*)(void), s32);
-extern void func_0020F2D8(s32, s32, void *, s32, s32, s32, s32, s32, s32, s32);
+extern s32 network_cable_connected(void);
+extern s32 network_socket_state(void);
+extern s32 network_interface_down();
+extern s32 lobby_connection_state(void);
+extern void scePrintf(s8 *, ...);
+extern void network_message_picture_load(s32);
+extern void network_draw_task_set(void (*)(void), s32);
+extern void lobby_socket_connect(s32, s32, void *, s32, s32, s32, s32, s32, s32, s32);
 extern void func_00224C60(s32, s32, s32);
-extern void func_00343FF0(void);
-extern void func_00345D70(s32 (*)(void), s32, s32, s32);
-extern void func_00346050(void);
-extern void func_00346390(void);
-extern void func_00346610(void);
-extern void func_003466F0(void);
-extern void func_00346C60(s32);
-extern void func_00346F30(void);
+extern void network_message_ask(void);
+extern void network_state_wait_change(s32 (*)(void), s32, s32, s32);
+extern void network_socket_open_poll(void);
+extern void network_interface_up_wait(void);
+extern void network_lost_message(void);
+extern void network_lost_button(void);
+extern void network_failure(s32);
+extern void lobby_connect_poll(void);
 extern void task_set_next(void (*)(void));
 
 /* 0x346050 */
-void func_00346050(void) {
-    s32 r = func_00346040();
+void network_socket_open_poll(void) {
+    s32 r = network_socket_state();
     switch (r) {
     case 0:
     case 5:
-        func_00224C60(D_003D40A0, D_003D40A8, D_003D41E0);
-        func_00345D70(func_00346040, r, 3600, 1);
+        func_00224C60(g_network_socket, g_network_interface, D_003D41E0);
+        network_state_wait_change(network_socket_state, r, 3600, 1);
         break;
     case 1:
         task_set_next(next_task);
         break;
     case -1:
-        func_00346C60(1);
+        network_failure(1);
         break;
     }
 }
 
 /* 0x346390 */
-void func_00346390(void) {
-    if (func_00221A58(D_003D40A8) == 6) {
-        func_003463D0();
+void network_interface_up_wait(void) {
+    if (func_00221A58(g_network_interface) == 6) {
+        network_interface_down();
     }
 }
 
 /* 0x346610 */
-void func_00346610(void) {
+void network_lost_message(void) {
     u16 r;
-    func_0010F948(D_00405160);
-    r = D_01DFBE90;
-    if (func_003430A0() == 0) {
+    scePrintf(D_00405160);
+    r = g_task_count;
+    if (network_cable_connected() == 0) {
         r = 16;
     }
     if (r == 2) {
-        func_001A48C0(3);
+        network_message_picture_load(3);
     } else if (r == 15) {
-        func_001A48C0(2);
+        network_message_picture_load(2);
     } else if (r == 16) {
-        func_001A48C0(0x3B);
+        network_message_picture_load(0x3B);
     } else if (r == 13) {
-        func_001A48C0(1);
+        network_message_picture_load(1);
     } else {
-        func_001A48C0(13);
+        network_message_picture_load(13);
     }
-    func_002099E0(func_00343FF0, 1);
-    D_01DFBE90 = 120;
-    task_set_next(func_003466F0);
+    network_draw_task_set(network_message_ask, 1);
+    g_task_count = 120;
+    task_set_next(network_lost_button);
 }
 
 /* 0x346F30 */
-void func_00346F30(void) {
-    s32 r = func_00346F20();
+void lobby_connect_poll(void) {
+    s32 r = lobby_connection_state();
     switch (r) {
     case 0:
-        func_0020F2D8(D_01DDEAB8, D_003D40A0, D_01DDEAD0, D_01DDEAD0->a100, D_01DDEAD0->a104, 0xB4, D_01DDEAD0->a108,
-                      0x400, D_01DDEAD0->a10C, 0x2000);
-        func_00345D70(func_00346F20, r, 6000, 2);
+        lobby_socket_connect(g_lobby_socket, g_network_socket, g_lobby_server, g_lobby_server->a100, g_lobby_server->a104, 0xB4, g_lobby_server->a108,
+                      0x400, g_lobby_server->a10C, 0x2000);
+        network_state_wait_change(lobby_connection_state, r, 6000, 2);
         break;
     case 1:
         task_set_next(next_task);
@@ -106,11 +106,11 @@ void func_00346F30(void) {
     case 4:
         break;
     case -2:
-        func_00346C60(13);
+        network_failure(13);
         break;
     case -1:
     case 5:
-        func_00346C60(15);
+        network_failure(15);
         break;
     }
 }

@@ -13,59 +13,59 @@ typedef struct {
 } K_330220;
 
 extern s32 D_01DDE7C0;
-extern s32 D_01DDE7C8;
-extern s32 D_01DDE7D0;
-extern s32 D_01DDE7E0;
-extern s32 D_01DDE7E8;
+extern s32 g_menu_items_in;
+extern s32 g_menu_frames;
+extern s32 g_curtain_height;
+extern s32 g_menu_fade;
 extern s8 D_00404650[];
-extern s8 D_01DDE810;
-extern u8 D_01DDE818;
+extern s8 g_menu_flags;
+extern u8 g_menu_step;
 extern u8 game_mode;
 
-extern s32 func_00330180(W_330220 *);
-extern s8 *func_00155B50(void (*)(void), s8 *, s32, s32, s32);
-extern void func_00155CA0(K_330220 *);
-extern void func_003300B0(W_330220 *);
-extern void func_00330220(K_330220 *);
-extern void func_003302F0(void);
-extern void func_00330330(void);
-extern void func_00330350(void);
+extern s32 menu_item_leave_step(W_330220 *);
+extern s8 *task_start(void (*)(void), s8 *, s32, s32, s32);
+extern void task_end(K_330220 *);
+extern void menu_item_slide_step(W_330220 *);
+extern void menu_item_move(K_330220 *);
+extern void menu_state_clear(void);
+extern void pause_shade_start(void);
+extern void pause_shade_task(void);
 
 /* 0x330220 */
-void func_00330220(K_330220 *t) {
+void menu_item_move(K_330220 *t) {
     W_330220 *w = t->w;
     switch (w->st) {
     case 0:
-        func_003300B0(w);
+        menu_item_slide_step(w);
         break;
     case 1:
         if (game_mode == 7) {
-            if (D_01DDE818 >= 9) {
+            if (g_menu_step >= 9) {
                 w->st++;
             }
-        } else if (D_01DDE818 >= 3) {
+        } else if (g_menu_step >= 3) {
             w->st++;
         }
         break;
     case 2:
-        if (func_00330180(w)) {
-            func_00155CA0(t);
+        if (menu_item_leave_step(w)) {
+            task_end(t);
         }
         break;
     }
 }
 
 /* 0x3302F0 */
-void func_003302F0(void) {
-    D_01DDE810 = 0;
-    D_01DDE7D0 = 0;
-    D_01DDE7C8 = 0;
+void menu_state_clear(void) {
+    g_menu_flags = 0;
+    g_menu_frames = 0;
+    g_menu_items_in = 0;
     D_01DDE7C0 = 1;
-    D_01DDE7E8 = 0;
-    D_01DDE7E0 = 0;
+    g_menu_fade = 0;
+    g_curtain_height = 0;
 }
 
 /* 0x330330 */
-void func_00330330(void) {
-    func_00155B50(func_00330350, D_00404650, 0, 0, 0);
+void pause_shade_start(void) {
+    task_start(pause_shade_task, D_00404650, 0, 0, 0);
 }

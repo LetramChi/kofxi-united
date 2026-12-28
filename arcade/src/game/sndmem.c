@@ -24,11 +24,11 @@ long gdFsGetFileSize(long fh, long *size);
 long gdFsRead(long fh, long nsct, void *buf);
 void syFree(void *p);
 void syMemSet(void *p, long c, long n);
-void *f_8C0A9910(char *name, long a);      /* read a whole file */
-void f_8C09FBB8(void *obj, char *msg);
+void *file_read_gd(char *name, long a);      /* read a whole file */
+void adx_error(void *obj, char *msg);
 
 /* sndmem.c: the sound memory, the common banks and the ADX players */
-long f_8C09F448(char *name, long kind, long num);
+long sound_bank_load(char *name, long kind, long num);
 void *syMalloc(unsigned long size);
 void syMemCopy(void *d, void *s, unsigned long n);
 long sdSndMemBlockFree(long kind, long n);
@@ -124,19 +124,19 @@ typedef struct {
 } ADXALL;
 
 /* the file's variables, in the order they have in RAM (8C27D3F0-8C3599C0) */
-long g_8C27D3F0[32];                    /* the 32 one-shot handles */
+long g_shots[32];                    /* the 32 one-shot handles */
 unsigned char g_8C27D470[16];           /* nothing refers to it */
-ADXSTAT g_8C27D480[32];
-ADXALL g_8C27D580;
-ADXMONO g_8C2EB768;
-SNDVOL g_8C3599A8;
+ADXSTAT g_shot_states[32];
+ADXALL g_adx;
+ADXMONO g_adx_players;
+SNDVOL g_sound_volumes;
 unsigned char g_8C3599AC[12];           /* nothing refers to it */
 long g_8C3599B8;                        /* the last stage sound */
 unsigned char g_8C3599BC[4];            /* nothing refers to it */
 
 /* free the sound memory of one kind of thing; 8 the sequences and banks, 9 the effects, any
  * other number everything */
-void f_8C09F4FC(long k)
+void sound_memory_free(long k)
 {
     long unused[3];
     long i;
@@ -213,7 +213,7 @@ long sdSndMemBlockClear(long kind, long n);
 
 /* clear the sound memory of one kind of thing; 8 the sequences and banks, 9 the effects, any
  * other number everything */
-void f_8C09F798(long k)
+void sound_memory_clear(long k)
 {
     long unused[3];
     long i;
@@ -295,7 +295,7 @@ void ADXT_Destroy(long adxt);
 void njWaitVBlank(void);
 
 /* read a whole file into memory and give the name the library knows it by there */
-char *f_8C09FA1E(char *name)
+char *adx_file_to_memory(char *name)
 {
     long fh;
     long nsct;
@@ -332,7 +332,7 @@ typedef struct {
     long adxt[8];
 } ADXSET;
 
-void f_8C09FB52(ADXSET *p)
+void adx_players_free(ADXSET *p)
 {
     long i;
 
@@ -345,7 +345,7 @@ void f_8C09FB52(ADXSET *p)
 }
 
 /* the ADX library's error report: nothing done with it */
-void f_8C09FBB8(void *obj, char *msg)
+void adx_error(void *obj, char *msg)
 {
     long r;
 
@@ -363,45 +363,45 @@ typedef struct {
     void *bgm_osb;
     void *bgm_osb2;
 } SNDMEM;
-extern SNDMEM g_8C35BD24;
+extern SNDMEM g_sound_tables;
 
-void f_8C09FBC8(void)
+void sound_common_load(void)
 {
     char name[64];
 
-    f_8C09F448("FX_Program.fpb", SD_BPFS, 0);
-    f_8C09F448("FX_Output.fob", SD_BOFS, 0);
+    sound_bank_load("FX_Program.fpb", SD_BPFS, 0);
+    sound_bank_load("FX_Output.fob", SD_BOFS, 0);
     sprintf(name, "%s.osb", "Common");
-    f_8C09F448(name, SD_BSOS, 0);
+    sound_bank_load(name, SD_BSOS, 0);
     sprintf(name, "%s.snb", "Common_V");
-    g_8C35BD24.common_v = f_8C0A9910(name, 0);
+    g_sound_tables.common_v = file_read_gd(name, 0);
     sprintf(name, "%s.snb", "Common");
-    g_8C35BD24.common = f_8C0A9910(name, 0);
+    g_sound_tables.common = file_read_gd(name, 0);
     sprintf(name, "%s.snb", "BGM");
-    g_8C35BD24.bgm = f_8C0A9910(name, 0);
+    g_sound_tables.bgm = file_read_gd(name, 0);
     sprintf(name, "%s.snb", "BGM");
-    g_8C35BD24.bgm2 = f_8C0A9910(name, 0);
+    g_sound_tables.bgm2 = file_read_gd(name, 0);
     sprintf(name, "%s.osb", "BGM");
-    g_8C35BD24.bgm_osb = f_8C0A9910(name, 0);
+    g_sound_tables.bgm_osb = file_read_gd(name, 0);
     sprintf(name, "%s.osb", "BGM");
-    g_8C35BD24.bgm_osb2 = f_8C0A9910(name, 0);
+    g_sound_tables.bgm_osb2 = file_read_gd(name, 0);
 }
 
-void f_8C09FD22(void)
+void sound_common_free(void)
 {
-    syFree(g_8C35BD24.common_v);
-    syFree(g_8C35BD24.common);
-    syFree(g_8C35BD24.bgm);
-    syFree(g_8C35BD24.bgm2);
-    syFree(g_8C35BD24.bgm_osb);
-    syFree(g_8C35BD24.bgm_osb2);
+    syFree(g_sound_tables.common_v);
+    syFree(g_sound_tables.common);
+    syFree(g_sound_tables.bgm);
+    syFree(g_sound_tables.bgm2);
+    syFree(g_sound_tables.bgm_osb);
+    syFree(g_sound_tables.bgm_osb2);
 }
 
 long sdMltDownload(long blk);
 long sdBankDownload(long blk, long kind, long num);
 
 /* send the driver's multi-unit data and wait for the transfer */
-void f_8C09FD94(void *src, long size)
+void sound_multi_send_wait(void *src, long size)
 {
     long blk = 0;
     long stat;
@@ -419,7 +419,7 @@ void f_8C09FD94(void *src, long size)
 }
 
 /* send a bank and wait for the transfer */
-void f_8C09FE0C(void *src, long size, long kind, long num)
+void sound_bank_send_wait(void *src, long size, long kind, long num)
 {
     long blk = 0;
     long stat;
@@ -436,39 +436,39 @@ void f_8C09FE0C(void *src, long size, long kind, long num)
     return;
 }
 
-void *f_8C0A99B4(char *name, long *size);  /* read a whole file, giving its size */
+void *file_read_adx(char *name, long *size);  /* read a whole file, giving its size */
 
 /* send the driver's data and the common effects, then keep the common banks in memory */
-void f_8C09FE8C(void)
+void sound_start_data(void)
 {
     long size;
     void *p;
     char name[64];
 
-    p = f_8C0A99B4("Port00_15.MLT", &size);
-    f_8C09FD94(p, size);
+    p = file_read_adx("Port00_15.MLT", &size);
+    sound_multi_send_wait(p, size);
     syFree(p);
-    p = f_8C0A99B4("Common.osb", &size);
-    f_8C09FE0C(p, size, SD_BSOS, 0);
+    p = file_read_adx("Common.osb", &size);
+    sound_bank_send_wait(p, size, SD_BSOS, 0);
     syFree(p);
-    p = f_8C0A99B4("FX_Program.fpb", &size);
-    f_8C09FE0C(p, size, SD_BPFS, 0);
+    p = file_read_adx("FX_Program.fpb", &size);
+    sound_bank_send_wait(p, size, SD_BPFS, 0);
     syFree(p);
-    p = f_8C0A99B4("FX_Output.fob", &size);
-    f_8C09FE0C(p, size, SD_BOFS, 0);
+    p = file_read_adx("FX_Output.fob", &size);
+    sound_bank_send_wait(p, size, SD_BOFS, 0);
     syFree(p);
     sprintf(name, "%s.snb", "Common_V");
-    g_8C35BD24.common_v = f_8C0A9910(name, 0);
+    g_sound_tables.common_v = file_read_gd(name, 0);
     sprintf(name, "%s.snb", "Common");
-    g_8C35BD24.common = f_8C0A9910(name, 0);
+    g_sound_tables.common = file_read_gd(name, 0);
     sprintf(name, "%s.snb", "BGM");
-    g_8C35BD24.bgm = f_8C0A9910(name, 0);
+    g_sound_tables.bgm = file_read_gd(name, 0);
     sprintf(name, "%s.snb", "BGM");
-    g_8C35BD24.bgm2 = f_8C0A9910(name, 0);
+    g_sound_tables.bgm2 = file_read_gd(name, 0);
     sprintf(name, "%s.osb", "BGM");
-    g_8C35BD24.bgm_osb = f_8C0A9910(name, 0);
+    g_sound_tables.bgm_osb = file_read_gd(name, 0);
     sprintf(name, "%s.osb", "BGM");
-    g_8C35BD24.bgm_osb2 = f_8C0A9910(name, 0);
+    g_sound_tables.bgm_osb2 = file_read_gd(name, 0);
     return;
 }
 
@@ -480,18 +480,18 @@ typedef struct {
     unsigned char trim_b;                   /* 8 */
     unsigned char flags;                    /* 9: 16 = stereo */
 } GAMESET;
-extern GAMESET g_8C369E10;
+extern GAMESET g_game_settings;
 
 /* set the volumes from the system setting */
-void f_8C0A007C(void)
+void sound_volumes_set(void)
 {
     SX_SYSTEM_CONFIG config;
 
     sxConfigGet(&config);
-    g_8C3599A8.vol_a = ceil((float)config.volume / (float)(4 - g_8C369E10.trim_a));
-    g_8C3599A8.vol_a = (g_8C3599A8.vol_a << 4) - 128;
-    g_8C3599A8.vol_b = ceil((float)config.volume / (float)(4 - g_8C369E10.trim_b));
-    g_8C3599A8.vol_b = (g_8C3599A8.vol_b << 4) - 128;
+    g_sound_volumes.vol_a = ceil((float)config.volume / (float)(4 - g_game_settings.trim_a));
+    g_sound_volumes.vol_a = (g_sound_volumes.vol_a << 4) - 128;
+    g_sound_volumes.vol_b = ceil((float)config.volume / (float)(4 - g_game_settings.trim_b));
+    g_sound_volumes.vol_b = (g_sound_volumes.vol_b << 4) - 128;
 }
 
 long sdSndSetFxPrg(long a, long b);
@@ -505,7 +505,7 @@ extern char g_8C12B325;                     /* the confirmation's */
 extern char g_8C12B326;                     /* the music is playing */
 
 /* start the sound: the volumes, the driver's data, the ADX players and the one-shot handles */
-long f_8C0A0118(void)
+long sound_system_start(void)
 {
     long i;
     char unused[24];
@@ -513,54 +513,54 @@ long f_8C0A0118(void)
     long ret;
 
     sxConfigGet(&config);
-    g_8C3599A8.b0 = config.volume * 16 - 128;
+    g_sound_volumes.b0 = config.volume * 16 - 128;
     if (config.advertise == 1) {
-        g_8C3599A8.b3 = 1;
+        g_sound_volumes.b3 = 1;
     } else {
-        g_8C3599A8.b3 = 0;
+        g_sound_volumes.b3 = 0;
     }
-    f_8C09FE8C();
+    sound_start_data();
     ret = sdSndSetFxPrg(0, 0);
     sdSysHostCmdBufFlush(2);
     sdSysSetSlotNum(0, 32, 8);
     for (i = 0; i < 2; i++) {
-        if ((g_8C27D580.st_adxt[i] = ADXT_Create(2, &g_8C27D580.st_work[i * ADX_STEREO_WORK], ADX_STEREO_WORK)) == 0) {
+        if ((g_adx.st_adxt[i] = ADXT_Create(2, &g_adx.st_work[i * ADX_STEREO_WORK], ADX_STEREO_WORK)) == 0) {
             while (i > 0) {
-                ADXT_Destroy(g_8C27D580.st_adxt[i]);
-                g_8C27D580.st_adxt[i] = 0;
+                ADXT_Destroy(g_adx.st_adxt[i]);
+                g_adx.st_adxt[i] = 0;
                 i--;
             }
             return 0;
         }
-        ADXT_SetAutoRcvr(g_8C27D580.st_adxt[i], 0);
-        g_8C27D580.st_stat[i].task = 0;
+        ADXT_SetAutoRcvr(g_adx.st_adxt[i], 0);
+        g_adx.st_stat[i].task = 0;
     }
     for (i = 0; i < 4; i++) {
-        if ((g_8C2EB768.adxt[i] = ADXT_Create(1, &g_8C2EB768.work[i * ADX_MONO_WORK], ADX_MONO_WORK)) == 0) {
+        if ((g_adx_players.adxt[i] = ADXT_Create(1, &g_adx_players.work[i * ADX_MONO_WORK], ADX_MONO_WORK)) == 0) {
             while (i > 0) {
-                ADXT_Destroy(g_8C2EB768.adxt[i]);
-                g_8C2EB768.adxt[i] = 0;
+                ADXT_Destroy(g_adx_players.adxt[i]);
+                g_adx_players.adxt[i] = 0;
                 i--;
             }
             return 0;
         }
-        ADXT_SetAutoRcvr(g_8C2EB768.adxt[i], 0);
-        g_8C2EB768.stat[i].task = 0;
+        ADXT_SetAutoRcvr(g_adx_players.adxt[i], 0);
+        g_adx_players.stat[i].task = 0;
     }
     for (i = 0; i < 6; i++) {
         if (i < 2) {
-            g_8C27D580.adxt[i] = &g_8C27D580.st_adxt[i];
-            g_8C27D580.stat[i] = &g_8C27D580.st_stat[i];
-            g_8C27D580.work[i] = &g_8C27D580.st_work[i * ADX_STEREO_WORK];
+            g_adx.adxt[i] = &g_adx.st_adxt[i];
+            g_adx.stat[i] = &g_adx.st_stat[i];
+            g_adx.work[i] = &g_adx.st_work[i * ADX_STEREO_WORK];
         } else {
-            g_8C27D580.adxt[i] = &g_8C2EB768.adxt[i - 2];
-            g_8C27D580.stat[i] = &g_8C2EB768.stat[i - 2];
-            g_8C27D580.work[i] = &g_8C2EB768.work[(i - 2) * ADX_MONO_WORK];
+            g_adx.adxt[i] = &g_adx_players.adxt[i - 2];
+            g_adx.stat[i] = &g_adx_players.stat[i - 2];
+            g_adx.work[i] = &g_adx_players.work[(i - 2) * ADX_MONO_WORK];
         }
     }
     for (i = 0; i < 32; i++) {
-        sdShotOpen(&g_8C27D3F0[i]);
-        g_8C27D480[i].task = 0;
+        sdShotOpen(&g_shots[i]);
+        g_shot_states[i].task = 0;
     }
     g_8C12B324 = 0;
     g_8C12B325 = 0;
@@ -572,24 +572,24 @@ long sdSndClearFxPrg(void);
 long sdShotClose(long shot);
 
 /* stop the sound: the effects, the ADX players and the one-shot handles */
-void f_8C0A03F8(void)
+void sound_system_stop(void)
 {
     long i;
 
     sdSndClearFxPrg();
     for (i = 0; i < 6; i++) {
-        ADXT_Destroy(*g_8C27D580.adxt[i]);
-        g_8C27D580.adxt[i] = 0;
+        ADXT_Destroy(*g_adx.adxt[i]);
+        g_adx.adxt[i] = 0;
     }
     for (i = 0; i < 32; i++) {
-        sdShotClose(g_8C27D3F0[i]);
+        sdShotClose(g_shots[i]);
     }
     sdSndSetFxPrg(0, 0);
     sdSysHostCmdBufFlush(2);
 }
 
 /* a free ADX player among from..to-1, else the one of lowest priority below limit, else 255 */
-unsigned char f_8C0A04A8(unsigned char from, unsigned char to, unsigned char limit)
+unsigned char adx_find_free(unsigned char from, unsigned char to, unsigned char limit)
 {
     unsigned char i;
     unsigned short r[2] = {255, 0xFFFF};       /* the best one and its priority */
@@ -598,11 +598,11 @@ unsigned char f_8C0A04A8(unsigned char from, unsigned char to, unsigned char lim
         return 255;
     }
     for (i = from; i < to; i++) {
-        if (g_8C27D580.stat[i]->task == 0) {
+        if (g_adx.stat[i]->task == 0) {
             return i;
-        } else if (g_8C27D580.stat[i]->prio < r[1]) {
+        } else if (g_adx.stat[i]->prio < r[1]) {
             r[0] = i;
-            r[1] = g_8C27D580.stat[i]->prio;
+            r[1] = g_adx.stat[i]->prio;
         }
     }
     if (limit < r[1]) {
@@ -612,7 +612,7 @@ unsigned char f_8C0A04A8(unsigned char from, unsigned char to, unsigned char lim
 }
 
 /* the same among the one-shot handles */
-unsigned char f_8C0A0576(unsigned char from, unsigned char to, unsigned char limit)
+unsigned char shot_find_free(unsigned char from, unsigned char to, unsigned char limit)
 {
     unsigned char i;
     unsigned short r[2] = {255, 0xFFFF};
@@ -621,11 +621,11 @@ unsigned char f_8C0A0576(unsigned char from, unsigned char to, unsigned char lim
         return 255;
     }
     for (i = from; i < to; i++) {
-        if (g_8C27D480[i].task == 0) {
+        if (g_shot_states[i].task == 0) {
             return i;
-        } else if (g_8C27D480[i].prio < r[1]) {
+        } else if (g_shot_states[i].prio < r[1]) {
             r[0] = i;
-            r[1] = g_8C27D480[i].prio;
+            r[1] = g_shot_states[i].prio;
         }
     }
     if (limit < r[1]) {
@@ -639,7 +639,7 @@ void ADXT_ClearErrCode(long adxt);
 void ADXT_Stop(long adxt);
 
 /* an ADX player in error: build it again (if it cannot be, borrow another one), else stop it */
-void f_8C0A0648(long adxt)
+void adx_repair_or_stop(long adxt)
 {
     long i;
     long n;
@@ -650,33 +650,33 @@ void f_8C0A0648(long adxt)
     if (ADXT_GetErrCode(adxt) != 0) {
         ADXT_ClearErrCode(adxt);
         for (i = 0; i < 2; i++) {
-            if (adxt == *g_8C27D580.adxt[i]) {
+            if (adxt == *g_adx.adxt[i]) {
                 break;
             }
         }
         if (i < 6) {
-            ADXT_Destroy(*g_8C27D580.adxt[i]);
+            ADXT_Destroy(*g_adx.adxt[i]);
             if (i < 2) {
-                syMemSet(&g_8C27D580.st_work[i * ADX_STEREO_WORK], 0, ADX_STEREO_WORK);
+                syMemSet(&g_adx.st_work[i * ADX_STEREO_WORK], 0, ADX_STEREO_WORK);
             } else {
-                syMemSet(&g_8C2EB768.work[(i - 2) * ADX_MONO_WORK], 0, ADX_MONO_WORK);
+                syMemSet(&g_adx_players.work[(i - 2) * ADX_MONO_WORK], 0, ADX_MONO_WORK);
             }
             for (n = 0; n < 3; n++) {
                 if (i < 2) {
-                    g_8C27D580.st_adxt[i] = ADXT_Create(2, &g_8C27D580.st_work[i * ADX_STEREO_WORK], ADX_STEREO_WORK);
+                    g_adx.st_adxt[i] = ADXT_Create(2, &g_adx.st_work[i * ADX_STEREO_WORK], ADX_STEREO_WORK);
                 } else {
-                    g_8C2EB768.adxt[i] = ADXT_Create(1, &g_8C2EB768.work[i * ADX_MONO_WORK], ADX_MONO_WORK);
+                    g_adx_players.adxt[i] = ADXT_Create(1, &g_adx_players.work[i * ADX_MONO_WORK], ADX_MONO_WORK);
                 }
-                if (*g_8C27D580.adxt[i] != 0) {
+                if (*g_adx.adxt[i] != 0) {
                     break;
                 }
             }
-            if (*g_8C27D580.adxt[i] != 0) {
-                ADXT_SetAutoRcvr(*g_8C27D580.adxt[i], 0);
+            if (*g_adx.adxt[i] != 0) {
+                ADXT_SetAutoRcvr(*g_adx.adxt[i], 0);
             } else {
                 for (n = 1; n < 6; n++) {
-                    if (*g_8C27D580.adxt[6 - n] != 0) {
-                        g_8C27D580.adxt[i] = g_8C27D580.adxt[6 - n];
+                    if (*g_adx.adxt[6 - n] != 0) {
+                        g_adx.adxt[i] = g_adx.adxt[6 - n];
                         break;
                     }
                 }
@@ -690,86 +690,86 @@ void f_8C0A0648(long adxt)
 long sdShotStop(long shot);
 
 /* cut an ADX player's (adx) or a one-shot's sound and tell its owner */
-void f_8C0A082E(unsigned char adx, unsigned char n)
+void sound_cut(unsigned char adx, unsigned char n)
 {
     SNDOWNER *o;
 
     if (adx) {
-        f_8C0A0648(*g_8C27D580.adxt[n]);
-        if (g_8C27D580.stat[n]->task != 0) {
-            o = g_8C27D580.stat[n]->task->work;
+        adx_repair_or_stop(*g_adx.adxt[n]);
+        if (g_adx.stat[n]->task != 0) {
+            o = g_adx.stat[n]->task->work;
             o->stopped = 1;
         }
-        g_8C27D580.stat[n]->task = 0;
-        g_8C27D580.stat[n]->prio = 0;
+        g_adx.stat[n]->task = 0;
+        g_adx.stat[n]->prio = 0;
     } else {
-        sdShotStop(g_8C27D3F0[n]);
-        if (g_8C27D480[n].task != 0) {
-            o = g_8C27D480[n].task->work;
+        sdShotStop(g_shots[n]);
+        if (g_shot_states[n].task != 0) {
+            o = g_shot_states[n].task->work;
             o->stopped = 1;
         }
-        g_8C27D480[n].task = 0;
-        g_8C27D480[n].prio = 0;
+        g_shot_states[n].task = 0;
+        g_shot_states[n].prio = 0;
     }
 }
 
 /* cut every sound */
-void f_8C0A0906(void)
+void sounds_cut_all(void)
 {
     long i;
 
     for (i = 0; i < 6; i++) {
-        if (g_8C27D580.stat[i]->task != 0) {
-            f_8C0A082E(1, i);
-            g_8C27D580.stat[i]->task = 0;
-            g_8C27D580.stat[i]->prio = 0;
+        if (g_adx.stat[i]->task != 0) {
+            sound_cut(1, i);
+            g_adx.stat[i]->task = 0;
+            g_adx.stat[i]->prio = 0;
         }
     }
     for (i = 0; i < 32; i++) {
-        if (g_8C27D480[i].task != 0) {
-            f_8C0A082E(0, i);
-            g_8C27D480[i].task = 0;
-            g_8C27D480[i].prio = 0;
+        if (g_shot_states[i].task != 0) {
+            sound_cut(0, i);
+            g_shot_states[i].task = 0;
+            g_shot_states[i].prio = 0;
         }
     }
 }
 
-void f_8C079A54(TASK *t);                  /* end a task */
+void task_end(TASK *t);                  /* end a task */
 
 /* cut every sound but the first player's and those of kind 1, ending their tasks */
-void f_8C0A09B8(void)
+void sounds_cut_but_music(void)
 {
     long i;
     SNDOWNER *o;
 
     for (i = 1; i < 6; i++) {
-        if (g_8C27D580.stat[i]->task != 0) {
-            o = g_8C27D580.stat[i]->task->work;
+        if (g_adx.stat[i]->task != 0) {
+            o = g_adx.stat[i]->task->work;
             if (o->kind != 1) {
-                f_8C079A54(g_8C27D580.stat[i]->task);
-                f_8C0A082E(1, i);
+                task_end(g_adx.stat[i]->task);
+                sound_cut(1, i);
             }
         }
     }
     for (i = 0; i < 32; i++) {
-        if (g_8C27D480[i].task != 0) {
-            o = g_8C27D480[i].task->work;
+        if (g_shot_states[i].task != 0) {
+            o = g_shot_states[i].task->work;
             if (o->kind != 1) {
-                f_8C079A54(g_8C27D480[i].task);
-                f_8C0A082E(0, i);
+                task_end(g_shot_states[i].task);
+                sound_cut(0, i);
             }
         }
     }
 }
 
-extern unsigned short g_8C27CB64;           /* the game's mode */
+extern unsigned short g_scene_number;           /* the game's mode */
 
 /* is the game in one of the modes with its own music */
-char f_8C0A0A84(void)
+char scene_has_own_music(void)
 {
     unsigned char r = 0;
 
-    switch (g_8C27CB64) {
+    switch (g_scene_number) {
     case 2:
     case 3:
     case 4:
@@ -792,10 +792,10 @@ typedef struct {
     char x2[132];
     short w134;
     char x136[84];
-    unsigned long l220;         /* 220: the owner's id */
+    unsigned long id;           /* 220: the owner's id */
     char x224[10];
-    unsigned short w234;        /* the current action */
-    short w236;
+    unsigned short chr;         /* the current action */
+    short action;
     char x238[71];
     unsigned char b309;
     char x310[325];
@@ -803,21 +803,21 @@ typedef struct {
     char x636[10];
     unsigned char b646;
     char x647[517];
-    long l1164;                 /* 1164: the state flags */
-    long l1168;
-    long l1172;
+    long flags0;                /* 1164: the state flags */
+    long flags1;
+    long flags2;
     char x1176[260];
     unsigned char b1436;
     char x1437[7];
     long l1444;
     char x1448[52];
-    long l1500;
+    long own_task;
 } SNDFTR;
 
 /* is the fighter in one of the actions that keep their voice */
-long f_8C0A0AE8(SNDFTR *p)
+long character_voice_kind(SNDFTR *p)
 {
-    switch (p->w234) {
+    switch (p->chr) {
     case 14:
     case 29:
     case 36:
@@ -835,10 +835,10 @@ typedef struct {
     char b1;
     unsigned short w;           /* 2: width */
 } SNDSTAGE;
-extern SNDSTAGE g_8C2179A0;
+extern SNDSTAGE g_stage;
 
 /* does the stage's sound n play from the stage's own bank */
-unsigned char f_8C0A0B28(unsigned short n)
+unsigned char stage_sound_is_own(unsigned short n)
 {
     char r = 0;
     char t0[9] = {0, 0, 0, 0, 0, 1, 1, 1, 1};
@@ -851,7 +851,7 @@ unsigned char f_8C0A0B28(unsigned short n)
     char t7[10] = {0, 0, 0, 0, 0, 1, 1, 1, 1, 1};
     char t8[6] = {0, 0, 0, 0, 0, 1};
 
-    switch (g_8C2179A0.no) {
+    switch (g_stage.no) {
     case 0:
         r = t0[n];
         break;
@@ -884,9 +884,9 @@ unsigned char f_8C0A0B28(unsigned short n)
 }
 
 /* which part of the stage a position is in, for the stage's sounds */
-long f_8C0A0D00(SNDFTR *p)
+long stage_part_of(SNDFTR *p)
 {
-    switch (g_8C2179A0.no) {
+    switch (g_stage.no) {
     case 0:
         return 0;
     case 1:
@@ -925,14 +925,14 @@ long f_8C0A0D00(SNDFTR *p)
 typedef struct {
     short x;
 } SNDCAMERA;
-extern SNDCAMERA g_8C27CAA8;
+extern SNDCAMERA g_camera;
 
 /* a position's pan from the camera, -1 to 1 */
-float f_8C0A0DD6(SNDFTR *p)
+float pan_of(SNDFTR *p)
 {
     float pan;
 
-    pan = (float)(g_8C27CAA8.x - p->x + 320) / (float)g_8C2179A0.w;
+    pan = (float)(g_camera.x - p->x + 320) / (float)g_stage.w;
     if (pan > 1.0f) {
         pan = 1.0f;
     }
@@ -945,23 +945,23 @@ float f_8C0A0DD6(SNDFTR *p)
 long sdShotSetPan(long shot, long pan, long speed);
 
 /* pan a one-shot, when the sound is in stereo */
-void f_8C0A0E28(float pan, unsigned char n)
+void shot_pan(float pan, unsigned char n)
 {
     short p;
 
-    if (g_8C369E10.flags & 16) {
+    if (g_game_settings.flags & 16) {
         p = -(pan * 128.0f);
         if (p > 127) {
             p = 127;
         } else if (p < -127) {
             p = -127;
         }
-        sdShotSetPan(g_8C27D3F0[n], p, 0);
+        sdShotSetPan(g_shots[n], p, 0);
     }
 }
 
 /* the volume for a pan: 1 in the middle, 0 at the sides */
-float f_8C0A0E9C(float pan)
+float pan_volume(float pan)
 {
     float v;
 
@@ -986,11 +986,11 @@ typedef struct {
 long ADXT_GetStat(long adxt);
 long sdShotGetStat(long shot, SDSHOT_STAT *st);
 long sdShotSetVol(long shot, long vol, long speed);
-char f_8C0A2060(unsigned long id, SNDFTR *p);
+char sound_play(unsigned long id, SNDFTR *p);
 
 /* the task of a sound: follow its object's pan and volume, and cut it when it ends or no
  * longer belongs */
-void f_8C0A0ED4(TASK *t)
+void sound_task(TASK *t)
 {
     long i;
     SNDOWNER *o;
@@ -1006,26 +1006,26 @@ void f_8C0A0ED4(TASK *t)
 
     o = t->work;
     if (o->stopped) {
-        f_8C0A082E(o->adx, o->n);
-        f_8C079A54(t);
+        sound_cut(o->adx, o->n);
+        task_end(t);
         return;
     }
     if (o->adx) {
-        stat = ADXT_GetStat(*g_8C27D580.adxt[o->n]);
+        stat = ADXT_GetStat(*g_adx.adxt[o->n]);
         if (o->flags & 2) {
             if (stat == 2) {
                 o->flags &= ~2;
             }
         } else if (stat == 5) {
-            f_8C0A082E(o->adx, o->n);
-            f_8C079A54(t);
+            sound_cut(o->adx, o->n);
+            task_end(t);
             return;
         }
     } else {
-        sdShotGetStat(g_8C27D3F0[o->n], &st);
+        sdShotGetStat(g_shots[o->n], &st);
         if (st.x24 == 128) {
-            f_8C0A082E(o->adx, o->n);
-            f_8C079A54(t);
+            sound_cut(o->adx, o->n);
+            task_end(t);
             return;
         }
         if (o->flags & 2) {
@@ -1033,31 +1033,31 @@ void f_8C0A0ED4(TASK *t)
                 o->flags &= ~2;
             }
         } else if (st.x12 != 0 && st.x24 == 0) {
-            f_8C0A082E(o->adx, o->n);
-            f_8C079A54(t);
+            sound_cut(o->adx, o->n);
+            task_end(t);
             return;
         }
         switch (o->kind) {
         case 1:
             p1 = o->obj;
             if (p1 != 0) {
-                vol = f_8C0A0DD6(p1);
+                vol = pan_of(p1);
                 if (o->flags2 & 0x40000000) {
-                    f_8C0A0E28(vol, o->n);
+                    shot_pan(vol, o->n);
                 }
                 if (o->flags2 & 0x20000000) {
-                    vol = f_8C0A0E9C(vol);
+                    vol = pan_volume(vol);
                     if (vol) {
-                        ret = sdShotSetVol(g_8C27D3F0[o->n], (long)((g_8C3599A8.vol_b + 128) * vol) - 128, 0);
+                        ret = sdShotSetVol(g_shots[o->n], (long)((g_sound_volumes.vol_b + 128) * vol) - 128, 0);
                     } else {
-                        ret = sdShotSetVol(g_8C27D3F0[o->n], -128, 0);
+                        ret = sdShotSetVol(g_shots[o->n], -128, 0);
                     }
                     if (ret == 0x0A000001) {
                         sdSysHostCmdBufFlush(2);
                         if (vol) {
-                            ret = sdShotSetVol(g_8C27D3F0[o->n], (long)((g_8C3599A8.vol_b + 128) * vol) - 128, 0);
+                            ret = sdShotSetVol(g_shots[o->n], (long)((g_sound_volumes.vol_b + 128) * vol) - 128, 0);
                         } else {
-                            ret = sdShotSetVol(g_8C27D3F0[o->n], -128, 0);
+                            ret = sdShotSetVol(g_shots[o->n], -128, 0);
                         }
                     }
                 }
@@ -1073,11 +1073,11 @@ void f_8C0A0ED4(TASK *t)
         return;
     }
     if (o->region != 255) {
-        region = f_8C0A0D00(p2);
+        region = stage_part_of(p2);
         if (o->region != region) {
-            f_8C0A082E(o->adx, o->n);
-            f_8C0A2060(o->x28, p2);
-            f_8C079A54(t);
+            sound_cut(o->adx, o->n);
+            sound_play(o->x28, p2);
+            task_end(t);
             return;
         }
     }
@@ -1091,28 +1091,28 @@ void f_8C0A0ED4(TASK *t)
             }
         }
         if (hit) {
-            f_8C0A082E(o->adx, o->n);
-            f_8C079A54(t);
+            sound_cut(o->adx, o->n);
+            task_end(t);
             return;
         }
     }
     if (o->flags2 & 0x20000000) {
         if (p1 != 0) {
             if (o->w20 != p1->w134) {
-                f_8C0A082E(o->adx, o->n);
-                f_8C079A54(t);
+                sound_cut(o->adx, o->n);
+                task_end(t);
                 return;
             }
-        } else if (o->w20 != p2->w236) {
-            f_8C0A082E(o->adx, o->n);
-            f_8C079A54(t);
+        } else if (o->w20 != p2->action) {
+            sound_cut(o->adx, o->n);
+            task_end(t);
             return;
         }
     }
     if (o->flags2 & 0x40000000) {
-        if (p2->l1172 & 1) {
-            f_8C0A082E(o->adx, o->n);
-            f_8C079A54(t);
+        if (p2->flags2 & 1) {
+            sound_cut(o->adx, o->n);
+            task_end(t);
             return;
         }
     }
@@ -1121,7 +1121,7 @@ void f_8C0A0ED4(TASK *t)
 int rand(void);
 
 /* a sound's variant: one of three at random */
-long f_8C0A1334(long id, SNDFTR **p)
+long sound_variant_random(long id, SNDFTR **p)
 {
     unsigned char r;
 
@@ -1144,7 +1144,7 @@ long f_8C0A1334(long id, SNDFTR **p)
 }
 
 /* the same, from the next three */
-long f_8C0A13B4(long id, SNDFTR **p)
+long sound_variant_random2(long id, SNDFTR **p)
 {
     unsigned char r;
 
@@ -1168,7 +1168,7 @@ long f_8C0A13B4(long id, SNDFTR **p)
 }
 
 /* a sound's variant by the sound itself */
-long f_8C0A143A(long id, SNDFTR **p)
+long sound_variant_by_sound(long id, SNDFTR **p)
 {
     unsigned char r = 0;
     unsigned char c = id;
@@ -1192,19 +1192,19 @@ long f_8C0A143A(long id, SNDFTR **p)
 }
 
 /* a sound's variant by the fighter's state */
-long f_8C0A14A0(long id, SNDFTR **p)
+long sound_variant_by_state(long id, SNDFTR **p)
 {
     unsigned char r = 33;
 
-    if ((*p)->l1164 & 0x80) {
+    if ((*p)->flags0 & 0x80) {
         r = 33;
-    } else if ((*p)->l1164 & 0x100) {
+    } else if ((*p)->flags0 & 0x100) {
         r = 32;
-    } else if ((*p)->l1164 & 0x200) {
+    } else if ((*p)->flags0 & 0x200) {
         r = 33;
-    } else if ((*p)->l1164 & 0x400) {
+    } else if ((*p)->flags0 & 0x400) {
         r = 34;
-    } else if ((*p)->l1164 & 0x800) {
+    } else if ((*p)->flags0 & 0x800) {
         r = 33;
     }
     id &= -4096;
@@ -1213,13 +1213,13 @@ long f_8C0A14A0(long id, SNDFTR **p)
 }
 
 /* a stage sound's variant by the region the fighter is in */
-long f_8C0A1548(long id, SNDFTR **p)
+long sound_variant_by_region(long id, SNDFTR **p)
 {
     unsigned char r = 0;
     unsigned char c;
     unsigned char reg;
 
-    reg = f_8C0A0D00(*p);
+    reg = stage_part_of(*p);
     c = id;
     r = 2;
     switch (c) {
@@ -1251,16 +1251,16 @@ long f_8C0A1548(long id, SNDFTR **p)
 }
 
 /* the same, for a fighter's voice */
-long f_8C0A1602(long id, SNDFTR **p)
+long sound_variant_voice_region(long id, SNDFTR **p)
 {
     unsigned char r = 0;
     unsigned char c;
     unsigned char reg;
 
-    reg = f_8C0A0D00(*p);
+    reg = stage_part_of(*p);
     c = id;
     r = 0;
-    r += f_8C0A0AE8(*p);
+    r += character_voice_kind(*p);
     if (reg) {
         reg--;
     }
@@ -1280,16 +1280,16 @@ long f_8C0A1602(long id, SNDFTR **p)
     return id;
 }
 
-extern unsigned char g_8C12B327;                    /* the region of the last stage sound */
+extern unsigned char g_stage_sound_region;                    /* the region of the last stage sound */
 
 /* the same, for the stage's own sounds, and the fighter's actions that replace them */
-long f_8C0A16AA(long id, SNDFTR **p)
+long sound_variant_stage(long id, SNDFTR **p)
 {
     unsigned char r = 0;
     unsigned char reg;
 
-    reg = f_8C0A0D00(*p);
-    g_8C12B327 = reg;
+    reg = stage_part_of(*p);
+    g_stage_sound_region = reg;
     g_8C3599B8 = id & 0xEFFFFFFF;
     r = 4;
     if (reg) {
@@ -1306,21 +1306,21 @@ long f_8C0A16AA(long id, SNDFTR **p)
     default:
         break;
     }
-    switch ((*p)->w234) {
+    switch ((*p)->chr) {
     case 1:
         id &= -4096;
         id |= 0x302;
-        g_8C12B327 = 255;
+        g_stage_sound_region = 255;
         break;
     case 20:
         id &= -4096;
         id |= 0x300;
-        g_8C12B327 = 255;
+        g_stage_sound_region = 255;
         break;
     case 28:
         id &= -4096;
         id |= 0x300;
-        g_8C12B327 = 255;
+        g_stage_sound_region = 255;
         break;
     default:
         id &= -4096;
@@ -1331,19 +1331,19 @@ long f_8C0A16AA(long id, SNDFTR **p)
 }
 
 /* a voice's variant: the hit voices */
-long f_8C0A17D4(long id, SNDFTR **p)
+long sound_variant_hit_voice(long id, SNDFTR **p)
 {
     unsigned char r = 0;
 
     r = 48;
-    r += f_8C0A0AE8(*p);
+    r += character_voice_kind(*p);
     id &= -4096;
     id |= r | 0x100;
     return id;
 }
 
 /* a voice's variant: one of four at random, in twos */
-long f_8C0A1820(long id, SNDFTR **p)
+long sound_variant_voice_of4(long id, SNDFTR **p)
 {
     unsigned char r = 0;
     unsigned char v;
@@ -1360,7 +1360,7 @@ long f_8C0A1820(long id, SNDFTR **p)
 }
 
 /* a voice's variant: one of two at random */
-long f_8C0A1894(long id, SNDFTR **p)
+long sound_variant_voice_of2(long id, SNDFTR **p)
 {
     unsigned char r = 0;
     unsigned char v;
@@ -1377,7 +1377,7 @@ long f_8C0A1894(long id, SNDFTR **p)
 }
 
 /* a voice's first variant */
-long f_8C0A1904(long id, SNDFTR **p)
+long voice_first(long id, SNDFTR **p)
 {
     unsigned char r = 0;
 
@@ -1386,28 +1386,28 @@ long f_8C0A1904(long id, SNDFTR **p)
     return id;
 }
 
-SNDFTR *f_8C0A3836(long id);               /* a fighter by its id */
+SNDFTR *rival_of(long id);               /* a fighter by its id */
 
 /* a sound of the fighter's owner */
-long f_8C0A1936(long id, SNDFTR **p)
+long sound_variant_owner(long id, SNDFTR **p)
 {
     unsigned char r = 2;
 
     id &= -4096;
     id |= r | 0x300;
-    *p = f_8C0A3836((*p)->l220);
+    *p = rival_of((*p)->id);
     return id;
 }
 
-unsigned char *f_8C0BC688(void);           /* the sound tables of the system, */
-unsigned char *f_8C0BC694(void);           /* the voices */
-unsigned char *f_8C0BC6D4(void);           /* and the stage */
+unsigned char *common_sound_table(void);           /* the sound tables of the system, */
+unsigned char *common_effect_table(void);           /* the voices */
+unsigned char *stage_sound_table(void);           /* and the stage */
 long sdShotPlay(long shot, char bank, char no, char vel);
 long sdShotSetDrctLev(long shot, long lev);
 
 /* play a sound of a table (6 bytes each: its number, then its level at 4) on a one-shot,
  * at full volume or at the effects' volume */
-void f_8C0A1990(unsigned long id, unsigned char n, unsigned char full)
+void sound_play_level(unsigned long id, unsigned char n, unsigned char full)
 {
     long unused;
     unsigned char *p;
@@ -1419,13 +1419,13 @@ void f_8C0A1990(unsigned long id, unsigned char n, unsigned char full)
 
     switch ((id >> 8) & 15) {
     case 0:
-        p = f_8C0BC688();
+        p = common_sound_table();
         break;
     case 1:
-        p = f_8C0BC694();
+        p = common_effect_table();
         break;
     case 4:
-        p = f_8C0BC6D4();
+        p = stage_sound_table();
         break;
     default:
         return;
@@ -1436,28 +1436,28 @@ void f_8C0A1990(unsigned long id, unsigned char n, unsigned char full)
     p += (unsigned char)id * 6;
     req = id;
     no = (p[1] << 8) + p[0];
-    sdShotPlay(g_8C27D3F0[n], 0, no, 0);
-    sdShotSetDrctLev(g_8C27D3F0[n], p[4] / 2 - 127);
+    sdShotPlay(g_shots[n], 0, no, 0);
+    sdShotSetDrctLev(g_shots[n], p[4] / 2 - 127);
     if (full) {
-        sdShotSetVol(g_8C27D3F0[n], 127, 0);
+        sdShotSetVol(g_shots[n], 127, 0);
     } else {
-        sdShotSetVol(g_8C27D3F0[n], g_8C3599A8.vol_b, 0);
+        sdShotSetVol(g_shots[n], g_sound_volumes.vol_b, 0);
     }
 }
 
 /* the system's two alternating sounds: the cursor */
-void f_8C0A1ADC(void)
+void sound_cursor(void)
 {
     g_8C12B324 &= 1;
-    f_8C0A1990(319, g_8C12B324 + 28, 0);
+    sound_play_level(319, g_8C12B324 + 28, 0);
     g_8C12B324++;
 }
 
 /* and the confirmation, at full volume */
-void f_8C0A1B00(void)
+void sound_confirm(void)
 {
     g_8C12B325 &= 1;
-    f_8C0A1990(318, g_8C12B325 + 30, 1);
+    sound_play_level(318, g_8C12B325 + 30, 1);
     g_8C12B325++;
 }
 
@@ -1465,43 +1465,43 @@ long ADXT_GetOutVol(long adxt);
 void ADXT_SetOutVol(long adxt, long vol);
 
 /* the task "SOUND_FADE": lower an ADX player's volume until it is silent, then free it */
-void f_8C0A1B30(TASK *t)
+void sound_fade_task(TASK *t)
 {
     long vol;
     long stat;
     SNDOWNER *o;
 
     o = t->work;
-    if ((stat = ADXT_GetStat(*g_8C27D580.adxt[o->n])) == 3) {
-        vol = ADXT_GetOutVol(*g_8C27D580.adxt[o->n]);
-        ADXT_SetOutVol(*g_8C27D580.adxt[o->n], vol - 5);
+    if ((stat = ADXT_GetStat(*g_adx.adxt[o->n])) == 3) {
+        vol = ADXT_GetOutVol(*g_adx.adxt[o->n]);
+        ADXT_SetOutVol(*g_adx.adxt[o->n], vol - 5);
         if (vol < -800) {
-            f_8C0A0648(*g_8C27D580.adxt[o->n]);
-            if (g_8C27D580.stat[o->n]->task != 0) {
-                f_8C079A54(g_8C27D580.stat[o->n]->task);
-                g_8C27D580.stat[o->n]->task = 0;
-                g_8C27D580.stat[o->n]->prio = 0;
+            adx_repair_or_stop(*g_adx.adxt[o->n]);
+            if (g_adx.stat[o->n]->task != 0) {
+                task_end(g_adx.stat[o->n]->task);
+                g_adx.stat[o->n]->task = 0;
+                g_adx.stat[o->n]->prio = 0;
             }
-            f_8C079A54(t);
+            task_end(t);
         }
     } else {
         o->cnt++;
         if (o->cnt > 60) {
-            f_8C0A0648(*g_8C27D580.adxt[o->n]);
-            if (g_8C27D580.stat[o->n]->task != 0) {
-                f_8C079A54(g_8C27D580.stat[o->n]->task);
-                g_8C27D580.stat[o->n]->task = 0;
-                g_8C27D580.stat[o->n]->prio = 0;
+            adx_repair_or_stop(*g_adx.adxt[o->n]);
+            if (g_adx.stat[o->n]->task != 0) {
+                task_end(g_adx.stat[o->n]->task);
+                g_adx.stat[o->n]->task = 0;
+                g_adx.stat[o->n]->prio = 0;
             }
-            f_8C079A54(t);
+            task_end(t);
         }
     }
 }
 
-TASK *f_8C079918(void (*func)(TASK *t), const char *name, long a, long b, long c);
+TASK *task_start(void (*func)(TASK *t), const char *name, long a, long b, long c);
 
 /* fade a sound out: a one-shot at once, an ADX player through its own task */
-void f_8C0A1CB0(unsigned char adx, unsigned char n)
+void sound_fade_out(unsigned char adx, unsigned char n)
 {
     TASK *t;
     SNDOWNER *o;
@@ -1509,17 +1509,17 @@ void f_8C0A1CB0(unsigned char adx, unsigned char n)
     switch (adx) {
     case 0:
         if (n < 32) {
-            sdShotSetVol(g_8C27D3F0[n], 0, 500);
-            if (g_8C27D480[n].task != 0) {
-                f_8C079A54(g_8C27D480[n].task);
-                g_8C27D480[n].task = 0;
-                g_8C27D480[n].prio = 0;
+            sdShotSetVol(g_shots[n], 0, 500);
+            if (g_shot_states[n].task != 0) {
+                task_end(g_shot_states[n].task);
+                g_shot_states[n].task = 0;
+                g_shot_states[n].prio = 0;
             }
         }
         break;
     case 1:
         if (n < 6) {
-            t = f_8C079918(f_8C0A1B30, "SOUND_FADE", 57, 36, 0);
+            t = task_start(sound_fade_task, "SOUND_FADE", 57, 36, 0);
             o = t->work;
             o->cnt = 0;
             o->n = n;
@@ -1529,35 +1529,35 @@ void f_8C0A1CB0(unsigned char adx, unsigned char n)
 }
 
 /* fade the music out */
-void f_8C0A1D8E(void)
+void music_fade_out(void)
 {
-    f_8C0A1CB0(1, 0);
+    sound_fade_out(1, 0);
 }
 
 /* one step of fading the music out: 1 once it is silent (or had stopped) and freed */
-long f_8C0A1DAC(void)
+long music_fade_step(void)
 {
     long vol;
     long stat;
 
-    if ((stat = ADXT_GetStat(*g_8C27D580.adxt[0])) == 3) {
-        vol = ADXT_GetOutVol(*g_8C27D580.adxt[0]);
-        ADXT_SetOutVol(*g_8C27D580.adxt[0], vol - 5);
+    if ((stat = ADXT_GetStat(*g_adx.adxt[0])) == 3) {
+        vol = ADXT_GetOutVol(*g_adx.adxt[0]);
+        ADXT_SetOutVol(*g_adx.adxt[0], vol - 5);
         if (vol < -800) {
-            f_8C0A0648(*g_8C27D580.adxt[0]);
-            if (g_8C27D580.stat[0]->task != 0) {
-                f_8C079A54(g_8C27D580.stat[0]->task);
-                g_8C27D580.stat[0]->task = 0;
-                g_8C27D580.stat[0]->prio = 0;
+            adx_repair_or_stop(*g_adx.adxt[0]);
+            if (g_adx.stat[0]->task != 0) {
+                task_end(g_adx.stat[0]->task);
+                g_adx.stat[0]->task = 0;
+                g_adx.stat[0]->prio = 0;
             }
             return 1;
         }
     } else {
-        f_8C0A0648(*g_8C27D580.adxt[0]);
-        if (g_8C27D580.stat[0]->task != 0) {
-            f_8C079A54(g_8C27D580.stat[0]->task);
-            g_8C27D580.stat[0]->task = 0;
-            g_8C27D580.stat[0]->prio = 0;
+        adx_repair_or_stop(*g_adx.adxt[0]);
+        if (g_adx.stat[0]->task != 0) {
+            task_end(g_adx.stat[0]->task);
+            g_adx.stat[0]->task = 0;
+            g_adx.stat[0]->prio = 0;
         }
         return 1;
     }
@@ -1570,7 +1570,7 @@ void ADXT_StartFname(long adxt, char *name);
 float log10f(float x);
 
 /* play a music of a table (6 bytes each: its ADX file's number, then its level at 4) */
-void f_8C0A1E8C(unsigned long id)
+void music_play(unsigned long id)
 {
     long unused;
     unsigned char *p;
@@ -1580,7 +1580,7 @@ void f_8C0A1E8C(unsigned long id)
     long vol;
     long fh;
 
-    if (f_8C0A0A84() && g_8C3599A8.b3) {
+    if (scene_has_own_music() && g_sound_volumes.b3) {
         return;
     }
     if (g_8C12B326) {
@@ -1588,13 +1588,13 @@ void f_8C0A1E8C(unsigned long id)
     }
     switch ((id >> 8) & 15) {
     case 0:
-        p = f_8C0BC688();
+        p = common_sound_table();
         break;
     case 1:
-        p = f_8C0BC694();
+        p = common_effect_table();
         break;
     case 4:
-        p = f_8C0BC6D4();
+        p = stage_sound_table();
         break;
     default:
         return;
@@ -1610,38 +1610,38 @@ void f_8C0A1E8C(unsigned long id)
         return;
     }
     gdFsClose(fh);
-    ADXT_StartFname(*g_8C27D580.adxt[0], name);
-    vol = log10f((float)(p[4] * (g_8C3599A8.vol_a + 144)) / 65025.0f) * 200.0f;
-    ADXT_SetOutVol(*g_8C27D580.adxt[0], vol);
+    ADXT_StartFname(*g_adx.adxt[0], name);
+    vol = log10f((float)(p[4] * (g_sound_volumes.vol_a + 144)) / 65025.0f) * 200.0f;
+    ADXT_SetOutVol(*g_adx.adxt[0], vol);
     g_8C12B326 = 1;
 }
 
 /* stop the music */
-void f_8C0A2038(void)
+void music_stop(void)
 {
-    f_8C0A0648(*g_8C27D580.adxt[0]);
+    adx_repair_or_stop(*g_adx.adxt[0]);
     g_8C12B326 = 0;
 }
 
 /* the sounds' variant pickers, by the sound's number (type 5) */
-extern long (*g_8C12B328[])(long id, SNDFTR **p);
+extern long (*g_sound_variants[])(long id, SNDFTR **p);
 
-SNDFTR *f_8C0A3806(long id);               /* the fighter behind an id */
-short f_8C0A3A18(long id);
-long f_8C0A377A(long id);
-void f_8C0C6338(long code, long a, ...);           /* send a message to the game */
-unsigned char *f_8C0BCA98(long act);  /* the sound tables of a fighter's voices, */
-unsigned char *f_8C0BCAD0(long act);  /* of its effects, */
-unsigned char *f_8C0BC714(void);           /* and of the demos */
-char *f_8C0BCB58(long act);       /* the sound banks of a fighter's voices, */
-char *f_8C0BCB90(long act);       /* of its effects, */
-char *f_8C0BC734(void);                    /* and of the demos */
-long f_8C09F0AC(char *p, unsigned char a, unsigned char b);
+SNDFTR *fighter_of(long id);               /* the fighter behind an id */
+short member_life(long id);
+long member_task_of(long id);
+void effect_code_start(long code, long a, ...);           /* send a message to the game */
+unsigned char *character_table72(long act);  /* the sound tables of a fighter's voices, */
+unsigned char *character_table76(long act);  /* of its effects, */
+unsigned char *demo_sound_table2(void);           /* and of the demos */
+char *character_table80(long act);       /* the sound banks of a fighter's voices, */
+char *character_table84(long act);       /* of its effects, */
+char *demo_sound_table4(void);                    /* and of the demos */
+long sound_bank_send_one(char *p, unsigned char a, unsigned char b);
 long sdShotResetPrm(long shot);
 
 /* play a sound: id is its table (bits 8-11), its number in the table (bits 0-7) and how it
  * behaves (the high bits); p is the fighter it belongs to. The slot it plays in, or -1 */
-char f_8C0A2060(unsigned long id, SNDFTR *p)
+char sound_play(unsigned long id, SNDFTR *p)
 {
     long i;
     SNDFTR *p2;
@@ -1669,57 +1669,57 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
     long fh;
     float pan;
 
-    if (f_8C0A0A84() && g_8C3599A8.b3) {
+    if (scene_has_own_music() && g_sound_volumes.b3) {
         return -1;
     }
     g_8C3599B8 = 0;
     p2 = p;
-    g_8C12B327 = 255;
-    PORT_ONLY(if (p) { id = port_sound(id, p->w234, *(unsigned short *)((char *)p + 628)); if (id == (unsigned long)-1) { return -1; } })
+    g_stage_sound_region = 255;
+    PORT_ONLY(if (p) { id = port_sound(id, p->chr, *(unsigned short *)((char *)p + 628)); if (id == (unsigned long)-1) { return -1; } })
     if (((id >> 8) & 15) == 5) {
         x16 = id;
-        id = g_8C12B328[(unsigned char)x16](x16, &p2);
+        id = g_sound_variants[(unsigned char)x16](x16, &p2);
         if (id == -1) {
             return -1;
         }
     }
     switch ((id >> 8) & 15) {
     case 0:
-        tbl = f_8C0BC688();
+        tbl = common_sound_table();
         break;
     case 1:
-        tbl = f_8C0BC694();
+        tbl = common_effect_table();
         break;
     case 2:
-        if (p2->l220 & 0x01E08000) {
-            q = f_8C0A3806(p2->l220);
-            act = q->w234;
+        if (p2->id & 0x01E08000) {
+            q = fighter_of(p2->id);
+            act = q->chr;
         } else {
-            act = p2->w234;
+            act = p2->chr;
         }
-        tbl = f_8C0BCA98(act);
+        tbl = character_table72(act);
         if ((unsigned char)id == 255) {
             id &= 0xFF0FFF00;
             id |= 47;
-        } else if (f_8C0A3A18(p2->l220) < 0 && (p2->l1172 & 1)) {
+        } else if (member_life(p2->id) < 0 && (p2->flags2 & 1)) {
             return -1;
         }
         break;
     case 3:
-        if (p2->l220 & 0x01E08000) {
-            q = f_8C0A3806(p2->l220);
-            act = q->w234;
+        if (p2->id & 0x01E08000) {
+            q = fighter_of(p2->id);
+            act = q->chr;
         } else {
-            act = p2->w234;
+            act = p2->chr;
         }
-        tbl = f_8C0BCAD0(act);
+        tbl = character_table76(act);
         break;
     case 4:
-        tbl = f_8C0BC6D4();
+        tbl = stage_sound_table();
         break;
     case 6:
     case 7:
-        tbl = f_8C0BC714();
+        tbl = demo_sound_table2();
         break;
     default:
         return -1;
@@ -1731,7 +1731,7 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
     req = id;
     no = (tbl[1] << 8) + tbl[0];
     if (((id >> 8) & 15) == 6) {
-        if ((stage = f_8C0A0B28(no)) != 0) {
+        if ((stage = stage_sound_is_own(no)) != 0) {
             owner = p;
         }
     }
@@ -1744,10 +1744,10 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
             id &= 0xF7FFFFFF;
             p2->b1436 |= 2;
             p2->l1444 = id;
-            if (p2->l1500) {
-                f_8C0C6338(4356, p2->l1500, (unsigned short)id >> 16, (unsigned short)id);
+            if (p2->own_task) {
+                effect_code_start(4356, p2->own_task, (unsigned short)id >> 16, (unsigned short)id);
             } else {
-                f_8C0C6338(4356, f_8C0A377A(p2->l220), (unsigned short)id >> 16, (unsigned short)id);
+                effect_code_start(4356, member_task_of(p2->id), (unsigned short)id >> 16, (unsigned short)id);
             }
             return -1;
         }
@@ -1756,10 +1756,10 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
         }
         if (req & 0x02000000) {
             id &= 0xFDFFFFFF;
-            if (p2->l1500) {
-                f_8C0C6338(4359, p2->l1500, (unsigned short)id >> 16, (unsigned short)id);
+            if (p2->own_task) {
+                effect_code_start(4359, p2->own_task, (unsigned short)id >> 16, (unsigned short)id);
             } else {
-                f_8C0C6338(4359, f_8C0A377A(p2->l220), (unsigned short)id >> 16, (unsigned short)id);
+                effect_code_start(4359, member_task_of(p2->id), (unsigned short)id >> 16, (unsigned short)id);
             }
             return -1;
         }
@@ -1807,7 +1807,7 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
                 slot = 31;
             }
             if (slot == 31) {
-                slot = f_8C0A04A8(2, 6, tbl[3]);
+                slot = adx_find_free(2, 6, tbl[3]);
             }
         }
         if (slot == 255) {
@@ -1842,7 +1842,7 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
             lo += slot;
             hi = lo;
         }
-        slot = f_8C0A0576(lo, hi + 1, tbl[3]);
+        slot = shot_find_free(lo, hi + 1, tbl[3]);
         if (slot != 255) {
             b100 = 1;
             b99 = no;
@@ -1877,7 +1877,7 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
             lo += slot;
             hi = lo;
         }
-        slot = f_8C0A0576(lo, hi + 1, tbl[3]);
+        slot = shot_find_free(lo, hi + 1, tbl[3]);
         if (slot != 255) {
             b100 = 0;
             b99 = no;
@@ -1886,25 +1886,25 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
         }
         break;
     case 3:
-        lo = ((p2->l220 & 12) >> 2) * 3 + 8;
-        hi = ((p2->l220 & 12) >> 2) * 3 + 8;
+        lo = ((p2->id & 12) >> 2) * 3 + 8;
+        hi = ((p2->id & 12) >> 2) * 3 + 8;
         slot = tbl[5] & 31;
         switch ((tbl[5] >> 5) & 7) {
         case 0:
-            lo += (p2->l220 & 48) >> 4;
-            hi += (p2->l220 & 48) >> 4;
+            lo += (p2->id & 48) >> 4;
+            hi += (p2->id & 48) >> 4;
             break;
         case 1:
-            lo += (p2->l220 & 48) >> 4;
-            hi += (p2->l220 & 48) >> 4;
+            lo += (p2->id & 48) >> 4;
+            hi += (p2->id & 48) >> 4;
             break;
         case 2:
-            lo += (p2->l220 & 48) >> 4;
-            hi += (p2->l220 & 48) >> 4;
+            lo += (p2->id & 48) >> 4;
+            hi += (p2->id & 48) >> 4;
             break;
         default:
-            lo += (p2->l220 & 48) >> 4;
-            hi += (p2->l220 & 48) >> 4;
+            lo += (p2->id & 48) >> 4;
+            hi += (p2->id & 48) >> 4;
             break;
         }
         if (slot != 31) {
@@ -1914,13 +1914,13 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
             lo += slot;
             hi = lo;
         }
-        slot = f_8C0A0576(lo, hi + 1, tbl[3]);
+        slot = shot_find_free(lo, hi + 1, tbl[3]);
         if (slot != 255) {
             if ((b100 = slot + 2) > 16) {
                 return -1;
             }
             b99 = 0;
-            if (!f_8C09F0AC(f_8C0BCB58(act), no, b100)) {
+            if (!sound_bank_send_one(character_table80(act), no, b100)) {
                 return -1;
             }
         } else {
@@ -1928,8 +1928,8 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
         }
         break;
     case 4:
-        lo = ((p2->l220 & 12) >> 2) << 2;
-        hi = ((p2->l220 & 12) >> 2) << 2;
+        lo = ((p2->id & 12) >> 2) << 2;
+        hi = ((p2->id & 12) >> 2) << 2;
         slot = tbl[5] & 31;
         switch ((tbl[5] >> 5) & 7) {
         case 0:
@@ -1952,13 +1952,13 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
             lo += slot;
             hi = lo;
         }
-        slot = f_8C0A0576(lo, hi + 1, tbl[3]);
+        slot = shot_find_free(lo, hi + 1, tbl[3]);
         if (slot != 255) {
             if ((b100 = slot + 2) > 16) {
                 return -1;
             }
             b99 = 0;
-            if (!f_8C09F0AC(f_8C0BCB90(act), no, b100)) {
+            if (!sound_bank_send_one(character_table84(act), no, b100)) {
                 return -1;
             }
         } else {
@@ -1990,13 +1990,13 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
             lo += slot;
             hi = lo;
         }
-        slot = f_8C0A0576(lo, hi + 1, tbl[3]);
+        slot = shot_find_free(lo, hi + 1, tbl[3]);
         if (slot != 255) {
             if ((b100 = slot + 2) > 16) {
                 return -1;
             }
             b99 = 0;
-            if (!f_8C09F0AC(f_8C0BC734(), no, b100)) {
+            if (!sound_bank_send_one(demo_sound_table4(), no, b100)) {
                 return -1;
             }
         } else {
@@ -2007,35 +2007,35 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
         return -1;
     }
     if (isadx) {
-        if (g_8C27D580.stat[slot]->task != 0) {
-            f_8C0A0648(*g_8C27D580.adxt[slot]);
-            f_8C079A54(g_8C27D580.stat[slot]->task);
-            g_8C27D580.stat[slot]->task = 0;
-            g_8C27D580.stat[slot]->prio = 0;
+        if (g_adx.stat[slot]->task != 0) {
+            adx_repair_or_stop(*g_adx.adxt[slot]);
+            task_end(g_adx.stat[slot]->task);
+            g_adx.stat[slot]->task = 0;
+            g_adx.stat[slot]->prio = 0;
         }
         if ((fh = gdFsOpen(name, 0)) == 0) {
             return -1;
         }
         gdFsClose(fh);
-        ADXT_StartFname(*g_8C27D580.adxt[slot], name);
+        ADXT_StartFname(*g_adx.adxt[slot], name);
         if (slot) {
-            vol = log10f((float)(tbl[4] * (g_8C3599A8.vol_b + 144)) / 65025.0f) * 200.0f;
+            vol = log10f((float)(tbl[4] * (g_sound_volumes.vol_b + 144)) / 65025.0f) * 200.0f;
         } else {
-            vol = log10f((float)(tbl[4] * (g_8C3599A8.vol_a + 144)) / 65025.0f) * 200.0f;
+            vol = log10f((float)(tbl[4] * (g_sound_volumes.vol_a + 144)) / 65025.0f) * 200.0f;
         }
-        ADXT_SetOutVol(*g_8C27D580.adxt[slot], vol);
-        g_8C27D580.stat[slot]->task = f_8C079918(f_8C0A0ED4, "SOUND", 57, 36, 0);
-        if (g_8C27D580.stat[slot]->task != 0) {
-            g_8C27D580.stat[slot]->prio = tbl[3];
-            o = g_8C27D580.stat[slot]->task->work;
+        ADXT_SetOutVol(*g_adx.adxt[slot], vol);
+        g_adx.stat[slot]->task = task_start(sound_task, "SOUND", 57, 36, 0);
+        if (g_adx.stat[slot]->task != 0) {
+            g_adx.stat[slot]->prio = tbl[3];
+            o = g_adx.stat[slot]->task->work;
             if (o != 0) {
                 o->obj = p2;
                 o->adx = isadx;
                 o->n = slot;
                 o->flags = 2;
                 o->flags2 = req;
-                o->region0 = g_8C12B327;
-                o->region = g_8C12B327;
+                o->region0 = g_stage_sound_region;
+                o->region = g_stage_sound_region;
                 o->kind = stage;
                 o->level = tbl[4];
                 o->x28 = g_8C3599B8;
@@ -2043,71 +2043,71 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
                 o->stopped = 0;
                 if (p2 != 0) {
                     if (req & 0x20000000) {
-                        o->w20 = p2->w236;
+                        o->w20 = p2->action;
                     }
                     if (req & 0x40000000) {
-                        o->w20 = p2->w236;
+                        o->w20 = p2->action;
                     }
                 }
             }
         } else {
-            f_8C0A0648(*g_8C27D580.adxt[slot]);
+            adx_repair_or_stop(*g_adx.adxt[slot]);
         }
     } else {
-        if (g_8C27D480[slot].task != 0) {
-            sdShotStop(g_8C27D3F0[slot]);
-            sdShotResetPrm(g_8C27D3F0[slot]);
-            sdShotSetDrctLev(g_8C27D3F0[slot], 0);
+        if (g_shot_states[slot].task != 0) {
+            sdShotStop(g_shots[slot]);
+            sdShotResetPrm(g_shots[slot]);
+            sdShotSetDrctLev(g_shots[slot], 0);
             sdSysHostCmdBufFlush(2);
-            f_8C079A54(g_8C27D480[slot].task);
-            g_8C27D480[slot].task = 0;
-            g_8C27D480[slot].prio = 0;
+            task_end(g_shot_states[slot].task);
+            g_shot_states[slot].task = 0;
+            g_shot_states[slot].prio = 0;
         }
-        sdShotPlay(g_8C27D3F0[slot], b100, b99, 0);
-        sdShotSetPan(g_8C27D3F0[slot], 0, 0);
+        sdShotPlay(g_shots[slot], b100, b99, 0);
+        sdShotSetPan(g_shots[slot], 0, 0);
         switch (stage) {
         case 1:
             if (p2 != 0) {
-                pan = f_8C0A0DD6(p2);
-                sdShotSetDrctLev(g_8C27D3F0[slot], tbl[4] / 2 - 127);
+                pan = pan_of(p2);
+                sdShotSetDrctLev(g_shots[slot], tbl[4] / 2 - 127);
                 if (req & 0x40000000) {
-                    f_8C0A0E28(pan, slot);
+                    shot_pan(pan, slot);
                 }
                 if (req & 0x20000000) {
-                    pan = f_8C0A0E9C(pan);
+                    pan = pan_volume(pan);
                     if (pan) {
-                        sdShotSetVol(g_8C27D3F0[slot], (long)((g_8C3599A8.vol_b + 128) * pan) - 128, 0);
+                        sdShotSetVol(g_shots[slot], (long)((g_sound_volumes.vol_b + 128) * pan) - 128, 0);
                     } else {
-                        sdShotSetVol(g_8C27D3F0[slot], -128, 0);
+                        sdShotSetVol(g_shots[slot], -128, 0);
                     }
                 } else {
-                    sdShotSetVol(g_8C27D3F0[slot], g_8C3599A8.vol_b, 0);
+                    sdShotSetVol(g_shots[slot], g_sound_volumes.vol_b, 0);
                 }
             } else {
-                sdShotSetDrctLev(g_8C27D3F0[slot], tbl[4] / 2 - 127);
-                sdShotSetVol(g_8C27D3F0[slot], g_8C3599A8.vol_b, 0);
+                sdShotSetDrctLev(g_shots[slot], tbl[4] / 2 - 127);
+                sdShotSetVol(g_shots[slot], g_sound_volumes.vol_b, 0);
             }
             break;
         default:
-            sdShotSetDrctLev(g_8C27D3F0[slot], tbl[4] / 2 - 127);
-            sdShotSetVol(g_8C27D3F0[slot], g_8C3599A8.vol_b, 0);
+            sdShotSetDrctLev(g_shots[slot], tbl[4] / 2 - 127);
+            sdShotSetVol(g_shots[slot], g_sound_volumes.vol_b, 0);
             break;
         }
-        if (!(g_8C369E10.flags & 16)) {
-            sdShotSetPan(g_8C27D3F0[slot], -127, 0);
+        if (!(g_game_settings.flags & 16)) {
+            sdShotSetPan(g_shots[slot], -127, 0);
         }
-        g_8C27D480[slot].task = f_8C079918(f_8C0A0ED4, "SOUND", 57, 36, 0);
-        if (g_8C27D480[slot].task != 0) {
-            g_8C27D480[slot].prio = tbl[3];
-            o = g_8C27D480[slot].task->work;
+        g_shot_states[slot].task = task_start(sound_task, "SOUND", 57, 36, 0);
+        if (g_shot_states[slot].task != 0) {
+            g_shot_states[slot].prio = tbl[3];
+            o = g_shot_states[slot].task->work;
             if (o != 0) {
                 o->obj = p2;
                 o->adx = isadx;
                 o->n = slot;
                 o->flags = 2;
                 o->flags2 = req;
-                o->region0 = g_8C12B327;
-                o->region = g_8C12B327;
+                o->region0 = g_stage_sound_region;
+                o->region = g_stage_sound_region;
                 o->kind = stage;
                 o->level = tbl[4];
                 o->x28 = g_8C3599B8;
@@ -2125,17 +2125,17 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
                         break;
                     default:
                         if (req & 0x20000000) {
-                            o->w20 = p2->w236;
+                            o->w20 = p2->action;
                         }
                         if (req & 0x40000000) {
-                            o->w20 = p2->w236;
+                            o->w20 = p2->action;
                         }
                         break;
                     }
                 }
             }
         } else {
-            sdShotStop(g_8C27D3F0[slot]);
+            sdShotStop(g_shots[slot]);
         }
     }
     return slot;
@@ -2145,14 +2145,14 @@ char f_8C0A2060(unsigned long id, SNDFTR *p)
 char g_8C12B324 = 0;
 char g_8C12B325 = 0;
 char g_8C12B326 = 0;
-unsigned char g_8C12B327 = 255;
-long (*g_8C12B328[32])(long id, SNDFTR **p) = {
-    f_8C0A1334, f_8C0A13B4, f_8C0A143A, f_8C0A143A,
-    f_8C0A143A, f_8C0A14A0, f_8C0A1548, f_8C0A1548,
-    f_8C0A1602, f_8C0A16AA, f_8C0A1820, f_8C0A1894,
-    f_8C0A17D4, f_8C0A1936, f_8C0A1904, f_8C0A1904,
-    f_8C0A1904, f_8C0A1904, f_8C0A1904, f_8C0A1904,
-    f_8C0A1904, f_8C0A1904, f_8C0A1904, f_8C0A1904,
-    f_8C0A1904, f_8C0A1904, f_8C0A1904, f_8C0A1904,
-    f_8C0A1904, f_8C0A1904, f_8C0A1904, f_8C0A1904
+unsigned char g_stage_sound_region = 255;
+long (*g_sound_variants[32])(long id, SNDFTR **p) = {
+    sound_variant_random, sound_variant_random2, sound_variant_by_sound, sound_variant_by_sound,
+    sound_variant_by_sound, sound_variant_by_state, sound_variant_by_region, sound_variant_by_region,
+    sound_variant_voice_region, sound_variant_stage, sound_variant_voice_of4, sound_variant_voice_of2,
+    sound_variant_hit_voice, sound_variant_owner, voice_first, voice_first,
+    voice_first, voice_first, voice_first, voice_first,
+    voice_first, voice_first, voice_first, voice_first,
+    voice_first, voice_first, voice_first, voice_first,
+    voice_first, voice_first, voice_first, voice_first
 };

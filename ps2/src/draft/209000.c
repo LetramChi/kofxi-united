@@ -27,99 +27,99 @@ typedef struct {
     u8 t[1];
 } G_2094C0;
 
-extern G_2094C0 *D_01C09BF8;
+extern G_2094C0 *g_colorset;
 extern s16 D_009BF242[][512];
-extern u16 D_01DFBE90;
-extern u16 D_01DFBE92;
+extern u16 g_task_count;
+extern u16 g_task_count2;
 extern u16 pads[][6];
-extern u8 D_009E9480;
+extern u8 g_active_pad;
 extern u8 D_01C09C00[];
 extern u8 D_01C09C10[];
 extern u8 D_01C09C20[];
 
-extern s32 func_0012A0F8(s8 *);
-extern s32 func_00209CC0(s8 *, s8 *);
-extern u8 func_00342AF0(s32, s32, u16);
-extern u8 func_00342B80(s32, s32, u16);
-extern void func_0014E3F0(s32, s32);
-extern void func_00156350(s32, s32);
-extern void func_001A47C0(s32);
-extern void func_002041D0(s32);
-extern void func_00205250(void);
-extern void func_002054B0(void);
-extern void func_00205510(void);
-extern void func_00205650(void);
-extern void func_00205800(s32, s32);
-extern void func_00208CF0(void);
-extern void func_002094C0(void);
-extern void func_00209830(void);
-extern void func_00209840(void);
-extern void func_00209870(u8 *, u8 *);
-extern void func_00209950(void);
-extern void func_002099E0(void (*)(void), s32);
-extern void func_00209A40(void);
-extern void func_00209E60(void);
-extern void func_00209E80();
-extern void func_00209F00(void);
-extern void func_00209F40(void);
-extern void func_0020A330();
-extern void func_0020A3C0(void);
-extern void func_0020A400(void);
+extern s32 game_strlen(s8 *);
+extern s32 text_find(s8 *, s8 *);
+extern u8 menu_cursor_up_down_wrap(s32, s32, u16);
+extern u8 menu_cursor_left_right_wrap(s32, s32, u16);
+extern void sound_play(s32, s32);
+extern void task_set_with_next(s32, s32);
+extern void network_picture_load(s32);
+extern void colorset_buttons_reset(s32);
+extern void colorset_color_to_screen(void);
+extern void colorset_chosen_color_mark(void);
+extern void colorset_rgb_edit(void);
+extern void colorset_rgb_edit_all(void);
+extern void colorset_color_restore(s32, s32);
+extern void colorset_edit(void);
+extern void colorset_slider_edit(void);
+extern void network_message_draw(void);
+extern void network_message_draw_wait(void);
+extern void network_id_password_parse(u8 *, u8 *);
+extern void network_login_start(void);
+extern void network_draw_task_set(void (*)(void), s32);
+extern void network_login_wait(void);
+extern void network_error_after_logout(void);
+extern void network_error_message();
+extern void network_error_message_wait(void);
+extern void network_error_button_wait(void);
+extern void network_logout_end();
+extern void menu_layer_message_ask(void);
+extern void menu_layer_please_wait_ask(void);
 extern void func_0021EC38(s32, s32, s32, s32, s32);
 extern void func_00225EF8(s32);
 extern void task_set(void (*)(void));
 extern void task_set_next(void (*)(void));
 
 /* 0x2094C0 */
-void func_002094C0(void) {
+void colorset_slider_edit(void) {
     u8 old;
     u16 k;
-    D_01C09BF8->v = 0;
-    D_01C09BF8->v = pads[D_009E9480][0] & 0x800;
-    func_002054B0();
-    old = D_01C09BF8->sel;
-    D_01C09BF8->sel = func_00342AF0(3, old, pads[D_009E9480][3]);
-    if (old == D_01C09BF8->sel && func_00342B80(3, 1, pads[D_009E9480][3]) != 1) {
-        if (D_01C09BF8->v) {
-            func_00205650();
+    g_colorset->v = 0;
+    g_colorset->v = pads[g_active_pad][0] & 0x800;
+    colorset_chosen_color_mark();
+    old = g_colorset->sel;
+    g_colorset->sel = menu_cursor_up_down_wrap(3, old, pads[g_active_pad][3]);
+    if (old == g_colorset->sel && menu_cursor_left_right_wrap(3, 1, pads[g_active_pad][3]) != 1) {
+        if (g_colorset->v) {
+            colorset_rgb_edit_all();
         } else {
-            func_00205510();
+            colorset_rgb_edit();
         }
     }
-    k = pads[D_009E9480][1];
+    k = pads[g_active_pad][1];
     if (k & 0x2000) {
-        func_0014E3F0(0x126, 0);
-        func_002041D0(1);
-        task_set(func_00208CF0);
+        sound_play(0x126, 0);
+        colorset_buttons_reset(1);
+        task_set(colorset_edit);
     } else if (k & 0x4000) {
-        func_0014E3F0(0x13E, 0);
-        D_009BF242[D_01C09BF8->pg][D_01C09BF8->a64 + D_01C09BF8->k20 * 256 +
-                                   D_01C09BF8->t[D_01C09BF8->a65 + D_01C09BF8->pg * 16] * 16] = D_01C09BF8->u6C;
-        func_00205250();
-        func_002054B0();
-        func_002041D0(1);
-        task_set(func_00208CF0);
+        sound_play(0x13E, 0);
+        D_009BF242[g_colorset->pg][g_colorset->a64 + g_colorset->k20 * 256 +
+                                   g_colorset->t[g_colorset->a65 + g_colorset->pg * 16] * 16] = g_colorset->u6C;
+        colorset_color_to_screen();
+        colorset_chosen_color_mark();
+        colorset_buttons_reset(1);
+        task_set(colorset_edit);
     }
-    if (pads[D_009E9480][1] & 1) {
-        func_00205800(D_01C09BF8->a65, D_01C09BF8->a64 + 1);
-        func_0014E3F0(0x126, 0);
-        func_00205250();
+    if (pads[g_active_pad][1] & 1) {
+        colorset_color_restore(g_colorset->a65, g_colorset->a64 + 1);
+        sound_play(0x126, 0);
+        colorset_color_to_screen();
     }
 }
 
 /* 0x209830 */
-void func_00209830(void) {
-    func_0020A3C0();
+void network_message_draw(void) {
+    menu_layer_message_ask();
 }
 
 /* 0x209840 */
-void func_00209840(void) {
-    func_0020A3C0();
-    func_0020A400();
+void network_message_draw_wait(void) {
+    menu_layer_message_ask();
+    menu_layer_please_wait_ask();
 }
 
 /* 0x209870 */
-void func_00209870(u8 *a, u8 *b) {
+void network_id_password_parse(u8 *a, u8 *b) {
     u8 *s = D_01C09C20;
     while (*s != '\n') {
         s++;
@@ -141,18 +141,18 @@ void func_00209870(u8 *a, u8 *b) {
 }
 
 /* 0x209950 */
-void func_00209950(void) {
+void network_login_start(void) {
     func_00225EF8(0);
     func_0021EC38(0, 0x24, 0, 0, 0);
-    func_00209870(D_01C09C10, D_01C09C00);
-    func_001A47C0(0);
-    func_002099E0(func_00209830, 1);
-    D_01DFBE90 = 4;
-    task_set_next(func_00209A40);
+    network_id_password_parse(D_01C09C10, D_01C09C00);
+    network_picture_load(0);
+    network_draw_task_set(network_message_draw, 1);
+    g_task_count = 4;
+    task_set_next(network_login_wait);
 }
 
 /* 0x209CC0 */
-s32 func_00209CC0(s8 *arg0, s8 *arg1) {
+s32 text_find(s8 *arg0, s8 *arg1) {
     s32 temp_v0;
     s32 var_a2;
     s8 *var_s1;
@@ -160,7 +160,7 @@ s32 func_00209CC0(s8 *arg0, s8 *arg1) {
     s8 var_v1;
 
     var_s1 = arg0;
-    temp_v0 = func_0012A0F8(arg1);
+    temp_v0 = game_strlen(arg1);
     var_v1 = *var_s1;
     if (var_v1 != 0) {
     loop_2:
@@ -194,14 +194,14 @@ block_10:
 }
 
 /* 0x209E60 */
-void func_00209E60(void) {
-    func_00156350((s32)func_0020A330, (s32)func_00209E80);
+void network_error_after_logout(void) {
+    task_set_with_next((s32)network_logout_end, (s32)network_error_message);
 }
 
 /* 0x209F00 */
-void func_00209F00(void) {
-    (*(volatile u16 *)(s32)&D_01DFBE92)--;
-    if (*(volatile u16 *)(s32)&D_01DFBE92 == 0) {
-        task_set_next(func_00209F40);
+void network_error_message_wait(void) {
+    (*(volatile u16 *)(s32)&g_task_count2)--;
+    if (*(volatile u16 *)(s32)&g_task_count2 == 0) {
+        task_set_next(network_error_button_wait);
     }
 }

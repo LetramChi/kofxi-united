@@ -52,24 +52,24 @@ typedef struct {
 
 /* what this file reads of a fighter */
 typedef struct {
-    short w0;                   /* 0: x */
-    short w2;                   /* 2: y */
+    short x;                    /* 0: x */
+    short y;                    /* 2: y */
     char unk4[60];
-    long l64;                   /* 64: pushed in x */
-    long l68;                   /* 68: in y */
+    long push_x;                /* 64: pushed in x */
+    long push_y;                /* 68: in y */
     char unk72[68];
-    unsigned char b140;         /* 140: flips */
+    unsigned char flips;        /* 140: flips */
     char unk141[3];
-    float f144;                 /* 144: scale x */
-    float f148;                 /* 148: scale y */
+    float scale_x;              /* 144: scale x */
+    float scale_y;              /* 148: scale y */
     char unk152[68];
-    unsigned long l220;         /* 220: the player */
+    unsigned long id;           /* 220: the player */
     char unk224[10];
-    unsigned short w234;        /* 234: the character */
-    unsigned short w236;        /* 236 */
-    unsigned short w238;        /* 238 */
+    unsigned short chr;         /* 234: the character */
+    unsigned short action;      /* 236 */
+    unsigned short last_action; /* 238 */
     char unk240[276];
-    unsigned char b516;         /* 516 */
+    unsigned char doing;        /* 516 */
     char unk517[111];
     unsigned short w628;        /* 628: the action */
     char unk630[15];
@@ -98,7 +98,7 @@ typedef struct {
     short x0;
     short x1;
 } CAMERA;
-extern CAMERA g_8C27CAA8;
+extern CAMERA g_camera;
 
 /* a value shown next to a fighter */
 typedef struct {
@@ -122,32 +122,32 @@ typedef struct {
     unsigned char b25;
     char pad26[2];
 } QUEUED;
-extern long g_8C35A398;
+extern long g_file_slots;
 
-void f_8C0B9538(long x, long y, WATCH *w, long n);
+void debug_print_names(long x, long y, WATCH *w, long n);
 void njPrintColor(unsigned long c);
 void njPrint(long loc, const char *fmt, ...);
-char f_8C0A9D9C(long a, long b);
-void f_8C0AA340(void *a, long *b, long *c);
+char file_slots_status(long a, long b);
+void file_load(void *a, long *b, long *c);
 void njSetPaletteMode(long m);
 void njSetPaletteData(long a, long n, long d);
-void f_8C0BEB70(long *p);
-void f_8C0A9CB8(void);
-long f_8C0C8662(void);
+void free_and_clear(long *p);
+void file_slots_clear(void);
+long fixed_font_load(void);
 void syMemSet(void *d, long v, long n);
 void syFree(void *p);
-unsigned char f_8C0924B4(void);
-void f_8C092788(void);
-void f_8C0BE982(short n);
+unsigned char texture_queue_run(void);
+void texture_queue2_run(void);
+void character_pixels_free(short n);
 unsigned long njCalcTexture(long f);
 void njSetTexture(void *tl);
 void njSetTextureNum(unsigned long n);
 long nuLoadTextureReq(void *tl);
 void nuReLoadTextureNum(unsigned long n, long a, long b, long c);
 void njReLoadTexturePartNum(unsigned long n, long a, long b, long c);
-float f_8C095064(void);
+float frame_time_ms(void);
 void njReadTexturePartNum(unsigned long n, long a, long b, long c);
-void f_8C0950EE();
+void halt();
 
 /* a part of a texture to read back */
 typedef struct {
@@ -222,10 +222,10 @@ void njExecuteFade(float f);
 void njFadeEnable(void);
 void njFadeDisable(void);
 void njTextureFilterMode(long m);
-extern unsigned char g_8C27D388;
-extern float g_8C27D38C;
-extern short g_8C27CAB8;
-extern short g_8C27CAB4;
+extern unsigned char g_fade_flags;
+extern float g_fade_level;
+extern short g_view_left;
+extern short g_view_top;
 typedef struct { float x; float y; float z; } NJS_POINT3;
 typedef struct { float x; float y; } NJS_POINT2;
 void njDrawTexture3DHEx(CORNER *v, long n, long a);
@@ -237,10 +237,10 @@ void njDrawLine3DExSetStrip(NJS_POINT3 *p, long n);
 void njDrawLine2DExSetList(NJS_POINT2 *p, float z, long n);
 void njDrawLine2DExSetStrip(NJS_POINT2 *p, float z, long n);
 void njDrawPolygon3DEx(PVTX *v, long n, long a);
-void f_8C0E1D52(long a, float s, float x, float y, float z, float w, long k);
-void f_8C092FE0(TEXUSER *p);
-void f_8C093054(TEXUSER *p);
-void f_8C0932D8(CORNER *v, long n, long a, long b);
+void draw_disc(long a, float s, float x, float y, float z, float w, long k);
+void draw_round_shape(TEXUSER *p);
+void draw_tiled_shape(TEXUSER *p);
+void draw_textured(CORNER *v, long n, long a, long b);
 #define njAbs(n) ((float)fabsf((float)(n)))
 typedef struct {
     TEXUSER *l0;
@@ -248,7 +248,7 @@ typedef struct {
     char pad6[2];
 } TEXENT;
 
-WATCH g_8C12AFF4[5] = {
+WATCH g_debug_state_watch[5] = {
     { 0xFFC0C0C0, "CHAR", 4, { 0 }, 0 },
     { 0xFFC0C0C0, "ACT ", 4, { 0 }, 0 },
     { 0xFFC0C0C0, "COND", 4, { 0 }, 0 },
@@ -256,41 +256,41 @@ WATCH g_8C12AFF4[5] = {
     { 0xFFC0C0C0, "DCND", 4, { 0 }, 0 },
 };
 
-char g_8C12B080 = 0;                /* draw with depth */
+char g_draw_with_depth = 0;                /* draw with depth */
 NJS_TEXNAME g_8C12B084[1] = {       /* the debug print's font */
     { "BaseFont.pvr", 0x800000, 0 },
 };
 NJS_TEXLIST g_8C12B090 = { g_8C12B084, 1 };
-long g_8C12B098 = 0;                /* the palette being loaded */
-long g_8C12B09C = 0;
+long g_debug_palette = 0;                /* the palette being loaded */
+long g_character_effects_step = 0;
 long g_8C12B0A0 = 0;
-long g_8C12B0A4 = -1;               /* the second texture queue's place */
-long g_8C12B0A8 = -1;
+long g_texture_queue_at = -1;               /* the second texture queue's place */
+long g_texture_request = -1;
 long g_8C12B0AC = 0;
 
-extern unsigned long g_8C35AB38[];  /* drawing flags */
+extern unsigned long g_debug_bits[];  /* drawing flags */
 extern unsigned long g_8C12ABEC[];  /* the colour of each kind of box */
-float f_8C08D452(void);
-void f_8C093654(float w, unsigned long col, long a, float *pts, float z, long n);
-void f_8C0934AE(float w, unsigned long col, long a, float *pts, float z, long n);
-void f_8C0937F8(PVTX *v, long n, long a);
+float depth_front(void);
+void draw_line_strip(float w, unsigned long col, long a, float *pts, float z, long n);
+void draw_lines(float w, unsigned long col, long a, float *pts, float z, long n);
+void draw_flat(PVTX *v, long n, long a);
 
 /* the file's variables, in the order they have in RAM (8C25B250-8C27CA80) */
-unsigned short g_8C25B250;
-TEXENT g_8C25B254[256];
-unsigned short g_8C25BA54;
-unsigned short g_8C25BA56;              /* how many are queued */
-unsigned short g_8C25BA58;
-QUEUED g_8C25BA5C[4096];
-PEND g_8C277A5C[1024];
+unsigned short g_texture_reads_count;
+TEXENT g_texture_users[256];
+unsigned short g_texture_users_count;
+unsigned short g_texture_queue_count;              /* how many are queued */
+unsigned short g_texture_queue2_count;
+QUEUED g_texture_queue[4096];
+PEND g_texture_reads[1024];
 unsigned short g_8C27CA5C;              /* how many were queued last frame */
 unsigned short g_8C27CA5E;
-QUEUED g_8C27CA60[1];                   /* the second queue */
+QUEUED g_texture_queue2[1];                   /* the second queue */
 unsigned long g_8C27CA7C;               /* texture memory in use */
 
 /* draw a fighter's boxes, a cross where it is and where it was pushed from, arrows for the
  * way it faces, and the frames of its parts in its player's colour */
-void f_8C090758(OBJ *o, float f)
+void debug_draw_boxes(OBJ *o, float f)
 {
     float pts[10];
     short x;
@@ -308,96 +308,96 @@ void f_8C090758(OBJ *o, float f)
     short dx;
     short dy;
 
-    if (g_8C35AB38[0] & 2048) {
-        x = o->w0;
-        y = o->w2;
+    if (g_debug_bits[0] & 2048) {
+        x = o->x;
+        y = o->y;
         for (i = 0; i < 4; i++) {
             if (o->b645 & (1 << i)) {
-                if (o->b140 & 2) {
-                    bx = x + o->h[i].w0 * o->f144;
+                if (o->flips & 2) {
+                    bx = x + o->h[i].w0 * o->scale_x;
                 } else {
-                    bx = x - o->h[i].w0 * o->f144;
+                    bx = x - o->h[i].w0 * o->scale_x;
                 }
-                if (o->b140 & 1) {
-                    by = y + o->h[i].w2 * o->f148;
+                if (o->flips & 1) {
+                    by = y + o->h[i].w2 * o->scale_y;
                 } else {
-                    by = y - o->h[i].w2 * o->f148;
+                    by = y - o->h[i].w2 * o->scale_y;
                 }
-                pts[0] = bx - o->h[i].b7 * o->f144;
-                pts[2] = bx - o->h[i].b7 * o->f144;
-                pts[4] = bx + o->h[i].b7 * o->f144;
-                pts[6] = bx + o->h[i].b7 * o->f144;
-                pts[8] = bx - o->h[i].b7 * o->f144;
-                pts[1] = by - o->h[i].b8 * o->f148;
-                pts[3] = by + o->h[i].b8 * o->f148;
-                pts[5] = by + o->h[i].b8 * o->f148;
-                pts[7] = by - o->h[i].b8 * o->f148;
-                pts[9] = by - o->h[i].b8 * o->f148;
-                z = f_8C08D452();
-                f_8C093654(1.0f, g_8C12ABEC[o->h[i].b4], 0, pts, z, 5);
+                pts[0] = bx - o->h[i].b7 * o->scale_x;
+                pts[2] = bx - o->h[i].b7 * o->scale_x;
+                pts[4] = bx + o->h[i].b7 * o->scale_x;
+                pts[6] = bx + o->h[i].b7 * o->scale_x;
+                pts[8] = bx - o->h[i].b7 * o->scale_x;
+                pts[1] = by - o->h[i].b8 * o->scale_y;
+                pts[3] = by + o->h[i].b8 * o->scale_y;
+                pts[5] = by + o->h[i].b8 * o->scale_y;
+                pts[7] = by - o->h[i].b8 * o->scale_y;
+                pts[9] = by - o->h[i].b8 * o->scale_y;
+                z = depth_front();
+                draw_line_strip(1.0f, g_8C12ABEC[o->h[i].b4], 0, pts, z, 5);
             }
         }
         for (i = 4; i < 6; i++) {
             if (o->b645 & (1 << i)) {
-                if (o->b140 & 2) {
-                    bx = x + o->h[i].w0 * o->f144;
+                if (o->flips & 2) {
+                    bx = x + o->h[i].w0 * o->scale_x;
                 } else {
-                    bx = x - o->h[i].w0 * o->f144;
+                    bx = x - o->h[i].w0 * o->scale_x;
                 }
-                if (o->b140 & 1) {
-                    by = y + o->h[i].w2 * o->f148;
+                if (o->flips & 1) {
+                    by = y + o->h[i].w2 * o->scale_y;
                 } else {
-                    by = y - o->h[i].w2 * o->f148;
+                    by = y - o->h[i].w2 * o->scale_y;
                 }
-                pts[0] = bx - o->h[i].b7 * o->f144;
-                pts[2] = bx - o->h[i].b7 * o->f144;
-                pts[4] = bx + o->h[i].b7 * o->f144;
-                pts[6] = bx + o->h[i].b7 * o->f144;
-                pts[8] = bx - o->h[i].b7 * o->f144;
-                pts[1] = by - o->h[i].b8 * o->f148;
-                pts[3] = by + o->h[i].b8 * o->f148;
-                pts[5] = by + o->h[i].b8 * o->f148;
-                pts[7] = by - o->h[i].b8 * o->f148;
-                pts[9] = by - o->h[i].b8 * o->f148;
-                z = f_8C08D452();
-                f_8C093654(1.0f, 0xFFFF00, 0, pts, z, 5);
+                pts[0] = bx - o->h[i].b7 * o->scale_x;
+                pts[2] = bx - o->h[i].b7 * o->scale_x;
+                pts[4] = bx + o->h[i].b7 * o->scale_x;
+                pts[6] = bx + o->h[i].b7 * o->scale_x;
+                pts[8] = bx - o->h[i].b7 * o->scale_x;
+                pts[1] = by - o->h[i].b8 * o->scale_y;
+                pts[3] = by + o->h[i].b8 * o->scale_y;
+                pts[5] = by + o->h[i].b8 * o->scale_y;
+                pts[7] = by - o->h[i].b8 * o->scale_y;
+                pts[9] = by - o->h[i].b8 * o->scale_y;
+                z = depth_front();
+                draw_line_strip(1.0f, 0xFFFF00, 0, pts, z, 5);
             }
         }
         i = 6;
-        if (o->b140 & 2) {
-            bx = x + o->h[i].w0 * o->f144;
+        if (o->flips & 2) {
+            bx = x + o->h[i].w0 * o->scale_x;
         } else {
-            bx = x - o->h[i].w0 * o->f144;
+            bx = x - o->h[i].w0 * o->scale_x;
         }
-        if (o->b140 & 1) {
-            by = y + o->h[i].w2 * o->f148;
+        if (o->flips & 1) {
+            by = y + o->h[i].w2 * o->scale_y;
         } else {
-            by = y - o->h[i].w2 * o->f148;
+            by = y - o->h[i].w2 * o->scale_y;
         }
-        pts[0] = bx - o->h[i].b7 * o->f144;
-        pts[2] = bx - o->h[i].b7 * o->f144;
-        pts[4] = bx + o->h[i].b7 * o->f144;
-        pts[6] = bx + o->h[i].b7 * o->f144;
-        pts[8] = bx - o->h[i].b7 * o->f144;
-        pts[1] = by - o->h[i].b8 * o->f148;
-        pts[3] = by + o->h[i].b8 * o->f148;
-        pts[5] = by + o->h[i].b8 * o->f148;
-        pts[7] = by - o->h[i].b8 * o->f148;
-        pts[9] = by - o->h[i].b8 * o->f148;
-        z = f_8C08D452();
-        f_8C093654(1.0f, 0xFFFFFF, 0, pts, z, 5);
+        pts[0] = bx - o->h[i].b7 * o->scale_x;
+        pts[2] = bx - o->h[i].b7 * o->scale_x;
+        pts[4] = bx + o->h[i].b7 * o->scale_x;
+        pts[6] = bx + o->h[i].b7 * o->scale_x;
+        pts[8] = bx - o->h[i].b7 * o->scale_x;
+        pts[1] = by - o->h[i].b8 * o->scale_y;
+        pts[3] = by + o->h[i].b8 * o->scale_y;
+        pts[5] = by + o->h[i].b8 * o->scale_y;
+        pts[7] = by - o->h[i].b8 * o->scale_y;
+        pts[9] = by - o->h[i].b8 * o->scale_y;
+        z = depth_front();
+        draw_line_strip(1.0f, 0xFFFFFF, 0, pts, z, 5);
     }
-    if (g_8C35AB38[0] & 1024) {
-        if (o->l64 || o->l68) {
-            if (o->b140 & 2) {
-                x = o->w0 + o->l64 * o->f144;
+    if (g_debug_bits[0] & 1024) {
+        if (o->push_x || o->push_y) {
+            if (o->flips & 2) {
+                x = o->x + o->push_x * o->scale_x;
             } else {
-                x = o->w0 - o->l64 * o->f144;
+                x = o->x - o->push_x * o->scale_x;
             }
-            if (o->b140 & 1) {
-                y = o->w2 + o->l68 * o->f148;
+            if (o->flips & 1) {
+                y = o->y + o->push_y * o->scale_y;
             } else {
-                y = o->w2 - o->l68 * o->f148;
+                y = o->y - o->push_y * o->scale_y;
             }
             pts[0] = x - 8;
             pts[1] = y;
@@ -407,11 +407,11 @@ void f_8C090758(OBJ *o, float f)
             pts[5] = y - 8;
             pts[6] = x;
             pts[7] = y + 8;
-            z = f_8C08D452();
-            f_8C0934AE(1.0f, 0xFF00, 0, pts, z, 4);
+            z = depth_front();
+            draw_lines(1.0f, 0xFF00, 0, pts, z, 4);
         }
-        x = o->w0;
-        y = o->w2;
+        x = o->x;
+        y = o->y;
         pts[0] = x - 8;
         pts[1] = y;
         pts[2] = x + 8;
@@ -420,10 +420,10 @@ void f_8C090758(OBJ *o, float f)
         pts[5] = y - 8;
         pts[6] = x;
         pts[7] = y + 8;
-        z = f_8C08D452();
-        f_8C0934AE(1.0f, 0xFF0000, 0, pts, z, 4);
-        if (o->l220 & 0x01E0BF00) {
-            if (o->b140 & 2) {
+        z = depth_front();
+        draw_lines(1.0f, 0xFF0000, 0, pts, z, 4);
+        if (o->id & 0x01E0BF00) {
+            if (o->flips & 2) {
                 pts[0] = x + 8;
                 pts[1] = y + 8;
                 pts[2] = x + 8;
@@ -432,8 +432,8 @@ void f_8C090758(OBJ *o, float f)
                 pts[5] = y;
                 pts[6] = pts[0];
                 pts[7] = pts[1];
-                z = f_8C08D452();
-                f_8C093654(1.0f, 0xFF0000, 0, pts, z, 4);
+                z = depth_front();
+                draw_line_strip(1.0f, 0xFF0000, 0, pts, z, 4);
             } else {
                 pts[0] = x - 8;
                 pts[1] = y + 8;
@@ -443,10 +443,10 @@ void f_8C090758(OBJ *o, float f)
                 pts[5] = y;
                 pts[6] = pts[0];
                 pts[7] = pts[1];
-                z = f_8C08D452();
-                f_8C093654(1.0f, 0xFF0000, 0, pts, z, 4);
+                z = depth_front();
+                draw_line_strip(1.0f, 0xFF0000, 0, pts, z, 4);
             }
-            if (o->b140 & 1) {
+            if (o->flips & 1) {
                 pts[0] = x - 8;
                 pts[1] = y + 8;
                 pts[2] = x + 8;
@@ -455,8 +455,8 @@ void f_8C090758(OBJ *o, float f)
                 pts[5] = y + 16;
                 pts[6] = pts[0];
                 pts[7] = pts[1];
-                z = f_8C08D452();
-                f_8C093654(1.0f, 0xFF0000, 0, pts, z, 4);
+                z = depth_front();
+                draw_line_strip(1.0f, 0xFF0000, 0, pts, z, 4);
             } else {
                 pts[0] = x - 8;
                 pts[1] = y - 8;
@@ -466,33 +466,33 @@ void f_8C090758(OBJ *o, float f)
                 pts[5] = y - 16;
                 pts[6] = pts[0];
                 pts[7] = pts[1];
-                z = f_8C08D452();
-                f_8C093654(1.0f, 0xFF0000, 0, pts, z, 4);
+                z = depth_front();
+                draw_line_strip(1.0f, 0xFF0000, 0, pts, z, 4);
             }
         }
     }
-    if (g_8C35AB38[1] & 2) {
-        pl = (o->l220 & 12) >> 2;
+    if (g_debug_bits[1] & 2) {
+        pl = (o->id & 12) >> 2;
         part = &o->part[0];
         for (i = 0; i < 2; i++) {
             if (part->b17) {
-                if (o->b140 & 2) {
-                    px = x - (short)(part->w12 * o->f144);
-                    dx = -(short)(o->f144 * 8.0f);
+                if (o->flips & 2) {
+                    px = x - (short)(part->w12 * o->scale_x);
+                    dx = -(short)(o->scale_x * 8.0f);
                 } else {
-                    px = x + (short)(part->w12 * o->f144);
-                    dx = o->f144 * 8.0f;
+                    px = x + (short)(part->w12 * o->scale_x);
+                    dx = o->scale_x * 8.0f;
                 }
-                if (o->b140 & 1) {
-                    py = y - (short)(part->w14 * o->f148);
-                    dy = -(short)(o->f148 * 8.0f);
+                if (o->flips & 1) {
+                    py = y - (short)(part->w14 * o->scale_y);
+                    dy = -(short)(o->scale_y * 8.0f);
                 } else {
-                    py = y + (short)(part->w14 * o->f148);
-                    dy = o->f148 * 8.0f;
+                    py = y + (short)(part->w14 * o->scale_y);
+                    dy = o->scale_y * 8.0f;
                 }
                 pv[0].x = px;
                 pv[0].y = py;
-                pv[0].z = f_8C08D452();
+                pv[0].z = depth_front();
                 pv[0].col = col[pl];
                 pv[1].x = px;
                 pv[1].y = py + dy * part->b23;
@@ -506,7 +506,7 @@ void f_8C090758(OBJ *o, float f)
                 pv[3].y = py + dy * part->b23;
                 pv[3].z = pv[0].z;
                 pv[3].col = pv[0].col;
-                f_8C0937F8(pv, 4, 1);
+                draw_flat(pv, 4, 1);
             }
             part++;
         }
@@ -514,7 +514,7 @@ void f_8C090758(OBJ *o, float f)
 }
 
 /* show a fighter's character, action and conditions next to it */
-void f_8C091B36(OBJ *o)
+void debug_draw_state(OBJ *o)
 {
     long i;
     long l16;
@@ -523,178 +523,178 @@ void f_8C091B36(OBJ *o)
     long px;
     long py;
 
-    if (!(g_8C35AB38[1] & 256)) {
+    if (!(g_debug_bits[1] & 256)) {
         return;
     }
-    if (o->l220 & 0x01E0BF00) {
-        px = (float)(o->w0 - g_8C27CAA8.x0) / (float)(g_8C27CAA8.x1 - g_8C27CAA8.x0) * 640.0f / 8.0f;
-        py = (float)(o->w2 - g_8C27CAA8.y0) / (float)(g_8C27CAA8.y1 - g_8C27CAA8.y0) * 480.0f / 8.0f;
+    if (o->id & 0x01E0BF00) {
+        px = (float)(o->x - g_camera.x0) / (float)(g_camera.x1 - g_camera.x0) * 640.0f / 8.0f;
+        py = (float)(o->y - g_camera.y0) / (float)(g_camera.y1 - g_camera.y0) * 480.0f / 8.0f;
         py -= 4;
         i = 0;
-        g_8C12AFF4[i++].val = o->w234;
-        g_8C12AFF4[i++].val = o->w628;
-        g_8C12AFF4[i++].val = o->w236;
-        g_8C12AFF4[i++].val = o->w238;
-        g_8C12AFF4[i++].val = o->b516;
-        f_8C0B9538(px, py, g_8C12AFF4, 5);
-        for (i = 0; i < sizeof(g_8C12AFF4) / sizeof(g_8C12AFF4[0]); i++) {
-            njPrintColor(g_8C12AFF4[i].col);
-            switch (g_8C12AFF4[i].size) {
+        g_debug_state_watch[i++].val = o->chr;
+        g_debug_state_watch[i++].val = o->w628;
+        g_debug_state_watch[i++].val = o->action;
+        g_debug_state_watch[i++].val = o->last_action;
+        g_debug_state_watch[i++].val = o->doing;
+        debug_print_names(px, py, g_debug_state_watch, 5);
+        for (i = 0; i < sizeof(g_debug_state_watch) / sizeof(g_debug_state_watch[0]); i++) {
+            njPrintColor(g_debug_state_watch[i].col);
+            switch (g_debug_state_watch[i].size) {
             case 2:
-                njPrint((px + 5) << 16 | (py + i), "%02XH", g_8C12AFF4[i].val);
+                njPrint((px + 5) << 16 | (py + i), "%02XH", g_debug_state_watch[i].val);
                 break;
             case 4:
-                njPrint((px + 5) << 16 | (py + i), "%04XH", g_8C12AFF4[i].val);
+                njPrint((px + 5) << 16 | (py + i), "%04XH", g_debug_state_watch[i].val);
                 break;
             case 8:
-                njPrint((px + 5) << 16 | (py + i), "%08XH", g_8C12AFF4[i].val);
+                njPrint((px + 5) << 16 | (py + i), "%08XH", g_debug_state_watch[i].val);
                 break;
             }
         }
     }
 }
 
-long f_8C091D88(void *a)
+long debug_palette_load(void *a)
 {
-    if (f_8C0A9D9C(0, 0) == -1) {
-        f_8C0AA340(a, &g_8C35A398, &g_8C12B098);
+    if (file_slots_status(0, 0) == -1) {
+        file_load(a, &g_file_slots, &g_debug_palette);
     }
-    if (f_8C0A9D9C(0, 0) != -2) {
-        if (g_8C12B098) {
+    if (file_slots_status(0, 0) != -2) {
+        if (g_debug_palette) {
             njSetPaletteMode(0);
-            njSetPaletteData(608, 160, g_8C12B098);
-            f_8C0BEB70(&g_8C12B098);
-            f_8C0A9CB8();
+            njSetPaletteData(608, 160, g_debug_palette);
+            free_and_clear(&g_debug_palette);
+            file_slots_clear();
             return 1;
         } else {
-            f_8C0A9CB8();
+            file_slots_clear();
             return -1;
         }
     }
     return 0;
 }
 
-void f_8C091E38(void)
+void texture_queue_mark(void)
 {
-    g_8C27CA5C = g_8C25BA56;
-    g_8C27CA5E = g_8C25BA58;
+    g_8C27CA5C = g_texture_queue_count;
+    g_8C27CA5E = g_texture_queue2_count;
 }
 
-long f_8C091E4C(void)
+long fixed_font_load_ok(void)
 {
-    if (f_8C0C8662() < 0) {
+    if (fixed_font_load() < 0) {
         return -1;
     }
     return 0;
 }
 
-long f_8C091E82(void)
+long textures_are_loaded(void)
 {
-    if (g_8C12B0A4 == -1) {
+    if (g_texture_queue_at == -1) {
         return 1;
     }
     return 0;
 }
 
 /* empty the queue */
-void f_8C091EA0(void)
+void texture_queue_clear(void)
 {
     long i;
     QUEUED *q;
 
-    g_8C25BA56 = 0;
-    g_8C25BA58 = 0;
-    g_8C12B0A4 = -1;
+    g_texture_queue_count = 0;
+    g_texture_queue2_count = 0;
+    g_texture_queue_at = -1;
     for (i = 0; i < 4096; i++) {
-        q = &g_8C25BA5C[i];
+        q = &g_texture_queue[i];
         syMemSet(q, 0, 28);
         q->w22 = 255;
     }
 }
 
-void f_8C091F0C(void)
+void texture_queue2_clear(void)
 {
     long l0;
 
-    if (g_8C12B0A4 == -1) {
-        g_8C25BA58 = 0;
+    if (g_texture_queue_at == -1) {
+        g_texture_queue2_count = 0;
     }
 }
 
 /* queue something of kind 0 */
-long f_8C091F22(long a)
+long texture_queue_add(long a)
 {
     long n;
 
-    n = g_8C25BA56;
+    n = g_texture_queue_count;
     if (n == 4096) {
         return -1;
     }
-    g_8C25BA5C[n].l0 = a;
-    g_8C25BA5C[n].b24 = 0;
-    g_8C25BA5C[n].w20 = 0;
-    g_8C25BA5C[n].l4 = 0;
-    g_8C25BA5C[n].l12 = 0;
-    g_8C25BA5C[n].l16 = 0;
-    g_8C25BA5C[n].l8 = 0;
-    g_8C25BA56++;
+    g_texture_queue[n].l0 = a;
+    g_texture_queue[n].b24 = 0;
+    g_texture_queue[n].w20 = 0;
+    g_texture_queue[n].l4 = 0;
+    g_texture_queue[n].l12 = 0;
+    g_texture_queue[n].l16 = 0;
+    g_texture_queue[n].l8 = 0;
+    g_texture_queue_count++;
     return 0;
 }
 
 /* of kind 16 */
-long f_8C091FE4(long a, long b, unsigned char c)
+long texture_queue_add16(long a, long b, unsigned char c)
 {
     long n;
 
-    n = g_8C25BA56;
+    n = g_texture_queue_count;
     if (n == 4096) {
         return -1;
     }
-    g_8C25BA5C[n].l0 = a;
-    g_8C25BA5C[n].b24 = 16;
-    g_8C25BA5C[n].w20 = 0;
-    g_8C25BA5C[n].l4 = 0;
-    g_8C25BA5C[n].l12 = 0;
-    g_8C25BA5C[n].l16 = 0;
-    g_8C25BA5C[n].l8 = b;
-    g_8C25BA5C[n].b25 = c;
-    g_8C25BA56++;
+    g_texture_queue[n].l0 = a;
+    g_texture_queue[n].b24 = 16;
+    g_texture_queue[n].w20 = 0;
+    g_texture_queue[n].l4 = 0;
+    g_texture_queue[n].l12 = 0;
+    g_texture_queue[n].l16 = 0;
+    g_texture_queue[n].l8 = b;
+    g_texture_queue[n].b25 = c;
+    g_texture_queue_count++;
     return 0;
 }
 
 /* of kind 32 */
-long f_8C0920B8(long a, short b)
+long texture_queue_add32(long a, short b)
 {
     long n;
 
-    n = g_8C25BA56;
+    n = g_texture_queue_count;
     if (n == 4096) {
         return -1;
     }
-    g_8C25BA5C[n].l0 = a;
-    g_8C25BA5C[n].b24 = 32;
-    g_8C25BA5C[n].w20 = 0;
-    g_8C25BA5C[n].l4 = 0;
-    g_8C25BA5C[n].l12 = 0;
-    g_8C25BA5C[n].l16 = 0;
-    g_8C25BA5C[n].l8 = 0;
-    g_8C25BA5C[n].b25 = 0;
-    g_8C25BA5C[n].w22 = b;
-    g_8C25BA56++;
+    g_texture_queue[n].l0 = a;
+    g_texture_queue[n].b24 = 32;
+    g_texture_queue[n].w20 = 0;
+    g_texture_queue[n].l4 = 0;
+    g_texture_queue[n].l12 = 0;
+    g_texture_queue[n].l16 = 0;
+    g_texture_queue[n].l8 = 0;
+    g_texture_queue[n].b25 = 0;
+    g_texture_queue[n].w22 = b;
+    g_texture_queue_count++;
     return 0;
 }
 
 /* free what last frame's queue left behind */
-void f_8C0921A0(void)
+void texture_queue_free_last(void)
 {
     long i;
     long j;
     void **p;
 
     for (i = 0; i < g_8C27CA5C; i++) {
-        if (g_8C25BA5C[i].b24 & 16) {
-            p = (void **)g_8C25BA5C[i].l8;
-            for (j = 0; j < g_8C25BA5C[i].b25; j++) {
+        if (g_texture_queue[i].b24 & 16) {
+            p = (void **)g_texture_queue[i].l8;
+            for (j = 0; j < g_texture_queue[i].b25; j++) {
                 if (*p) {
                     syFree(*p);
                     *p = 0;
@@ -702,14 +702,14 @@ void f_8C0921A0(void)
                 p++;
             }
         }
-        if (g_8C25BA5C[i].b24 & 32) {
-            f_8C0BE982(g_8C25BA5C[i].w22);
+        if (g_texture_queue[i].b24 & 32) {
+            character_pixels_free(g_texture_queue[i].w22);
         }
     }
     for (i = 0; i < g_8C27CA5E; i++) {
-        if (g_8C25BA5C[i].b24 & 16) {
-            p = (void **)g_8C25BA5C[i].l8;
-            for (j = 0; j < g_8C25BA5C[i].b25; j++) {
+        if (g_texture_queue[i].b24 & 16) {
+            p = (void **)g_texture_queue[i].l8;
+            for (j = 0; j < g_texture_queue[i].b25; j++) {
                 if (*p) {
                     syFree(*p);
                     *p = 0;
@@ -717,55 +717,55 @@ void f_8C0921A0(void)
                 p++;
             }
         }
-        if (g_8C25BA5C[i].b24 & 32) {
-            f_8C0BE982(g_8C25BA5C[i].w22);
+        if (g_texture_queue[i].b24 & 32) {
+            character_pixels_free(g_texture_queue[i].w22);
         }
     }
 }
 
 /* of kind 1 */
-long f_8C092324(long a, short b, long c, long d, long e)
+long texture_queue_add1(long a, short b, long c, long d, long e)
 {
     long n;
 
-    n = g_8C25BA56;
+    n = g_texture_queue_count;
     if (n == 4096) {
         return -1;
     }
-    g_8C25BA5C[n].l0 = a;
-    g_8C25BA5C[n].b24 = 1;
-    g_8C25BA5C[n].w20 = b;
-    g_8C25BA5C[n].l4 = c;
-    g_8C25BA5C[n].l12 = d;
-    g_8C25BA5C[n].l16 = e;
-    g_8C25BA5C[n].l8 = 0;
-    g_8C25BA56++;
+    g_texture_queue[n].l0 = a;
+    g_texture_queue[n].b24 = 1;
+    g_texture_queue[n].w20 = b;
+    g_texture_queue[n].l4 = c;
+    g_texture_queue[n].l12 = d;
+    g_texture_queue[n].l16 = e;
+    g_texture_queue[n].l8 = 0;
+    g_texture_queue_count++;
     return 0;
 }
 
 /* of kind 2 */
-long f_8C0923EC(long a, short b, long c, long d, long e)
+long texture_queue_add2(long a, short b, long c, long d, long e)
 {
     long n;
 
-    n = g_8C25BA56;
+    n = g_texture_queue_count;
     if (n == 4096) {
         return -1;
     }
-    g_8C25BA5C[n].l0 = a;
-    g_8C25BA5C[n].b24 = 2;
-    g_8C25BA5C[n].w20 = b;
-    g_8C25BA5C[n].l4 = c;
-    g_8C25BA5C[n].l12 = d;
-    g_8C25BA5C[n].l16 = e;
-    g_8C25BA5C[n].l8 = 0;
-    g_8C25BA56++;
+    g_texture_queue[n].l0 = a;
+    g_texture_queue[n].b24 = 2;
+    g_texture_queue[n].w20 = b;
+    g_texture_queue[n].l4 = c;
+    g_texture_queue[n].l12 = d;
+    g_texture_queue[n].l16 = e;
+    g_texture_queue[n].l8 = 0;
+    g_texture_queue_count++;
     return 0;
 }
 
 /* do what is queued, loading textures while there is time left in the frame; returns 1 once
  * the queue is empty */
-unsigned char f_8C0924B4(void)
+unsigned char texture_queue_run(void)
 {
     long i;
     long j;
@@ -778,21 +778,21 @@ unsigned char f_8C0924B4(void)
     short w4;
     unsigned long mem;
 
-    n = g_8C25BA56;
-    if (g_8C12B0A4 == -1) {
-        g_8C12B0A4 = 0;
+    n = g_texture_queue_count;
+    if (g_texture_queue_at == -1) {
+        g_texture_queue_at = 0;
     }
-    for (i = g_8C12B0A4; i < n; i++) {
+    for (i = g_texture_queue_at; i < n; i++) {
         done = 1;
-        switch (kind = g_8C25BA5C[i].b24 & 15) {
+        switch (kind = g_texture_queue[i].b24 & 15) {
         case 0:
             done = 0;
             mem = njCalcTexture(0);
-            njSetTexture((void *)g_8C25BA5C[i].l0);
-            while ((t = f_8C095064()) < 13) {
-                done = nuLoadTextureReq((void *)g_8C25BA5C[i].l0);
+            njSetTexture((void *)g_texture_queue[i].l0);
+            while ((t = frame_time_ms()) < 13) {
+                done = nuLoadTextureReq((void *)g_texture_queue[i].l0);
                 if (done == -1) {
-                    done = nuLoadTextureReq((void *)g_8C25BA5C[i].l0);
+                    done = nuLoadTextureReq((void *)g_texture_queue[i].l0);
                 }
                 if (done == 1) {
                     break;
@@ -804,22 +804,22 @@ unsigned char f_8C0924B4(void)
             g_8C27CA7C = mem;
             break;
         case 1:
-            njSetTexture((void *)g_8C25BA5C[i].l0);
+            njSetTexture((void *)g_texture_queue[i].l0);
             njSetTextureNum(0);
-            nuReLoadTextureNum(g_8C25BA5C[i].w20, g_8C25BA5C[i].l4, g_8C25BA5C[i].l12, g_8C25BA5C[i].l16);
+            nuReLoadTextureNum(g_texture_queue[i].w20, g_texture_queue[i].l4, g_texture_queue[i].l12, g_texture_queue[i].l16);
             break;
         case 2:
-            njSetTexture((void *)g_8C25BA5C[i].l0);
+            njSetTexture((void *)g_texture_queue[i].l0);
             njSetTextureNum(0);
-            njReLoadTexturePartNum(g_8C25BA5C[i].w20, g_8C25BA5C[i].l4, g_8C25BA5C[i].l12, g_8C25BA5C[i].l16);
+            njReLoadTexturePartNum(g_texture_queue[i].w20, g_texture_queue[i].l4, g_texture_queue[i].l12, g_texture_queue[i].l16);
             break;
         }
         if (!done) {
             break;
         }
-        if (g_8C25BA5C[i].b24 & 16) {
-            p = (void **)g_8C25BA5C[i].l8;
-            for (j = 0; j < g_8C25BA5C[i].b25; j++) {
+        if (g_texture_queue[i].b24 & 16) {
+            p = (void **)g_texture_queue[i].l8;
+            for (j = 0; j < g_texture_queue[i].b25; j++) {
                 if (*p) {
                     syFree(*p);
                     *p = 0;
@@ -827,21 +827,21 @@ unsigned char f_8C0924B4(void)
                 p++;
             }
         }
-        if (g_8C25BA5C[i].b24 & 32) {
-            f_8C0BE982(g_8C25BA5C[i].w22);
+        if (g_texture_queue[i].b24 & 32) {
+            character_pixels_free(g_texture_queue[i].w22);
         }
     }
     if (i >= n) {
-        g_8C12B0A4 = -1;
-        g_8C25BA56 = 0;
+        g_texture_queue_at = -1;
+        g_texture_queue_count = 0;
         return 1;
     } else {
-        g_8C12B0A4 = i;
+        g_texture_queue_at = i;
         return 0;
     }
 }
 /* the same for the second queue, once the first is empty */
-void f_8C092788(void)
+void texture_queue2_run(void)
 {
     long i;
     long j;
@@ -854,24 +854,24 @@ void f_8C092788(void)
     short w4;
     unsigned long mem;
 
-    if (g_8C25BA56) {
+    if (g_texture_queue_count) {
         return;
     }
-    n = g_8C25BA58;
-    if (g_8C12B0A4 == -1) {
-        g_8C12B0A4 = 0;
+    n = g_texture_queue2_count;
+    if (g_texture_queue_at == -1) {
+        g_texture_queue_at = 0;
     }
-    for (i = g_8C12B0A4; i < n; i++) {
+    for (i = g_texture_queue_at; i < n; i++) {
         done = 1;
-        switch (kind = g_8C27CA60[i].b24 & 15) {
+        switch (kind = g_texture_queue2[i].b24 & 15) {
         case 0:
             done = 0;
             mem = njCalcTexture(0);
-            njSetTexture((void *)g_8C27CA60[i].l0);
-            while ((t = f_8C095064()) < 13) {
-                done = nuLoadTextureReq((void *)g_8C27CA60[i].l0);
+            njSetTexture((void *)g_texture_queue2[i].l0);
+            while ((t = frame_time_ms()) < 13) {
+                done = nuLoadTextureReq((void *)g_texture_queue2[i].l0);
                 if (done == -1) {
-                    done = nuLoadTextureReq((void *)g_8C27CA60[i].l0);
+                    done = nuLoadTextureReq((void *)g_texture_queue2[i].l0);
                 }
                 if (done == 1) {
                     break;
@@ -883,22 +883,22 @@ void f_8C092788(void)
             g_8C27CA7C = mem;
             break;
         case 1:
-            njSetTexture((void *)g_8C27CA60[i].l0);
+            njSetTexture((void *)g_texture_queue2[i].l0);
             njSetTextureNum(0);
-            nuReLoadTextureNum(g_8C27CA60[i].w20, g_8C27CA60[i].l4, g_8C27CA60[i].l12, g_8C27CA60[i].l16);
+            nuReLoadTextureNum(g_texture_queue2[i].w20, g_texture_queue2[i].l4, g_texture_queue2[i].l12, g_texture_queue2[i].l16);
             break;
         case 2:
-            njSetTexture((void *)g_8C25BA5C[i].l0);    /* the first queue's: SNK's slip */
+            njSetTexture((void *)g_texture_queue[i].l0);    /* the first queue's: SNK's slip */
             njSetTextureNum(0);
-            njReLoadTexturePartNum(g_8C27CA60[i].w20, g_8C27CA60[i].l4, g_8C27CA60[i].l12, g_8C27CA60[i].l16);
+            njReLoadTexturePartNum(g_texture_queue2[i].w20, g_texture_queue2[i].l4, g_texture_queue2[i].l12, g_texture_queue2[i].l16);
             break;
         }
         if (!done) {
             break;
         }
-        if (g_8C27CA60[i].b24 & 16) {
-            p = (void **)g_8C27CA60[i].l8;
-            for (j = 0; j < g_8C27CA60[i].b25; j++) {
+        if (g_texture_queue2[i].b24 & 16) {
+            p = (void **)g_texture_queue2[i].l8;
+            for (j = 0; j < g_texture_queue2[i].b25; j++) {
                 if (*p) {
                     syFree(*p);
                     *p = 0;
@@ -906,32 +906,32 @@ void f_8C092788(void)
                 p++;
             }
         }
-        if (g_8C27CA60[i].b24 & 32) {
-            f_8C0BE982(g_8C27CA60[i].w22);
+        if (g_texture_queue2[i].b24 & 32) {
+            character_pixels_free(g_texture_queue2[i].w22);
         }
     }
     if (i >= n) {
-        g_8C12B0A4 = -1;
-        g_8C25BA58 = 0;
+        g_texture_queue_at = -1;
+        g_texture_queue2_count = 0;
     } else {
-        g_8C12B0A4 = i;
+        g_texture_queue_at = i;
     }
 }
 
-void f_8C092A46(void)
+void texture_queues_run(void)
 {
-    if (f_8C0924B4()) {
-        f_8C092788();
+    if (texture_queue_run()) {
+        texture_queue2_run();
     }
 }
 
-void f_8C092A60(void)
+void texture_reads_clear(void)
 {
     long i;
     PEND *p;
 
-    g_8C25B250 = 0;
-    p = g_8C277A5C;
+    g_texture_reads_count = 0;
+    p = g_texture_reads;
     for (i = 0; i < 1024; i++) {
         p->l0 = 0;
         p->l4 = 0;
@@ -941,49 +941,49 @@ void f_8C092A60(void)
     }
 }
 
-void f_8C092AB0(void)
+void texture_reads_forget(void)
 {
-    g_8C25B250 = 0;
+    g_texture_reads_count = 0;
 }
 
 /* note a part of a texture to read back at the end of the frame */
-long f_8C092ABA(void *tl, unsigned long tex, long d, long off, long n)
+long texture_read_add(void *tl, unsigned long tex, long d, long off, long n)
 {
     long k;
 
-    k = g_8C25B250;
+    k = g_texture_reads_count;
     if (k >= 1024) {
-        f_8C0950EE();
+        halt();
     } else {
-        g_8C277A5C[k].l0 = tl;
-        g_8C277A5C[k].l4 = tex;
-        g_8C277A5C[k].l16 = d;
-        g_8C277A5C[k].l8 = off;
-        g_8C277A5C[k].l12 = n;
-        g_8C25B250++;
+        g_texture_reads[k].l0 = tl;
+        g_texture_reads[k].l4 = tex;
+        g_texture_reads[k].l16 = d;
+        g_texture_reads[k].l8 = off;
+        g_texture_reads[k].l12 = n;
+        g_texture_reads_count++;
     }
     if (tex >= 0x40000) {
-        f_8C0950EE();
+        halt();
     }
     return 0;
 }
 
 /* read them back */
-void f_8C092B80(void)
+void texture_reads_do(void)
 {
     long i;
     long n;
 
-    n = g_8C25B250;
+    n = g_texture_reads_count;
     for (i = 0; i < n; i++) {
-        njSetTexture(g_8C277A5C[i].l0);
-        njReadTexturePartNum(g_8C277A5C[i].l4, g_8C277A5C[i].l16, g_8C277A5C[i].l8, g_8C277A5C[i].l12);
+        njSetTexture(g_texture_reads[i].l0);
+        njReadTexturePartNum(g_texture_reads[i].l4, g_texture_reads[i].l16, g_texture_reads[i].l8, g_texture_reads[i].l12);
     }
-    g_8C25B250 = 0;
+    g_texture_reads_count = 0;
 }
 
 /* set up where a sprite's pixels come from */
-void f_8C092C28(SPRSRC *x)
+void sprite_source_clear(SPRSRC *x)
 {
     long i;
 
@@ -1003,42 +1003,42 @@ void f_8C092C28(SPRSRC *x)
     }
 }
 
-void f_8C092CB0(void)
+void texture_users_clear(void)
 {
     long i;
     TEXENT *p;
 
-    p = g_8C25B254;
+    p = g_texture_users;
     for (i = 0; i < 256; i++) {
         p->l0 = 0;
         p->w4 = 0;
         p++;
     }
-    g_8C25BA54 = 0;
+    g_texture_users_count = 0;
 }
 
-long f_8C092CFC(TEXUSER *x, short b)
+long texture_user_add(TEXUSER *x, short b)
 {
-    if (g_8C25BA54 < 256) {
+    if (g_texture_users_count < 256) {
         if (x->l4->nbTexture > x->w128) {
-            g_8C25B254[g_8C25BA54].l0 = x;
-            g_8C25B254[g_8C25BA54].w4 = b;
-            g_8C25BA54++;
+            g_texture_users[g_texture_users_count].l0 = x;
+            g_texture_users[g_texture_users_count].w4 = b;
+            g_texture_users_count++;
             return 1;
         }
     }
     return 0;
 }
 
-long f_8C092D70(TEXUSER *x)
+long texture_user_remove(TEXUSER *x)
 {
     long i;
 
     if (x->l4->nbTexture > x->w128) {
         for (i = 0; i < 256; i++) {
-            if (g_8C25B254[i].l0 == x) {
-                g_8C25B254[i].l0 = 0;
-                g_8C25B254[g_8C25BA54].w4 = 0;
+            if (g_texture_users[i].l0 == x) {
+                g_texture_users[i].l0 = 0;
+                g_texture_users[g_texture_users_count].w4 = 0;
                 break;
             }
         }
@@ -1048,7 +1048,7 @@ long f_8C092D70(TEXUSER *x)
 }
 
 /* draw everything that was put down this frame */
-void f_8C092DEE(void)
+void draw_frame(void)
 {
     long i;
     long j;
@@ -1056,12 +1056,12 @@ void f_8C092DEE(void)
     PVTX pt[4];
     TEXUSER *p;
 
-    if (g_8C27D388 & 2) {
-        njExecuteFade(g_8C27D38C);
+    if (g_fade_flags & 2) {
+        njExecuteFade(g_fade_level);
         njFadeEnable();
     }
-    for (i = 0; i < g_8C25BA54; i++) {
-        p = g_8C25B254[i].l0;
+    for (i = 0; i < g_texture_users_count; i++) {
+        p = g_texture_users[i].l0;
         if (p == 0) {
             continue;
         }
@@ -1074,7 +1074,7 @@ void f_8C092DEE(void)
             }
             njSetTexture(p->l4);
             njSetTextureNum(p->w128);
-            f_8C0932D8(p->v, 4, p->l124, 0);
+            draw_textured(p->v, 4, p->l124, 0);
             break;
         case 1:
             for (j = 0; j < 4; j++) {
@@ -1083,34 +1083,34 @@ void f_8C092DEE(void)
                 pt[j].z = p->v[j].z;
                 pt[j].col = p->v[j].l20;
             }
-            f_8C0937F8(pt, 4, p->l124);
+            draw_flat(pt, 4, p->l124);
             break;
         case 2:
-            f_8C092FE0(p);
+            draw_round_shape(p);
             break;
         case 3:
-            f_8C093054(p);
+            draw_tiled_shape(p);
             break;
         }
     }
-    if (g_8C27D388 & 2) {
+    if (g_fade_flags & 2) {
         njFadeDisable();
     }
 }
 
 /* a round one */
-void f_8C092FE0(TEXUSER *p)
+void draw_round_shape(TEXUSER *p)
 {
     float x;
     float y;
 
-    x = p->v[0].x - (float)g_8C27CAB8;
-    y = p->v[0].y - (float)g_8C27CAB4;
-    f_8C0E1D52(p->v[0].l20, 1.0f, x, y, p->v[0].z, njAbs(p->v[0].x - p->v[2].x) / 2.0f, 56);
+    x = p->v[0].x - (float)g_view_left;
+    y = p->v[0].y - (float)g_view_top;
+    draw_disc(p->v[0].l20, 1.0f, x, y, p->v[0].z, njAbs(p->v[0].x - p->v[2].x) / 2.0f, 56);
 }
 
 /* one made of tiles: the same four corners, moved along */
-void f_8C093054(TEXUSER *p)
+void draw_tiled_shape(TEXUSER *p)
 {
     long unused;
     CORNER v[4];
@@ -1153,7 +1153,7 @@ void f_8C093054(TEXUSER *p)
             p->v[3].x = v[3].x + (float)(w * col);
             p->v[3].y = v[3].y + (float)(h * row);
             p->v[3].z = v[3].z + z;
-            f_8C0932D8(p->v, 4, p->l124, 0);
+            draw_textured(p->v, 4, p->l124, 0);
             z += 9.99999975e-05f;
             tex++;
         }
@@ -1162,17 +1162,17 @@ void f_8C093054(TEXUSER *p)
 }
 
 /* a textured shape, from the stage's coordinates to the screen's */
-void f_8C0932D8(CORNER *v, long n, long a, long b)
+void draw_textured(CORNER *v, long n, long a, long b)
 {
     long i;
     CORNER buf[4];
     CORNER *q;
 
     q = buf;
-    if (g_8C12B080) {
+    if (g_draw_with_depth) {
         for (i = 0; i < n; i++) {
-            q->x = v->x - (float)g_8C27CAB8;
-            q->y = -v->y + (float)g_8C27CAB4 + 480.0f;
+            q->x = v->x - (float)g_view_left;
+            q->y = -v->y + (float)g_view_top + 480.0f;
             q->z = v->z;
             q->u = v->u;
             q->v = v->v;
@@ -1184,8 +1184,8 @@ void f_8C0932D8(CORNER *v, long n, long a, long b)
         njDrawTexture3DHEx(buf, n, a);
     } else {
         for (i = 0; i < n; i++) {
-            q->x = v->x - (float)g_8C27CAB8;
-            q->y = v->y - (float)g_8C27CAB4;
+            q->x = v->x - (float)g_view_left;
+            q->y = v->y - (float)g_view_top;
             q->z = v->z;
             q->u = v->u;
             q->v = v->v;
@@ -1200,7 +1200,7 @@ void f_8C0932D8(CORNER *v, long n, long a, long b)
 }
 
 /* loose lines */
-void f_8C0934AE(float w, unsigned long col, long a, float *pts, float z, long n)
+void draw_lines(float w, unsigned long col, long a, float *pts, float z, long n)
 {
     NJS_POINT3 p3[16];
     NJS_POINT2 p2[16];
@@ -1208,11 +1208,11 @@ void f_8C0934AE(float w, unsigned long col, long a, float *pts, float z, long n)
     long i;
 
     njDrawLineExStart(w, col, a);
-    if (g_8C12B080) {
+    if (g_draw_with_depth) {
         p = (NJS_POINT2 *)pts;
         for (i = 0; i < n; i++) {
-            p3[i].x = p->x - (float)g_8C27CAB8;
-            p3[i].y = -p->y + (float)g_8C27CAB4 + 480.0f;
+            p3[i].x = p->x - (float)g_view_left;
+            p3[i].y = -p->y + (float)g_view_top + 480.0f;
             p3[i].z = z;
             p++;
         }
@@ -1220,8 +1220,8 @@ void f_8C0934AE(float w, unsigned long col, long a, float *pts, float z, long n)
     } else {
         p = (NJS_POINT2 *)pts;
         for (i = 0; i < n; i++) {
-            p2[i].x = p->x - (float)g_8C27CAB8;
-            p2[i].y = p->y - (float)g_8C27CAB4;
+            p2[i].x = p->x - (float)g_view_left;
+            p2[i].y = p->y - (float)g_view_top;
             p++;
         }
         njDrawLine2DExSetList(p2, z, n);
@@ -1230,7 +1230,7 @@ void f_8C0934AE(float w, unsigned long col, long a, float *pts, float z, long n)
 }
 
 /* a line through all of them */
-void f_8C093654(float w, unsigned long col, long a, float *pts, float z, long n)
+void draw_line_strip(float w, unsigned long col, long a, float *pts, float z, long n)
 {
     NJS_POINT3 p3[16];
     NJS_POINT2 p2[16];
@@ -1238,11 +1238,11 @@ void f_8C093654(float w, unsigned long col, long a, float *pts, float z, long n)
     long i;
 
     njDrawLineExStart(w, col, a);
-    if (g_8C12B080) {
+    if (g_draw_with_depth) {
         p = (NJS_POINT2 *)pts;
         for (i = 0; i < n; i++) {
-            p3[i].x = p->x - (float)g_8C27CAB8;
-            p3[i].y = -p->y + (float)g_8C27CAB4 + 480.0f;
+            p3[i].x = p->x - (float)g_view_left;
+            p3[i].y = -p->y + (float)g_view_top + 480.0f;
             p3[i].z = z;
             p++;
         }
@@ -1250,8 +1250,8 @@ void f_8C093654(float w, unsigned long col, long a, float *pts, float z, long n)
     } else {
         p = (NJS_POINT2 *)pts;
         for (i = 0; i < n; i++) {
-            p2[i].x = p->x - (float)g_8C27CAB8;
-            p2[i].y = p->y - (float)g_8C27CAB4;
+            p2[i].x = p->x - (float)g_view_left;
+            p2[i].y = p->y - (float)g_view_top;
             p++;
         }
         njDrawLine2DExSetStrip(p2, z, n);
@@ -1260,17 +1260,17 @@ void f_8C093654(float w, unsigned long col, long a, float *pts, float z, long n)
 }
 
 /* a flat shape */
-void f_8C0937F8(PVTX *v, long n, long a)
+void draw_flat(PVTX *v, long n, long a)
 {
     PVTX *p;
     PVTX buf[56];
     long i;
 
-    if (g_8C12B080) {
+    if (g_draw_with_depth) {
         p = v;
         for (i = 0; i < n; i++) {
-            buf[i].x = p->x - (float)g_8C27CAB8;
-            buf[i].y = -p->y + (float)g_8C27CAB4 + 480.0f;
+            buf[i].x = p->x - (float)g_view_left;
+            buf[i].y = -p->y + (float)g_view_top + 480.0f;
             buf[i].z = p->z;
             buf[i].col = p->col;
             p++;
@@ -1279,8 +1279,8 @@ void f_8C0937F8(PVTX *v, long n, long a)
     } else {
         p = v;
         for (i = 0; i < n; i++) {
-            buf[i].x = p->x - (float)g_8C27CAB8;
-            buf[i].y = p->y - (float)g_8C27CAB4;
+            buf[i].x = p->x - (float)g_view_left;
+            buf[i].y = p->y - (float)g_view_top;
             buf[i].z = p->z;
             buf[i].col = p->col;
             p++;
@@ -1289,16 +1289,16 @@ void f_8C0937F8(PVTX *v, long n, long a)
     }
 }
 
-long f_8C0939B0(SPRSRC *x, NJS_TEXLIST *tl, unsigned char **src)
+long sprite_source_set(SPRSRC *x, NJS_TEXLIST *tl, unsigned char **src)
 {
-    f_8C092C28(x);
+    sprite_source_clear(x);
     x->l4 = tl;
     x->l0 = src;
     return 0;
 }
 
 /* one colour for its four corners */
-void f_8C0939DE(SPRSRC *x, unsigned long col, unsigned long ocol)
+void sprite_source_color(SPRSRC *x, unsigned long col, unsigned long ocol)
 {
     long i;
 
@@ -1308,9 +1308,9 @@ void f_8C0939DE(SPRSRC *x, unsigned long col, unsigned long ocol)
     }
 }
 
-unsigned char **f_8C0BCA62(short n);
-extern NJS_TEXLIST g_8C12AFEC;
-extern NJS_TEXLIST g_8C12F154;
+unsigned char **character_data(short n);
+extern NJS_TEXLIST g_common_textures;
+extern NJS_TEXLIST g_effect_textures;
 
 #define SRC_CASES_A \
     case 0x100: case 0x200: case 0x400: case 0x800: case 0x1000: case 0x2000: case 0x8000: \
@@ -1319,7 +1319,7 @@ extern NJS_TEXLIST g_8C12F154;
     case 0x10000: case 0x20000: case 0x40000
 
 /* set up a sprite's source for one kind of thing */
-long f_8C093A22(unsigned long kind, short n, SPRSRC *x)
+long sprite_source_of_kind(unsigned long kind, short n, SPRSRC *x)
 {
     long i;
     unsigned long k;
@@ -1328,7 +1328,7 @@ long f_8C093A22(unsigned long kind, short n, SPRSRC *x)
     k = kind & 0xFFFFFF00;
     switch (k) {
     SRC_CASES_A:
-        r = f_8C0BCA62(n);
+        r = character_data(n);
         x->l0 = r;
         break;
     SRC_CASES_B:
@@ -1342,10 +1342,10 @@ long f_8C093A22(unsigned long kind, short n, SPRSRC *x)
     }
     switch (k) {
     SRC_CASES_A:
-        x->l4 = &g_8C12AFEC;
+        x->l4 = &g_common_textures;
         break;
     SRC_CASES_B:
-        x->l4 = &g_8C12F154;
+        x->l4 = &g_effect_textures;
         break;
     case 0x4000:
         x->l4 = 0;
@@ -1376,7 +1376,7 @@ long f_8C093A22(unsigned long kind, short n, SPRSRC *x)
         x->l8 = 0x2000;
         break;
     default:
-        f_8C0950EE();
+        halt();
         break;
     }
     x->l12 = 1;
@@ -1405,7 +1405,7 @@ long f_8C093A22(unsigned long kind, short n, SPRSRC *x)
 }
 
 /* the same from another source, checking that it is one of that kind */
-long f_8C093E18(unsigned long kind, short n, SPRSRC *x, SPRSRC *src)
+long sprite_source_copy(unsigned long kind, short n, SPRSRC *x, SPRSRC *src)
 {
     long i;
     unsigned long k;
@@ -1437,7 +1437,7 @@ long f_8C093E18(unsigned long kind, short n, SPRSRC *x, SPRSRC *src)
         x->l8 = 0x2000;
         break;
     default:
-        f_8C0950EE();
+        halt();
         break;
     }
     x->l12 = src->l12;
@@ -1452,37 +1452,37 @@ long f_8C093E18(unsigned long kind, short n, SPRSRC *x, SPRSRC *src)
     x->b61 = src->b61;
     switch (k) {
     SRC_CASES_A:
-        if (x->l4 != &g_8C12AFEC) {
-            f_8C0950EE();
+        if (x->l4 != &g_common_textures) {
+            halt();
         }
         break;
     SRC_CASES_B:
-        if (x->l4 != &g_8C12F154) {
-            f_8C0950EE();
+        if (x->l4 != &g_effect_textures) {
+            halt();
         }
         break;
     case 0x4000:
         break;
     default:
-        f_8C0950EE();
+        halt();
         break;
     }
     switch (k) {
     SRC_CASES_A:
-        r = f_8C0BCA62(n);
+        r = character_data(n);
         if (x->l0 != r) {
-            f_8C0950EE();
+            halt();
         }
         break;
     SRC_CASES_B:
         if (x->l0 != 0) {
-            f_8C0950EE();
+            halt();
         }
         break;
     case 0x4000:
         break;
     default:
-        f_8C0950EE();
+        halt();
         break;
     }
     x->l20 = 0xA5A5F00F;
@@ -1512,10 +1512,10 @@ typedef struct {
     long az;
     long filter;                /* 92 */
 } PIECE;
-void f_8C0D130C(NJS_POINT3 *c, NJS_POINT3 *p, long *ang, NJS_POINT3 *out);
+void point_turn(NJS_POINT3 *c, NJS_POINT3 *p, long *ang, NJS_POINT3 *out);
 
 /* draw the pieces of a picture */
-void f_8C0941BC(PIECE *a, unsigned long n, short ox, short oy, float z)
+void draw_pieces(PIECE *a, unsigned long n, short ox, short oy, float z)
 {
     CORNER v[4];
     unsigned long i;
@@ -1617,7 +1617,7 @@ void f_8C0941BC(PIECE *a, unsigned long n, short ox, short oy, float z)
             ang[0] = a[i].ax;
             ang[1] = a[i].ay;
             ang[2] = a[i].az;
-            f_8C0D130C(&c, &p, ang, &out);
+            point_turn(&c, &p, ang, &out);
             v[j].x = out.x;
             v[j].y = out.y;
         }

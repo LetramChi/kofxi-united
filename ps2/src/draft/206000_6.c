@@ -88,26 +88,26 @@ typedef struct {
     float f56;
 } FSPR_206DF0;
 typedef struct {
-    short w0;
-    short w2;
-    float f4;
+    short x;
+    short y;
+    float z;
     char b8;
     char unk9[39];
     unsigned char b48;
     unsigned char b49;
     char unk50[14];
-    int l64;
-    int l68;
+    int push_x;
+    int push_y;
     char unk72[68];
-    unsigned char b140;
+    unsigned char flips;
     char unk141[3];
-    float f144;
-    float f148;
+    float scale_x;
+    float scale_y;
     char unk152[4];
     SPRSRC_206DF0 src;
-    unsigned int l220;
+    unsigned int id;
     char unk224[10];
-    unsigned short w234;
+    unsigned short chr;
     char unk236[388];
     unsigned int l624;
     char unk628[30];
@@ -122,7 +122,7 @@ typedef struct {
     unsigned int fl[3];
     unsigned int fl2[3];
     char unk1188[76];
-    unsigned char b1264;
+    unsigned char round_flags;
     char unk1265[271];
     int l1536;
     int l1540;
@@ -155,31 +155,31 @@ typedef struct {
     u8 t[1];
 } S_206DF0;
 
-extern S_206DF0 *D_01C09BF8;
+extern S_206DF0 *g_colorset;
 extern s32 D_01C09BE0;
 extern s32 D_01C09BE4;
 extern u16 *D_01C09BF0;
-extern u16 D_009BF240[][512];
-extern u8 D_003998A0[];
-extern u8 D_01DDE820;
+extern u16 g_character_palettes[][512];
+extern u8 g_colorset_order[];
+extern u8 g_menu_which;
 
-extern float func_0012FB50(unsigned int a, unsigned char b, float z0);
-extern int func_00160790(COLOR_206DF0 *c);
-extern u32 *func_0018D780(u16);
-extern void *func_0018DA90(unsigned short ch);
+extern float depth_next_or(unsigned int a, unsigned char b, float z0);
+extern int color_frame(COLOR_206DF0 *c);
+extern u32 *character_parts(u16);
+extern void *character_data(unsigned short ch);
 extern void *memcpy(void *, void *, u32);
 extern void *memset(void *, s32, u32);
-extern void func_0012EEF0(OBJ_206DF0 *o);
+extern void fighter_color_choose(OBJ_206DF0 *o);
 extern void func_0019F2C0(int m);
-extern void func_002067B0(s32, s32, s32, s32, s32, s32);
-extern void func_00206B30(s32, s32, s32, s32, s32, s32);
-extern void func_00206DF0(OBJ_206DF0 *);
-extern void func_0031E550(void);
-extern void func_0032DC80(void *, s32);
-extern void func_0032DEE0(s32, s32, void *, void *);
+extern void colorset_cell_draw(s32, s32, s32, s32, s32, s32);
+extern void colorset_cell_draw_large(s32, s32, s32, s32, s32, s32);
+extern void colorset_fighter_draw(OBJ_206DF0 *);
+extern void texture_users_clear_all(void);
+extern void cell_palette_send(void *, s32);
+extern void cell_picture_send(s32, s32, void *, void *);
 
 /* 0x206DF0 */
-void func_00206DF0(OBJ_206DF0 *o) {
+void colorset_fighter_draw(OBJ_206DF0 *o) {
     short x;
     void *tex;
     short y;
@@ -197,82 +197,82 @@ void func_00206DF0(OBJ_206DF0 *o) {
     unsigned short filt;
     long i;
     u16 *pal;
-    sx = o->f144;
-    sy = o->f148;
+    sx = o->scale_x;
+    sy = o->scale_y;
     k = 1.0f;
-    if (D_01C09BF8->y) {
+    if (g_colorset->y) {
         k = 0.5f;
     }
-    if (D_01DDE820 == 5) {
+    if (g_menu_which == 5) {
         x = D_01C09BE0;
         y = D_01C09BE4;
     } else {
-        x = o->w0;
-        y = o->w2;
+        x = o->x;
+        y = o->y;
     }
     if (o->b48 & 8) {
-        if (o->b140 & 2) {
-            x += o->l64 * sx;
+        if (o->flips & 2) {
+            x += o->push_x * sx;
         } else {
-            x -= o->l64 * sx;
+            x -= o->push_x * sx;
         }
     }
     if (o->b49 & 8) {
-        if (o->b140 & 1) {
-            y += o->l68 * sy;
+        if (o->flips & 1) {
+            y += o->push_y * sy;
         } else {
-            y -= o->l68 * sy;
+            y -= o->push_y * sy;
         }
     }
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         x += o->l1536 * sx;
     } else {
         x -= o->l1536 * sx;
     }
-    if (o->b140 & 1) {
+    if (o->flips & 1) {
         y += o->l1540 * sy;
     } else {
         y -= o->l1540 * sy;
     }
     part = o->part;
-    func_0012EEF0(o);
+    fighter_color_choose(o);
     if (!(o->l624 & 4)) {
         func_0019F2C0(0x18000);
         o->b666 &= ~1;
         for (i = 0; i < 3; i++) {
-            if ((o->l220 & 0x180000) && i) {
+            if ((o->id & 0x180000) && i) {
                 continue;
             }
             if (part->b17 && part->b16) {
                 switch ((part->b18 >> 4) & 15) {
                 case 0:
-                    o->f4 = func_0012FB50(o->l220, o->b8, o->f4);
+                    o->z = depth_next_or(o->id, o->b8, o->z);
                     break;
                 case 1:
-                    func_0012FB50(o->l220, 1, o->f4);
+                    depth_next_or(o->id, 1, o->z);
                     break;
                 case 2:
-                    func_0012FB50(o->l220, 2, o->f4);
+                    depth_next_or(o->id, 2, o->z);
                     break;
                 case 3:
-                    func_0012FB50(o->l220, 3, o->f4);
+                    depth_next_or(o->id, 3, o->z);
                     break;
                 case 4:
-                    func_0012FB50(o->l220, 4, o->f4);
+                    depth_next_or(o->id, 4, o->z);
                     break;
                 case 5:
-                    func_0012FB50(o->l220, 5, o->f4);
+                    depth_next_or(o->id, 5, o->z);
                     break;
                 case 6:
-                    func_0012FB50(o->l220, 6, o->f4);
+                    depth_next_or(o->id, 6, o->z);
                     break;
                 }
-                tbl = func_0018D780(o->w234);
+                tbl = character_parts(o->chr);
                 if (tbl[0] <= part->w8) {
                     part->w8 = 0;
                 }
                 l112 = tbl[part->w8 + 1];
-                p = ((unsigned char *)func_0018D780(o->w234)) + l112;
+                p = ((unsigned char *)character_parts(o->chr)) + l112;
                 v = *((unsigned int *)p);
                 part->b19 = v;
                 part->b20 = v >> 8;
@@ -280,29 +280,29 @@ void func_00206DF0(OBJ_206DF0 *o) {
                 rows = (unsigned int)((unsigned char)(v >> 24));
                 part->b22 = filt;
                 part->b23 = rows;
-                if (D_01DDE820 == 5) {
-                    memcpy(D_01C09BF8->pal, D_01C09BF0 + ((o->w234 * 0xC00) + (part->b19 * 16)), 0x20);
-                } else if (D_01C09BF8->x) {
-                    memset(D_01C09BF8->pal, 0, 0x20);
-                    if (part->b19 == D_01C09BF8->t[D_01C09BF8->a65 + (D_01C09BF8->z5C * 16)]) {
-                        D_01C09BF8->pal[D_01C09BF8->a64 + 1] = 0xFFFF;
+                if (g_menu_which == 5) {
+                    memcpy(g_colorset->pal, D_01C09BF0 + ((o->chr * 0xC00) + (part->b19 * 16)), 0x20);
+                } else if (g_colorset->x) {
+                    memset(g_colorset->pal, 0, 0x20);
+                    if (part->b19 == g_colorset->t[g_colorset->a65 + (g_colorset->z5C * 16)]) {
+                        g_colorset->pal[g_colorset->a64 + 1] = 0xFFFF;
                     }
                 } else {
-                    memcpy(D_01C09BF8->pal,
-                           &D_009BF240[D_003998A0[D_01C09BF8->cur]][(D_01C09BF8->h20 * 256) + (part->b19 * 16)], 0x20);
+                    memcpy(g_colorset->pal,
+                           &g_character_palettes[g_colorset_order[g_colorset->cur]][(g_colorset->h20 * 256) + (part->b19 * 16)], 0x20);
                 }
-                pal = D_01C09BF8->pal;
+                pal = g_colorset->pal;
                 l112 = part->c24.b5;
                 l112 = (l112 != 255) ? (l112) : (part->c24.b4);
-                if (D_01C09BF8->z30) {
+                if (g_colorset->z30) {
                     l112 = 255;
                 }
                 if (!(o->l624 & 0x49200)) {
                     if (!(o->l624 & 0x200000)) {
-                        func_00160790(&part->c24);
+                        color_frame(&part->c24);
                     }
                 }
-                v = (unsigned char)(part->b21 ^ o->b140);
+                v = (unsigned char)(part->b21 ^ o->flips);
                 if (v & 2) {
                     x0 = x - ((short)(part->w12 * sx));
                 } else {
@@ -313,20 +313,20 @@ void func_00206DF0(OBJ_206DF0 *o) {
                 } else {
                     y0 = y + ((short)(part->w14 * sy));
                 }
-                tex = *((void **)func_0018DA90(o->w234));
+                tex = *((void **)character_data(o->chr));
                 if (v & 2) {
                     x0 -= sx * (((unsigned short)filt) * 8);
                 }
                 if (v & 1) {
                     y0 -= sy * (((unsigned short)rows) * 8);
                 }
-                func_0031E550();
-                func_0032DC80(pal, 0);
-                func_0032DEE0((unsigned short)filt, (unsigned short)rows, p + 4, tex);
-                if (D_01DDE820 == 5) {
-                    func_00206B30(x0, y0, (unsigned short)filt, (unsigned short)rows, l112, v);
+                texture_users_clear_all();
+                cell_palette_send(pal, 0);
+                cell_picture_send((unsigned short)filt, (unsigned short)rows, p + 4, tex);
+                if (g_menu_which == 5) {
+                    colorset_cell_draw_large(x0, y0, (unsigned short)filt, (unsigned short)rows, l112, v);
                 } else {
-                    func_002067B0(D_01C09BE0 + (x0 * k), D_01C09BE4 + (y0 * k), (unsigned short)filt,
+                    colorset_cell_draw(D_01C09BE0 + (x0 * k), D_01C09BE4 + (y0 * k), (unsigned short)filt,
                                   (unsigned short)rows, l112, v);
                 }
             }

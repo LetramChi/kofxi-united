@@ -13,29 +13,29 @@ typedef struct {
     u8 t[1];
 } G_205180;
 
-extern G_205180 *D_01C09BF8;
+extern G_205180 *g_colorset;
 extern s8 *D_009EB7D0;
 extern u8 D_003998D0[];
 
-extern s32 func_00205130(s32, s32);
-extern s32 func_00205860(s32, s32);
-extern s32 func_002076F0(u8);
-extern void func_002039E0(u8 *, u8 *, u8 *, s32, s32);
-extern void func_00203A70(s32 *, s32, s32);
-extern void func_00203B00(s32 *, s32, s32);
-extern void func_00203BA0(u8, u8, u8, s32, s32);
-extern void func_00205180(s32);
-extern void func_00205210(void);
-extern void func_00205250(void);
-extern void func_00205390(s32, s32);
-extern void func_00205410(void);
-extern void func_00205750(s32);
-extern void func_002057C0(void);
-extern void func_00205800(s32, s32);
-extern void func_00205C30(s32, s32 *, s32 *);
+extern s32 colorset_swizzle_color(s32, s32);
+extern s32 colorset_next_character(s32, s32);
+extern s32 character_unlocked(u8);
+extern void colorset_color_original_get(u8 *, u8 *, u8 *, s32, s32);
+extern void colorset_color_get_rgba(s32 *, s32, s32);
+extern void colorset_preset_get_rgba(s32 *, s32, s32);
+extern void colorset_color_put(u8, u8, u8, s32, s32);
+extern void colorset_row_to_screen(s32);
+extern void colorset_rows_to_screen(void);
+extern void colorset_color_to_screen(void);
+extern void colorset_column_to_screen(s32, s32);
+extern void colorset_presets_to_screen(void);
+extern void colorset_row_restore(s32);
+extern void colorset_rows_restore(void);
+extern void colorset_color_restore(s32, s32);
+extern void colorset_character_pair(s32, s32 *, s32 *);
 
 static inline s32 no_205860(u8 c) {
-    return func_002076F0(c) == 0;
+    return character_unlocked(c) == 0;
 }
 
 static inline s32 small_205860(s32 b) {
@@ -62,7 +62,7 @@ static inline s32 bef3_205860(s32 a, s32 b) {
 }
 
 /* 0x205130 */
-s32 func_00205130(s32 a, s32 b) {
+s32 colorset_swizzle_color(s32 a, s32 b) {
     s32 n = b + a * 16;
     if (a % 2) {
         if (b < 8) {
@@ -77,61 +77,61 @@ s32 func_00205130(s32 a, s32 b) {
 }
 
 /* 0x205180 */
-void func_00205180(s32 a) {
+void colorset_row_to_screen(s32 a) {
     s32 n, v;
     s32 *p = (s32 *)(D_009EB7D0 + 0x20400);
     for (n = 1; n < 16; n++) {
-        func_00203A70(&v, a, n);
-        p[func_00205130(a, n)] = v;
+        colorset_color_get_rgba(&v, a, n);
+        p[colorset_swizzle_color(a, n)] = v;
     }
 }
 
 /* 0x205210 */
-void func_00205210(void) {
+void colorset_rows_to_screen(void) {
     s32 var_s0;
 
     var_s0 = 0;
     do {
-        func_00205180(var_s0);
+        colorset_row_to_screen(var_s0);
         var_s0 += 1;
     } while (var_s0 < 0x10);
 }
 
 /* 0x205250 */
-void func_00205250(void) {
+void colorset_color_to_screen(void) {
     s32 v;
     s32 *p;
     s32 k;
-    u8 c = D_01C09BF8->t[D_01C09BF8->b + D_01C09BF8->pg * 16];
-    func_00203A70(&v, c, D_01C09BF8->a + 1);
+    u8 c = g_colorset->t[g_colorset->b + g_colorset->pg * 16];
+    colorset_color_get_rgba(&v, c, g_colorset->a + 1);
     p = (s32 *)(D_009EB7D0 + 0x20400);
-    k = func_00205130(c, D_01C09BF8->a + 1);
+    k = colorset_swizzle_color(c, g_colorset->a + 1);
     p += k;
     *p = v;
 }
 
 /* 0x205390 */
-void func_00205390(s32 i, s32 n) {
+void colorset_column_to_screen(s32 i, s32 n) {
     s32 v;
     s32 *p;
     s32 k;
-    func_00203A70(&v, i, n + 1);
+    colorset_color_get_rgba(&v, i, n + 1);
     p = (s32 *)(D_009EB7D0 + 0x20400);
-    k = func_00205130(D_01C09BF8->t[i], n + 1);
+    k = colorset_swizzle_color(g_colorset->t[i], n + 1);
     p += k;
     *p = v;
 }
 
 /* 0x205410 */
-void func_00205410(void) {
+void colorset_presets_to_screen(void) {
     s32 b, a, v;
     for (a = 0; a < 12; a++) {
         for (b = 1; b < 16; b++) {
             s32 *p;
             s32 k;
-            func_00203B00(&v, a, b);
+            colorset_preset_get_rgba(&v, a, b);
             p = (s32 *)(D_009EB7D0 + 0x40800);
-            k = func_00205130(a + 1, b);
+            k = colorset_swizzle_color(a + 1, b);
             p += k;
             *p = v;
         }
@@ -139,35 +139,35 @@ void func_00205410(void) {
 }
 
 /* 0x205750 */
-void func_00205750(s32 k) {
+void colorset_row_restore(s32 k) {
     s32 i;
     u8 a, b, c;
     for (i = 1; i < 16; i++) {
-        func_002039E0(&a, &b, &c, k, i);
-        func_00203BA0(a, b, c, k, i);
+        colorset_color_original_get(&a, &b, &c, k, i);
+        colorset_color_put(a, b, c, k, i);
     }
 }
 
 /* 0x2057C0 */
-void func_002057C0(void) {
+void colorset_rows_restore(void) {
     s32 var_s0;
 
     var_s0 = 0;
     do {
-        func_00205750(var_s0);
+        colorset_row_restore(var_s0);
         var_s0 += 1;
     } while (var_s0 < 0x10);
 }
 
 /* 0x205800 */
-void func_00205800(s32 k, s32 i) {
+void colorset_color_restore(s32 k, s32 i) {
     u8 a, b, c;
-    func_002039E0(&a, &b, &c, k, i);
-    func_00203BA0(a, b, c, k, i);
+    colorset_color_original_get(&a, &b, &c, k, i);
+    colorset_color_put(a, b, c, k, i);
 }
 
 /* 0x205860 */
-s32 func_00205860(s32 a, s32 b) {
+s32 colorset_next_character(s32 a, s32 b) {
     s32 i;
     s32 z;
     if (a == b) {
@@ -182,7 +182,7 @@ s32 func_00205860(s32 a, s32 b) {
         if (z) {
             i = b - 0x20;
             for (b = 0; (i < 15) && (z = D_003998D0[i]); i++) {
-                if (func_002076F0(z)) {
+                if (character_unlocked(z)) {
                     b = i + 0x20;
                     break;
                 }
@@ -190,7 +190,7 @@ s32 func_00205860(s32 a, s32 b) {
         } else {
             i = b - 0x20;
             for (b = 0x20; i >= 0; i--) {
-                z = !func_002076F0(D_003998D0[i]);
+                z = !character_unlocked(D_003998D0[i]);
                 if (!z) {
                     b = i + 0x20;
                     break;
@@ -202,7 +202,7 @@ s32 func_00205860(s32 a, s32 b) {
 }
 
 /* 0x205C30 */
-void func_00205C30(s32 c, s32 *a, s32 *b) {
+void colorset_character_pair(s32 c, s32 *a, s32 *b) {
     *b = c + 32;
     if (c == 127) {
         *a = 255;

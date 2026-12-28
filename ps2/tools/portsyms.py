@@ -11,9 +11,13 @@ come from the player's executable, and what points to a function there must find
     python3 tools/portsyms.py rename build/port/s/x.s
     python3 tools/portsyms.py link build/rebuilt.elf OUTDIR PREFIX NM OBJECTS...
 """
+import os
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import names  # noqa: E402
 
 
 def rename(path):
@@ -31,7 +35,7 @@ def rename(path):
                 l = m[1] + new(m[2])
             elif re.match(r'\s*\.(size|type)\s', l) or re.match(r'\s*\.def\s+(\w+);', l):
                 m = re.match(r'(\s*\.(?:size|type|def)\s+)(\w+)(.*)$', l)
-                if m and m[2] in here:
+                if m and m[2] in here and m[3][:1] != '.':          # x.part.0 is another one, of the compiler
                     l = m[1] + new(m[2]) + re.sub(r'\.-%s\b' % m[2], '.-' + new(m[2]), m[3])
         out.append(l)
     open(path, 'w').write('\n'.join(out))
@@ -47,10 +51,8 @@ def link(elf, out, prefix, nm, objects):
         p = l.split()
         if len(p) == 3 and '.' not in p[2]:
             at[p[2]] = int(p[0], 16)
-    for l in open('config/symbol_addrs.txt'):
-        m = re.match(r'(\w+) = (0x[0-9A-Fa-f]+);', l)
-        if m:
-            at.setdefault(m[1], int(m[2], 16))
+    for n, a in names.NAMES.items():
+        at.setdefault(n, a)
     want, have = set(), {}
     for l in subprocess.run([nm] + objects, capture_output=True, text=True).stdout.split('\n'):
         p = l.split()
@@ -62,9 +64,8 @@ def link(elf, out, prefix, nm, objects):
     pc = set('memcpy memset memmove memcmp strcmp strcpy strncpy strlen strchr strrchr strcat printf sprintf vsprintf rand srand sqrtf atanf '
              'atan2f sinf cosf fabsf floorf malloc free calloc realloc abs exit time main'.split())     # the PC's own
     for n in sorted((want | set(have)) - pc):
-        b = n[5:] if n.startswith('game_') and n not in at else n      # the console's printf, not the PC's
-        m = None if re.search(r'__\d+$', b) else re.match(r'(?:func|D|jtbl)_([0-9A-F]{8})(?:_\w+)?$', b)  # calls.c's have none
-        a = at.get(b) or (int(m[1], 16) if m else None)
+        b = n[5:] if n.startswith('game_') and n not in at and not names.address(n) else n      # the console's printf, not the PC's
+        a = at.get(b) or (None if re.search(r'__\d+$', b) else names.address(b))  # calls.c's have none
         if a and a >> 28 == 7:      # the scratchpad: port.h
             a = a & 0xFFFF | 0x2000000
         if a:
@@ -83,7 +84,7 @@ def link(elf, out, prefix, nm, objects):
             f.write('    { 0x%X, n_%s, "%s" },\n' % (a, n, n))
         f.write('};\nconst int port_function_count = %d;\n' % len(fn))
     done = set(a for a, n in fn)
-    miss = [(int(m[1], 16), n) for n in sorted(want) for m in [re.match(r'func_([0-9A-F]{8})$', n)] if m and int(m[1], 16) not in done]
+    miss = [(a, n) for n in sorted(want) for a in [names.address(n)] if a and 0x100000 <= a < 0x358400 and a not in done]
     print('%d functions; %d asked for and not written yet' % (len(fn), len(miss)))
     open(out + '/missing.txt', 'w').write('\n'.join(n for a, n in miss) + '\n')
 

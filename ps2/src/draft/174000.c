@@ -10,22 +10,22 @@ typedef struct {
     s8 k[2][3];
 } ST_1745F0;
 
-extern s32 D_009E9478;
-extern u16 D_009BDAB0;
-extern u8 D_009BDA58[];
-extern u8 D_009BDAB8[];
-extern u8 D_009BDAD8;
-extern u8 D_009E9480;
-extern u8 D_009E9780;
+extern s32 g_network_state;
+extern u16 scene;
+extern u8 g_name_entry_wanted[];
+extern u8 g_player_states[];
+extern u8 g_join_forbidden;
+extern u8 g_active_pad;
+extern u8 game_mode;
 
-extern s32 func_001745F0(u8);
-extern s32 func_001A3420(s32, s32, u16);
+extern s32 side_credit_check(u8);
+extern s32 pads_pressed(s32, s32, u16);
 extern void func_0019F6F0(void *);
 extern void func_0019F700(void *);
 extern void sxCreditGetInfo(s32, void *);
 
 /* 0x1745F0 */
-s32 func_001745F0(u8 id) {
+s32 side_credit_check(u8 id) {
     ST_1745F0 st;
     s8 b[0x30];
     func_0019F6F0(&st);
@@ -35,15 +35,15 @@ s32 func_001745F0(u8 id) {
     } else {
         sxCreditGetInfo(id, st.k[id]);
     }
-    if (((!(D_009BDAD8 & (1 << id))) && (!(D_009BDA58[id] & 3))) &&
-        (((D_009BDAB8[id] == 0) || (D_009BDAB8[id] == 2)) || (D_009BDAB0 == 0x303))) {
-        if (D_009E9780 == 14) {
-            return func_001A3420(D_009E9480, 0, 8) != 0;
+    if (((!(g_join_forbidden & (1 << id))) && (!(g_name_entry_wanted[id] & 3))) &&
+        (((g_player_states[id] == 0) || (g_player_states[id] == 2)) || (scene == 0x303))) {
+        if (game_mode == 14) {
+            return pads_pressed(g_active_pad, 0, 8) != 0;
         }
-        if (D_009E9478) {
+        if (g_network_state) {
             return 0;
         }
-        if (func_001A3420(id, 0, 8)) {
+        if (pads_pressed(id, 0, 8)) {
             return 5;
         }
     }

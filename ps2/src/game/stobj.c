@@ -186,7 +186,7 @@ typedef struct {
     short w12;
     short w14;
 } STAGEFLAGS;
-extern STAGEFLAGS D_0092F348;
+extern STAGEFLAGS g_stage_flags;
 
 /* what this file reads of a fighter */
 typedef struct {
@@ -201,29 +201,29 @@ extern unsigned char *D_0092EF88;   /* the stage's data */
 extern int D_01DC0388;
 extern int (*D_00361D60[])(short *p, COLOR *c, unsigned char n);
 extern int (*D_00361DD0[])(short *p, void *c, unsigned char n);
-extern int (*D_00361DE0[])(short *p, TURN *t, unsigned char n);
-extern int (*D_00361DA0_2[12])(short *p, SOBJ *o, unsigned char n);
-void func_0014E3F0(unsigned int v, SOBJ *o);
-int func_00161010(int a, int b);
+extern int (*g_part_commands[])(short *p, TURN *t, unsigned char n);
+extern int (*g_movement_commands_as2[12])(short *p, SOBJ *o, unsigned char n);
+void sound_play(unsigned int v, SOBJ *o);
+int fixed_mul(int a, int b);
 extern unsigned short *D_0092EF78;  /* the stage's event scripts */
-extern int (*D_003D1720[])(unsigned short *p, SOBJ *o, TASK *t);
-unsigned short func_00153420(short n);
-void func_001A0560();
-void func_00155CA0(TASK *t);
-void func_0032A7C0(SOBJ *o);
-TASK *func_00155B50(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
-void func_00321C20(SOBJ *w);
-void func_0032A010(SCR *s);
-void func_0032A750(SOBJ *o);
-void func_001521D0(SMOT *m);
-void func_00152810(QUAD *q);
-void func_0032A880(TASK *t);
-int func_0032A0A0(SCR *s);
-int func_0032A110(SOBJ *o);
-int func_0032A250(SOBJ *o);
+extern int (*g_object_commands[])(unsigned short *p, SOBJ *o, TASK *t);
+unsigned short stage_motion_entry(short n);
+void halt();
+void task_end(TASK *t);
+void object_event_clear(SOBJ *o);
+TASK *task_start(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
+void object_movement_clear(SOBJ *w);
+void object_script_clear(SCR *s);
+void object_reset(SOBJ *o);
+void object_motion_clear(SMOT *m);
+void quad_reset(QUAD *q);
+void object_event_frame(TASK *t);
+int object_script_start(SCR *s);
+int object_script_frame(SOBJ *o);
+int object_script_next(SOBJ *o);
 
 /* clear a script's counters */
-void func_00329FF0(SCR *s)
+void object_script_counters_clear(SCR *s)
 {
     s->b16[0] = 0;
     s->b16[1] = 0;
@@ -235,17 +235,17 @@ void func_00329FF0(SCR *s)
 }
 
 /* clear a script */
-void func_0032A010(SCR *s)
+void object_script_clear(SCR *s)
 {
     s->pc = 0;
     s->base = 0;
     s->flags = 0;
     s->no = 0;
-    func_00329FF0(s);
+    object_script_counters_clear(s);
 }
 
 /* start script n at the next frame */
-int func_0032A030(short n, SCR *s)
+int object_script_set(short n, SCR *s)
 {
     s->no = n;
     s->flags |= 8;
@@ -253,20 +253,20 @@ int func_0032A030(short n, SCR *s)
 }
 
 /* a frame of an object's script */
-int func_0032A050(SOBJ *o)
+int object_script_run(SOBJ *o)
 {
     SCR *s;
 
     s = &o->scr;
     if (s->flags & 8) {
-        func_0032A0A0(s);
+        object_script_start(s);
     }
-    func_0032A110(o);
+    object_script_frame(o);
     return 0;
 }
 
 /* go to the start of a script: block 13 of the stage data is a table of them */
-int func_0032A0A0(SCR *s)
+int object_script_start(SCR *s)
 {
     unsigned short n;
     unsigned short off;
@@ -281,7 +281,7 @@ int func_0032A0A0(SCR *s)
         s->pc += p[s->no];
         s->base = s->pc;
         s->flags &= 0xF77F;
-        func_00329FF0(s);
+        object_script_counters_clear(s);
         return 1;
     } else {
         return -1;
@@ -289,7 +289,7 @@ int func_0032A0A0(SCR *s)
 }
 
 /* count the frames, and read the next one when this one is over */
-int func_0032A110(SOBJ *o)
+int object_script_frame(SOBJ *o)
 {
     SCR *s;
 
@@ -314,7 +314,7 @@ int func_0032A110(SOBJ *o)
                 }
             }
             s->flags |= 32;
-            func_0032A250(o);
+            object_script_next(o);
         }
         s->b18++;
         if ((s->w12 & 0xC000) && s->b18 >= s->b19) {
@@ -329,11 +329,11 @@ int func_0032A110(SOBJ *o)
     return 0;
 }
 
-extern int (*D_003D0CC0[12])(short *p, SOBJ *o, unsigned char n);
+extern int (*g_object_move_commands[12])(short *p, SOBJ *o, unsigned char n);
 
 /* read the next frame of an object's script: each part's texture cut, flips, blend and place,
  * then its colour, scale and motion commands, and the sounds or effects it starts */
-int func_0032A250(SOBJ *o)
+int object_script_next(SOBJ *o)
 {
     unsigned char *p;
     int i;
@@ -419,18 +419,18 @@ int func_0032A250(SOBJ *o)
         p += D_00361DD0[s44]((short *)p, c, 1);
     }
     if (s->flags & 2048) {
-        p += D_00361DE0[s40]((short *)p, tv, 0);
-        p += D_00361DE0[s36]((short *)p, tv, 0);
+        p += g_part_commands[s40]((short *)p, tv, 0);
+        p += g_part_commands[s36]((short *)p, tv, 0);
     } else {
-        p += D_00361DE0[s40]((short *)p, tv, 1);
-        p += D_00361DE0[s36]((short *)p, tv, 2);
+        p += g_part_commands[s40]((short *)p, tv, 1);
+        p += g_part_commands[s36]((short *)p, tv, 2);
     }
     if (s->flags & 2048) {
-        p += D_003D0CC0[s32]((short *)p, w, 0);
-        p += D_003D0CC0[s28]((short *)p, w, 0);
+        p += g_object_move_commands[s32]((short *)p, w, 0);
+        p += g_object_move_commands[s28]((short *)p, w, 0);
     } else {
-        p += D_003D0CC0[s32]((short *)p, w, 1);
-        p += D_003D0CC0[s28]((short *)p, w, 2);
+        p += g_object_move_commands[s32]((short *)p, w, 1);
+        p += g_object_move_commands[s28]((short *)p, w, 2);
     }
     if (s->w14 & 0x8000) {
         cont = 1;
@@ -442,16 +442,16 @@ int func_0032A250(SOBJ *o)
             l20 |= v << 16;
             switch (o->b708 & 4) {
             case 0:
-                func_0014E3F0(l20, o);
+                sound_play(l20, o);
                 break;
             case 1:
                 if (D_01DC0388) {
-                    func_0014E3F0(l20, o);
+                    sound_play(l20, o);
                 }
                 break;
             case 2:
                 if (!D_01DC0388) {
-                    func_0014E3F0(l20, o);
+                    sound_play(l20, o);
                 }
                 break;
             }
@@ -473,7 +473,7 @@ int func_0032A250(SOBJ *o)
 }
 
 /* whether an object's script is at its last frame */
-int func_0032A740(SCR *s)
+int object_script_at_end(SCR *s)
 {
     if (s->w12 & 128) {
         return 1;

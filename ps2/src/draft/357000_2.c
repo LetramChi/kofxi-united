@@ -49,58 +49,58 @@ typedef struct {
     s8 r[0x1C];
 } T_3571F0;
 
-extern M_3543F0 D_01DFBED0;
+extern M_3543F0 g_challenge;
 extern T_3571F0 teams[];
 extern s8 D_003D9960[];
 extern u16 scene;
-extern u8 D_009E9720;
+extern u8 g_player_side;
 
-extern s8 *func_0018A040(s32);
-extern void func_001847B0(s8 *, s32);
-extern void func_00354160(void);
-extern void func_003571F0(void);
-extern void func_00357EC0(s32);
-extern void func_00357F30(s32);
+extern s8 *side_fighter(s32);
+extern void effects_begin(s8 *, s32);
+extern void challenge_round_won(void);
+extern void challenge_check_32(void);
+extern void unlock_ask(s32);
+extern void unlock_by_character(s32);
 
 /* 0x3571F0 */
-void func_003571F0(void) {
+void challenge_check_32(void) {
     s8 *o;
     s32 i;
-    switch (D_01DFBED0.ED2) {
+    switch (g_challenge.ED2) {
     case 0:
-        D_01DFBED0.ED2++;
+        g_challenge.ED2++;
         break;
     case 1:
         if (scene == 0x303) {
-            D_01DFBED0.ED2++;
+            g_challenge.ED2++;
         }
         break;
     case 2:
-        o = func_0018A040(D_009E9720 ^ 1);
-        i = D_009E9720 ^ 1;
+        o = side_fighter(g_player_side ^ 1);
+        i = g_player_side ^ 1;
         if (teams[i].m[teams[i].last].chr == 4) {
             if (*(u8 *)(o + 0xF7) == 0) {
-                func_001847B0(o, 8);
-                D_01DFBED0.EE8 = 10;
-                D_01DFBED0.EF4 = 2;
+                effects_begin(o, 8);
+                g_challenge.EE8 = 10;
+                g_challenge.EF4 = 2;
             }
         } else if (teams[i].m[teams[i].last].chr == 2) {
             if (*(u8 *)(o + 0xF7) == 0) {
-                func_001847B0(o, 0x5000000);
+                effects_begin(o, 0x5000000);
             }
         } else if (*(u8 *)(o + 0xF7) == 0) {
-            func_001847B0(o, 2);
-            D_01DFBED0.EE8 = 0;
+            effects_begin(o, 2);
+            g_challenge.EE8 = 0;
         }
-        teams[D_009E9720 ^ 1].x = 0x230;
-        teams[D_009E9720 ^ 1].y = 0xE0;
+        teams[g_player_side ^ 1].x = 0x230;
+        teams[g_player_side ^ 1].y = 0xE0;
         break;
     }
-    func_00354160();
+    challenge_round_won();
 }
 
 /* 0x357F30 */
-void func_00357F30(s32 arg0) {
+void unlock_by_character(s32 arg0) {
     u32 var_s2;
     s8 *var_s1;
 
@@ -108,7 +108,7 @@ void func_00357F30(s32 arg0) {
     var_s1 = D_003D9960;
     do {
         if ((arg0 & 0xFF) == FIELD(var_s1, u8, 0)) {
-            func_00357EC0((s32)FIELD(var_s1, u8, 1));
+            unlock_ask((s32)FIELD(var_s1, u8, 1));
         }
         var_s2 += 1;
         var_s1 += 2;

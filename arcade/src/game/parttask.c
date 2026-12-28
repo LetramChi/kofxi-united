@@ -10,61 +10,61 @@ typedef struct {
     void *work;
 } TASK;
 
-extern unsigned char g_8C27CAA4;
+extern unsigned char g_scene_ending;
 
-void f_8C079850(void);
-void f_8C079B32(void (*func)(TASK *t), TASK *t);
-void f_8C079B50(TASK *t);
-void f_8C07A118(void (*func)(void));
-void f_8C0A0906(void);
-void f_8C0950CC(long n);
-void f_8C095750(void);
-void f_8C0EA3AC(void);
+void tasks_clear(void);
+void task_set(void (*func)(TASK *t), TASK *t);
+void task_rewind(TASK *t);
+void scene_set_next(void (*func)(void));
+void sounds_cut_all(void);
+void scene_number_set(long n);
+void join_allow(void);
+void logo_start(void);
 
-void f_8C0A5F18(TASK *t);
-void f_8C0A5F44(TASK *t);
-void f_8C0A5F98(TASK *t);
-void f_8C0A5FC8(TASK *t);
+void attract_wait(TASK *t);
+void part_end(TASK *t);
+void part2_wait(TASK *t);
+void part2_nothing(TASK *t);
 
-/* empty the tasks, cut the sound and go to part 2, with f_8C0EA3AC as its task */
-void f_8C0A5EC8(TASK *t)
+/* empty the tasks, cut the sound and go to part 2, with logo_start as its task */
+void attract_start(TASK *t)
 {
     long unused;
 
-    f_8C079850();
-    f_8C0A0906();
-    f_8C0950CC(2);
-    f_8C07A118(f_8C0EA3AC);
-    f_8C079B32(f_8C0A5F18, t);
+    tasks_clear();
+    sounds_cut_all();
+    scene_number_set(2);
+    scene_set_next(logo_start);
+    task_set(attract_wait, t);
 }
 
-void f_8C0A5F18(TASK *t)
+void attract_wait(TASK *t)
 {
-    f_8C095750();
-    f_8C079B32(f_8C0A5F44, t);
+    join_allow();
+    task_set(part_end, t);
 }
 
-void f_8C0A5F44(TASK *t)
+void part_end(TASK *t)
 {
-    g_8C27CAA4 = 255;
-    f_8C079850();
-    f_8C0A0906();
-    f_8C079B50(t);
+    g_scene_ending = 255;
+    tasks_clear();
+    sounds_cut_all();
+    task_rewind(t);
 }
 
-void f_8C0A5F80(TASK *t)
+void part2_start(TASK *t)
 {
-    f_8C079B32(f_8C0A5F98, t);
+    task_set(part2_wait, t);
 }
 
-void f_8C0A5F98(TASK *t)
+void part2_wait(TASK *t)
 {
-    f_8C095750();
-    f_8C079B32(f_8C0A5FC8, t);
+    join_allow();
+    task_set(part2_nothing, t);
 }
 
 /* a task that does nothing */
-void f_8C0A5FC8(TASK *t)
+void part2_nothing(TASK *t)
 {
 }
 

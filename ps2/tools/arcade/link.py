@@ -1,6 +1,7 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
+from root import ROOT
 import pickle,os,re
-os.chdir('/home/claude/kofxi-ps2')
+os.chdir(ROOT)
 R=pickle.load(open('/tmp/x/port.pkl','rb')); NAME=pickle.load(open('/tmp/x/NAME.pkl','rb'))
 rows=[l.rstrip('\n').split('\t') for l in list(open('build/census.tsv'))[1:]]; SIZE={int(r[0],16):int(r[1],16) for r in rows}
 hf=set(open('/tmp/x/handfiles').read().split())

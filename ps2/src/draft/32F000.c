@@ -46,8 +46,8 @@ typedef struct {
 
 extern K_32E0F0 D_01DDE510[];
 extern f32 D_009B4534;
-extern s16 D_009BDB2C;
-extern s32 D_009BE688;
+extern s16 g_view_top;
+extern s32 g_dma_gif;
 extern s32 D_01DA4794;
 extern s32 D_01DA4798;
 extern s32 D_01DA479C;
@@ -55,49 +55,49 @@ extern s32 D_01DA47A0;
 extern s32 D_01DDE500[];
 extern s32 D_01DDE5D0[];
 extern s32 D_01DDE7D8;
-extern s32 D_01DDE7E8;
-extern s32 D_01DDE808;
+extern s32 g_menu_fade;
+extern s32 g_menu_cursor;
 extern s32 main_menu_column;
 extern s32 main_menu_row;
 extern s8 D_00404648;
-extern s8 D_01DDE818;
-extern s8 D_01DDE820;
+extern s8 g_menu_step;
+extern s8 g_menu_which;
 extern s8 game_mode;
-extern u8 D_009B4530;
-extern volatile u8 D_009CB280;
+extern u8 g_fog;
+extern volatile u8 g_options_display;
 
-extern s32 func_0014BC30(s32);
-extern s32 func_0014CC60();
-extern s32 func_0014E3F0(s32, s32);
-extern s32 func_001A0530(s32);
-extern s32 func_001A0910();
-extern s32 func_00301AE0(s32, s32);
-extern s32 func_00301FD0();
-extern s32 func_0032FD40(void);
+extern s32 common_sounds_load(s32);
+extern s32 music_stop();
+extern s32 sound_play(s32, s32);
+extern s32 scene_number_set(s32);
+extern s32 players_all_out();
+extern s32 menu_page_load(s32, s32);
+extern s32 menu_pages_forget();
+extern s32 menu_fade_in_step(void);
 extern s32 task_set(s8 *);
-extern s8 *func_00155B50(s8 *, s8 *, s32, s32, s8 *);
-extern u8 func_00162D30(s16);
-extern void func_00102810(s32, void *);
-extern void func_0010CEE0(s32);
-extern void func_00301600(s32);
-extern void func_00302EA0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0032DC80(void *, u32);
-extern void func_0032DEE0(u16, u16, void *, void *);
-extern void func_0032E0F0(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
-extern void func_0032F250(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
-extern void func_0032F4B0(O_32F4B0 *);
-extern void func_0032F6E0(S_32F6E0 *);
-extern void func_0032FA10(O_32F4B0 *);
-extern void func_0032FAF0(void);
-extern void func_0032FBA0(void);
-extern void func_0032FC40(void);
-extern void func_0032FCD0(void);
-extern void func_003302F0(void);
-extern void func_00330970();
+extern s8 *task_start(s8 *, s8 *, s32, s32, s8 *);
+extern u8 shadow_alpha(s16);
+extern void sceDmaSend(s32, void *);
+extern void ps2_FlushCache(s32);
+extern void menu_pages_setup_main(s32);
+extern void menu_quad_add(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void cell_palette_send(void *, u32);
+extern void cell_picture_send(u16, u16, void *, void *);
+extern void cell_quad_4bit(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
+extern void cell_quad_shadow(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
+extern void cell_quads_draw(O_32F4B0 *);
+extern void cell_shadow_quads_draw(S_32F6E0 *);
+extern void cell_draw(O_32F4B0 *);
+extern void main_menu_start(void);
+extern void main_menu_start_at_network(void);
+extern void main_menu_start_keep_cursor(void);
+extern void menu_screen_begin(void);
+extern void menu_state_clear(void);
+extern void menu_ribbon_task();
 extern void task_main_menu();
 
 /* 0x32F250 */
-void func_0032F250(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v1, u32 r, u32 g, u32 b, u32 a) {
+void cell_quad_shadow(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v1, u32 r, u32 g, u32 b, u32 a) {
     K_32E0F0 *k = (K_32E0F0 *)(s32)D_01DDE510;
     k[0].g[0] = (u64)4 | (u64)0x10000000 << 32;
     k[0].g[1] = 0xE;
@@ -122,7 +122,7 @@ void func_0032F250(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v
     k[0].v[1][3] = a;
     k[0].v[2][0] = x0 * 16 + 0x6C00;
     k[0].v[2][1] =
-        D_009CB280 ? (((s32)((u32)(y0 * 16) + 0x7000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y0 * 16 + 0x7000;
+        g_options_display ? (((s32)((u32)(y0 * 16) + 0x7000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y0 * 16 + 0x7000;
     k[0].v[2][2] = -0x57CD;
     k[0].v[2][3] = 0;
     k[0].v[3][0] = u1;
@@ -135,21 +135,21 @@ void func_0032F250(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v
     k[0].v[4][3] = a;
     k[0].v[5][0] = x1 * 16 + 0x6C00;
     k[0].v[5][1] =
-        D_009CB280 ? (((s32)((u32)(y1 * 16) + 0x7000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y1 * 16 + 0x7000;
+        g_options_display ? (((s32)((u32)(y1 * 16) + 0x7000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y1 * 16 + 0x7000;
     k[0].v[5][2] = -0x57CD;
     k[0].v[5][3] = 0;
     *(s128_1A0F90 *)D_01DDE500 = 0;
     D_01DDE500[0] = 0x1000000C;
     *(s128_1A0F90 *)D_01DDE5D0 = 0;
     D_01DDE5D0[0] = 0x70000000;
-    func_0010CEE0(0);
-    func_00102810(D_009BE688, D_01DDE500);
+    ps2_FlushCache(0);
+    sceDmaSend(g_dma_gif, D_01DDE500);
     while (*(volatile s32 *)0x1000A000 & 0x100)
         ;
 }
 
 /* 0x32F6E0 */
-void func_0032F6E0(S_32F6E0 *s) {
+void cell_shadow_quads_draw(S_32F6E0 *s) {
     s32 x;
     s32 y;
     s32 x1;
@@ -181,9 +181,9 @@ void func_0032F6E0(S_32F6E0 *s) {
         u1 = w * 16;
     }
     if (s->k5A) {
-        top = y1 + D_009BDB2C;
+        top = y1 + g_view_top;
         h = y1 - y;
-        switch (D_009B4530) {
+        switch (g_fog) {
         case 0:
         case 2:
             y1 = 672.0f + (top - 672) * D_009B4534;
@@ -197,21 +197,21 @@ void func_0032F6E0(S_32F6E0 *s) {
             m = fl ^ 1;
             break;
         }
-        y -= D_009BDB2C;
-        y1 -= D_009BDB2C;
+        y -= g_view_top;
+        y1 -= g_view_top;
 #ifdef KOFXI_PORT
-        y += 16, y1 += 16;      /* as func_0032F4B0 */
+        y += 16, y1 += 16;      /* as cell_quads_draw */
 #endif
-        switch (D_009B4530) {
+        switch (g_fog) {
         case 0:
         case 1:
             r = g = b = 0;
-            a = (func_00162D30(top) + 1) >> 1;
+            a = (shadow_alpha(top) + 1) >> 1;
             break;
         case 2:
         case 3:
             r = g = b = 0x80;
-            a = (func_00162D30(top) + 1) >> 1;
+            a = (shadow_alpha(top) + 1) >> 1;
             break;
         }
         if (m & 1) {
@@ -222,100 +222,100 @@ void func_0032F6E0(S_32F6E0 *s) {
             v1 = s->h * 8 * 16;
         }
         if (s->k60 == 0x2000) {
-            func_0032E0F0(x, y, x1, y1, u0, v0, u1, v1, r, g, b, a);
+            cell_quad_4bit(x, y, x1, y1, u0, v0, u1, v1, r, g, b, a);
         } else {
-            func_0032F250(x, y, x1, y1, u0, v0, u1, v1, r, g, b, a);
+            cell_quad_shadow(x, y, x1, y1, u0, v0, u1, v1, r, g, b, a);
         }
     }
 }
 
 /* 0x32FA10 */
-void func_0032FA10(O_32F4B0 *o) {
+void cell_draw(O_32F4B0 *o) {
     D_01DA47A0 = 0;
     D_01DA479C = 0;
     D_01DA4798 = 0;
     D_01DA4794 = 0;
-    func_0032DC80(o->pal, o->k64);
-    func_0032DEE0(o->w, o->h, o->t, o->img);
-    func_0032F4B0(o);
+    cell_palette_send(o->pal, o->k64);
+    cell_picture_send(o->w, o->h, o->t, o->img);
+    cell_quads_draw(o);
 }
 
 /* 0x32FAF0 */
-void func_0032FAF0(void) {
+void main_menu_start(void) {
     game_mode = 0;
-    D_01DDE820 = 0;
+    g_menu_which = 0;
     main_menu_row = 0;
     main_menu_column = 0;
-    D_01DDE808 = 0;
-    D_01DDE818 = 0;
-    D_01DDE7E8 = 0;
+    g_menu_cursor = 0;
+    g_menu_step = 0;
+    g_menu_fade = 0;
     D_01DDE7D8 = 8;
-    func_001A0530(0x202);
+    scene_number_set(0x202);
     task_set((s8 *)task_main_menu);
-    func_0014CC60();
-    func_0014E3F0(0x126, 0);
-    func_00301FD0();
-    func_00301AE0(0, 6);
-    func_00301AE0(0, 9);
-    func_0014BC30(1);
+    music_stop();
+    sound_play(0x126, 0);
+    menu_pages_forget();
+    menu_page_load(0, 6);
+    menu_page_load(0, 9);
+    common_sounds_load(1);
 }
 
 /* 0x32FBA0 */
-void func_0032FBA0(void) {
+void main_menu_start_at_network(void) {
     game_mode = 0;
-    D_01DDE820 = 0;
+    g_menu_which = 0;
     main_menu_row = 3;
     main_menu_column = 1;
-    D_01DDE808 = 7;
-    D_01DDE818 = 0;
-    D_01DDE7E8 = 0;
+    g_menu_cursor = 7;
+    g_menu_step = 0;
+    g_menu_fade = 0;
     D_01DDE7D8 = 8;
-    func_001A0530(0x202);
+    scene_number_set(0x202);
     task_set((s8 *)task_main_menu);
-    func_0014CC60();
-    func_00301FD0();
-    func_00301AE0(0, 6);
-    func_00301AE0(0, 9);
+    music_stop();
+    menu_pages_forget();
+    menu_page_load(0, 6);
+    menu_page_load(0, 9);
 }
 
 /* 0x32FC40 */
-void func_0032FC40(void) {
+void main_menu_start_keep_cursor(void) {
     game_mode = 0;
-    D_01DDE820 = 0;
-    D_01DDE808 = 0;
-    D_01DDE818 = 0;
-    D_01DDE7E8 = 0;
+    g_menu_which = 0;
+    g_menu_cursor = 0;
+    g_menu_step = 0;
+    g_menu_fade = 0;
     D_01DDE7D8 = 8;
-    func_001A0910();
-    func_001A0530(0x202);
+    players_all_out();
+    scene_number_set(0x202);
     task_set((s8 *)task_main_menu);
-    func_0014CC60();
-    func_00301FD0();
-    func_00301AE0(0, 6);
-    func_00301AE0(0, 9);
+    music_stop();
+    menu_pages_forget();
+    menu_page_load(0, 6);
+    menu_page_load(0, 9);
 }
 
 /* 0x32FCD0 */
-void func_0032FCD0(void) {
+void menu_screen_begin(void) {
     s8 *temp_a0;
 
-    func_00301AE0(0, 0);
-    func_00301AE0(0, 1);
-    func_00301600(4);
-    func_003302F0();
-    temp_a0 = FIELD(func_00155B50((s8 *)func_00330970, &D_00404648, 0, 0x34, 0), s8 *, 0x10);
+    menu_page_load(0, 0);
+    menu_page_load(0, 1);
+    menu_pages_setup_main(4);
+    menu_state_clear();
+    temp_a0 = FIELD(task_start((s8 *)menu_ribbon_task, &D_00404648, 0, 0x34, 0), s8 *, 0x10);
     FIELD(temp_a0, s16, 2) = 0;
     FIELD(temp_a0, s16, 4) = -0x40;
     FIELD(temp_a0, s8, 1) = 0;
 }
 
 /* 0x32FD40 */
-s32 func_0032FD40(void) {
-    D_01DDE7E8 -= 8;
-    if (D_01DDE7E8 <= 0) {
-        D_01DDE7E8 = 0;
+s32 menu_fade_in_step(void) {
+    g_menu_fade -= 8;
+    if (g_menu_fade <= 0) {
+        g_menu_fade = 0;
         return 1;
     }
-    func_00302EA0(0, -16, -1, 0x280, 0x1E0, 0, 0, 16, 16, (u8)D_01DDE7E8, 0, 0);
+    menu_quad_add(0, -16, -1, 0x280, 0x1E0, 0, 0, 16, 16, (u8)g_menu_fade, 0, 0);
     return 0;
 }

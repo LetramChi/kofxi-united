@@ -8,12 +8,12 @@ from, except for the files written here (the memory card, the object manager).
 ## How it is done (`tools/arcade/`)
 
 They are the scripts the work was done with, not a finished tool: they expect the arcade's repository in `/tmp/aw` and
-write to `/tmp/x`.
+write to `/tmp/x`, where they are copied to be run. `export KOFXI_PS2=` the folder `ps2` of this repository first.
 
 1. `awcomp.py` compiles every arcade file with mwccps2 (`long` is 64 bits there: it becomes `int`).
 2. `pair.py`, `exact.py` find the PS2 function each one is most like, and which are equal byte for byte.
-3. `resolve.py` learns names from the equal ones: what the arcade calls `f_8C0A377A` is what the PS2 calls at the same
-   place, `func_00189F20`; so with variables, and with the functions in tables of pointers. `soft.py` does it with the
+3. `resolve.py` learns names from the equal ones: what the arcade calls `member_task_of` is what the PS2 calls at the same
+   place, `member_task_of`; so with variables, and with the functions in tables of pointers. `soft.py` does it with the
    ones that are only alike.
 4. `tune.py` changes types, then small things of each function, and keeps what makes more functions match.
 5. `port.py` writes `src/game/*.c` with the PS2's names and checks each function and each table against the executable;
@@ -48,7 +48,7 @@ the assembly there. The names of fields carry their place on the arcade (`w496`)
 
 Large functions that stay a few instructions away mostly have something new in them, which has to be read in the original:
 
-- `D_0092F35A`, `D_0092F35B`: read by many fight functions as a way of playing the arcade does not have.
+- `D_0092F35A`, `g_game_settings`: read by many fight functions as a way of playing the arcade does not have.
 - `D_009E9780`: a mode number. 1, 3 and 5 leave the round another way (`func_0019EAF0`), 7 keeps some of the round's voices
   quiet and skips guard damage, 13 lets two players have the same colours.
 - `teams[].l176` and `l208` have 16 entries, not 8.

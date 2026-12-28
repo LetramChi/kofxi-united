@@ -61,72 +61,72 @@ typedef struct {
     u8 g;
 } O_356E10;
 
-extern M_3543F0 D_01DFBED0;
+extern M_3543F0 g_challenge;
 extern T_3543F0 teams[];
 extern s16 D_01DFBF02;
-extern s32 D_01D4D918;
-extern u8 D_009E9720;
+extern s32 g_round_flags;
+extern u8 g_player_side;
 
-extern O_356E10 *func_0018A040(u8);
-extern s32 func_003114D0(void);
-extern s32 func_00354160(void);
-extern s32 func_00356E10(void);
-extern s32 func_00356EC0(void);
-extern void func_0012EFA0(void *, s32, s32);
+extern O_356E10 *side_fighter(u8);
+extern s32 round_winner(void);
+extern s32 challenge_round_won(void);
+extern s32 challenge_check_29(void);
+extern s32 challenge_check_30(void);
+extern void palette_request(void *, s32, s32);
 
 /* 0x356E10 */
-s32 func_00356E10(void) {
+s32 challenge_check_29(void) {
     O_356E10 *o;
-    switch (D_01DFBED0.ED2) {
+    switch (g_challenge.ED2) {
     case 0:
-        D_01DFBED0.ED2++;
+        g_challenge.ED2++;
         break;
     case 1:
-        D_01DFBED0.EE8 = 5;
-        D_01DFBED0.EE4 |= 0x80;
-        D_01DFBED0.EE4 |= 0x20000;
-        D_01DFBED0.EE4 |= 0x2000000;
-        o = func_0018A040(D_009E9720);
+        g_challenge.EE8 = 5;
+        g_challenge.EE4 |= 0x80;
+        g_challenge.EE4 |= 0x20000;
+        g_challenge.EE4 |= 0x2000000;
+        o = side_fighter(g_player_side);
         if (!o) {
             return 0;
         }
         o->f |= 0x80;
-        func_0012EFA0(o->v, 0, 0x28);
+        palette_request(o->v, 0, 0x28);
         break;
     }
-    return func_00354160();
+    return challenge_round_won();
 }
 
 /* 0x356EC0 */
-s32 func_00356EC0(void) {
+s32 challenge_check_30(void) {
     O_356E10 *o;
-    switch (D_01DFBED0.ED2) {
+    switch (g_challenge.ED2) {
     case 0:
-        D_01DFBED0.EE8 = 6;
-        D_01DFBED0.EE4 |= 0x80;
-        D_01DFBED0.EE4 |= 0x20000;
-        D_01DFBED0.EE4 |= 0x2000000;
-        D_01DFBED0.ED2 += 1;
+        g_challenge.EE8 = 6;
+        g_challenge.EE4 |= 0x80;
+        g_challenge.EE4 |= 0x20000;
+        g_challenge.EE4 |= 0x2000000;
+        g_challenge.ED2 += 1;
         break;
     case 1:
-        (*(D_009E9720 + teams)).x = 0x230;
-        (*(teams + D_009E9720)).y = 0xE0;
-        teams[D_009E9720 ^ 1].x = 0x230;
-        teams[D_009E9720 ^ 1].y = 0xE0;
-        o = func_0018A040(D_009E9720);
+        (*(g_player_side + teams)).x = 0x230;
+        (*(teams + g_player_side)).y = 0xE0;
+        teams[g_player_side ^ 1].x = 0x230;
+        teams[g_player_side ^ 1].y = 0xE0;
+        o = side_fighter(g_player_side);
         if (!o) {
             return;
         }
         o->f |= 0x80;
-        func_0012EFA0(o->v, 0, 0x28);
-        if (D_01D4D918 & 0x80) {
-            if (func_003114D0() == D_009E9720) {
+        palette_request(o->v, 0, 0x28);
+        if (g_round_flags & 0x80) {
+            if (round_winner() == g_player_side) {
                 D_01DFBF02 = 0x2000;
                 return 1;
             }
             return 2;
         }
-        if (D_01D4D918 & 0x40000) {
+        if (g_round_flags & 0x40000) {
             return 2;
         }
         break;

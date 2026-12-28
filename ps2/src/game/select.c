@@ -27,13 +27,13 @@ typedef struct {
     unsigned int unused;
 } UNLOCK;
 
-extern char D_0092F338_2;
-extern char D_009BDA08;
-extern unsigned char D_009BDAA0;   /* players */
+extern char g_stage_chosen_as2;
+extern char g_story_step;
+extern unsigned char g_sides_count;   /* players */
 extern char D_009BDA98;
-extern unsigned char D_009BD9D0;
-extern unsigned char D_0092F364;
-extern int D_009BBB70[1];
+extern unsigned char g_scene_ending;
+extern unsigned char g_setting_switches;
+extern int g_loaded_files[1];
 
 /* Ninja's NJS_TEXNAME and NJS_TEXLIST */
 typedef struct {
@@ -50,32 +50,32 @@ typedef struct {
 /* a team member's line in the player state (32 bytes) */
 typedef struct {
     unsigned char b0;           /* 0: 1 computer pick, 2 team */
-    unsigned char b1;           /* 1: the character, in fighting order */
+    unsigned char chr;          /* 1: the character, in fighting order */
     char b2;                    /* 2 */
     char b3;                    /* 3 */
     unsigned char b4;           /* 4: the character */
-    unsigned char b5;           /* 5 */
-    unsigned char b6;           /* 6 */
+    unsigned char color;        /* 5 */
+    unsigned char color2;       /* 6 */
     char unk7[9];
-    unsigned char b16;          /* 16 */
+    unsigned char place;        /* 16 */
     char unk17[15];
 } MEMBER;
 
 /* KOF XI's player state (504 bytes) */
 typedef struct {
     char unk0[1];
-    unsigned char b1;            /* 1: the leader, 0-2 */
+    unsigned char on_floor;      /* 1: the leader, 0-2 */
     unsigned char b2;            /* 2 */
     char unk3[2];
-    unsigned char b5;            /* 5: how the team was made */
+    unsigned char members;       /* 5: how the team was made */
     char unk6[4];
-    unsigned char b10;           /* 10 */
+    unsigned char played_by;     /* 10 */
     char unkB[29];
-    unsigned char b40[3];        /* 40 */
+    unsigned char order[3];      /* 40 */
     char unk2B[25];
-    int l68;                     /* 68 */
-    int l72;                     /* 72 */
-    int l76;                     /* 76 */
+    int score;                   /* 68 */
+    int combo_bonus;             /* 72 */
+    int score_total;             /* 76 */
     unsigned char f80;           /* 80: bit 1 a human plays */
     char unk51[251];
     MEMBER team[3];              /* 252 */ /* +0x14C here */
@@ -84,7 +84,7 @@ typedef struct {
 
 extern PLAYER teams[4];
 /* the board's settings: bits 0-6 every hidden character, bit 7 ... */
-extern unsigned int D_009BA210[];
+extern unsigned int g_character_switches[];
 
 /* a character on the select's grid (10 bytes) */
 typedef struct {
@@ -114,7 +114,7 @@ typedef struct {
     float z;                    /* 24 */
 } CURSOR_WORK;
 
-/* the sprites a task collects in a frame, drawn at once by f_8C0941BC */
+/* the sprites a task collects in a frame, drawn at once by draw_pieces */
 typedef struct {
     int count;
     void *ptr;
@@ -141,81 +141,81 @@ typedef struct {
     float z;                    /* 12 */
 } FACE_WORK;
 
-TASK *func_00155B50(void (*func)(TASK *t), const char *name, int a, int b, int c);
-void func_00155DA0(void (*func)(TASK *t), TASK *t);
-void func_00155DC0(TASK *t);
-void func_00322030(void);
-void func_003221B0(int a, int b, NJS_TEXLIST *tl, void *c, void *d, int e, int f);
-int func_003036A0(void);
-void func_003036D0(NJS_TEXLIST *tl);
-void func_00197FF0(void);
-int func_0018E750(char *name);
-void func_0018F420(void *p);
-void func_0018F460(void);
-short func_0018F4B0(void *p, int n);
-void *func_001983B0(int h);
-void func_001A0C00(void);
-void func_0014E340(void);
-void func_0014E3F0(int id, int n);
-void func_0012F700(int a, int b, int pal);
-float func_00322E60(int i, int slot);
-void func_00322B60(void);
-TASK *func_00323890(int i, int mode, int slot);
-void func_00323980(int i, int slot);
-int func_00323B40(int i, int slot);
-int func_00323B70(int i, int slot);
-void func_001325D0(TASK *t);
-void func_001334A0(TASK *t);
-void func_001338A0(TASK *t);
-void func_00134000(TASK *t);
+TASK *task_start(void (*func)(TASK *t), const char *name, int a, int b, int c);
+void object_set_function(void (*func)(TASK *t), TASK *t);
+void task_rewind(TASK *t);
+void movies_clear(void);
+void movie_add(int a, int b, NJS_TEXLIST *tl, void *c, void *d, int e, int f);
+int textures_are_loaded(void);
+void texture_queue_add(NJS_TEXLIST *tl);
+void file_slots_clear(void);
+int file_read(char *name);
+void free_and_clear(void *p);
+void file_list_clear(void);
+short file_list_load(void *p, int n);
+void *unpack_lz(int h);
+void join_forbidden_by_mode(void);
+void music_fade_out(void);
+void sound_play(int id, int n);
+void palette_upload_add(int a, int b, int pal);
+float clip_depth(int i, int slot);
+void clips_reset(void);
+TASK *clip_play(int i, int mode, int slot);
+void clip_stop(int i, int slot);
+int clip_is_over(int i, int slot);
+int clip_is_playing(int i, int slot);
+void select_cursor_task(TASK *t);
+void select_face_task(TASK *t);
+void select_plate_task(TASK *t);
+void select_members_task(TASK *t);
 void njSetTexture(NJS_TEXLIST *tl);
 void njSetPaletteMode(unsigned int mode);
 void njSetPaletteBankNum(unsigned int bank, int n);
 void njSetTextureName(NJS_TEXNAME *texname, void *addr, unsigned int globalIndex,
                       unsigned int attr);
-void func_00156340(void (*func)(TASK *t));
-void func_00132240(void);
-void f_8C0699BC(TASK *t);
-void f_8C066C00(TASK *t);
-void func_00130FA0(TASK *t);
-void func_00329840(TASK *t);
-void func_001507E0(void);
-void func_001A0CC0(void);
-void func_001A0530(int n);
-void func_001A0D40(void);
-void func_001558C0(void);
-void func_00155940(void);
+void task_after_current_set(void (*func)(TASK *t));
+void rival_picks_clear(void);
+void leader_select_start(TASK *t);
+void select_director(TASK *t);
+void select_take_slot(TASK *t);
+void how_to_start_before_select(TASK *t);
+void stage_order_pick(void);
+void join_forbid(void);
+void scene_number_set(int n);
+void players_give_records(void);
+void screen_reset(void);
+void mode_reset(void);
 void sxSysGetTimes(SX_SYSTEM_TIMES *out);
 int rand(void);
 
-void func_00130840(int check);
-void func_00130980(int unused);
-void f_8C0668E4(TASK *t);
-void func_00130E30(TASK *t);
-void func_00130E70(TASK *t);
-void func_00130EE0(TASK *t);
-void func_00131100(TASK *t);
-void func_00131480(TASK *t);
-void func_00131C70(void);
-int func_00131CD0(void);
-unsigned short func_00132290(int player, unsigned short c, int dir);
-int func_00131E40(int player, unsigned short c, int check);
-void func_00132240(void);
-unsigned short func_00171B30(int player, int kind);
-unsigned char func_0013B150(unsigned short in);
-unsigned char func_0013B010(unsigned char c, unsigned char want);
-void func_0013ADF0(void *batch, unsigned short n, short x, short y, float z, unsigned short u, unsigned short v,
+void hidden_characters_by_play_time(int check);
+void rival_teams_pick(int unused);
+void new_game(TASK *t);
+void new_game_start(TASK *t);
+void select_go(TASK *t);
+void select_start(TASK *t);
+void select_end(TASK *t);
+void select_play(TASK *t);
+void select_free(void);
+int hidden_characters_open(void);
+unsigned short select_cursor_move(int player, unsigned short c, int dir);
+int character_not_allowed(int player, unsigned short c, int check);
+void rival_picks_clear(void);
+unsigned short pad_read(int player, int kind);
+unsigned char color_from_buttons(unsigned short in);
+unsigned char color_not_taken(unsigned char c, unsigned char want);
+void batch_add_quad(void *batch, unsigned short n, short x, short y, float z, unsigned short u, unsigned short v,
            short w, short h, float sx, float sy, unsigned short a4, unsigned short a5, unsigned char a6,
            unsigned short tw, unsigned short th, int c0, int c1, int c2, int c3);
-void f_8C0941BC(void *data, int count, short x, short y, float z);
-void func_0013AEC0(void *batch, short n, short x, short y, float z, unsigned short u, unsigned short v, short w,
+void draw_pieces(void *data, int count, short x, short y, float z);
+void batch_add_turned_quad(void *batch, short n, short x, short y, float z, unsigned short u, unsigned short v, short w,
            short h, float sx, float sy, unsigned short a4, unsigned short a5, unsigned char a6,
            unsigned short tw, unsigned short th, int c0, int c1, int c2, int c3, short cx, short cy,
            short a76, short a80, short a84, short a88, int a92);
 extern unsigned char game_language;
 void njReleaseTexture(NJS_TEXLIST *texlist);
-void func_00322A70(void);
-void func_0018F5A0(void);
+void movies_free(void);
+void file_list_free(void);
 
 /* one quad of a draw batch (96 bytes) */
 typedef struct {
@@ -315,42 +315,42 @@ typedef struct {
     unsigned char b4;           /* 4: bit 7 a random order, 0-5 which */
 } OCURSOR_WORK;
 
-extern unsigned int D_009BA208[];    /* the board's settings */
-extern char D_009BD9F8_2;
-void func_0013AFC0(TASK *t);
-void func_00139620(TASK *t);
-void func_001394B0(TASK *t);
-void func_001395B0(TASK *t);
-void func_00139D50(TASK *t);
-void func_0013A500(TASK *t);
-void func_00155A10(void);
-void func_00156390(const char *name);
-void func_0014D1F0(void);
-void func_00197F80(void);
-void func_0030D6C0(TASK *t);
-void func_0030D750(TASK *t);
-void func_00130800(void);
-void func_00139440(TASK *t);
-void func_0019FE60(int player);
-void func_00137130(int player, short c);
-void func_0014CC60(void);
-void func_00136040(TASK *t);
+extern unsigned int g_debug_bits[];    /* the board's settings */
+extern char g_stage_number_as2;
+void order_debug_wait(TASK *t);
+void order_select_play(TASK *t);
+void order_select_wait(TASK *t);
+void order_select_end(TASK *t);
+void order_panel_task(TASK *t);
+void order_cursor_task(TASK *t);
+void tasks_clear(void);
+void scene_set_name(const char *name);
+void sounds_cut_all(void);
+void file_slots_close(void);
+void demo_game_start(TASK *t);
+void round_start(TASK *t);
+void select_timers_default(void);
+void order_select_start(TASK *t);
+void combo_moves_clear(int player);
+void team_debug_set(int player, short c);
+void music_stop(void);
+void leader_select_play(TASK *t);
 void njSetBackColor(unsigned int c1, unsigned int c2, unsigned int c3);
-void func_003236D0(void);
-void func_00137260(TASK *t);
-void func_00137710(TASK *t);
-void func_00137BA0(TASK *t);
-void func_00137FC0(TASK *t);
-void func_001380F0(TASK *t);
-void func_00138C50(TASK *t);
-void func_00155CA0(TASK *t);
-void func_00175EE0(void);
-void func_001354A0(TASK *t);
-void func_00134930_2(TASK *t);
-void func_00134960(TASK *t);
+void clips_stop_all(void);
+void leader_portrait_task(TASK *t);
+void leader_cursor_task(TASK *t);
+void leader_banner_task(TASK *t);
+void leader_arrow_task(TASK *t);
+void leader_member_task(TASK *t);
+void leader_lines_task(TASK *t);
+void task_end(TASK *t);
+void debug_stage_select(void);
+void leader_select_load(TASK *t);
+void leader_select_wait_as2(TASK *t);
+void leader_select_done(TASK *t);
 
 /* the computer's teams: 11 teams of three, then 7 characters alone */
-char D_0035C4A0[18][3] = {
+char g_team_lists[18][3] = {
     { 0, 1, 2 }, { 3, 4, 5 }, { 6, 7, 8 }, { 9, 10, 11 }, { 12, 13, 14 }, { 15, 16, 17 },
     { 18, 19, 20 }, { 21, 22, 23 }, { 24, 25, 26 }, { 27, 28, 29 }, { 30, 31, 32 },
     { 33, -1, -1 }, { 34, -1, -1 }, { 35, -1, -1 }, { 36, -1, -1 }, { 37, -1, -1 },
@@ -361,7 +361,7 @@ char D_0035C4A0[18][3] = {
 extern char *g_8C1280DC[47];
 
 /* the select's grid: the 40 places, where they are drawn and where each direction leads */
-extern GRID D_0035C550[40];
+extern GRID g_select_grid[40];
 
 /* each character's small portrait on the select's texture */
 TEXPOS D_0035C730[40] = {
@@ -395,9 +395,9 @@ extern FRAME g_8C129034[69];
 extern char *g_8C1293FC[42];
 
 /* the file's variables, in the order they have in RAM (8C18EF28-8C18F444) */
-short D_00415978[2];
-short D_00415970[2];
-TASK *D_00415C48[2];
+short g_select_time_full[2];
+short g_order_time_full[2];
+TASK *g_leader_portraits[2];
 TASK *D_00415C30[2][3];
 TASK *D_00415C28[2];
 TASK *D_00415C20[2];
@@ -405,120 +405,120 @@ TASK *D_00415C18_2[2];
 TASK *D_00415C10[2];
 TASK *D_00415C08[2];
 TASK *D_00415C00[2];
-unsigned char D_00415BF8;
+unsigned char g_select_done;
 unsigned short D_00415AE0[9][4][3];
-char D_00415AA0[64];                    /* the computer's picks so far */
-unsigned short D_00415A98;               /* the hidden characters unlocked, a bit each */
+char g_rival_picks[64];                    /* the computer's picks so far */
+unsigned short g_hidden_open;               /* the hidden characters unlocked, a bit each */
 void *g_8C18F09C[47];
 unsigned char D_004159B8;               /* frames */
-unsigned char D_004159B0[2];            /* each player's slot, bit 7 when just chosen */
-unsigned char D_004159A8[3];            /* each slot: 255 free, else the player in it */
-unsigned char D_004159A0[4];
+unsigned char g_select_slot_of[2];            /* each player's slot, bit 7 when just chosen */
+unsigned char g_select_slots[3];            /* each slot: 255 free, else the player in it */
+unsigned char g_select_chosen[4];
 unsigned char D_00415998[4];
-unsigned short D_00415980[4][3];
-short D_00415968[2];                    /* the select's time: seconds, frames */
-unsigned short D_00415960;
-int D_00415958;
+unsigned short g_select_picks[4][3];
+short g_select_time[2];                    /* the select's time: seconds, frames */
+unsigned short g_select_timer_on;
+int g_select_step;
 int D_00415950;
 void *g_8C18F18C[7];
 NJS_TEXNAME g_8C18F1A8[7];
-unsigned char D_004158C0;
-char D_004158B8_2;
-unsigned char D_004158B0;
-char D_004158A8;                        /* set when both orders are in */
+unsigned char g_leader_select_step;
+char g_leader_select_over_as2;
+unsigned char g_order_select_step;
+char g_order_select_over;                        /* set when both orders are in */
 char D_004158A0[4];                     /* each player: 1 a human picks the leader */
 int D_00415898;
 int D_00415608;
 
 extern NJS_TEXLIST g_8C1294A4;
 extern char *g_8C1294AC;
-extern NJS_TEXLIST D_0035D840_2;
+extern NJS_TEXLIST g_select_textures_as2;
 
 /* the play time each hidden character needs */
 extern UNLOCK g_8C1294B8[5];
-extern unsigned char D_009E9780;       /* the mode */
-extern unsigned char D_00415D28;
-extern unsigned char D_01DCF360;
+extern unsigned char game_mode;       /* the mode */
+extern unsigned char g_voice_read_step;
+extern unsigned char g_preload_step;
 extern unsigned char D_0092F35A;       /* 1 and 3: one against one, no teams */
-void func_0032D410(TASK *t);
-void func_00350D80_2(void);
-void func_00314DA0(void *tex, void *data, int count, float x, float y, float z);
+void preload_members_step(TASK *t);
+void texture_reads_forget_as2(void);
+void clip_sprites_add(void *tex, void *data, int count, float x, float y, float z);
 extern char D_0035D838[];
-extern unsigned char D_009E9748;       /* the side of the one who plays when one chooses for both */
-int func_00351290(void);
-int func_00351300(void);
+extern unsigned char g_practice_side;       /* the side of the one who plays when one chooses for both */
+int match_leader_send(void);
+int match_leader_receive(void);
 
-int func_00342E90(void);
-void func_003541D0(int player, void *cur);
-void func_0032C7D0(void);
-void func_00156380(void *fn);
-extern char D_0035D840[];
-void func_003515D0(TASK *t);
+int network_match_free(void);
+void challenge_rival_choose(int player, void *cur);
+void files_forget_all(void);
+void task_set(void *fn);
+extern char g_select_textures[];
+void match_color_sets_arrange(TASK *t);
 
-extern unsigned int D_01DFBEE4;       /* the practice mode's inputs */
-extern unsigned char D_009E9720;       /* the practice dummy's side */
-int func_001A3420(int player, int kind, int mask);
-int func_00350E10(void);
-int func_00350FF0(void);
+extern unsigned int g_challenge_rules;       /* the practice mode's inputs */
+extern unsigned char g_player_side;       /* the practice dummy's side */
+int pads_pressed(int player, int kind, int mask);
+int match_team_send(void);
+int match_team_receive(void);
 
-extern char D_009BD9F8;
+extern char g_stage_number;
 extern int D_009BDA10;
-extern unsigned char D_0092F35B;
+extern unsigned char g_game_settings;
 extern unsigned char D_0092F35C;
-extern unsigned char D_009CB270;
+extern unsigned char g_options_game;
 extern unsigned char D_009CB273;
 
 extern TASK *D_00415C18[];
-int func_00351390(void);
-int func_00351420(void);
+int match_order_send(void);
+int match_order_receive(void);
 
-void func_00312A10(int bank, int pal);
+void textured_sprite_texture_set(int bank, int pal);
 
 /* the character select's starting values */
-void func_00130800(void)
+void select_timers_default(void)
 {
-    D_00415978[1] = 90;
-    D_00415978[0] = 20;
-    D_00415970[1] = 60;
-    D_00415970[0] = 10;
-    D_00415960 = 0;
+    g_select_time_full[1] = 90;
+    g_select_time_full[0] = 20;
+    g_order_time_full[1] = 60;
+    g_order_time_full[0] = 10;
+    g_select_timer_on = 0;
 }
 
 extern const int g_8C110528[5];
 
-extern unsigned short D_00415A98; extern unsigned char D_009E9780; extern unsigned short D_009BEC80; extern unsigned int D_01DFBEE4; extern int func_00342E60(void);
+extern unsigned short g_hidden_open; extern unsigned char game_mode; extern unsigned short save_unlock_mask; extern unsigned int g_challenge_rules; extern int network_rule_setting(void);
 #ifdef KOFXI_PORT
 extern unsigned short port_unlocked(void);
 #else
-#define port_unlocked() D_009BEC80
+#define port_unlocked() save_unlock_mask
 #endif
 /* which of the five hidden characters the board's play time has unlocked */
-void func_00130840(int check)
+void hidden_characters_by_play_time(int check)
 {
     int v;
-    D_00415A98 = 0;
-    if (D_009E9780 == 13 && func_00342E60() == 0)
+    g_hidden_open = 0;
+    if (game_mode == 13 && network_rule_setting() == 0)
         return;
-    D_00415A98 = port_unlocked() & 0x1F;
-    D_00415A98 |= port_unlocked() & 0x3F80;
-    if (D_009E9780 == 13 && func_00342E60() == 1)
+    g_hidden_open = port_unlocked() & 0x1F;
+    g_hidden_open |= port_unlocked() & 0x3F80;
+    if (game_mode == 13 && network_rule_setting() == 1)
         return;
-    D_00415A98 |= port_unlocked() & 0x60;
-    if (D_009E9780 == 7) {
-        v = D_01DFBEE4;
+    g_hidden_open |= port_unlocked() & 0x60;
+    if (game_mode == 7) {
+        v = g_challenge_rules;
         if (v & 0x200)
-            D_00415A98 |= 0x80;
+            g_hidden_open |= 0x80;
         if (v & 0x400)
-            D_00415A98 |= 0x100;
+            g_hidden_open |= 0x100;
         if (v & 0x800)
-            D_00415A98 |= 0x400;
+            g_hidden_open |= 0x400;
         if (v & 0x1000)
-            D_00415A98 |= 0x800;
+            g_hidden_open |= 0x800;
     }
 }
 
 /* the computer's teams for 9 stages, 4 at a time: a random team not taken yet */
-void func_00130980(int unused)
+void rival_teams_pick(int unused)
 {
     unsigned char r;
     unsigned char c;
@@ -533,7 +533,7 @@ void func_00130980(int unused)
     r = 0;
     c = 0;
     pick = -1;
-    func_00132240();
+    rival_picks_clear();
     for (p = 0; p < 4; p++) {
         for (i = 0; i < 21; i++) {
             used[i] = 0;
@@ -544,7 +544,7 @@ void func_00130980(int unused)
                 c = (r + j) % 11;
                 ok = 1;
                 for (k = 0; k < p; k++) {
-                    if (D_00415AE0[i][k][0] == D_0035C4A0[c][0]) {
+                    if (D_00415AE0[i][k][0] == g_team_lists[c][0]) {
                         ok = 0;
                     }
                 }
@@ -560,110 +560,111 @@ void func_00130980(int unused)
                 pick = r;
             }
             for (j = 0; j < 3; j++) {
-                D_00415AE0[i][p][j] = D_0035C4A0[pick][j];
+                D_00415AE0[i][p][j] = g_team_lists[pick][j];
             }
         }
     }
 }
 
-void func_00130E30(TASK *t)
+void new_game_start(TASK *t)
 {
-    func_001A0CC0();
-    func_00155DA0(func_00130E70, t);
+    join_forbid();
+    object_set_function(select_go, t);
 }
 
 #ifdef KOFXI_PORT
 int port_how_to_play(void);                 /* port/src/language.c: Vans's pictures are there */
+int port_practice_again(void);              /* port/src/practice.c: it only comes to change the version */
 #endif
 
-void func_00130E70(TASK *t)
+void select_go(TASK *t)
 {
-    D_009BD9D0 = 255;
-    func_00155940();
-    if (D_0092F364 & 0x40 PORT_ONLY(|| port_how_to_play())) {
-        func_00155DA0(func_00329840, t);
+    g_scene_ending = 255;
+    mode_reset();
+    if (PORT_ONLY(!port_practice_again() &&) (g_setting_switches & 0x40 PORT_ONLY(|| port_how_to_play()))) {
+        object_set_function(how_to_start_before_select, t);
     } else {
-        func_00155DA0(func_00130EE0, t);
+        object_set_function(select_start, t);
     }
 }
 
-void func_001A4B00(void); void func_0032C7D0(void);
-void func_00134850(TASK *t);
-void func_00131170(TASK *t);
+void heap_reset(void); void files_forget_all(void);
+void leader_select_start(TASK *t);
+void select_pictures_load(TASK *t);
 /* start "CharaDirector" */
-void func_00130EE0(TASK *t)
+void select_start(TASK *t)
 {
     char unused[84];
-    func_001A4B00();
-    func_0032C7D0();
-    func_001A0D40();
-    func_001A0CC0();
-    func_001558C0();
+    heap_reset();
+    files_forget_all();
+    players_give_records();
+    join_forbid();
+    screen_reset();
     njSetBackColor(0, 0, 0);
-    func_001A0530(769);
-    func_00156340(func_00134850);
-    D_00415958 = 0;
+    scene_number_set(769);
+    task_after_current_set(leader_select_start);
+    g_select_step = 0;
     D_00415950 = 0;
-    func_00155B50(func_00131170, "CharaDirector", 9, 4, 0);
-    func_00155DA0(func_00130FA0, t);
-    D_004158C0 = 0;
-    func_00130800();
-    D_00415960 = 0;
+    task_start(select_pictures_load, "CharaDirector", 9, 4, 0);
+    object_set_function(select_take_slot, t);
+    g_leader_select_step = 0;
+    select_timers_default();
+    g_select_timer_on = 0;
     return;
 }
 
 /* each frame of the character select: the player whose turn it is takes the first free slot */
-void func_00130FA0(TASK *t)
+void select_take_slot(TASK *t)
 {
     int unused8;
     int i;
     unsigned char s;
 
-    D_004159B0[0] &= 0x7F;
-    D_004159B0[1] &= 0x7F;
+    g_select_slot_of[0] &= 0x7F;
+    g_select_slot_of[1] &= 0x7F;
     if (D_004159B8 & 1) {
-        s = D_004159B0[0];
+        s = g_select_slot_of[0];
         for (i = 0; i < 3; i++) {
-            if (D_004159A8[i] == 255) {
-                D_004159A8[i] = 0;
-                D_004159A8[s] = 255;
-                D_004159B0[0] = i | 0x80;
+            if (g_select_slots[i] == 255) {
+                g_select_slots[i] = 0;
+                g_select_slots[s] = 255;
+                g_select_slot_of[0] = i | 0x80;
                 break;
             }
         }
     } else {
-        s = D_004159B0[1];
+        s = g_select_slot_of[1];
         for (i = 0; i < 3; i++) {
-            if (D_004159A8[i] == 255) {
-                D_004159A8[i] = 1;
-                D_004159A8[s] = 255;
-                D_004159B0[1] = i | 0x80;
+            if (g_select_slots[i] == 255) {
+                g_select_slots[i] = 1;
+                g_select_slots[s] = 255;
+                g_select_slot_of[1] = i | 0x80;
                 break;
             }
         }
     }
     D_004159B8++;
     if (D_00415950) {
-        func_001A0CC0();
-        func_00155DA0(func_00131100, t);
+        join_forbid();
+        object_set_function(select_end, t);
     }
 }
 
-void func_00131100(TASK *t)
+void select_end(TASK *t)
 {
-    D_009BD9D0 = 255;
-    func_00155940();
-    func_00131C70();
-    if (D_009E9780 == 13) {
-        func_00156380(func_003515D0);
+    g_scene_ending = 255;
+    mode_reset();
+    select_free();
+    if (game_mode == 13) {
+        task_set(match_color_sets_arrange);
     } else {
-        func_00155DC0(t);
+        task_rewind(t);
     }
 }
 
 /* the character select itself: set up, start the cursors, panels and faces, count the time down
- * until both players are done, then the leader select (func_0014E340) */
-void func_00131480(TASK *t)
+ * until both players are done, then the leader select (music_fade_out) */
+void select_play(TASK *t)
 {
     int i;
     int j;
@@ -676,26 +677,26 @@ void func_00131480(TASK *t)
     int unused4;
     int r;
 
-    switch (D_00415958) {
+    switch (g_select_step) {
     case 0:
-        func_001A0C00();
-        njSetTexture(&D_0035D840_2);
+        join_forbidden_by_mode();
+        njSetTexture(&g_select_textures_as2);
         njSetPaletteMode(0);
-        func_0012F700(256, 256, D_00415608);
-        func_0012F700(512, 256, D_00415608 + 2560);
+        palette_upload_add(256, 256, D_00415608);
+        palette_upload_add(512, 256, D_00415608 + 2560);
         njSetPaletteBankNum(7, 16);
         njSetPaletteBankNum(12, 32);
         njSetBackColor(0xFFFFFF, 0xFFFFFF, 0xFFFFFF);
-        func_00322B60();
-        func_00323890(1, 1, 0);
-        func_00323890(0, 1, 0);
-        func_00323890(3, 1, 0);
-        func_00323890(2, 1, 0);
-        func_0014E3F0(1034, 0);
-        func_0014E3F0(356, 0);
+        clips_reset();
+        clip_play(1, 1, 0);
+        clip_play(0, 1, 0);
+        clip_play(3, 1, 0);
+        clip_play(2, 1, 0);
+        sound_play(1034, 0);
+        sound_play(356, 0);
         for (i = 0; i < 4; i++) {
             for (j = 0; j < 3; j++) {
-                D_00415980[i][j] = 255;
+                g_select_picks[i][j] = 255;
             }
         }
         for (i = 0; i < 4; i++) {
@@ -707,160 +708,160 @@ void func_00131480(TASK *t)
                         case 0:
                         break;
                         case 1:
-                        teams[i].team[j].b4 = func_00132290(i, teams[i].team[j].b4, 4);
+                        teams[i].team[j].b4 = select_cursor_move(i, teams[i].team[j].b4, 4);
                         break;
                         case 2:
-                        teams[i].team[j].b4 = D_0035C4A0[r][j];
+                        teams[i].team[j].b4 = g_team_lists[r][j];
                         break;
                         }
                     }
                 }
             }
         }
-        D_00415958 = 1;
+        g_select_step = 1;
         break;
     case 1:
-        if (func_00323B40(0, 0)) {
-            D_00415958 = 16;
+        if (clip_is_over(0, 0)) {
+            g_select_step = 16;
         } else {
             break;
         }
     case 16:
-        if (D_009E9780 == 13) {
-            func_00350D80_2();
+        if (game_mode == 13) {
+            texture_reads_forget_as2();
         }
-        nt = func_00155B50(func_001325D0, "1P CTRL", 12, 28, 0);
+        nt = task_start(select_cursor_task, "1P CTRL", 12, 28, 0);
         cur = nt->work;
         cur->player = 0;
         cur->w6 = 0;
         cur->w4 = 0;
-        cur->z = func_00322E60(94, 0);
+        cur->z = clip_depth(94, 0);
         cur->w10 = 0;
         cur->b12 = 0;
         cur->w8 = 0;
         cur->b19 = 0;
         cur->sel[0] = cur->w4;
-        if (D_009E9780 == 7) {
-            func_003541D0(0, cur);
+        if (game_mode == 7) {
+            challenge_rival_choose(0, cur);
         }
-        if (D_009E9780 == 13) {
-            if (func_00342E90()) {
-                if (teams[0].b10 == 1) {
+        if (game_mode == 13) {
+            if (network_match_free()) {
+                if (teams[0].played_by == 1) {
                     cur->b12 = 1;
                 }
             }
         }
-        nt = func_00155B50(func_001325D0, "2P CTRL", 12, 28, 0);
+        nt = task_start(select_cursor_task, "2P CTRL", 12, 28, 0);
         cur = nt->work;
         cur->player = 1;
         cur->w6 = 0;
         cur->w4 = 5;
         cur->w10 = 0;
-        cur->z = func_00322E60(104, 0);
+        cur->z = clip_depth(104, 0);
         cur->b12 = 0;
         cur->w8 = 0;
         cur->b19 = 0;
         cur->sel[0] = cur->w4;
-        if (D_009E9780 == 7) {
-            func_003541D0(1, cur);
+        if (game_mode == 7) {
+            challenge_rival_choose(1, cur);
         }
-        if (D_009E9780 == 13) {
-            if (func_00342E90()) {
-                if (teams[1].b10 == 1) {
+        if (game_mode == 13) {
+            if (network_match_free()) {
+                if (teams[1].played_by == 1) {
                     cur->b12 = 1;
                 }
             }
         }
-        nt = func_00155B50(func_00134000, "MEMBER", 12, 12, 0);
+        nt = task_start(select_members_task, "MEMBER", 12, 12, 0);
         mem = nt->work;
         mem->player = 0;
         mem->w4 = 0;
         mem->w6 = 0;
-        mem->z = func_00322E60(108, 0);
-        nt = func_00155B50(func_00134000, "MEMBER", 12, 12, 0);
+        mem->z = clip_depth(108, 0);
+        nt = task_start(select_members_task, "MEMBER", 12, 12, 0);
         mem = nt->work;
         mem->player = 1;
         mem->w4 = 0;
         mem->w6 = 0;
-        mem->z = func_00322E60(111, 0);
-        nt = func_00155B50(func_001338A0, "1P Plate", 12, 12, 0);
+        mem->z = clip_depth(111, 0);
+        nt = task_start(select_plate_task, "1P Plate", 12, 12, 0);
         plate = nt->work;
         plate->player = 0;
         plate->w4 = 0;
         plate->w6 = 0;
-        plate->z = func_00322E60(114, 0);
-        nt = func_00155B50(func_001338A0, "2P Plate", 12, 12, 0);
+        plate->z = clip_depth(114, 0);
+        nt = task_start(select_plate_task, "2P Plate", 12, 12, 0);
         plate = nt->work;
         plate->player = 1;
         plate->w4 = 0;
         plate->w6 = 0;
-        plate->z = func_00322E60(115, 0);
-        nt = func_00155B50(func_001334A0, "1P FACE", 12, 16, 0);
+        plate->z = clip_depth(115, 0);
+        nt = task_start(select_face_task, "1P FACE", 12, 16, 0);
         face = nt->work;
         face->player = 0;
         face->w8 = 0;
         face->w10 = 0;
-        face->z = func_00322E60(3, 0);
-        nt = func_00155B50(func_001334A0, "2P FACE", 12, 16, 0);
+        face->z = clip_depth(3, 0);
+        nt = task_start(select_face_task, "2P FACE", 12, 16, 0);
         face = nt->work;
         face->player = 1;
         face->w8 = 0;
         face->w10 = 0;
-        face->z = func_00322E60(5, 0);
-        D_00415958 = 17;
+        face->z = clip_depth(5, 0);
+        g_select_step = 17;
         break;
     case 17:
-        if (func_00131CD0()) {
-            if (!func_00323B70(4, 0)) {
-                func_00323890(4, 1, 0);
+        if (hidden_characters_open()) {
+            if (!clip_is_playing(4, 0)) {
+                clip_play(4, 1, 0);
             }
         } else {
-            if (func_00323B70(4, 0)) {
-                func_00323980(4, 0);
+            if (clip_is_playing(4, 0)) {
+                clip_stop(4, 0);
             }
         }
-        if (D_009E9780 == 13) {
-            D_00415978[1]--;
-            if (D_00415978[1] < 0) {
-                D_00415978[1] = 60;
-                D_00415978[0]--;
+        if (game_mode == 13) {
+            g_select_time_full[1]--;
+            if (g_select_time_full[1] < 0) {
+                g_select_time_full[1] = 60;
+                g_select_time_full[0]--;
             }
         }
-        if (D_00415978[0] < 0) {
-            func_001A0CC0();
-            D_00415960 = 1;
-            D_00415978[0] = 0;
+        if (g_select_time_full[0] < 0) {
+            join_forbid();
+            g_select_timer_on = 1;
+            g_select_time_full[0] = 0;
         }
-        if (D_00415BF8 == 3) {
-            func_001A0CC0();
-            D_00415968[1] = 60;
-            D_00415968[0] = 0;
-            D_00415960 = 0;
-            D_00415958 = 18;
+        if (g_select_done == 3) {
+            join_forbid();
+            g_select_time[1] = 60;
+            g_select_time[0] = 0;
+            g_select_timer_on = 0;
+            g_select_step = 18;
         }
         break;
     case 18:
-        D_00415968[1]--;
-        if (D_00415968[1] < 0) {
-            D_00415968[1] = 60;
-            D_00415968[0]--;
+        g_select_time[1]--;
+        if (g_select_time[1] < 0) {
+            g_select_time[1] = 60;
+            g_select_time[0]--;
         }
-        if (D_00415968[0] < 0) {
-            D_00415960 = 1;
-            D_00415968[0] = 0;
+        if (g_select_time[0] < 0) {
+            g_select_timer_on = 1;
+            g_select_time[0] = 0;
         }
-        if (D_00415960) {
-            D_00415958 = 19;
+        if (g_select_timer_on) {
+            g_select_step = 19;
         }
         break;
     case 19:
-        func_0014E340();
-        func_00323890(5, 1, 0);
-        D_00415958 = 20;
+        music_fade_out();
+        clip_play(5, 1, 0);
+        g_select_step = 20;
         break;
     case 20:
-        if (func_00323B40(5, 0)) {
-            D_00415958 = 48;
+        if (clip_is_over(5, 0)) {
+            g_select_step = 48;
         }
         break;
     case 48:
@@ -873,200 +874,200 @@ void func_00131480(TASK *t)
 #ifdef NON_MATCHING
 /* 0x131C70, not matching yet */
 /* free the select's textures and palette */
-void func_00131C70(void)
+void select_free(void)
 {
     int i;
 
     for (i = 0; i < sizeof g_8C1280DC / sizeof g_8C1280DC[0]; i++) {
-        func_0018F420(&g_8C18F09C[i]);
+        free_and_clear(&g_8C18F09C[i]);
     }
-    njReleaseTexture(&D_0035D840_2);
-    func_0018F420(&D_00415608);
-    func_00322A70();
-    func_0018F5A0();
+    njReleaseTexture(&g_select_textures_as2);
+    free_and_clear(&D_00415608);
+    movies_free();
+    file_list_free();
 }
 #endif
 
 /* whether any hidden character is open (by the settings or the play time) */
-int func_00131CD0(void)
+int hidden_characters_open(void)
 {
     int r;
 
     r = 0;
-    if (D_009BA210[0] & 1) {
+    if (g_character_switches[0] & 1) {
         r = 1;
     }
-    if (D_009BA210[0] & 2) {
+    if (g_character_switches[0] & 2) {
         r = 1;
     }
-    if (D_009BA210[0] & 4) {
+    if (g_character_switches[0] & 4) {
         r = 1;
     }
-    if (D_009BA210[0] & 8) {
+    if (g_character_switches[0] & 8) {
         r = 1;
     }
-    if (D_009BA210[0] & 16) {
+    if (g_character_switches[0] & 16) {
         r = 1;
     }
-    if (D_009BA210[0] & 32) {
+    if (g_character_switches[0] & 32) {
         r = 1;
     }
-    if (D_009BA210[0] & 64) {
+    if (g_character_switches[0] & 64) {
         r = 1;
     }
-    if (D_00415A98 & 1) {
+    if (g_hidden_open & 1) {
         r = 1;
     }
-    if (D_00415A98 & 2) {
+    if (g_hidden_open & 2) {
         r = 1;
     }
-    if (D_00415A98 & 4) {
+    if (g_hidden_open & 4) {
         r = 1;
     }
-    if (D_00415A98 & 8) {
+    if (g_hidden_open & 8) {
         r = 1;
     }
-    if (D_00415A98 & 16) {
+    if (g_hidden_open & 16) {
         r = 1;
     }
-    if (D_00415A98 & 32) {
+    if (g_hidden_open & 32) {
         r = 1;
     }
-    if (D_00415A98 & 64) {
+    if (g_hidden_open & 64) {
         r = 1;
     }
-    if (D_00415A98 & 128) {
+    if (g_hidden_open & 128) {
         r = 1;
     }
-    if (D_00415A98 & 256) {
+    if (g_hidden_open & 256) {
         r = 1;
     }
-    if (D_00415A98 & 512) {
+    if (g_hidden_open & 512) {
         r = 1;
     }
-    if (D_00415A98 & 1024) {
+    if (g_hidden_open & 1024) {
         r = 1;
     }
-    if (D_00415A98 & 2048) {
+    if (g_hidden_open & 2048) {
         r = 1;
     }
-    if (D_00415A98 & 4096) {
+    if (g_hidden_open & 4096) {
         r = 1;
     }
-    if (D_00415A98 & 8192) {
+    if (g_hidden_open & 8192) {
         r = 1;
     }
     return r;
 }
 
 /* whether character c can't be picked by player: hidden and locked, or already in the team */
-int func_00131E40(int player, unsigned short c, int check)
+int character_not_allowed(int player, unsigned short c, int check)
 {
     int j;
     int bad;
 
     bad = 0;
-    if (check && D_0035C550[c].b0 == -1) {
+    if (check && g_select_grid[c].b0 == -1) {
         bad = 1;
     }
-    if (D_0035C550[c].b0 >= 1) {
+    if (g_select_grid[c].b0 >= 1) {
         switch (c) {
         case 33:
-            if (!(D_00415A98 & 1)) {
+            if (!(g_hidden_open & 1)) {
                 bad = 1;
             }
-            if (D_009BA210[0] & 1) {
+            if (g_character_switches[0] & 1) {
                 bad = 0;
             }
             break;
         case 34:
-            if (!(D_00415A98 & 2)) {
+            if (!(g_hidden_open & 2)) {
                 bad = 1;
             }
-            if (D_009BA210[0] & 2) {
+            if (g_character_switches[0] & 2) {
                 bad = 0;
             }
             break;
         case 35:
-            if (!(D_00415A98 & 4)) {
+            if (!(g_hidden_open & 4)) {
                 bad = 1;
             }
-            if (D_009BA210[0] & 4) {
+            if (g_character_switches[0] & 4) {
                 bad = 0;
             }
             break;
         case 36:
-            if (!(D_00415A98 & 8)) {
+            if (!(g_hidden_open & 8)) {
                 bad = 1;
             }
-            if (D_009BA210[0] & 8) {
+            if (g_character_switches[0] & 8) {
                 bad = 0;
             }
             break;
         case 37:
-            if (!(D_00415A98 & 16)) {
+            if (!(g_hidden_open & 16)) {
                 bad = 1;
             }
-            if (D_009BA210[0] & 16) {
+            if (g_character_switches[0] & 16) {
                 bad = 0;
             }
             break;
         case 38:
-            if (!(D_00415A98 & 32)) {
+            if (!(g_hidden_open & 32)) {
                 bad = 1;
             }
-            if (D_009BA210[0] & 32) {
+            if (g_character_switches[0] & 32) {
                 bad = 0;
             }
             break;
         case 39:
-            if (!(D_00415A98 & 64)) {
+            if (!(g_hidden_open & 64)) {
                 bad = 1;
             }
-            if (D_009BA210[0] & 64) {
+            if (g_character_switches[0] & 64) {
                 bad = 0;
             }
             break;
         case 40:
             break;
         case 41:
-            if (!(D_00415A98 & 128)) {
+            if (!(g_hidden_open & 128)) {
                 bad = 1;
             }
             break;
         case 42:
-            if (!(D_00415A98 & 256)) {
+            if (!(g_hidden_open & 256)) {
                 bad = 1;
             }
             break;
         case 43:
-            if (!(D_00415A98 & 512)) {
+            if (!(g_hidden_open & 512)) {
                 bad = 1;
             }
             break;
         case 44:
-            if (!(D_00415A98 & 1024)) {
+            if (!(g_hidden_open & 1024)) {
                 bad = 1;
             }
             break;
         case 45:
-            if (!(D_00415A98 & 2048)) {
+            if (!(g_hidden_open & 2048)) {
                 bad = 1;
             }
             break;
         case 46:
-            if (!(D_00415A98 & 4096)) {
+            if (!(g_hidden_open & 4096)) {
                 bad = 1;
             }
             break;
         case 47:
-            if (!(D_00415A98 & 8192)) {
+            if (!(g_hidden_open & 8192)) {
                 bad = 1;
             }
             break;
         }
     }
-    if (!bad && !(D_009BA210[0] & 128)) {
+    if (!bad && !(g_character_switches[0] & 128)) {
         for (j = 0; j < 3; j++) {
             if (teams[player].team[j].b4 == c) {
                 bad = 1;
@@ -1093,18 +1094,18 @@ int func_00131E40(int player, unsigned short c, int check)
 }
 
 /* forget the computer's picks */
-void func_00132240(void)
+void rival_picks_clear(void)
 {
     int i;
 
     for (i = 0; i < 64; i++) {
-        D_00415AA0[i] = 0;
+        g_rival_picks[i] = 0;
     }
 }
 
 /* move player's cursor from c (0 up, 1 down, 2 left, 3 right, 4 random, 5 next) to a
  * character it can take */
-unsigned short func_00132290(int player, unsigned short c, int dir)
+unsigned short select_cursor_move(int player, unsigned short c, int dir)
 {
     unsigned short next;
     unsigned short cur;
@@ -1117,74 +1118,74 @@ unsigned short func_00132290(int player, unsigned short c, int dir)
     switch (dir) {
     case 0:
         do {
-            cur = next = D_0035C550[cur].up;
+            cur = next = g_select_grid[cur].up;
             if (start == cur) {
-                cur = next = D_0035C550[cur].up;
-                cur = next = D_0035C550[cur].right;
+                cur = next = g_select_grid[cur].up;
+                cur = next = g_select_grid[cur].right;
                 start = cur;
             }
-            bad = func_00131E40(player, next, 0);
+            bad = character_not_allowed(player, next, 0);
         } while (bad);
         break;
     case 1:
         do {
-            cur = next = D_0035C550[cur].down;
+            cur = next = g_select_grid[cur].down;
             if (start == cur) {
-                cur = next = D_0035C550[cur].down;
-                cur = next = D_0035C550[cur].right;
+                cur = next = g_select_grid[cur].down;
+                cur = next = g_select_grid[cur].right;
                 start = cur;
             }
-            bad = func_00131E40(player, next, 0);
+            bad = character_not_allowed(player, next, 0);
         } while (bad);
         break;
     case 2:
         do {
-            cur = next = D_0035C550[cur].left;
+            cur = next = g_select_grid[cur].left;
             if (start == cur) {
-                cur = next = D_0035C550[cur].left;
-                cur = next = D_0035C550[cur].down;
+                cur = next = g_select_grid[cur].left;
+                cur = next = g_select_grid[cur].down;
                 start = cur;
             }
-            bad = func_00131E40(player, next, 0);
+            bad = character_not_allowed(player, next, 0);
         } while (bad);
         break;
     case 3:
         do {
-            cur = next = D_0035C550[cur].right;
+            cur = next = g_select_grid[cur].right;
             if (start == cur) {
-                cur = next = D_0035C550[cur].right;
-                cur = next = D_0035C550[cur].down;
+                cur = next = g_select_grid[cur].right;
+                cur = next = g_select_grid[cur].down;
                 start = cur;
             }
-            bad = func_00131E40(player, next, 0);
+            bad = character_not_allowed(player, next, 0);
         } while (bad);
         break;
     case 4:
         do {
             cur = next = njRandom() * 48.0f;
-            bad = func_00131E40(player, next, 1);
+            bad = character_not_allowed(player, next, 1);
         } while (bad);
         break;
     case 5:
         do {
-            cur = next = D_0035C550[cur].right;
+            cur = next = g_select_grid[cur].right;
             if (start == cur) {
-                cur = next = D_0035C550[cur].right;
-                cur = next = D_0035C550[cur].down;
+                cur = next = g_select_grid[cur].right;
+                cur = next = g_select_grid[cur].down;
                 break;
             }
-            bad = func_00131E40(player, next, 1);
+            bad = character_not_allowed(player, next, 1);
         } while (bad);
         break;
     }
     return cur;
 }
 
-unsigned short func_00171BE0(int player, int kind);
+unsigned short pad_read_b(int player, int kind);
 
 /* a player's cursor on the select, each frame: pick a character (or a random one, or a whole
  * team), draw the cursor and the picked ones, and say when the player is done */
-void func_001325D0(TASK *t)
+void select_cursor_task(TASK *t)
 {
     unsigned short in;
     CURSOR_WORK *cur;
@@ -1210,33 +1211,33 @@ void func_001325D0(TASK *t)
     cur = t->work;
     player = cur->player;
     p = &teams[player];
-    if (teams[player].b10 == 1) {
+    if (teams[player].played_by == 1) {
         if (p->f80 & 1) {
             if (p->f80 & 8) {
-                D_004159A0[player] = p->team[0].b4;
-                D_00415BF8 |= 1 << player;
+                g_select_chosen[player] = p->team[0].b4;
+                g_select_done |= 1 << player;
                 p->f80 |= 1;
                 for (j = 0; j < 3; j++) {
-                D_00415980[player][j] = teams[player].team[j].b4;
+                g_select_picks[player][j] = teams[player].team[j].b4;
                 }
             } else {
-                if (D_004159B0[player & 1] & 128) {
+                if (g_select_slot_of[player & 1] & 128) {
                     r = njRandom() * 11.0f;
                     D_00415998[player] = 0;
                     for (j = 0; j < 3; j++) {
                         switch (teams[player].team[j].b0) {
                         case 0:
-                        D_00415980[player][j] = teams[player].team[j].b4;
+                        g_select_picks[player][j] = teams[player].team[j].b4;
                         break;
                         case 1:
                         D_00415998[player] = 1;
-                        cur->w4 = func_00132290(player, cur->w4, 4);
-                        D_00415980[player][j] = cur->w4;
+                        cur->w4 = select_cursor_move(player, cur->w4, 4);
+                        g_select_picks[player][j] = cur->w4;
                         break;
                         case 2:
                         D_00415998[player] = 2;
-                        cur->w4 = D_0035C4A0[r][j];
-                        D_00415980[player][j] = D_0035C4A0[r][j];
+                        cur->w4 = g_team_lists[r][j];
+                        g_select_picks[player][j] = g_team_lists[r][j];
                         break;
                         }
                     }
@@ -1244,40 +1245,40 @@ void func_001325D0(TASK *t)
                         p->f80 |= 9;
                     }
                 }
-            D_004159A0[player] = D_00415980[player][0];
-                in = func_00171BE0(player, 2);
-                if (D_00415960) {
+            g_select_chosen[player] = g_select_picks[player][0];
+                in = pad_read_b(player, 2);
+                if (g_select_timer_on) {
                     in = 256;
                 }
-                if (D_00415BF8 & ~(1 << player) & 3) {
+                if (g_select_done & ~(1 << player) & 3) {
                     in = 256;
                 }
                 if (in & 0xF00) {
-                    D_00415BF8 |= 1 << player;
+                    g_select_done |= 1 << player;
                     p->f80 |= 9;
-                    func_0014E3F0(312, 0);
+                    sound_play(312, 0);
                     for (j = 0; j < 3; j++) {
-                    D_00415980[player][j] = teams[player].team[j].b4;
+                    g_select_picks[player][j] = teams[player].team[j].b4;
                     }
                 }
             }
         } else {
-            if (cur->w6 >= p->b5) {
-                D_004159A0[player] = p->team[p->b5 - 1].b4;
-                if (D_009E9780 == 13) {
-                    if (!(D_00415BF8 & (1 << player)) && func_00350E10()) {
-                        D_00415BF8 |= 1 << player;
+            if (cur->w6 >= p->members) {
+                g_select_chosen[player] = p->team[p->members - 1].b4;
+                if (game_mode == 13) {
+                    if (!(g_select_done & (1 << player)) && match_team_send()) {
+                        g_select_done |= 1 << player;
                         p->f80 |= 9;
                     }
                 } else {
-                    D_00415BF8 |= 1 << player;
+                    g_select_done |= 1 << player;
                     p->f80 |= 9;
                 }
             } else {
-                in = func_00171BE0(player, 1);
-                if (!(D_009E9780 == 7 && (D_01DFBEE4 & 0xB01E00)) && !(D_009E9780 == 13 && func_00342E90())
+                in = pad_read_b(player, 1);
+                if (!(game_mode == 7 && (g_challenge_rules & 0xB01E00)) && !(game_mode == 13 && network_match_free())
                     && (in & 0x2000)) {
-                    k = func_00171BE0(player, 2);
+                    k = pad_read_b(player, 2);
                     if (k & 1) {
                         if (cur->b12) {
                         cur->b12 = 0;
@@ -1308,17 +1309,17 @@ void func_001325D0(TASK *t)
                         }
                     }
                 }
-                if (D_004159B0[player & 1] & 128) {
-                    in = func_00171BE0(player, 7);
+                if (g_select_slot_of[player & 1] & 128) {
+                    in = pad_read_b(player, 7);
                     in |= cur->w10;
-                    if (D_00415960) {
+                    if (g_select_timer_on) {
                         in = 256;
                     }
-                    if (D_009E9780 == 7) {
-                        if (player == D_009E9720 && (D_01DFBEE4 & 0x901E00)) {
+                    if (game_mode == 7) {
+                        if (player == g_player_side && (g_challenge_rules & 0x901E00)) {
                             in &= 0xFF00;
                         }
-                        if (player == D_009E9720 && (D_01DFBEE4 & 0x200000)) {
+                        if (player == g_player_side && (g_challenge_rules & 0x200000)) {
                             in &= 0xFF00;
                             cur->b12 = 1;
                         }
@@ -1326,19 +1327,19 @@ void func_001325D0(TASK *t)
                     switch (cur->b12) {
                     case 0:
                         if (in & 1) {
-                        cur->w4 = func_00132290(player, cur->w4, 0);
+                        cur->w4 = select_cursor_move(player, cur->w4, 0);
                         }
                         if (in & 2) {
-                        cur->w4 = func_00132290(player, cur->w4, 1);
+                        cur->w4 = select_cursor_move(player, cur->w4, 1);
                         }
                         if (in & 4) {
-                        cur->w4 = func_00132290(player, cur->w4, 2);
+                        cur->w4 = select_cursor_move(player, cur->w4, 2);
                         }
                         if (in & 8) {
-                        cur->w4 = func_00132290(player, cur->w4, 3);
+                        cur->w4 = select_cursor_move(player, cur->w4, 3);
                         }
                         if ((in & 0xFF) && cur->w8 == 0) {
-                        func_0014E3F0(293, 0);
+                        sound_play(293, 0);
                         cur->w8 = 3;
                         }
                         cur->sel[0] = cur->w4;
@@ -1348,13 +1349,13 @@ void func_001325D0(TASK *t)
                         if (!(in & 0x2000)) {
                         if (in & 0xFF) {
                             cur->b12 = 0;
-                            if (D_009E9780 == 13 && func_00342E90()) {
+                            if (game_mode == 13 && network_match_free()) {
                                 cur->b12 = 1;
                             }
                         }
                         }
-                        func_0014E3F0(293, 0);
-                        cur->w4 = func_00132290(player, cur->w4, 4);
+                        sound_play(293, 0);
+                        cur->w4 = select_cursor_move(player, cur->w4, 4);
                         cur->sel[0] = cur->w4;
                         cur->how[0] = 1;
                         break;
@@ -1362,17 +1363,17 @@ void func_001325D0(TASK *t)
                         if (!(in & 0x2000)) {
                         if (in & 0xFF) {
                             cur->b12 = 0;
-                            if (D_009E9780 == 13 && func_00342E90()) {
+                            if (game_mode == 13 && network_match_free()) {
                                 cur->b12 = 1;
                             }
                         }
                         }
-                        func_0014E3F0(293, 0);
+                        sound_play(293, 0);
                         r = njRandom() * 11.0f;
-                        cur->w4 = D_0035C4A0[r][0];
-                        cur->sel[0] = D_0035C4A0[r][0];
-                        cur->sel[1] = D_0035C4A0[r][1];
-                        cur->sel[2] = D_0035C4A0[r][2];
+                        cur->w4 = g_team_lists[r][0];
+                        cur->sel[0] = g_team_lists[r][0];
+                        cur->sel[1] = g_team_lists[r][1];
+                        cur->sel[2] = g_team_lists[r][2];
                         cur->how[0] = 2;
                         cur->how[1] = 2;
                         cur->how[2] = 2;
@@ -1380,7 +1381,7 @@ void func_001325D0(TASK *t)
                     }
                     cur->w10 = 0;
                 } else {
-                    cur->w10 = func_00171BE0(player, 7) | cur->w10;
+                    cur->w10 = pad_read_b(player, 7) | cur->w10;
                 }
                 switch (cur->b12) {
                 case 0:
@@ -1391,33 +1392,33 @@ void func_001325D0(TASK *t)
                     n = 3;
                     break;
                 }
-                in = func_00171BE0(player, 2);
-                if (D_00415960) {
+                in = pad_read_b(player, 2);
+                if (g_select_timer_on) {
                     in = 256;
                 }
                 for (j = 0; j < n; j++) {
                     cur->w4 = cur->sel[j];
                     if (in & 0xCF00) {
-                        if (!func_00131E40(player, cur->w4, 1)) {
-                        in = func_00171BE0(player, 1);
-                        if (D_00415960) {
+                        if (!character_not_allowed(player, cur->w4, 1)) {
+                        in = pad_read_b(player, 1);
+                        if (g_select_timer_on) {
                             in = 256;
                         }
                         in &= 0xDFFF;
                         side = player;
-                        if (D_009E9780 == 8) {
-                            side = D_009E9748;
+                        if (game_mode == 8) {
+                            side = g_practice_side;
                         }
-                        if (func_001A3420(side, 1, 0x400)) {
+                        if (pads_pressed(side, 1, 0x400)) {
                             in |= 0x2000;
                         }
-                        a = func_0013B150(in);
-                        teams[player].team[cur->w6].b5 = 255;
-                        b = func_0013B010(cur->w4, a);
-                        D_00415980[player][cur->w6] = cur->w4;
+                        a = color_from_buttons(in);
+                        teams[player].team[cur->w6].color = 255;
+                        b = color_not_taken(cur->w4, a);
+                        g_select_picks[player][cur->w6] = cur->w4;
                         teams[player].team[cur->w6].b4 = cur->w4;
-                        teams[player].team[cur->w6].b5 = b;
-                        teams[player].team[cur->w6].b6 = b;
+                        teams[player].team[cur->w6].color = b;
+                        teams[player].team[cur->w6].color2 = b;
                         teams[player].team[cur->w6].b0 = cur->how[j];
                         cur->w6++;
                         }
@@ -1426,60 +1427,60 @@ void func_001325D0(TASK *t)
                 z = 0.0f;
                 for (j = 0; j < n; j++) {
                     cur->w4 = cur->sel[j];
-                    if (D_0035C550[cur->w4].b0 == -1) {
+                    if (g_select_grid[cur->w4].b0 == -1) {
                         pos = &D_0035C7F0[cur->w4];
                     } else {
                         pos = &D_0035C730[cur->w4];
                     }
-                    cur->x = D_0035C550[cur->w4].x;
-                    cur->y = D_0035C550[cur->w4].y;
+                    cur->x = g_select_grid[cur->w4].x;
+                    cur->y = g_select_grid[cur->w4].y;
                     switch (player) {
                     case 0:
                         if (cur->b19 & 8) {
-                        func_0013ADF0(&batch.count, 3, -11, -11, z, 0, 0, 64, 64, 1.0f, 1.0f, 0, 0, 0, 64, 64,
+                        batch_add_quad(&batch.count, 3, -11, -11, z, 0, 0, 64, 64, 1.0f, 1.0f, 0, 0, 0, 64, 64,
                                    -1, -1, -1, -1);
                         } else {
-                        func_0013ADF0(&batch.count, 4, -11, -11, z, 0, 0, 64, 64, 1.0f, 1.0f, 0, 0, 0, 64, 64,
+                        batch_add_quad(&batch.count, 4, -11, -11, z, 0, 0, 64, 64, 1.0f, 1.0f, 0, 0, 0, 64, 64,
                                    -1, -1, -1, -1);
                         }
-                    func_0013ADF0(&batch.count, 0, -7, -7, z + 0.03f, pos->u, pos->v, 56, 56, 1.0f, 1.0f, 1, 0,
+                    batch_add_quad(&batch.count, 0, -7, -7, z + 0.03f, pos->u, pos->v, 56, 56, 1.0f, 1.0f, 1, 0,
                                0, 1024, 1024, -1, -1, -1, -1);
                         break;
                     case 1:
                         if (cur->b19 & 8) {
-                        func_0013ADF0(&batch.count, 5, -11, -11, z, 0, 0, 64, 64, 1.0f, 1.0f, 0, 0, 0, 64, 64,
+                        batch_add_quad(&batch.count, 5, -11, -11, z, 0, 0, 64, 64, 1.0f, 1.0f, 0, 0, 0, 64, 64,
                                    -1, -1, -1, -1);
                         } else {
-                        func_0013ADF0(&batch.count, 6, -11, -11, z, 0, 0, 64, 64, 1.0f, 1.0f, 0, 0, 0, 64, 64,
+                        batch_add_quad(&batch.count, 6, -11, -11, z, 0, 0, 64, 64, 1.0f, 1.0f, 0, 0, 0, 64, 64,
                                    -1, -1, -1, -1);
                         }
-                    func_0013ADF0(&batch.count, 0, -7, -7, z + 0.03f, pos->u, pos->v, 56, 56, 1.0f, 1.0f, 0, 0,
+                    batch_add_quad(&batch.count, 0, -7, -7, z + 0.03f, pos->u, pos->v, 56, 56, 1.0f, 1.0f, 0, 0,
                                0, 1024, 1024, -1, -1, -1, -1);
                         break;
                     }
-                    func_00314DA0(D_0035D840, batch.data, batch.count, cur->x, cur->y, cur->z);
+                    clip_sprites_add(g_select_textures, batch.data, batch.count, cur->x, cur->y, cur->z);
                 }
                 cur->w4 = cur->sel[0];
-                D_004159A0[player] = cur->w4;
+                g_select_chosen[player] = cur->w4;
                 D_00415998[player] = cur->b12 & 3;
-                D_00415BF8 &= ~(1 << player);
+                g_select_done &= ~(1 << player);
                 if (in & 0xCF00) {
-                    if (D_0035C550[cur->w4].b0 != -1) {
-                        func_0014E3F0(312, 0);
-                    } else if (!D_00415960) {
-                        func_0014E3F0(295, 0);
+                    if (g_select_grid[cur->w4].b0 != -1) {
+                        sound_play(312, 0);
+                    } else if (!g_select_timer_on) {
+                        sound_play(295, 0);
                     }
-                    cur->w4 = func_00132290(player, cur->w4, 5);
+                    cur->w4 = select_cursor_move(player, cur->w4, 5);
                     cur->sel[0] = cur->w4;
                 }
             }
         }
-    } else if (D_009E9780 == 13) {
-        if (!(D_00415BF8 & (1 << player)) && func_00350FF0()) {
-            D_00415BF8 |= 1 << player;
+    } else if (game_mode == 13) {
+        if (!(g_select_done & (1 << player)) && match_team_receive()) {
+            g_select_done |= 1 << player;
         }
     } else {
-        D_00415BF8 |= 1 << player;
+        g_select_done |= 1 << player;
     }
     if (cur->w8) {
         cur->w8--;
@@ -1489,7 +1490,7 @@ void func_001325D0(TASK *t)
 
 /* a player's face on the select: the picked character's portrait with its palette, in a turning
  * frame */
-void func_001334A0(TASK *t)
+void select_face_task(TASK *t)
 {
     int unused244;
     FACE_WORK *face;
@@ -1511,49 +1512,49 @@ void func_001334A0(TASK *t)
     player = face->player;
     face->l4++;
     face->l4 = face->l4 % 360;
-    c = D_004159A0[player];
+    c = g_select_chosen[player];
     if (c != 255) {
         bank2 = (c & 63) + 7;
-        njSetTexture(&D_0035D840_2);
+        njSetTexture(&g_select_textures_as2);
         if (c >= 41) {
-            func_00312A10(bank2 - 1, D_00415608 + (c - 1) * 512);
+            textured_sprite_texture_set(bank2 - 1, D_00415608 + (c - 1) * 512);
         } else {
-            func_00312A10(bank2, D_00415608 + c * 512);
+            textured_sprite_texture_set(bank2, D_00415608 + c * 512);
         }
     }
     switch (player) {
     case 0:
-        func_0013AEC0(&batch.count, 0, -75, -15, 0.0f, 9, 1, 366, 366, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_turned_quad(&batch.count, 0, -75, -15, 0.0f, 9, 1, 366, 366, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1, 183, 183, 0, 0, 0, face->l4, 8192);
         if (c != 255) {
             if (c >= 41) {
-        func_0013ADF0(&batch.count, bank2 - 1, -19, 40, 0.0f, 0, 0, 256, 256, 1.0f, 1.0f, 1, 0, 0, 256, 256, -1,
+        batch_add_quad(&batch.count, bank2 - 1, -19, 40, 0.0f, 0, 0, 256, 256, 1.0f, 1.0f, 1, 0, 0, 256, 256, -1,
                    -1, -1, -1);
             } else {
-        func_0013ADF0(&batch.count, bank2, -19, 40, 0.0f, 0, 0, 256, 256, 1.0f, 1.0f, 1, 0, 0, 256, 256, -1, -1,
+        batch_add_quad(&batch.count, bank2, -19, 40, 0.0f, 0, 0, 256, 256, 1.0f, 1.0f, 1, 0, 0, 256, 256, -1, -1,
                    -1, -1);
             }
         }
         break;
     case 1:
-        func_0013AEC0(&batch.count, 0, 348, -15, 0.0f, 385, 1, 366, 366, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+        batch_add_turned_quad(&batch.count, 0, 348, -15, 0.0f, 385, 1, 366, 366, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                    -1, -1, -1, 183, 183, 0, 0, 0, 360 - face->l4, 8192);
         if (c != 255) {
             if (c >= 41) {
-        func_0013ADF0(&batch.count, bank2 - 1, 404, 40, 0.0f, 0, 0, 256, 256, 1.0f, 1.0f, 0, 0, 0, 256, 256, -1,
+        batch_add_quad(&batch.count, bank2 - 1, 404, 40, 0.0f, 0, 0, 256, 256, 1.0f, 1.0f, 0, 0, 0, 256, 256, -1,
                    -1, -1, -1);
             } else {
-        func_0013ADF0(&batch.count, bank2, 404, 40, 0.0f, 0, 0, 256, 256, 1.0f, 1.0f, 0, 0, 0, 256, 256, -1, -1,
+        batch_add_quad(&batch.count, bank2, 404, 40, 0.0f, 0, 0, 256, 256, 1.0f, 1.0f, 0, 0, 0, 256, 256, -1, -1,
                    -1, -1);
             }
         }
         break;
     }
-    func_00314DA0(D_0035D840, batch.data, batch.count, face->w8, face->w10, face->z);
+    clip_sprites_add(g_select_textures, batch.data, batch.count, face->w8, face->w10, face->z);
 }
 
 /* a player's name plate: the picked character's name (or "random", "team") */
-void func_001338A0(TASK *t)
+void select_plate_task(TASK *t)
 {
     PANEL_WORK *plate;
     int player;
@@ -1572,7 +1573,7 @@ void func_001338A0(TASK *t)
     batch.ptr = batch.data;
     plate = t->work;
     player = plate->player;
-    c = D_004159A0[player];
+    c = g_select_chosen[player];
     if (c != 255) {
         mode = D_00415998[player];
         switch (player) {
@@ -1582,30 +1583,30 @@ void func_001338A0(TASK *t)
                 if (c == 14) {
                     switch (game_language) {
                     case 0:
-                    func_0013ADF0(&batch.count, 0, 54, 328, 0.0f, (c % 7) * 136, (c / 7) * 24 + 392, 136, 24,
+                    batch_add_quad(&batch.count, 0, 54, 328, 0.0f, (c % 7) * 136, (c / 7) * 24 + 392, 136, 24,
                                1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1, -1, -1);
                         break;
                     case 1:
                     case 2:
                     default:
-                    func_0013ADF0(&batch.count, 0, 54, 328, 0.0f, 0, 784, 136, 24, 1.0f, 1.0f, 0, 0, 0, 1024,
+                    batch_add_quad(&batch.count, 0, 54, 328, 0.0f, 0, 784, 136, 24, 1.0f, 1.0f, 0, 0, 0, 1024,
                                1024, -1, -1, -1, -1);
                         break;
                     }
                 } else if (c >= 41) {
-                func_0013ADF0(&batch.count, 0, 54, 328, 0.0f, (c - 41) * 136, 784, 136, 24, 1.0f, 1.0f, 0, 0, 0,
+                batch_add_quad(&batch.count, 0, 54, 328, 0.0f, (c - 41) * 136, 784, 136, 24, 1.0f, 1.0f, 0, 0, 0,
                            1024, 1024, -1, -1, -1, -1);
                 } else {
-                func_0013ADF0(&batch.count, 0, 54, 328, 0.0f, (c % 7) * 136, (c / 7) * 24 + 392, 136, 24, 1.0f,
+                batch_add_quad(&batch.count, 0, 54, 328, 0.0f, (c % 7) * 136, (c / 7) * 24 + 392, 136, 24, 1.0f,
                            1.0f, 0, 0, 0, 1024, 1024, -1, -1, -1, -1);
                 }
                 break;
             case 1:
-            func_0013ADF0(&batch.count, 0, 54, 328, 0.0f, 816, 512, 136, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
+            batch_add_quad(&batch.count, 0, 54, 328, 0.0f, 816, 512, 136, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
                        -1, -1, -1, -1);
                 break;
             case 2:
-            func_0013ADF0(&batch.count, 0, 54, 328, 0.0f, 680, 512, 136, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
+            batch_add_quad(&batch.count, 0, 54, 328, 0.0f, 680, 512, 136, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
                        -1, -1, -1, -1);
                 break;
             }
@@ -1616,41 +1617,41 @@ void func_001338A0(TASK *t)
                 if (c == 14) {
                     switch (game_language) {
                     case 0:
-                    func_0013ADF0(&batch.count, 0, 484, 328, 0.0f, (c % 7) * 136, (c / 7) * 24 + 392, 136, 24,
+                    batch_add_quad(&batch.count, 0, 484, 328, 0.0f, (c % 7) * 136, (c / 7) * 24 + 392, 136, 24,
                                1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1, -1, -1);
                         break;
                     case 1:
                     case 2:
                     default:
-                    func_0013ADF0(&batch.count, 0, 484, 328, 0.0f, 0, 784, 136, 24, 1.0f, 1.0f, 0, 0, 0, 1024,
+                    batch_add_quad(&batch.count, 0, 484, 328, 0.0f, 0, 784, 136, 24, 1.0f, 1.0f, 0, 0, 0, 1024,
                                1024, -1, -1, -1, -1);
                         break;
                     }
                 } else if (c >= 41) {
-                func_0013ADF0(&batch.count, 0, 484, 328, 0.0f, (c - 41) * 136, 784, 136, 24, 1.0f, 1.0f, 0, 0,
+                batch_add_quad(&batch.count, 0, 484, 328, 0.0f, (c - 41) * 136, 784, 136, 24, 1.0f, 1.0f, 0, 0,
                            0, 1024, 1024, -1, -1, -1, -1);
                 } else {
-                func_0013ADF0(&batch.count, 0, 484, 328, 0.0f, (c % 7) * 136, (c / 7) * 24 + 392, 136, 24, 1.0f,
+                batch_add_quad(&batch.count, 0, 484, 328, 0.0f, (c % 7) * 136, (c / 7) * 24 + 392, 136, 24, 1.0f,
                            1.0f, 0, 0, 0, 1024, 1024, -1, -1, -1, -1);
                 }
                 break;
             case 1:
-            func_0013ADF0(&batch.count, 0, 484, 328, 0.0f, 816, 512, 136, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
+            batch_add_quad(&batch.count, 0, 484, 328, 0.0f, 816, 512, 136, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
                        -1, -1, -1, -1);
                 break;
             case 2:
-            func_0013ADF0(&batch.count, 0, 484, 328, 0.0f, 680, 512, 136, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
+            batch_add_quad(&batch.count, 0, 484, 328, 0.0f, 680, 512, 136, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
                        -1, -1, -1, -1);
                 break;
             }
             break;
         }
     }
-    func_00314DA0(D_0035D840, batch.data, batch.count, plate->w4, plate->w6, plate->z);
+    clip_sprites_add(g_select_textures, batch.data, batch.count, plate->w4, plate->w6, plate->z);
 }
 
 /* a player's three members on the select, small, in the order picked */
-void func_00134000(TASK *t)
+void select_members_task(TASK *t)
 {
     PANEL_WORK *mem;
     int player;
@@ -1666,55 +1667,55 @@ void func_00134000(TASK *t)
     batch.ptr = batch.data;
     switch (player) {
     case 0:
-        if (D_00415980[player][0] != 255) {
-            func_0013ADF0(&batch.count, 0, 260, 91, 0.0f,
-                       (D_00415980[player][0] < 41 ? D_00415980[player][0] : D_00415980[player][0] - 1) % 18 * 56,
-                       (D_00415980[player][0] < 41 ? D_00415980[player][0] : D_00415980[player][0] - 1) / 18 * 56 + 616,
+        if (g_select_picks[player][0] != 255) {
+            batch_add_quad(&batch.count, 0, 260, 91, 0.0f,
+                       (g_select_picks[player][0] < 41 ? g_select_picks[player][0] : g_select_picks[player][0] - 1) % 18 * 56,
+                       (g_select_picks[player][0] < 41 ? g_select_picks[player][0] : g_select_picks[player][0] - 1) / 18 * 56 + 616,
                        56, 56, 1.0f, 1.0f, 1, 0, 0, 1024, 1024, -1, -1, -1, -1);
         }
         if (D_0092F35A != 1 && D_0092F35A != 3) {
-            if (D_00415980[player][1] != 255) {
-                func_0013ADF0(&batch.count, 0, 260, 148, 0.01f,
-                           (D_00415980[player][1] < 41 ? D_00415980[player][1] : D_00415980[player][1] - 1) % 18 * 56,
-                           (D_00415980[player][1] < 41 ? D_00415980[player][1] : D_00415980[player][1] - 1) / 18 * 56 + 616,
+            if (g_select_picks[player][1] != 255) {
+                batch_add_quad(&batch.count, 0, 260, 148, 0.01f,
+                           (g_select_picks[player][1] < 41 ? g_select_picks[player][1] : g_select_picks[player][1] - 1) % 18 * 56,
+                           (g_select_picks[player][1] < 41 ? g_select_picks[player][1] : g_select_picks[player][1] - 1) / 18 * 56 + 616,
                            56, 56, 1.0f, 1.0f, 1, 0, 0, 1024, 1024, -1, -1, -1, -1);
             }
-            if (D_00415980[player][2] != 255) {
-                func_0013ADF0(&batch.count, 0, 260, 204, 0.02f,
-                           (D_00415980[player][2] < 41 ? D_00415980[player][2] : D_00415980[player][2] - 1) % 18 * 56,
-                           (D_00415980[player][2] < 41 ? D_00415980[player][2] : D_00415980[player][2] - 1) / 18 * 56 + 616,
+            if (g_select_picks[player][2] != 255) {
+                batch_add_quad(&batch.count, 0, 260, 204, 0.02f,
+                           (g_select_picks[player][2] < 41 ? g_select_picks[player][2] : g_select_picks[player][2] - 1) % 18 * 56,
+                           (g_select_picks[player][2] < 41 ? g_select_picks[player][2] : g_select_picks[player][2] - 1) / 18 * 56 + 616,
                            56, 56, 1.0f, 1.0f, 1, 0, 0, 1024, 1024, -1, -1, -1, -1);
             }
         }
         break;
     case 1:
-        if (D_00415980[player][0] != 255) {
-            func_0013ADF0(&batch.count, 0, 325, 91, 0.0f,
-                       (D_00415980[player][0] < 41 ? D_00415980[player][0] : D_00415980[player][0] - 1) % 18 * 56,
-                       (D_00415980[player][0] < 41 ? D_00415980[player][0] : D_00415980[player][0] - 1) / 18 * 56 + 616,
+        if (g_select_picks[player][0] != 255) {
+            batch_add_quad(&batch.count, 0, 325, 91, 0.0f,
+                       (g_select_picks[player][0] < 41 ? g_select_picks[player][0] : g_select_picks[player][0] - 1) % 18 * 56,
+                       (g_select_picks[player][0] < 41 ? g_select_picks[player][0] : g_select_picks[player][0] - 1) / 18 * 56 + 616,
                        56, 56, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1, -1, -1);
         }
         if (D_0092F35A != 1 && D_0092F35A != 3) {
-            if (D_00415980[player][1] != 255) {
-                func_0013ADF0(&batch.count, 0, 325, 148, 0.01f,
-                           (D_00415980[player][1] < 41 ? D_00415980[player][1] : D_00415980[player][1] - 1) % 18 * 56,
-                           (D_00415980[player][1] < 41 ? D_00415980[player][1] : D_00415980[player][1] - 1) / 18 * 56 + 616,
+            if (g_select_picks[player][1] != 255) {
+                batch_add_quad(&batch.count, 0, 325, 148, 0.01f,
+                           (g_select_picks[player][1] < 41 ? g_select_picks[player][1] : g_select_picks[player][1] - 1) % 18 * 56,
+                           (g_select_picks[player][1] < 41 ? g_select_picks[player][1] : g_select_picks[player][1] - 1) / 18 * 56 + 616,
                            56, 56, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1, -1, -1);
             }
-            if (D_00415980[player][2] != 255) {
-                func_0013ADF0(&batch.count, 0, 325, 204, 0.02f,
-                           (D_00415980[player][2] < 41 ? D_00415980[player][2] : D_00415980[player][2] - 1) % 18 * 56,
-                           (D_00415980[player][2] < 41 ? D_00415980[player][2] : D_00415980[player][2] - 1) / 18 * 56 + 616,
+            if (g_select_picks[player][2] != 255) {
+                batch_add_quad(&batch.count, 0, 325, 204, 0.02f,
+                           (g_select_picks[player][2] < 41 ? g_select_picks[player][2] : g_select_picks[player][2] - 1) % 18 * 56,
+                           (g_select_picks[player][2] < 41 ? g_select_picks[player][2] : g_select_picks[player][2] - 1) / 18 * 56 + 616,
                            56, 56, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1, -1, -1);
             }
         }
         break;
     }
-    func_00314DA0(D_0035D840, batch.data, batch.count, mem->w4, mem->w6, mem->z);
+    clip_sprites_add(g_select_textures, batch.data, batch.count, mem->w4, mem->w6, mem->z);
 }
 
 /* which players pick their leader themselves */
-void func_00134660(void)
+void leaders_by_hand(void)
 {
     int i;
     PLAYER *p;
@@ -1730,68 +1731,68 @@ void func_00134660(void)
 }
 
 /* the leader select straight from the debug menu */
-void func_001346C0(TASK *t)
+void leader_select_debug(TASK *t)
 {
     int unused;
 
-    func_001A0D40();
-    func_001558C0();
-    func_00155A10();
-    func_0014D1F0();
-    func_00197F80();
-    D_004158C0 = 0;
-    D_004158B8_2 = 0;
-    func_001A0D40();
+    players_give_records();
+    screen_reset();
+    tasks_clear();
+    sounds_cut_all();
+    file_slots_close();
+    g_leader_select_step = 0;
+    g_leader_select_over_as2 = 0;
+    players_give_records();
     D_009BDA98 = 0;
-    D_009BDAA0 = 2;
-    D_0092F338_2 = 0;
-    D_009BDA08 = 0;
-    D_009BD9F8 = 0;
+    g_sides_count = 2;
+    g_stage_chosen_as2 = 0;
+    g_story_step = 0;
+    g_stage_number = 0;
     D_009BDA10 = 0;
-    func_001507E0();
-    func_00130980(0);
-    func_00130840(0);
-    D_009E9780 = 0;
+    stage_order_pick();
+    rival_teams_pick(0);
+    hidden_characters_by_play_time(0);
+    game_mode = 0;
     D_0092F35A = 0;
-    D_0092F35B = D_009CB270;
+    g_game_settings = g_options_game;
     D_0092F35C = D_009CB273;
-    func_00155B50(func_001354A0, "LeaderDirector", 9, 4, 0);
-    func_001A0530(260);
-    func_00156340(func_0030D6C0);
-    func_001A0CC0();
-    func_00134660();
-    func_00156390("LEADER SEL DEBUG");
-    func_00155DA0(func_00134930_2, t);
+    task_start(leader_select_load, "LeaderDirector", 9, 4, 0);
+    scene_number_set(260);
+    task_after_current_set(demo_game_start);
+    join_forbid();
+    leaders_by_hand();
+    scene_set_name("LEADER SEL DEBUG");
+    object_set_function(leader_select_wait_as2, t);
 }
 
-void func_00134960(TASK *t)
+void leader_select_done(TASK *t)
 {
-    func_00155DA0(func_00139440, t);
+    object_set_function(order_select_start, t);
 }
 
 /* "LeaderDirector": the computer's and the debug teams, then load the seven faces the select
- * shows and hand over to func_00136040 */
+ * shows and hand over to leader_select_play */
 typedef struct {
     char unk0[0x2C];
     unsigned char b2C;
     unsigned char b2D[3];
     unsigned char b30;
 } LINK2;
-extern LINK2 D_01DFBED0_2;
+extern LINK2 g_challenge_as2;
 extern void *D_00415930[7];
 extern NJS_TEXNAME D_004158D8[7];
 extern char D_0035D450[];
 extern char D_0035D470[];
-void func_0013B420(int n);
-int func_0032CF10(char *name, int size);
-void func_0032C890(int n, int size);
-void *func_0032C8B0(int n, int i);
-void func_0014BD10(void);
-int func_0014BD50(int n);
-void func_001369A0(TASK *t);
+void cpu_character_deck_start(int n);
+int file_load_unpacked(char *name, int size);
+void file_slot_set(int n, int size);
+void *file_part(int n, int i);
+void afs_read_stop(void);
+int common_sounds_read_poll(int n);
+void leader_select_draw_teams(TASK *t);
 /* "LeaderDirector": the computer's and the debug teams, then load the seven faces the select
- * shows and hand over to func_00136040, or to func_001369A0 when it is one against one */
-void func_001354A0(TASK *t)
+ * shows and hand over to leader_select_play, or to leader_select_draw_teams when it is one against one */
+void leader_select_load(TASK *t)
 {
     MEMBER *m;
     unsigned char r;
@@ -1804,106 +1805,106 @@ void func_001354A0(TASK *t)
     unsigned char ch;
     unsigned char lv[7];
 
-    switch (D_004158C0) {
+    switch (g_leader_select_step) {
     case 0:
-    for (i = 0; i < D_009BDAA0; i++) {
-        if (teams[i].b10 == 1 && !(teams[i].f80 & 8)) {
+    for (i = 0; i < g_sides_count; i++) {
+        if (teams[i].played_by == 1 && !(teams[i].f80 & 8)) {
             p = 11.0f * njRandom();
             for (j = 0; j < 3; j++) {
                 m = &teams[i].team[j];
                 switch (m->b0) {
                 case 0: break;
                 case 1:
-                    do { c = 48.0f * njRandom(); } while (func_00131E40(i, c, 1));
+                    do { c = 48.0f * njRandom(); } while (character_not_allowed(i, c, 1));
                     m->b4 = c;
                     break;
-                case 2: m->b4 = D_0035C4A0[p][j]; break;
+                case 2: m->b4 = g_team_lists[p][j]; break;
                 }
             }
         }
     }
-    for (i = 0; i < D_009BDAA0; i++) {
-        switch (teams[i].b10) {
+    for (i = 0; i < g_sides_count; i++) {
+        switch (teams[i].played_by) {
         case 1:
-            if (teams[i].b5 == 1) { teams[i].team[1].b4 = teams[i].team[0].b4; teams[i].team[2].b4 = teams[i].team[0].b4; }
-            if ((teams[i].f80 & 2) && D_0092F35A == 0 && (teams[i].b2 & 1)) teams[i].b1 = teams[i].b5 * njRandom();
+            if (teams[i].members == 1) { teams[i].team[1].b4 = teams[i].team[0].b4; teams[i].team[2].b4 = teams[i].team[0].b4; }
+            if ((teams[i].f80 & 2) && D_0092F35A == 0 && (teams[i].b2 & 1)) teams[i].on_floor = teams[i].members * njRandom();
             break;
         case 2:
         default:
-            switch (D_009BDA08) {
-            case 1: teams[i].b5 = 1; func_00137130(i, 0x21); break;
-            case 2: teams[i].b5 = 1; func_00137130(i, 0x22); break;
-            case 3: teams[i].b5 = 1; func_00137130(i, 0x23); break;
-            case 4: teams[i].b5 = 1; func_00137130(i, 0x24); break;
-            case 5: teams[i].b5 = 1; func_00137130(i, 0x25); break;
-            case 6: teams[i].b5 = 1; func_00137130(i, 0x26); break;
-            case 7: teams[i].b5 = 1; func_00137130(i, 0x27); break;
+            switch (g_story_step) {
+            case 1: teams[i].members = 1; team_debug_set(i, 0x21); break;
+            case 2: teams[i].members = 1; team_debug_set(i, 0x22); break;
+            case 3: teams[i].members = 1; team_debug_set(i, 0x23); break;
+            case 4: teams[i].members = 1; team_debug_set(i, 0x24); break;
+            case 5: teams[i].members = 1; team_debug_set(i, 0x25); break;
+            case 6: teams[i].members = 1; team_debug_set(i, 0x26); break;
+            case 7: teams[i].members = 1; team_debug_set(i, 0x27); break;
             case 0:
             default:
-                if (D_009E9780 == 13) break;
+                if (game_mode == 13) break;
                 if (D_0092F35A == 1) {
-                    if (D_009E9780 == 7 && D_01DFBED0_2.b2C != 0xFF) {
-                        if (D_01DFBED0_2.b2C == 0xF0) { teams[i].b5 = 3; D_0092F35A = 0; }
-                        else { teams[i].b5 = 1; r = D_01DFBED0_2.b2C; func_00137130(i, r); break; }
+                    if (game_mode == 7 && g_challenge_as2.b2C != 0xFF) {
+                        if (g_challenge_as2.b2C == 0xF0) { teams[i].members = 3; D_0092F35A = 0; }
+                        else { teams[i].members = 1; r = g_challenge_as2.b2C; team_debug_set(i, r); break; }
                     } else {
-                        teams[i].b5 = 1;
-                        func_00137130(i, (unsigned char)D_00415AE0[D_009BD9F8_2][i][(unsigned char)(3.0f * njRandom())]);
+                        teams[i].members = 1;
+                        team_debug_set(i, (unsigned char)D_00415AE0[g_stage_number_as2][i][(unsigned char)(3.0f * njRandom())]);
                         break;
                     }
                 } else if (D_0092F35A == 3) {
-                    if (D_009E9780 == 7 && D_01DFBED0_2.b2C != 0xFF) { teams[i].b5 = 1; func_00137130(i, D_01DFBED0_2.b2C); }
-                    else { teams[i].b5 = 1; func_0013B420(i); }
+                    if (game_mode == 7 && g_challenge_as2.b2C != 0xFF) { teams[i].members = 1; team_debug_set(i, g_challenge_as2.b2C); }
+                    else { teams[i].members = 1; cpu_character_deck_start(i); }
                     break;
                 } else {
-                    teams[i].b5 = 3;
+                    teams[i].members = 3;
                     if (D_0092F35A == 0) {
-                        if (D_009E9780 == 7 && D_01DFBED0_2.b2C != 0xFF) {
-                            if (D_01DFBED0_2.b30 == 1) {
-                                teams[i].b5 = 1;
-                                if (D_01DFBED0_2.b2C == 0xFE) {
-                                    func_00137130(i, (unsigned char)D_00415AE0[D_009BD9F8_2][i][(unsigned char)(3.0f * njRandom())]);
-                                } else func_00137130(i, D_01DFBED0_2.b2C);
+                        if (game_mode == 7 && g_challenge_as2.b2C != 0xFF) {
+                            if (g_challenge_as2.b30 == 1) {
+                                teams[i].members = 1;
+                                if (g_challenge_as2.b2C == 0xFE) {
+                                    team_debug_set(i, (unsigned char)D_00415AE0[g_stage_number_as2][i][(unsigned char)(3.0f * njRandom())]);
+                                } else team_debug_set(i, g_challenge_as2.b2C);
                             } else {
-                                teams[i].b1 = 0;
-                                for (j = 0; j < 3; j++) teams[i].team[j].b4 = teams[i].team[j].b5 = 0xFF;
+                                teams[i].on_floor = 0;
+                                for (j = 0; j < 3; j++) teams[i].team[j].b4 = teams[i].team[j].color = 0xFF;
                                 for (j2 = 0; j2 < 3; j2++) {
                                     m = &teams[i].team[j2];
                                     m->b0 = 0;
-                                    m->b5 = 0xFF;
-                                    ch = D_01DFBED0_2.b2D[j2];
-                                    x = func_0013B150(0x100);
- r = func_0013B010(ch, x);
-                                    m->b4 = ch; m->b5 = r; m->b6 = r;
+                                    m->color = 0xFF;
+                                    ch = g_challenge_as2.b2D[j2];
+                                    x = color_from_buttons(0x100);
+ r = color_not_taken(ch, x);
+                                    m->b4 = ch; m->color = r; m->color2 = r;
                                 }
-                                teams[i].b10 = 2; teams[i].l68 = 0; teams[i].l72 = 0; teams[i].l76 = 0;
-                                func_0019FE60(i);
+                                teams[i].played_by = 2; teams[i].score = 0; teams[i].combo_bonus = 0; teams[i].score_total = 0;
+                                combo_moves_clear(i);
                             }
                             break;
                         }
-                        teams[i].b1 = teams[i].b5 * njRandom();
-                    } else teams[i].b1 = 0xFF;
+                        teams[i].on_floor = teams[i].members * njRandom();
+                    } else teams[i].on_floor = 0xFF;
                 }
-                for (j = 0; j < 3; j++) teams[i].team[j].b4 = teams[i].team[j].b5 = 0xFF;
+                for (j = 0; j < 3; j++) teams[i].team[j].b4 = teams[i].team[j].color = 0xFF;
                 for (j = 0; j < 3; j++) {
                     m = &teams[i].team[j];
                     m->b0 = 0;
-                    m->b5 = 0xFF;
-                    ch = (unsigned char)D_00415AE0[D_009BD9F8_2][i][j];
-                    x = func_0013B150(0x100);
- r = func_0013B010(ch, x);
-                    m->b4 = ch; m->b5 = r; m->b6 = r;
+                    m->color = 0xFF;
+                    ch = (unsigned char)D_00415AE0[g_stage_number_as2][i][j];
+                    x = color_from_buttons(0x100);
+ r = color_not_taken(ch, x);
+                    m->b4 = ch; m->color = r; m->color2 = r;
                 }
                 break;
             }
-            teams[i].b10 = 2; teams[i].l68 = 0; teams[i].l72 = 0; teams[i].l76 = 0;
-            func_0019FE60(i);
+            teams[i].played_by = 2; teams[i].score = 0; teams[i].combo_bonus = 0; teams[i].score_total = 0;
+            combo_moves_clear(i);
             break;
         }
     }
         for (i = 0; i < 4; i++) {
             for (j = 0; j < 3; j++) {
-                teams[i].team[j].b16 = 255;
-                teams[i].b40[j] = 255;
+                teams[i].team[j].place = 255;
+                teams[i].order[j] = 255;
             }
         }
         lv[0] = 0;
@@ -1918,49 +1919,49 @@ void func_001354A0(TASK *t)
                 lv[i] = 48;
             }
         }
-        func_00322030();
-        D_004158C0 = 16;
-        D_00415BF8 = 0;
+        movies_clear();
+        g_leader_select_step = 16;
+        g_select_done = 0;
     case 16:
-        func_0032C890(2, func_0032CF10("PACK\\ORDER.GRC", 0x500000));
+        file_slot_set(2, file_load_unpacked("PACK\\ORDER.GRC", 0x500000));
         for (i = 0; i < 7; i++) {
             if (lv[i] >= 41) {
-                D_00415930[i] = func_0032C8B0(2, lv[i]);
+                D_00415930[i] = file_part(2, lv[i]);
             } else {
-                D_00415930[i] = func_0032C8B0(2, lv[i] + 1);
+                D_00415930[i] = file_part(2, lv[i] + 1);
             }
         }
-        D_004158C0 = 32;
+        g_leader_select_step = 32;
         break;
     case 32:
         for (i = 0; i < 7; i++) {
             D_004158D8[i].filename = D_00415930[i];
         }
-        D_004158C0 = 33;
+        g_leader_select_step = 33;
     case 33:
-        func_003036D0((NJS_TEXLIST *)D_0035D838);
-        D_004158C0 = 34;
+        texture_queue_add((NJS_TEXLIST *)D_0035D838);
+        g_leader_select_step = 34;
         break;
     case 34:
-        if (func_003036A0()) {
-            D_004158C0 = 48;
-            func_00197FF0();
-            func_0018F460();
+        if (textures_are_loaded()) {
+            g_leader_select_step = 48;
+            file_slots_clear();
+            file_list_clear();
         }
         break;
     case 48:
-        func_003221B0((int)func_0032C8B0(2, 0), 0, (NJS_TEXLIST *)D_0035D838, D_0035D450, D_0035D470, 0, 0);
-        func_0018F460();
-        D_004158C0 = 64;
-        func_0014BD10();
+        movie_add((int)file_part(2, 0), 0, (NJS_TEXLIST *)D_0035D838, D_0035D450, D_0035D470, 0, 0);
+        file_list_clear();
+        g_leader_select_step = 64;
+        afs_read_stop();
         break;
     case 64:
-        if (func_0014BD50(1)) {
-            D_004158C0 = 0;
+        if (common_sounds_read_poll(1)) {
+            g_leader_select_step = 0;
             if (D_0092F35A == 0) {
-                func_00155DA0(func_00136040, t);
+                object_set_function(leader_select_play, t);
             } else {
-                func_00155DA0(func_001369A0, t);
+                object_set_function(leader_select_draw_teams, t);
             }
         }
         break;
@@ -1969,7 +1970,7 @@ void func_001354A0(TASK *t)
 
 /* the leader select: start its sprites, the faces, cursors, lines, members and arrows, then
  * count the time down until both leaders are chosen */
-void func_00136040(TASK *t)
+void leader_select_play(TASK *t)
 {
     TASK *nt;
     int unused312;
@@ -1997,76 +1998,76 @@ void func_00136040(TASK *t)
         {{1, 1, 1}, {0, 2, 0}, {0, 1, 2}}, {{4, 4, 4}, {3, 5, 3}, {3, 4, 5}}
     };
 
-    switch (D_004158C0) {
+    switch (g_leader_select_step) {
     case 0:
-        func_001A0C00();
+        join_forbidden_by_mode();
         njSetBackColor(0xFFFFFF, 0xFFFFFF, 0xFFFFFF);
-        func_00322B60();
-        func_00323890(0, 1, 0);
-        func_00323890(60, 1, 0);
-        func_00323890(81, 1, 0);
-        func_00323890(bg[0][teams[0].b5 - 1], 1, 0);
-        func_00323890(bg[1][teams[1].b5 - 1], 1, 0);
+        clips_reset();
+        clip_play(0, 1, 0);
+        clip_play(60, 1, 0);
+        clip_play(81, 1, 0);
+        clip_play(bg[0][teams[0].members - 1], 1, 0);
+        clip_play(bg[1][teams[1].members - 1], 1, 0);
         if (!D_004158A0[0]) {
-            func_00323890(frame[0][teams[0].b5 - 1], 1, 0);
+            clip_play(frame[0][teams[0].members - 1], 1, 0);
         }
         if (!D_004158A0[1]) {
-            func_00323890(frame[1][teams[1].b5 - 1], 1, 0);
+            clip_play(frame[1][teams[1].members - 1], 1, 0);
         }
-        D_004158C0 = 1;
+        g_leader_select_step = 1;
         break;
     case 1:
-        if (func_00323B40(bg[0][teams[0].b5 - 1], 0) &&
-            func_00323B40(bg[1][teams[1].b5 - 1], 0)) {
-            D_004158C0++;
+        if (clip_is_over(bg[0][teams[0].members - 1], 0) &&
+            clip_is_over(bg[1][teams[1].members - 1], 0)) {
+            g_leader_select_step++;
             } else {
             break;
             }
     case 2:
-        func_00323890(89, 1, 0);
-        D_00415D28 = 1;
-        D_01DCF360 = 0;
-        func_00155B50(func_0032D410, "LSelLine1P", 13, 0, 0);
-        D_004158C0++;
+        clip_play(89, 1, 0);
+        g_voice_read_step = 1;
+        g_preload_step = 0;
+        task_start(preload_members_step, "LSelLine1P", 13, 0, 0);
+        g_leader_select_step++;
     case 3:
-        if (func_00323B40(89, 0)) {
-            func_003236D0();
-            D_004158C0 = 16;
+        if (clip_is_over(89, 0)) {
+            clips_stop_all();
+            g_leader_select_step = 16;
         } else {
             break;
         }
     case 16:
-        func_00323890(1, 1, 0);
-        func_00323890(61, 1, 0);
-        func_00323890(82, 1, 0);
-        if (D_009E9780 == 13) {
-            func_00350D80_2();
+        clip_play(1, 1, 0);
+        clip_play(61, 1, 0);
+        clip_play(82, 1, 0);
+        if (game_mode == 13) {
+            texture_reads_forget_as2();
         }
-        nt = func_00155B50(func_00137260, "", 10, 12, 0);
+        nt = task_start(leader_portrait_task, "", 10, 12, 0);
         face = nt->work;
         face->player = 0;
         face->state = 0;
         face->l4 = 0;
         D_00415C20[face->player] = nt;
-        nt = func_00155B50(func_00137260, "", 10, 12, 0);
+        nt = task_start(leader_portrait_task, "", 10, 12, 0);
         face = nt->work;
         face->player = 1;
         face->state = 0;
         face->l4 = 0;
         D_00415C20[face->player] = nt;
-        nt = func_00155B50(func_00137710, "LSelCorsol1P", 11, 3, 0);
+        nt = task_start(leader_cursor_task, "LSelCorsol1P", 11, 3, 0);
         cur = nt->work;
         cur->player = 0;
         cur->b1 = 0;
         cur->b2 = -1;
         D_00415C28[cur->player] = nt;
-        nt = func_00155B50(func_00137710, "LSelCorsol2P", 11, 3, 0);
+        nt = task_start(leader_cursor_task, "LSelCorsol2P", 11, 3, 0);
         cur = nt->work;
         cur->player = 1;
         cur->b1 = 0;
         cur->b2 = -1;
         D_00415C28[cur->player] = nt;
-        nt = func_00155B50(func_00138C50, "LSelLine1P", 12, 144, 0);
+        nt = task_start(leader_lines_task, "LSelLine1P", 12, 144, 0);
         line = nt->work;
         line->player = 0;
         line->b1 = -1;
@@ -2074,7 +2075,7 @@ void func_00136040(TASK *t)
         line->y = 0;
         line->z = 10.0f;
         D_00415C00[line->player] = nt;
-        nt = func_00155B50(func_00138C50, "LSelLine2P", 12, 144, 0);
+        nt = task_start(leader_lines_task, "LSelLine2P", 12, 144, 0);
         line = nt->work;
         line->player = 1;
         line->b1 = -1;
@@ -2083,16 +2084,16 @@ void func_00136040(TASK *t)
         line->z = 10.0f;
         D_00415C00[line->player] = nt;
         for (i = 0; i < 2; i++) {
-            for (j = 0; j < teams[i].b5; j++) {
-                k = i * 3 + (teams[i].b5 - 1);
-                nt = func_00155B50(func_001380F0, "", 13, 180, 0);
+            for (j = 0; j < teams[i].members; j++) {
+                k = i * 3 + (teams[i].members - 1);
+                nt = task_start(leader_member_task, "", 13, 180, 0);
                 mw = nt->work;
                 mw->player = i;
                 mw->slot = j;
                 mw->l8 = i + 1;
                 mw->l12 = -1;
                 mw->l16 = -1;
-                mw->l20 = sel[i][teams[i].b5 - 1][j];
+                mw->l20 = sel[i][teams[i].members - 1][j];
                 mw->x = x[k][j];
                 mw->y = y[k][j];
                 mw->z = 10.0f;
@@ -2101,7 +2102,7 @@ void func_00136040(TASK *t)
                 D_00415C30[mw->player][mw->slot] = nt;
             }
         }
-        nt = func_00155B50(func_00137BA0, "LR", 14, 148, 0);
+        nt = task_start(leader_banner_task, "LR", 14, 148, 0);
         lr = nt->work;
         lr->player = 0;
         lr->b1 = -1;
@@ -2110,8 +2111,8 @@ void func_00136040(TASK *t)
         lr->z = 15.0f;
         lr->b146 = 0;
         lr->w144 = 248;
-        D_00415C48[0] = nt;
-        nt = func_00155B50(func_00137BA0, "LR", 14, 148, 0);
+        g_leader_portraits[0] = nt;
+        nt = task_start(leader_banner_task, "LR", 14, 148, 0);
         lr = nt->work;
         lr->player = 1;
         lr->b1 = -1;
@@ -2120,8 +2121,8 @@ void func_00136040(TASK *t)
         lr->z = 15.0f;
         lr->b146 = 2;
         lr->w144 = 248;
-        D_00415C48[1] = nt;
-        nt = func_00155B50(func_00137FC0, "LR", 15, 144, 0);
+        g_leader_portraits[1] = nt;
+        nt = task_start(leader_arrow_task, "LR", 15, 144, 0);
         arrow = nt->work;
         arrow->player = 0;
         arrow->b1 = 0;
@@ -2129,7 +2130,7 @@ void func_00136040(TASK *t)
         arrow->y = 409;
         arrow->z = 15.0f;
         D_00415C08[arrow->player] = nt;
-        nt = func_00155B50(func_00137FC0, "LR", 15, 144, 0);
+        nt = task_start(leader_arrow_task, "LR", 15, 144, 0);
         arrow = nt->work;
         arrow->player = 1;
         arrow->b1 = 0;
@@ -2137,17 +2138,17 @@ void func_00136040(TASK *t)
         arrow->y = 409;
         arrow->z = 15.0f;
         D_00415C08[arrow->player] = nt;
-        D_004158C0 = 32;
+        g_leader_select_step = 32;
     case 32:
-        if (D_009E9780 == 13) {
-            D_00415970[1]--;
-            if (D_00415970[1] < 0) {
-                D_00415970[1] = 60;
-                D_00415970[0]--;
+        if (game_mode == 13) {
+            g_order_time_full[1]--;
+            if (g_order_time_full[1] < 0) {
+                g_order_time_full[1] = 60;
+                g_order_time_full[0]--;
             }
-            if (D_00415970[0] < 0) {
-                D_00415960 = 1;
-                D_00415970[0] = 0;
+            if (g_order_time_full[0] < 0) {
+                g_select_timer_on = 1;
+                g_order_time_full[0] = 0;
             }
         }
         n = 0;
@@ -2159,11 +2160,11 @@ void func_00136040(TASK *t)
             }
         }
         if (n == 2) {
-            D_004158C0 = 48;
+            g_leader_select_step = 48;
         }
         break;
     case 48:
-        D_004158B8_2 = 1;
+        g_leader_select_over_as2 = 1;
         break;
     }
 }
@@ -2171,22 +2172,22 @@ void func_00136040(TASK *t)
 #ifdef NON_MATCHING
 /* 0x1370B0, not matching yet */
 /* the leader select's end: free its textures and files */
-void func_001370B0(void)
+void leader_select_free(void)
 {
     int i;
 
-    func_0014D1F0();
-    func_0014CC60();
+    sounds_cut_all();
+    music_stop();
     njReleaseTexture(&g_8C1294A4);
-    func_00322A70();
-    func_0018F5A0();
+    movies_free();
+    file_list_free();
     for (i = 0; i < 7; i++) {
     }
 }
 #endif
 
 /* a debug team: character c leads, the two others empty */
-void func_00137130(int player, short c)
+void team_debug_set(int player, short c)
 {
     int j;
     MEMBER *m;
@@ -2194,14 +2195,14 @@ void func_00137130(int player, short c)
     unsigned char y;
 
     if (!D_0092F35A) {
-        teams[player].b1 = 0;
+        teams[player].on_floor = 0;
     } else {
-        teams[player].b1 = 255;
+        teams[player].on_floor = 255;
     }
     teams[player].b2 = 0;
     for (j = 0; j < 3; j++) {
         m = &teams[player].team[j];
-        m->b5 = 255;
+        m->color = 255;
         m->b4 = 255;
     }
     for (j = 0; j < 3; j++) {
@@ -2209,21 +2210,21 @@ void func_00137130(int player, short c)
         m->b0 = 0;
         if (j) {
             m->b4 = c;
-            m->b5 = 0;
-            m->b6 = 0;
+            m->color = 0;
+            m->color2 = 0;
         } else {
             m->b4 = c;
-            m->b5 = 255;
-            x = func_0013B150(256);
-            y = func_0013B010(c, x);
-            m->b5 = y;
-            m->b6 = y;
+            m->color = 255;
+            x = color_from_buttons(256);
+            y = color_not_taken(c, x);
+            m->color = y;
+            m->color2 = y;
         }
     }
 }
 
 /* a player's leader: wait for the cursor's pick, then put the leader's portrait up */
-void func_00137260(TASK *t)
+void leader_portrait_task(TASK *t)
 {
     int j;
     TASK *nt;
@@ -2247,7 +2248,7 @@ void func_00137260(TASK *t)
         nt = D_00415C28[face->player];
         cur = nt->work;
         cur->b2 = 0;
-        nt = D_00415C48[face->player];
+        nt = g_leader_portraits[face->player];
         lr = nt->work;
         lr->b1 = 0;
         face->state = 1;
@@ -2258,14 +2259,14 @@ void func_00137260(TASK *t)
         nt = D_00415C00[face->player];
         line = nt->work;
         if (D_004158A0[face->player] == 0) {
-            line->b1 = line_of[teams[face->player].b5 - 1][cur->b1];
+            line->b1 = line_of[teams[face->player].members - 1][cur->b1];
         } else {
             line->b1 = -1;
         }
-        for (j = 0; j < teams[face->player].b5; j++) {
+        for (j = 0; j < teams[face->player].members; j++) {
             nt = D_00415C30[face->player][j];
             mw = nt->work;
-            if (teams[face->player].b10 == 1) {
+            if (teams[face->player].played_by == 1) {
                 if (cur->b1 == j) {
                     mw->l8 = 6;
                 } else {
@@ -2281,33 +2282,33 @@ void func_00137260(TASK *t)
         }
         break;
     case 2:
-        nt = D_00415C48[face->player];
+        nt = g_leader_portraits[face->player];
         lr = nt->work;
         lr->b1 = 64;
         nt = D_00415C00[face->player];
         line = nt->work;
         line->b1 = -1;
-        for (j = 0; j < teams[face->player].b5; j++) {
+        for (j = 0; j < teams[face->player].members; j++) {
             nt = D_00415C30[face->player][j];
             mw = nt->work;
             mw->l8 = -1;
             mw->l32 = -1;
             mw->l20 = -1;
             mw->l16 = -1;
-            func_00155CA0(nt);
+            task_end(nt);
         }
         nt = D_00415C28[face->player];
         cur = nt->work;
         if (D_004158A0[face->player] == 0) {
-            face->spr = name_spr[face->player][teams[face->player].b5 - 1][cur->b1];
-            func_00323890(face->spr, 1, 0);
+            face->spr = name_spr[face->player][teams[face->player].members - 1][cur->b1];
+            clip_play(face->spr, 1, 0);
         }
-        face->spr = face_spr[face->player][teams[face->player].b5 - 1][cur->b1];
-        func_00323890(face->spr, 1, 0);
+        face->spr = face_spr[face->player][teams[face->player].members - 1][cur->b1];
+        clip_play(face->spr, 1, 0);
         face->state = 3;
         break;
     case 3:
-        if (func_00323B40(face->spr, 0)) {
+        if (clip_is_over(face->spr, 0)) {
             face->state = 48;
         } else {
             break;
@@ -2319,7 +2320,7 @@ void func_00137260(TASK *t)
 
 /* a player's cursor on the leader select: left and right move it, a button picks, the
  * random button jumps; the computer picks at random */
-void func_00137710(TASK *t)
+void leader_cursor_task(TASK *t)
 {
     unsigned short in;
     unsigned short trig;
@@ -2332,93 +2333,93 @@ void func_00137710(TASK *t)
     cur = t->work;
     p = &teams[cur->player];
     if (cur->b2 >= 0) {
-        if (p->b10 == 1) {
+        if (p->played_by == 1) {
             if (!(p->f80 & 2)) {
-                if (D_009E9780 == 8) {
-                    if (cur->player == D_009E9748) {
-                        in = func_00171B30(cur->player, 2);
-                        trig = func_00171B30(cur->player, 1);
+                if (game_mode == 8) {
+                    if (cur->player == g_practice_side) {
+                        in = pad_read(cur->player, 2);
+                        trig = pad_read(cur->player, 1);
                     } else {
                         o = D_00415C28[cur->player ^ 1]->work;
                         if (o->b2) {
-                            in = func_00171B30(cur->player ^ 1, 2);
-                            trig = func_00171B30(cur->player ^ 1, 1);
+                            in = pad_read(cur->player ^ 1, 2);
+                            trig = pad_read(cur->player ^ 1, 1);
                         } else {
                             in = 0;
                             trig = 0;
                         }
                     }
                 } else {
-                    in = func_00171B30(cur->player, 2);
-                    trig = func_00171B30(cur->player, 1);
+                    in = pad_read(cur->player, 2);
+                    trig = pad_read(cur->player, 1);
                 }
-                if ((unsigned short)D_00415960) {
+                if ((unsigned short)g_select_timer_on) {
                     in = 256;
                 }
                 if (in & 0x1F00) {
                     p->f80 |= 2;
-                    p->b1 = cur->b1;
-                    func_0014E3F0(312, 0);
+                    p->on_floor = cur->b1;
+                    sound_play(312, 0);
                     if (trig & 0x2000) {
                         p->b2 = 1;
                     }
                     return;
                 } else if (in & 1) {
                     cur->b1--;
-                    func_0014E3F0(293, 0);
+                    sound_play(293, 0);
                 } else if (in & 2) {
                     cur->b1++;
-                    func_0014E3F0(293, 0);
+                    sound_play(293, 0);
                 } else if (trig & 0x2000) {
                     r = njRandom() * 2.0f;
                     cur->b1 = pick[cur->b1][r];
-                    func_0014E3F0(293, 0);
+                    sound_play(293, 0);
                 }
                 if (cur->b1 < 0) {
-                    cur->b1 = teams[cur->player].b5 - 1;
+                    cur->b1 = teams[cur->player].members - 1;
                 }
-                if (cur->b1 >= teams[cur->player].b5) {
+                if (cur->b1 >= teams[cur->player].members) {
                     cur->b1 = 0;
                 }
-                D_004159A0[cur->player] = cur->b1;
+                g_select_chosen[cur->player] = cur->b1;
             } else {
-              if (D_009E9780 == 13) {
-                if (cur->b2 != 1 && func_00351290()) {
+              if (game_mode == 13) {
+                if (cur->b2 != 1 && match_leader_send()) {
                     cur->b2 = 1;
-                    cur->b1 = p->b1;
-                    D_004159A0[cur->player] = cur->b1;
+                    cur->b1 = p->on_floor;
+                    g_select_chosen[cur->player] = cur->b1;
                 }
             } else {
                 cur->b2 = 1;
-                cur->b1 = p->b1;
-                D_004159A0[cur->player] = cur->b1;
+                cur->b1 = p->on_floor;
+                g_select_chosen[cur->player] = cur->b1;
             }
             return;
           }
-        } else if (D_009E9780 == 13) {
-            if (cur->b2 != 1 && func_00351300()) {
+        } else if (game_mode == 13) {
+            if (cur->b2 != 1 && match_leader_receive()) {
                 cur->b2 = 1;
-                cur->b1 = p->b1;
-                D_004159A0[cur->player] = cur->b1;
+                cur->b1 = p->on_floor;
+                g_select_chosen[cur->player] = cur->b1;
             }
         } else {
             if (cur->b2 == 0) {
-                if (teams[cur->player].b5 != 1) {
-                    p->b1 = (int)(njRandom() * 3.0f * 6.0f) % 3;
+                if (teams[cur->player].members != 1) {
+                    p->on_floor = (int)(njRandom() * 3.0f * 6.0f) % 3;
                 } else {
-                    p->b1 = 0;
+                    p->on_floor = 0;
                 }
             }
             cur->b2 = 1;
-            cur->b1 = p->b1;
-            D_004159A0[cur->player] = cur->b1;
+            cur->b1 = p->on_floor;
+            g_select_chosen[cur->player] = cur->b1;
         }
     }
 }
 
 /* the banner over a player's side: which of five it shows (0 pick your leader, 16 ..., 64 the
  * leader is chosen), each step once */
-void func_00137BA0(TASK *t)
+void leader_banner_task(TASK *t)
 {
     LPANEL_WORK *lr;
 
@@ -2426,19 +2427,19 @@ void func_00137BA0(TASK *t)
     switch (lr->b1) {
     case 0:
         if (!lr->player) {
-            func_00323980(5, 0);
-            func_00323980(6, 0);
-            func_00323980(7, 0);
-            func_00323980(8, 0);
-            func_00323980(9, 0);
-            func_00323890(5, 1, 0);
+            clip_stop(5, 0);
+            clip_stop(6, 0);
+            clip_stop(7, 0);
+            clip_stop(8, 0);
+            clip_stop(9, 0);
+            clip_play(5, 1, 0);
         } else {
-            func_00323980(34, 0);
-            func_00323980(35, 0);
-            func_00323980(36, 0);
-            func_00323980(37, 0);
-            func_00323980(38, 0);
-            func_00323890(34, 1, 0);
+            clip_stop(34, 0);
+            clip_stop(35, 0);
+            clip_stop(36, 0);
+            clip_stop(37, 0);
+            clip_stop(38, 0);
+            clip_play(34, 1, 0);
         }
         lr->b1++;
         break;
@@ -2446,19 +2447,19 @@ void func_00137BA0(TASK *t)
         break;
     case 16:
         if (!lr->player) {
-            func_00323980(5, 0);
-            func_00323980(6, 0);
-            func_00323980(7, 0);
-            func_00323980(8, 0);
-            func_00323980(9, 0);
-            func_00323890(6, 1, 0);
+            clip_stop(5, 0);
+            clip_stop(6, 0);
+            clip_stop(7, 0);
+            clip_stop(8, 0);
+            clip_stop(9, 0);
+            clip_play(6, 1, 0);
         } else {
-            func_00323980(34, 0);
-            func_00323980(35, 0);
-            func_00323980(36, 0);
-            func_00323980(37, 0);
-            func_00323980(38, 0);
-            func_00323890(35, 1, 0);
+            clip_stop(34, 0);
+            clip_stop(35, 0);
+            clip_stop(36, 0);
+            clip_stop(37, 0);
+            clip_stop(38, 0);
+            clip_play(35, 1, 0);
         }
         lr->b1++;
         break;
@@ -2466,19 +2467,19 @@ void func_00137BA0(TASK *t)
         break;
     case 32:
         if (!lr->player) {
-            func_00323980(5, 0);
-            func_00323980(6, 0);
-            func_00323980(7, 0);
-            func_00323980(8, 0);
-            func_00323980(9, 0);
-            func_00323890(7, 1, 0);
+            clip_stop(5, 0);
+            clip_stop(6, 0);
+            clip_stop(7, 0);
+            clip_stop(8, 0);
+            clip_stop(9, 0);
+            clip_play(7, 1, 0);
         } else {
-            func_00323980(34, 0);
-            func_00323980(35, 0);
-            func_00323980(36, 0);
-            func_00323980(37, 0);
-            func_00323980(38, 0);
-            func_00323890(36, 1, 0);
+            clip_stop(34, 0);
+            clip_stop(35, 0);
+            clip_stop(36, 0);
+            clip_stop(37, 0);
+            clip_stop(38, 0);
+            clip_play(36, 1, 0);
         }
         lr->b1++;
         break;
@@ -2486,19 +2487,19 @@ void func_00137BA0(TASK *t)
         break;
     case 48:
         if (!lr->player) {
-            func_00323980(5, 0);
-            func_00323980(6, 0);
-            func_00323980(7, 0);
-            func_00323980(8, 0);
-            func_00323980(9, 0);
-            func_00323890(8, 1, 0);
+            clip_stop(5, 0);
+            clip_stop(6, 0);
+            clip_stop(7, 0);
+            clip_stop(8, 0);
+            clip_stop(9, 0);
+            clip_play(8, 1, 0);
         } else {
-            func_00323980(34, 0);
-            func_00323980(35, 0);
-            func_00323980(36, 0);
-            func_00323980(37, 0);
-            func_00323980(38, 0);
-            func_00323890(37, 1, 0);
+            clip_stop(34, 0);
+            clip_stop(35, 0);
+            clip_stop(36, 0);
+            clip_stop(37, 0);
+            clip_stop(38, 0);
+            clip_play(37, 1, 0);
         }
         lr->b1++;
         break;
@@ -2506,19 +2507,19 @@ void func_00137BA0(TASK *t)
         break;
     case 64:
         if (!lr->player) {
-            func_00323980(5, 0);
-            func_00323980(6, 0);
-            func_00323980(7, 0);
-            func_00323980(8, 0);
-            func_00323980(9, 0);
-            func_00323890(9, 1, 0);
+            clip_stop(5, 0);
+            clip_stop(6, 0);
+            clip_stop(7, 0);
+            clip_stop(8, 0);
+            clip_stop(9, 0);
+            clip_play(9, 1, 0);
         } else {
-            func_00323980(34, 0);
-            func_00323980(35, 0);
-            func_00323980(36, 0);
-            func_00323980(37, 0);
-            func_00323980(38, 0);
-            func_00323890(38, 1, 0);
+            clip_stop(34, 0);
+            clip_stop(35, 0);
+            clip_stop(36, 0);
+            clip_stop(37, 0);
+            clip_stop(38, 0);
+            clip_play(38, 1, 0);
         }
         lr->b1++;
         break;
@@ -2530,7 +2531,7 @@ void func_00137BA0(TASK *t)
 }
 
 /* the arrow under a player's side: which one it shows */
-void func_00137FC0(TASK *t)
+void leader_arrow_task(TASK *t)
 {
     LPANEL_WORK *arrow;
     int side;
@@ -2542,15 +2543,15 @@ void func_00137FC0(TASK *t)
     case 0:
         break;
     case 16:
-        func_00323890(spr[side][0], 1, 0);
+        clip_play(spr[side][0], 1, 0);
         arrow->b1 = 64;
         break;
     case 32:
-        func_00323890(spr[side][1], 1, 0);
+        clip_play(spr[side][1], 1, 0);
         arrow->b1 = 64;
         break;
     case 48:
-        func_00323890(spr[side][2], 1, 0);
+        clip_play(spr[side][2], 1, 0);
         arrow->b1 = 64;
         break;
     case 64:
@@ -2559,7 +2560,7 @@ void func_00137FC0(TASK *t)
 }
 
 /* a team member's portrait on the leader select, its colour frame and number */
-void func_001380F0(TASK *t)
+void leader_member_task(TASK *t)
 {
     LMEMBER_WORK *mw;
     struct {
@@ -2575,53 +2576,53 @@ void func_001380F0(TASK *t)
     mw = t->work;
     switch (mw->l20) {
     case 0:
-        func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 0, 208, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 0, 208, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     case 1:
-        func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 152, 208, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 152, 208, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     case 2:
-        func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 304, 208, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 304, 208, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     case 3:
-        func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 456, 208, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 456, 208, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     case 4:
-        func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 608, 208, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 608, 208, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     case 5:
-        func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 760, 208, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 760, 208, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     }
     switch (mw->l8) {
     case 0:
-        func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 0, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 0, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     case 1:
-        func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 152, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 152, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     case 2:
-        func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 304, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 304, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     case 3:
-        func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 456, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 456, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     case 4:
-        func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 608, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 608, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     case 5:
-        func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 760, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 760, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     case 6:
@@ -2629,13 +2630,13 @@ void func_001380F0(TASK *t)
             mw->blink = 1;
         }
         if (mw->blink % 2) {
-            func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 0, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 0, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
         } else if (mw->player) {
-            func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 304, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 304, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
         } else {
-            func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 152, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 152, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
         }
         mw->blink++;
@@ -2644,39 +2645,39 @@ void func_001380F0(TASK *t)
     switch (mw->player) {
     case 0:
     case 2:
-        func_0013ADF0(&batch.count, mw->player * 3 + mw->slot + 1, 8, 8, 0.0f, 0, 0, 128, 128, 1.0f, 1.0f, 1, 0,
+        batch_add_quad(&batch.count, mw->player * 3 + mw->slot + 1, 8, 8, 0.0f, 0, 0, 128, 128, 1.0f, 1.0f, 1, 0,
                    0, 128, 128, -1, -1, -1, -1);
         break;
     case 1:
     case 3:
-        func_0013ADF0(&batch.count, mw->player * 3 + mw->slot + 1, 8, 8, 0.0f, 0, 0, 128, 128, 1.0f, 1.0f, 0, 0,
+        batch_add_quad(&batch.count, mw->player * 3 + mw->slot + 1, 8, 8, 0.0f, 0, 0, 128, 128, 1.0f, 1.0f, 0, 0,
                    0, 128, 128, -1, -1, -1, -1);
         break;
     }
     switch (mw->l16) {
     case 0:
-        func_0013ADF0(&batch.count, 0, 0, 0, 1.0f, 0, 512, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
+        batch_add_quad(&batch.count, 0, 0, 0, 1.0f, 0, 512, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
                    0x4CFFFFFF, 0x4CFFFFFF, 0x4CFFFFFF, 0x4CFFFFFF);
-        func_0013ADF0(&batch.count, 0, 43, 41, 2.0f, 272, 152, 56, 56, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 43, 41, 2.0f, 272, 152, 56, 56, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     case 1:
-        func_0013ADF0(&batch.count, 0, 0, 0, 1.0f, 0, 512, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
+        batch_add_quad(&batch.count, 0, 0, 0, 1.0f, 0, 512, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
                    0x4CFFFFFF, 0x4CFFFFFF, 0x4CFFFFFF, 0x4CFFFFFF);
-        func_0013ADF0(&batch.count, 0, 42, 41, 2.0f, 336, 152, 64, 56, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 42, 41, 2.0f, 336, 152, 64, 56, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     case 2:
-        func_0013ADF0(&batch.count, 0, 0, 0, 1.0f, 0, 512, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
+        batch_add_quad(&batch.count, 0, 0, 0, 1.0f, 0, 512, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
                    0x4CFFFFFF, 0x4CFFFFFF, 0x4CFFFFFF, 0x4CFFFFFF);
-        func_0013ADF0(&batch.count, 0, 43, 41, 2.0f, 408, 152, 64, 56, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
+        batch_add_quad(&batch.count, 0, 43, 41, 2.0f, 408, 152, 64, 56, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1, -1,
                    -1, -1);
         break;
     }
     switch (mw->l32) {
     case 0:
         col = mw->l28 << 24 | 0xFFFFFF;
-        func_0013ADF0(&batch.count, 0, 0, 0, 0.0f, 0, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, col, col,
+        batch_add_quad(&batch.count, 0, 0, 0, 0.0f, 0, 360, 144, 144, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, col, col,
                    col, col);
         mw->l28 -= 18;
         if (mw->l28 < 0) {
@@ -2685,12 +2686,12 @@ void func_001380F0(TASK *t)
         }
         break;
     }
-    func_00314DA0(D_0035D838, batch.data, batch.count, mw->x, mw->y, mw->z);
+    clip_sprites_add(D_0035D838, batch.data, batch.count, mw->x, mw->y, mw->z);
     mw->l12 = mw->l8;
 }
 
 /* the lines from a player's chosen leader to the three member slots */
-void func_00138C50(TASK *t)
+void leader_lines_task(TASK *t)
 {
     LPANEL_WORK *line;
     struct {
@@ -2706,33 +2707,33 @@ void func_00138C50(TASK *t)
     case 0:
         switch (line->b1) {
         case 0:
-            func_0013ADF0(&batch.count, 0, 0, 47, 0.0f, 528, 96, 168, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 0, 47, 0.0f, 528, 96, 168, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
             break;
         case 1:
-            func_0013ADF0(&batch.count, 0, 0, 120, 0.0f, 528, 128, 120, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 0, 120, 0.0f, 528, 128, 120, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
             break;
         case 2:
-            func_0013ADF0(&batch.count, 0, 0, 353, 0.0f, 528, 160, 176, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 0, 353, 0.0f, 528, 160, 176, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
             break;
         case 3:
-            func_0013ADF0(&batch.count, 0, 0, 47, 0.0f, 576, 0, 168, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 0, 47, 0.0f, 576, 0, 168, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
-            func_0013ADF0(&batch.count, 0, 0, 120, 0.0f, 544, 32, 120, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 0, 120, 0.0f, 544, 32, 120, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
-            func_0013ADF0(&batch.count, 0, 0, 353, 0.0f, 528, 64, 176, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 0, 353, 0.0f, 528, 64, 176, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
             break;
         case 4:
-            func_0013ADF0(&batch.count, 0, 0, 47, 0.0f, 576, 0, 168, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 0, 47, 0.0f, 576, 0, 168, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
-            func_0013ADF0(&batch.count, 0, 0, 353, 0.0f, 528, 64, 176, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 0, 353, 0.0f, 528, 64, 176, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
             break;
         case 5:
-            func_0013ADF0(&batch.count, 0, 0, 120, 0.0f, 544, 32, 120, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 0, 120, 0.0f, 544, 32, 120, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
             break;
         }
@@ -2740,91 +2741,91 @@ void func_00138C50(TASK *t)
     case 1:
         switch (line->b1) {
         case 0:
-            func_0013ADF0(&batch.count, 0, 472, 47, 0.0f, 704, 96, 168, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 472, 47, 0.0f, 704, 96, 168, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
             break;
         case 1:
-            func_0013ADF0(&batch.count, 0, 520, 120, 0.0f, 656, 128, 120, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
+            batch_add_quad(&batch.count, 0, 520, 120, 0.0f, 656, 128, 120, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
                        -1, -1, -1, -1);
             break;
         case 2:
-            func_0013ADF0(&batch.count, 0, 464, 353, 0.0f, 712, 160, 176, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
+            batch_add_quad(&batch.count, 0, 464, 353, 0.0f, 712, 160, 176, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
                        -1, -1, -1, -1);
             break;
         case 3:
-            func_0013ADF0(&batch.count, 0, 472, 47, 0.0f, 752, 0, 168, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 472, 47, 0.0f, 752, 0, 168, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
-            func_0013ADF0(&batch.count, 0, 520, 120, 0.0f, 672, 32, 120, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
+            batch_add_quad(&batch.count, 0, 520, 120, 0.0f, 672, 32, 120, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
                        -1, -1, -1, -1);
-            func_0013ADF0(&batch.count, 0, 464, 353, 0.0f, 712, 64, 176, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
+            batch_add_quad(&batch.count, 0, 464, 353, 0.0f, 712, 64, 176, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
                        -1, -1, -1, -1);
             break;
         case 4:
-            func_0013ADF0(&batch.count, 0, 472, 47, 0.0f, 752, 0, 168, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
+            batch_add_quad(&batch.count, 0, 472, 47, 0.0f, 752, 0, 168, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024, -1,
                        -1, -1, -1);
-            func_0013ADF0(&batch.count, 0, 464, 353, 0.0f, 712, 64, 176, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
+            batch_add_quad(&batch.count, 0, 464, 353, 0.0f, 712, 64, 176, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
                        -1, -1, -1, -1);
             break;
         case 5:
-            func_0013ADF0(&batch.count, 0, 520, 120, 0.0f, 672, 32, 120, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
+            batch_add_quad(&batch.count, 0, 520, 120, 0.0f, 672, 32, 120, 24, 1.0f, 1.0f, 0, 0, 0, 1024, 1024,
                        -1, -1, -1, -1);
             break;
         }
         break;
     }
-    func_00314DA0(D_0035D838, batch.data, batch.count, line->x, line->y, line->z);
+    clip_sprites_add(D_0035D838, batch.data, batch.count, line->x, line->y, line->z);
 }
 
 /* start the order select */
-void func_00139440(TASK *t)
+void order_select_start(TASK *t)
 {
-    func_001A0D40();
-    D_004158B0 = 0;
-    D_004158A8 = 0;
-    func_00155B50(func_00139620, "OrderDirector", 9, 4, 0);
-    func_00130800();
-    func_00155DA0(func_001394B0, t);
+    players_give_records();
+    g_order_select_step = 0;
+    g_order_select_over = 0;
+    task_start(order_select_play, "OrderDirector", 9, 4, 0);
+    select_timers_default();
+    object_set_function(order_select_wait, t);
 }
 
-void D_00139560(TASK *t);
+void order_select_end_wait(TASK *t);
 
 /* wait for the orders, then copy each team's picks into their fighting order */
-void func_001394B0(TASK *t)
+void order_select_wait(TASK *t)
 {
     int i;
     int j;
 
-    if (D_004158A8) {
+    if (g_order_select_over) {
         for (i = 0; i < 2; i++) {
             for (j = 0; j < 3; j++) {
-                teams[i].team[j].b1 = teams[i].team[j].b4;
-                teams[i].team[j].b2 = teams[i].team[j].b5;
-                teams[i].team[j].b3 = teams[i].team[j].b6;
+                teams[i].team[j].chr = teams[i].team[j].b4;
+                teams[i].team[j].b2 = teams[i].team[j].color;
+                teams[i].team[j].b3 = teams[i].team[j].color2;
             }
         }
-        func_001A0CC0();
-        func_00155DA0(D_00139560, t);
+        join_forbid();
+        object_set_function(order_select_end_wait, t);
     }
 }
 
-void func_001370B0(void);
+void leader_select_free(void);
 
 /* the order select's end: free the leader select's textures, then on to the next scene */
-void func_001395B0(TASK *t)
+void order_select_end(TASK *t)
 {
-    D_009BD9D0 = 255;
-    func_00155940();
-    func_001370B0();
-    if (D_009BA208[0] & 0x100000) {
-        func_00155DA0(func_0013AFC0, t);
+    g_scene_ending = 255;
+    mode_reset();
+    leader_select_free();
+    if (g_debug_bits[0] & 0x100000) {
+        object_set_function(order_debug_wait, t);
     } else {
-        func_00155DC0(t);
+        task_rewind(t);
     }
 }
 
 /* "OrderDirector": the background and frames, each side's order panel and cursor, then count
  * the time down until both orders are in */
-void func_00139620(TASK *t)
+void order_select_play(TASK *t)
 {
     int i;
     int unused36;
@@ -2838,71 +2839,71 @@ void func_00139620(TASK *t)
     LPANEL_WORK *arrow;
     LPANEL_WORK *line;
 
-    switch (D_004158B0) {
+    switch (g_order_select_step) {
     case 0:
         if (D_0092F35A == 1 || D_0092F35A == 3) {
-            D_004158B0 = 3;
+            g_order_select_step = 3;
             break;
         }
-        func_00323890(90, 1, 0);
-        D_004158B0++;
+        clip_play(90, 1, 0);
+        g_order_select_step++;
     case 1:
-        if (func_00323B40(90, 0)) {
-            D_004158B0++;
+        if (clip_is_over(90, 0)) {
+            g_order_select_step++;
         } else {
             break;
         }
     case 2:
-        switch (teams[0].b5) {
+        switch (teams[0].members) {
         case 1:
-            func_00323890(10, 1, 0);
-            func_00323890(83, 1, 0);
+            clip_play(10, 1, 0);
+            clip_play(83, 1, 0);
             D_00415898 = 83;
             break;
         case 2:
-            func_00323890(11, 1, 0);
-            func_00323890(84, 1, 0);
+            clip_play(11, 1, 0);
+            clip_play(84, 1, 0);
             D_00415898 = 84;
             break;
         case 3:
-            func_00323890(12, 1, 0);
-            func_00323890(85, 1, 0);
+            clip_play(12, 1, 0);
+            clip_play(85, 1, 0);
             D_00415898 = 85;
             break;
         }
-        switch (teams[1].b5) {
+        switch (teams[1].members) {
         case 1:
-            func_00323890(39, 1, 0);
-            func_00323890(86, 1, 0);
+            clip_play(39, 1, 0);
+            clip_play(86, 1, 0);
             break;
         case 2:
-            func_00323890(40, 1, 0);
-            func_00323890(87, 1, 0);
+            clip_play(40, 1, 0);
+            clip_play(87, 1, 0);
             break;
         case 3:
-            func_00323890(41, 1, 0);
-            func_00323890(88, 1, 0);
+            clip_play(41, 1, 0);
+            clip_play(88, 1, 0);
             break;
         }
-        D_004158B0++;
+        g_order_select_step++;
     case 3:
-        if (func_00323B40(D_00415898, 0)) {
-            if (D_009E9780 == 13) {
-                func_00350D80_2();
+        if (clip_is_over(D_00415898, 0)) {
+            if (game_mode == 13) {
+                texture_reads_forget_as2();
             }
-            nt = func_00155B50(func_00139D50, "", 10, 12, 0);
+            nt = task_start(order_panel_task, "", 10, 12, 0);
             ow = nt->work;
             ow->player = 0;
             ow->state = 0;
             ow->l4 = 0;
             D_00415C10[ow->player] = nt;
-            nt = func_00155B50(func_00139D50, "", 10, 12, 0);
+            nt = task_start(order_panel_task, "", 10, 12, 0);
             ow = nt->work;
             ow->player = 1;
             ow->state = 0;
             ow->l4 = 0;
             D_00415C10[ow->player] = nt;
-            nt = func_00155B50(func_0013A500, "LR", 11, 5, 0);
+            nt = task_start(order_cursor_task, "LR", 11, 5, 0);
             cw = nt->work;
             cw->player = 0;
             cw->b1 = 0;
@@ -2910,7 +2911,7 @@ void func_00139620(TASK *t)
             cw->b3 = 0;
             cw->b4 = 0;
             D_00415C18_2[cw->player] = nt;
-            nt = func_00155B50(func_0013A500, "LR", 11, 5, 0);
+            nt = task_start(order_cursor_task, "LR", 11, 5, 0);
             cw = nt->work;
             cw->player = 1;
             cw->b1 = 0;
@@ -2924,19 +2925,19 @@ void func_00139620(TASK *t)
             nt2 = D_00415C00[1];
             line = nt2->work;
             line->b1 = -1;
-            D_004158B0++;
+            g_order_select_step++;
         }
         break;
     case 4:
-        if (D_009E9780 == 13) {
-            D_00415970[1]--;
-            if (D_00415970[1] < 0) {
-                D_00415970[1] = 60;
-                D_00415970[0]--;
+        if (game_mode == 13) {
+            g_order_time_full[1]--;
+            if (g_order_time_full[1] < 0) {
+                g_order_time_full[1] = 60;
+                g_order_time_full[0]--;
             }
-            if (D_00415970[0] < 0) {
-                D_00415960 = 1;
-                D_00415970[0] = 0;
+            if (g_order_time_full[0] < 0) {
+                g_select_timer_on = 1;
+                g_order_time_full[0] = 0;
             }
         }
         for (i = 0; i < 2; i++) {
@@ -2969,14 +2970,14 @@ void func_00139620(TASK *t)
             }
         }
         if (n == 2) {
-            D_004158B0++;
+            g_order_select_step++;
         }
         break;
     case 5:
         if (D_0092F35A == 1 || D_0092F35A == 3) {
-            D_00415968[1] = 60;
-            D_00415968[0] = 0;
-            D_004158B0 = 7;
+            g_select_time[1] = 60;
+            g_select_time[0] = 0;
+            g_order_select_step = 7;
             break;
         }
         for (i = 0; i < 2; i++) {
@@ -2984,7 +2985,7 @@ void func_00139620(TASK *t)
             ow = nt->work;
             ow->state = 64;
         }
-        D_004158B0++;
+        g_order_select_step++;
         break;
     case 6:
         n = 0;
@@ -2996,45 +2997,45 @@ void func_00139620(TASK *t)
             }
         }
         if (n == 2) {
-            D_00415968[1] = 60;
-            D_00415968[0] = 0;
-            D_004158B0++;
+            g_select_time[1] = 60;
+            g_select_time[0] = 0;
+            g_order_select_step++;
         }
         break;
     case 7:
-        D_00415968[1]--;
-        if (D_00415968[1] < 0) {
-            D_00415968[1] = 60;
-            D_00415968[0]--;
+        g_select_time[1]--;
+        if (g_select_time[1] < 0) {
+            g_select_time[1] = 60;
+            g_select_time[0]--;
         }
-        if (D_00415968[0] < 0) {
-            D_00415960 = 1;
-            D_00415968[0] = 0;
+        if (g_select_time[0] < 0) {
+            g_select_timer_on = 1;
+            g_select_time[0] = 0;
         }
-        if ((unsigned short)D_00415960) {
-            D_004158B0++;
+        if ((unsigned short)g_select_timer_on) {
+            g_order_select_step++;
         }
         break;
     case 8:
-        func_0014E340();
-        func_00323890(62, 1, 0);
-        D_004158B0++;
+        music_fade_out();
+        clip_play(62, 1, 0);
+        g_order_select_step++;
     case 9:
-        if (func_00323B40(62, 0)) {
-            D_004158B0++;
+        if (clip_is_over(62, 0)) {
+            g_order_select_step++;
             njSetBackColor(0, 0, 0);
         } else {
             break;
         }
     case 10:
-        D_004158A8 = 1;
+        g_order_select_over = 1;
         break;
     }
 }
 
 /* a player's order panel: each member's portrait comes up as the cursor passes it, then all
  * three in the chosen order */
-void func_00139D50(TASK *t)
+void order_panel_task(TASK *t)
 {
     int j;
     TASK *nt;
@@ -3058,7 +3059,7 @@ void func_00139D50(TASK *t)
     ow = t->work;
     switch (ow->state) {
     case 0:
-        nt = D_00415C48[ow->player];
+        nt = g_leader_portraits[ow->player];
         lr = nt->work;
         lr->b1 = 16;
         ow->state++;
@@ -3067,16 +3068,16 @@ void func_00139D50(TASK *t)
         cw = nt->work;
         if (cw->b1 >= 1) {
             ow->l4 = 0;
-            m = teams[ow->player].b40[0];
-            ch = teams[ow->player].team[m].b16;
-            spr = face_spr[ow->player][teams[ow->player].b5 - 1];
-            func_00323890(spr, 1, 0);
+            m = teams[ow->player].order[0];
+            ch = teams[ow->player].team[m].place;
+            spr = face_spr[ow->player][teams[ow->player].members - 1];
+            clip_play(spr, 1, 0);
             ow->spr = spr;
             if (ch & 0x80) {
                 k = m;
-                row = rows[teams[ow->player].b5 - 1][k];
+                row = rows[teams[ow->player].members - 1][k];
                 spr = name_spr[ow->player][row][0];
-                func_00323890(spr, 1, 0);
+                clip_play(spr, 1, 0);
             }
             if (cw->b3) {
                 ow->state = 48;
@@ -3086,7 +3087,7 @@ void func_00139D50(TASK *t)
         }
         break;
     case 16:
-        nt = D_00415C48[ow->player];
+        nt = g_leader_portraits[ow->player];
         lr = nt->work;
         lr->b1 = 32;
         ow->state++;
@@ -3095,16 +3096,16 @@ void func_00139D50(TASK *t)
         cw = nt->work;
         if (cw->b1 >= 2) {
             ow->l4 = 0;
-            m = teams[ow->player].b40[1];
-            ch = teams[ow->player].team[m].b16;
-            spr = face_spr[ow->player][teams[ow->player].b5 - 1];
-            func_00323890(spr, 1, 0);
+            m = teams[ow->player].order[1];
+            ch = teams[ow->player].team[m].place;
+            spr = face_spr[ow->player][teams[ow->player].members - 1];
+            clip_play(spr, 1, 0);
             ow->spr = spr;
             if (ch & 0x80) {
                 k = m;
-                row = rows[teams[ow->player].b5 - 1][k];
+                row = rows[teams[ow->player].members - 1][k];
                 spr = name_spr[ow->player][row][1];
-                func_00323890(spr, 1, 0);
+                clip_play(spr, 1, 0);
             }
             if (cw->b3) {
                 ow->state = 48;
@@ -3114,7 +3115,7 @@ void func_00139D50(TASK *t)
         }
         break;
     case 32:
-        nt = D_00415C48[ow->player];
+        nt = g_leader_portraits[ow->player];
         lr = nt->work;
         lr->b1 = 48;
         ow->state++;
@@ -3123,46 +3124,46 @@ void func_00139D50(TASK *t)
         cw = nt->work;
         if (cw->b1 >= 3) {
             ow->l4 = 0;
-            m = teams[ow->player].b40[2];
-            ch = teams[ow->player].team[m].b16;
-            spr = face_spr[ow->player][teams[ow->player].b5 - 1];
-            func_00323890(spr, 1, 0);
+            m = teams[ow->player].order[2];
+            ch = teams[ow->player].team[m].place;
+            spr = face_spr[ow->player][teams[ow->player].members - 1];
+            clip_play(spr, 1, 0);
             ow->spr = spr;
             if (ch & 0x80) {
                 k = m;
-                row = rows[teams[ow->player].b5 - 1][k];
+                row = rows[teams[ow->player].members - 1][k];
                 spr = name_spr[ow->player][row][2];
-                func_00323890(spr, 1, 0);
+                clip_play(spr, 1, 0);
             }
             ow->state = 48;
         }
         break;
     case 48:
-        nt = D_00415C48[ow->player];
+        nt = g_leader_portraits[ow->player];
         lr = nt->work;
         lr->b1 = 64;
         ow->state++;
     case 49:
-        if (func_00323B40(ow->spr, 0)) {
+        if (clip_is_over(ow->spr, 0)) {
             ow->state++;
         }
         break;
     case 50:
         break;
     case 64:
-        spr = face_spr[ow->player][teams[ow->player].b5 - 1];
-        func_00323890(spr, 1, 0);
+        spr = face_spr[ow->player][teams[ow->player].members - 1];
+        clip_play(spr, 1, 0);
         ow->spr = spr;
-        for (j = 0; j < teams[ow->player].b5; j++) {
-            m = teams[ow->player].b40[j];
-            ch = teams[ow->player].team[m].b16;
-            row = rows[teams[ow->player].b5 - 1][m];
+        for (j = 0; j < teams[ow->player].members; j++) {
+            m = teams[ow->player].order[j];
+            ch = teams[ow->player].team[m].place;
+            row = rows[teams[ow->player].members - 1][m];
             spr = name_spr[ow->player][row][j];
-            func_00323890(spr, 1, 0);
+            clip_play(spr, 1, 0);
         }
         ow->state++;
     case 65:
-        if (func_00323B40(ow->spr, 0)) {
+        if (clip_is_over(ow->spr, 0)) {
             ow->state = 80;
         }
         break;
@@ -3173,7 +3174,7 @@ void func_00139D50(TASK *t)
 
 /* a player's order: buttons A, B and C put the next member in the slot they stand for; the
  * random button picks one of the six orders; the computer orders at random */
-void func_0013A500(TASK *t)
+void order_cursor_task(TASK *t)
 {
     unsigned short in;
     OCURSOR_WORK *cw;
@@ -3190,28 +3191,28 @@ void func_0013A500(TASK *t)
     int i;
 
     cw = t->work;
-    if (teams[cw->player].b10 == 1) {
-        if (cw->b1 < teams[cw->player].b5) {
-            if (teams[cw->player].b5 == 1) {
+    if (teams[cw->player].played_by == 1) {
+        if (cw->b1 < teams[cw->player].members) {
+            if (teams[cw->player].members == 1) {
                 in = keys[2];
             } else {
-                if (D_009E9780 == 8) {
-                    if (cw->player == D_009E9748) {
-                        in = func_00171BE0(cw->player, 1);
-                        held = func_00171BE0(cw->player, 1);
+                if (game_mode == 8) {
+                    if (cw->player == g_practice_side) {
+                        in = pad_read_b(cw->player, 1);
+                        held = pad_read_b(cw->player, 1);
                     } else {
                         o = D_00415C18[cw->player ^ 1]->work;
                         if (o->b3) {
-                            in = func_00171BE0(cw->player ^ 1, 2);
-                            held = func_00171BE0(cw->player ^ 1, 1);
+                            in = pad_read_b(cw->player ^ 1, 2);
+                            held = pad_read_b(cw->player ^ 1, 1);
                         } else {
                             in = 0;
                             held = 0;
                         }
                     }
                 } else {
-                    in = func_00171BE0(cw->player, 1);
-                    held = func_00171BE0(cw->player, 1);
+                    in = pad_read_b(cw->player, 1);
+                    held = pad_read_b(cw->player, 1);
                 }
                 if (held & 0x1000) {
                     flag = 128;
@@ -3220,11 +3221,11 @@ void func_0013A500(TASK *t)
                     cw->b4 = (int)(njRandom() * 6.0f * 6.0f) % 6;
                     cw->b4 |= 0x80;
                 }
-                if (D_00415960) {
+                if (g_select_timer_on) {
                     in = keys[2];
                 }
             }
-            n = teams[cw->player].b5 - 1;
+            n = teams[cw->player].members - 1;
             if (cw->b4 & 0x80) {
                 for (i = 0; i < 3; i++) {
                     switch (perms[cw->b4 & 0x7F][i]) {
@@ -3248,41 +3249,41 @@ void func_0013A500(TASK *t)
             }
             if ((in & 0x100) && !(cw->b2 & 1) && (keys[n] & 0x100)) {
                 slot = map[n][0];
-                teams[cw->player].b40[cw->b1] = slot;
-                teams[cw->player].team[slot].b16 = cw->b1 | flag;
+                teams[cw->player].order[cw->b1] = slot;
+                teams[cw->player].team[slot].place = cw->b1 | flag;
                 cw->b2 |= 1;
-                func_0014E3F0(294, 0);
+                sound_play(294, 0);
                 cw->b1++;
                 return;
             } else if ((in & 0x200) && !(cw->b2 & 2) && (keys[n] & 0x200)) {
                 slot = map[n][1];
-                teams[cw->player].b40[cw->b1] = slot;
-                teams[cw->player].team[slot].b16 = cw->b1 | flag;
+                teams[cw->player].order[cw->b1] = slot;
+                teams[cw->player].team[slot].place = cw->b1 | flag;
                 cw->b2 |= 2;
-                func_0014E3F0(294, 0);
+                sound_play(294, 0);
                 cw->b1++;
                 return;
             } else if ((in & 0x400) && !(cw->b2 & 4) && (keys[n] & 0x400)) {
                 slot = map[n][2];
-                teams[cw->player].b40[cw->b1] = slot;
-                teams[cw->player].team[slot].b16 = cw->b1 | flag;
+                teams[cw->player].order[cw->b1] = slot;
+                teams[cw->player].team[slot].place = cw->b1 | flag;
                 cw->b2 |= 4;
-                func_0014E3F0(294, 0);
+                sound_play(294, 0);
                 cw->b1++;
                 return;
             }
         }
-        if (cw->b1 >= teams[cw->player].b5) {
-            if (teams[cw->player].b5 == 1) {
-                teams[cw->player].b40[0] = 0;
-                teams[cw->player].b40[1] = 1;
-                teams[cw->player].b40[2] = 2;
-                teams[cw->player].team[0].b16 = 0;
-                teams[cw->player].team[1].b16 = 1;
-                teams[cw->player].team[2].b16 = 2;
+        if (cw->b1 >= teams[cw->player].members) {
+            if (teams[cw->player].members == 1) {
+                teams[cw->player].order[0] = 0;
+                teams[cw->player].order[1] = 1;
+                teams[cw->player].order[2] = 2;
+                teams[cw->player].team[0].place = 0;
+                teams[cw->player].team[1].place = 1;
+                teams[cw->player].team[2].place = 2;
             }
-            if (D_009E9780 == 13) {
-                if (cw->b3 != 1 && func_00351390()) {
+            if (game_mode == 13) {
+                if (cw->b3 != 1 && match_order_send()) {
                     cw->b3 = 1;
                     cw->b1 = 3;
                 }
@@ -3291,32 +3292,32 @@ void func_0013A500(TASK *t)
                 cw->b1 = 3;
             }
         }
-    } else if (D_009E9780 == 13) {
-        if (cw->b3 != 1 && func_00351420()) {
-            func_0014E3F0(294, 0);
+    } else if (game_mode == 13) {
+        if (cw->b3 != 1 && match_order_receive()) {
+            sound_play(294, 0);
             cw->b3 = 1;
             cw->b1 = 3;
         }
     } else {
         cw->b3 = 1;
-        if (cw->b1 < teams[cw->player].b5) {
-            if (teams[cw->player].b5 != 1) {
+        if (cw->b1 < teams[cw->player].members) {
+            if (teams[cw->player].members != 1) {
                 r = (int)(njRandom() * 6.0f * 6.0f) % 6;
             } else {
                 r = 0;
             }
             for (i = 0; i < 3; i++) {
-                teams[cw->player].b40[i] = perms[r][i];
-                teams[cw->player].team[perms[r][i]].b16 = i;
+                teams[cw->player].order[i] = perms[r][i];
+                teams[cw->player].team[perms[r][i]].place = i;
             }
-            func_0014E3F0(294, 0);
+            sound_play(294, 0);
         }
         cw->b1 = 3;
     }
 }
 
 /* add a quad to a draw batch */
-void func_0013ADF0(void *batch, unsigned short n, short x, short y, float z, unsigned short u, unsigned short v,
+void batch_add_quad(void *batch, unsigned short n, short x, short y, float z, unsigned short u, unsigned short v,
            short w, short h, float sx, float sy, unsigned short a4, unsigned short a5, unsigned char a6,
            unsigned short tw, unsigned short th, int c0, int c1, int c2, int c3)
 {
@@ -3356,7 +3357,7 @@ void func_0013ADF0(void *batch, unsigned short n, short x, short y, float z, uns
 }
 
 /* add a quad that turns about (cx, cy) to a draw batch */
-void func_0013AEC0(void *batch, short n, short x, short y, float z, unsigned short u, unsigned short v, short w,
+void batch_add_turned_quad(void *batch, short n, short x, short y, float z, unsigned short u, unsigned short v, short w,
            short h, float sx, float sy, unsigned short a4, unsigned short a5, unsigned char a6,
            unsigned short tw, unsigned short th, int c0, int c1, int c2, int c3, short cx, short cy,
            short a76, short a80, short a84, short a88, int a92)
@@ -3396,21 +3397,21 @@ void func_0013AEC0(void *batch, short n, short x, short y, float z, unsigned sho
     ((QBATCH *)batch)->count++;
 }
 
-/* after the order select: wait for a button, then on (func_0030D750) */
-void func_0013AFC0(TASK *t)
+/* after the order select: wait for a button, then on (round_start) */
+void order_debug_wait(TASK *t)
 {
     int in;
 
-    func_00175EE0();
-    in = func_00171B30(0, 2);
+    debug_stage_select();
+    in = pad_read(0, 2);
     if (in & 0x100) {
-        func_00155DA0(func_0030D750, t);
+        object_set_function(round_start, t);
     }
 }
 
 /* the colour a character gets: the one asked for, or when another player already has the same
  * character in that colour, the first colour of the character's list nobody uses */
-unsigned char func_0013B010(unsigned char c, unsigned char want)
+unsigned char color_not_taken(unsigned char c, unsigned char want)
 {
     int i;
     int j;
@@ -3428,12 +3429,12 @@ unsigned char func_0013B010(unsigned char c, unsigned char want)
 
     PORT_ONLY(if (c >= 41 && c < 48 && want < 12) want %= 6;)       /* the seven added ones have six colours: the rest is empty */
     ret = want;
-    if (D_009E9780 == 13) {
+    if (game_mode == 13) {
         return ret;
     }
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            b5 = teams[i].team[j].b5;
+            b5 = teams[i].team[j].color;
             b4 = teams[i].team[j].b4;
 #ifdef KOFXI_PORT                       /* 12 and up are the player's own colours, and 255 none yet: `used` has no place for them */
             if (b4 == c && b5 >= 12) {
@@ -3465,7 +3466,7 @@ unsigned char func_0013B010(unsigned char c, unsigned char want)
 }
 
 /* the colour a button picks: A-D, plus 4 with start held, 8 with the other one */
-unsigned char func_0013B150(unsigned short in)
+unsigned char color_from_buttons(unsigned short in)
 {
     int base = 0;
     int r = 0;

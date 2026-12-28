@@ -5,10 +5,10 @@
 
 extern s8 D_009B47E0[];
 
-extern s32 func_001659E0(s32);
+extern s32 motion_mark_entered(s32);
 
 /* 0x1659E0 */
-s32 func_001659E0(s32 arg0) {
+s32 motion_mark_entered(s32 arg0) {
     s32 temp_a1;
     u32 *temp_a0;
     u32 temp_v0;

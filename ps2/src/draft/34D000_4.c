@@ -29,83 +29,83 @@ typedef struct {
     s8 q[0x3C];
 } Y_348830;
 
-extern R_348830 *D_003D4068;
-extern s32 D_01DDEAB8;
+extern R_348830 *g_lobby_areas;
+extern s32 g_lobby_socket;
 extern s32 D_01DDFE50;
 extern s32 D_01DE42C0[];
-extern s32 D_01DE4378;
-extern s32 D_01DEDD80;
-extern s32 D_01DEDD90;
+extern s32 g_network_cursor;
+extern s32 g_lobby_id;
+extern s32 g_network_area;
 extern s8 D_004050C0[];
-extern s8 D_01DEDDC0[];
+extern s8 g_lobby_packet[];
 
 extern s8 *strcpy(s8 *, s8 *);
-extern u16 func_001A3420(s32, s32, s32);
+extern u16 pads_pressed(s32, s32, s32);
 extern void *memset(void *, s32, u32);
-extern void func_0014E3F0(s32, s32);
-extern void func_002099E0(void (*)(void), s32);
-extern void func_0020FE58(s32, s32, void *, s32);
-extern void func_00343080(void);
-extern void func_00344030(void);
-extern void func_00347260(void (*)(void));
-extern void func_003487C0(void);
-extern void func_0034D820(void);
-extern void func_0034D910(void);
-extern void func_0034D980(void);
-extern void func_0034DB50(void);
+extern void sound_play(s32, s32);
+extern void network_draw_task_set(void (*)(void), s32);
+extern void lobby_packet_send(s32, s32, void *, s32);
+extern void network_lists_clear(void);
+extern void network_hook_none(void);
+extern void lobby_reply_wait_then(void (*)(void));
+extern void lobby_areas_ask(void);
+extern void rematch_continue_answer(void);
+extern void rematch_areas_ask(void);
+extern void rematch_areas_received(void);
+extern void rematch_room_server_set(void);
 extern void task_set_next(void (*)(void));
 
 /* 0x34D820 */
-void func_0034D820(void) {
+void rematch_continue_answer(void) {
     N_312490 b;
-    u16 k = func_001A3420(3, 0, 0);
+    u16 k = pads_pressed(3, 0, 0);
     if (k & 0xA0) {
-        func_0014E3F0(0x125, 0);
-        D_01DE4378 = !D_01DE4378;
+        sound_play(0x125, 0);
+        g_network_cursor = !g_network_cursor;
     }
     if (k & 0x2000) {
         memset(&b, 0, 16);
-        b.a = D_01DEDD80;
+        b.a = g_lobby_id;
         b.c = 0;
         b.b = 2;
         b.d = 6;
-        if (D_01DE4378) {
-            func_0014E3F0(0x13E, 0);
+        if (g_network_cursor) {
+            sound_play(0x13E, 0);
         } else {
-            func_0014E3F0(0x126, 0);
+            sound_play(0x126, 0);
             D_01DDFE50 = 0;
         }
-        func_002099E0(func_00344030, 1);
-        task_set_next(func_0034D910);
+        network_draw_task_set(network_hook_none, 1);
+        task_set_next(rematch_areas_ask);
     }
 }
 
 /* 0x34D980 */
-void func_0034D980(void) {
+void rematch_areas_received(void) {
     B_348740 b;
-    Y_348830 *y = (Y_348830 *)D_01DEDDC0;
+    Y_348830 *y = (Y_348830 *)g_lobby_packet;
     s32 i, n;
-    func_00343080();
+    network_lists_clear();
     for (i = 0; i < 6; i++) {
         D_01DE42C0[i] = -1;
     }
     n = y->p[1];
     for (i = 0; i < n; i++, y++) {
         s32 k = y->name[0] - '1';
-        D_003D4068[k].on = 1;
+        g_lobby_areas[k].on = 1;
         D_01DE42C0[k] = y->v;
-        D_003D4068[k].b = y->b;
-        strcpy(D_003D4068[k].name, y->name);
+        g_lobby_areas[k].b = y->b;
+        strcpy(g_lobby_areas[k].name, y->name);
     }
-    if (D_003D4068[D_01DEDD90].on == 0) {
-        task_set_next(func_003487C0);
+    if (g_lobby_areas[g_network_area].on == 0) {
+        task_set_next(lobby_areas_ask);
         return;
     }
     memset(&b, 0, 16);
-    b.a = D_003D4068[D_01DEDD90].b;
-    b.b = D_01DEDD80;
+    b.a = g_lobby_areas[g_network_area].b;
+    b.b = g_lobby_id;
     strcpy(b.c, D_004050C0);
-    D_01DEDD80 = D_003D4068[D_01DEDD90].b;
-    func_0020FE58(D_01DDEAB8, 0x3130, &b, 16);
-    func_00347260(func_0034DB50);
+    g_lobby_id = g_lobby_areas[g_network_area].b;
+    lobby_packet_send(g_lobby_socket, 0x3130, &b, 16);
+    lobby_reply_wait_then(rematch_room_server_set);
 }

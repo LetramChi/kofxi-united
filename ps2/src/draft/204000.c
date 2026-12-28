@@ -27,21 +27,21 @@ typedef struct {
     s32 st;
 } G_204050;
 
-extern G_204050 *D_01C09BF8;
+extern G_204050 *g_colorset;
 extern s8 D_00399C80[];
 extern s8 D_00399E84[];
 extern s8 D_0039A040[];
 
-extern s32 func_00204480(s32, s32, s8 *);
-extern void func_00204050(void);
-extern void func_00204440(void);
-extern void func_002049C0(s32, s32, s8 *, s32);
-extern void func_00204B00(s32, s32, s32, void *);
+extern s32 colorset_sprite_draw(s32, s32, s8 *);
+extern void colorset_fighter_move(void);
+extern void colorset_help_draw(void);
+extern void colorset_text_draw(s32, s32, s8 *, s32);
+extern void colorset_sprite_draw_alpha(s32, s32, s32, void *);
 
 /* 0x204050 */
-void func_00204050(void) {
-    W_204050 *w = &D_01C09BF8->w;
-    if ((D_01C09BF8->st & 0x92400) == 0) {
+void colorset_fighter_move(void) {
+    W_204050 *w = &g_colorset->w;
+    if ((g_colorset->st & 0x92400) == 0) {
         if (w->bx & 4) {
             if (w->f & 2) {
                 w->x = w->cx + w->vx * 2;
@@ -62,13 +62,13 @@ void func_00204050(void) {
 }
 
 /* 0x204440 */
-void func_00204440(void) {
-    func_00204480(0x140, 0x130, D_0039A040);
-    func_00204480(0x1E0, 0x174, D_00399E84);
+void colorset_help_draw(void) {
+    colorset_sprite_draw(0x140, 0x130, D_0039A040);
+    colorset_sprite_draw(0x1E0, 0x174, D_00399E84);
 }
 
 /* 0x2049C0 */
-void func_002049C0(s32 arg0, s32 arg1, s8 *arg2, s32 arg3) {
+void colorset_text_draw(s32 arg0, s32 arg1, s8 *arg2, s32 arg3) {
     s8 var_v0;
     for (var_v0 = *arg2; var_v0; var_v0 = *arg2, arg0 += 0x10) {
         if (var_v0 != 0x20) {
@@ -97,7 +97,7 @@ void func_002049C0(s32 arg0, s32 arg1, s8 *arg2, s32 arg3) {
                     break;
                 }
             }
-            func_00204B00(arg0, arg1, arg3, D_00399C80 + (var_v0 * 0xC));
+            colorset_sprite_draw_alpha(arg0, arg1, arg3, D_00399C80 + (var_v0 * 0xC));
         }
         arg2 += 1;
     }

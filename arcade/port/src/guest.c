@@ -11,8 +11,9 @@
 #include "replay.h"
 #include "report.h"
 #include "window.h"
+#include "winner.h"
 
-extern unsigned char g_8C27CBA4[];
+extern unsigned char g_teams[];
 
 #define YURI 10
 #define FIRST 41                        /* Mai, then Robert, Mr. Big, Geese, Hotaru, Tung and EX Kyo */
@@ -112,9 +113,9 @@ void *port_rank_frame(void *frames, long n)
     return f;
 }
 
-void *f_8C0BD75E(char *name);           /* chrdata.c: a file in memory, */
-void *f_8C0EBEEC(void *p);              /* unpacked, */
-void f_8C0BEB70(void **p);              /* and let go */
+void *file_read(char *name);           /* chrdata.c: a file in memory, */
+void *unpack_lz(void *p);              /* unpacked, */
+void free_and_clear(void **p);              /* and let go */
 
 static unsigned long chip(unsigned long x, unsigned long y)     /* the place of a dot in the order of the board's video chip */
 {
@@ -136,9 +137,9 @@ void port_rank_picture(void *picture)
         const unsigned short *from;
 
         sprintf(name, "od_c_%02x.lz", FIRST + k);
-        if (!(file = f_8C0BD75E(name))) continue;
-        face = f_8C0EBEEC(file);
-        f_8C0BEB70(&file);
+        if (!(file = file_read(name))) continue;
+        face = unpack_lz(file);
+        free_and_clear(&file);
         if (!face) continue;
         from = (const unsigned short *)((char *)face + 32);
         for (y = 0; y < 40; y++) for (x = 0; x < 40; x++) to[chip(160 + 40 * k + x, 120 + y)] = to[0];     /* nothing */
@@ -151,7 +152,7 @@ void port_rank_picture(void *picture)
             }
             if (solid >= 32) to[chip(162 + 40 * k + x, 122 + y)] = 0x8000 | ((sum[0] + solid / 2) / solid) << 10 | ((sum[1] + solid / 2) / solid) << 5 | (sum[2] + solid / 2) / solid;
         }
-        f_8C0BEB70(&face);
+        free_and_clear(&face);
     }
 }
 
@@ -223,7 +224,7 @@ long port_winner(long i, long ch)
     taken[i] = ch;
     if (!won[i]) return ch;
     for (k = 0; k < 6; k++) {
-        for (j = 0; j < 6 && g_8C27CBA4[504 * (j / 3) + 253 + 32 * (j % 3)] != lend[k]; j++) {}
+        for (j = 0; j < 6 && g_teams[504 * (j / 3) + 253 + 32 * (j % 3)] != lend[k]; j++) {}
         if (j < 6) continue;
         for (j = 0; j < i && taken[j] != lend[k]; j++) {}
         if (j == i) break;
@@ -274,21 +275,30 @@ void guest_restart(void)
  * 108; grids: across and down of each of the three pictures loaded, the small one first; sizes: of each texture */
 void port_winner_frames(short *frames, long size, short *grids, short *sizes)
 {
-    extern unsigned char g_8C3689B6[];  /* the winners */
+    extern unsigned char g_victory_members[];  /* the winners */
     static const short first[3] = { 188, 148, 108 };
     int i;
 
     for (i = 0; i < 3; i++) if (kept[i].at) memcpy(kept[i].at, kept[i].was, 8), memcpy(kept[i].at2, kept[i].was2, 4), kept[i].at = 0;
     for (i = 0; i < 3; i++) if (won[i]) {
-        short *f = (short *)((char *)frames + size * (first[i] + g_8C3689B6[i])) + 3, *g = grids + 2 * (2 - i);
+        short *f = (short *)((char *)frames + size * (first[i] + g_victory_members[i])) + 3, *g = grids + 2 * (2 - i);
 
         kept[i].at = f;
         memcpy(kept[i].was, f, 8);
         kept[i].at2 = sizes + 2 * (f[-1] & 255);
         memcpy(kept[i].was2, kept[i].at2, 4);
-        kept[i].at2[0] = 128 * g[0], kept[i].at2[1] = 128 * g[1];
-        f[0] = g[0], f[1] = g[1], f[2] = 128 * g[0], f[3] = 128 * g[1];
+        f[0] = g[0], f[1] = g[1], f[2] = winner_wide(i, won[i]), f[3] = winner_high(i, won[i]);
+        kept[i].at2[0] = f[2], kept[i].at2[1] = f[3];
     }
+}
+
+/* the movie as it is loaded: the borrowed clips get these characters' places */
+void port_winner_movie(void *movie)
+{
+    extern unsigned char g_victory_members[];
+    int i;
+
+    for (i = 0; i < 3; i++) if (won[i]) winner_place(movie, i, g_victory_members[i], won[i], winner_wide(i, won[i]), winner_high(i, won[i]));
 }
 
 /* the added characters come from another game (NeoGeo Battle Coliseum) and ask for its common sounds: the PS2 changes the

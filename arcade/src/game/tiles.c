@@ -69,12 +69,12 @@ typedef struct {
 } QUEUE;
 
 extern QUEUE g_8C36A008;
-extern NJS_TEXLIST g_8C35BE94;
+extern NJS_TEXLIST g_fixed_font;
 
 void njSetPaletteMode(unsigned long mode);
 void njSetPaletteData(long offset, long count, void *data);
 long nuReLoadTextureNumG(unsigned long gix, void *addr, unsigned long attr, unsigned long lod);
-void *f_8C0DE74C(PVRH *h, NJS_TEXLIST *tl, unsigned char bank, long id, long n);
+void *picture_textures_now(PVRH *h, NJS_TEXLIST *tl, unsigned char bank, long id, long n);
 long njSetTexture(NJS_TEXLIST *tl);
 void njSetTextureNum(unsigned long n);
 void njPushMatrixEx(void);
@@ -87,10 +87,10 @@ void njDrawTexture2DExSetData(VTX *p, long n);
 void njDrawTexture2DExEnd(void);
 long vsprintf(char *buf, const char *fmt, va_list ap);
 
-void f_8C0E0484(long x, long y, char c, unsigned char alpha);
+void alpha_character(long x, long y, char c, unsigned char alpha);
 
 /* a frame begins */
-void f_8C0E00C0(void)
+void tiles_frame(void)
 {
     QUEUE *k = &g_8C36A008;
 
@@ -98,7 +98,7 @@ void f_8C0E00C0(void)
     k->w640 = (k->w640 + 1) & 1;
 }
 
-long f_8C0E00F0(PLACE *p, PVRH *h, NJS_TEXLIST *tl, unsigned char kind, long n)
+long tiles_add(PLACE *p, PVRH *h, NJS_TEXLIST *tl, unsigned char kind, long n)
 {
     long r = 0;
     WAIT *w;
@@ -118,7 +118,7 @@ long f_8C0E00F0(PLACE *p, PVRH *h, NJS_TEXLIST *tl, unsigned char kind, long n)
 }
 
 /* the ones waiting for any of this */
-void f_8C0E0172(unsigned long kind)
+void tiles_do(unsigned long kind)
 {
     NJS_PVPDATA pal;
     NJS_PVPDATA *q = &pal;
@@ -154,13 +154,13 @@ void f_8C0E0172(unsigned long kind)
             }
         }
         if ((kind & 128) && (w->b16 & 128)) {
-            f_8C0DE74C(h, w->tl, p->b32, p->l12, w->n);
+            picture_textures_now(h, w->tl, p->b32, p->l12, w->n);
         }
     }
 }
 
 /* prints with alpha, at x, y (which the caller passes like the format and its arguments) */
-long f_8C0E0304(unsigned char alpha, long x, ...)
+long alpha_print(unsigned char alpha, long x, ...)
 {
     va_list ap;
     char buf[128];
@@ -176,7 +176,7 @@ long f_8C0E0304(unsigned char alpha, long x, ...)
     y = va_arg(ap, long);
     fmt = va_arg(ap, char *);
     n = vsprintf(buf, fmt, ap);
-    njSetTexture(&g_8C35BE94);
+    njSetTexture(&g_fixed_font);
     njSetTextureNum(0);
     njPushMatrixEx();
     for (i = 0; i < n; i++) {
@@ -184,7 +184,7 @@ long f_8C0E0304(unsigned char alpha, long x, ...)
             y += 16;
             x = x0;
         } else {
-            f_8C0E0484(x, y, buf[i], alpha);
+            alpha_character(x, y, buf[i], alpha);
             x += 16;
         }
     }
@@ -192,7 +192,7 @@ long f_8C0E0304(unsigned char alpha, long x, ...)
     return n;
 }
 
-void f_8C0E0484(long x, long y, char c, unsigned char alpha)
+void alpha_character(long x, long y, char c, unsigned char alpha)
 {
     long u;
     long v;

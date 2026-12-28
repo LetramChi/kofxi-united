@@ -54,7 +54,7 @@ typedef struct {
     s8 s[0x28];
 } X_33C9C0;
 
-extern L_33C9C0 D_009E8B10[];
+extern L_33C9C0 g_command_records[];
 extern R_330D40 D_003D32FC;
 extern R_330D40 D_003D3308;
 extern R_330D40 D_003D3314;
@@ -63,75 +63,75 @@ extern X_33C9C0 D_00404A00[];
 extern s32 D_01DDE864;
 extern s32 D_01DDE8B0;
 extern s32 D_01DDE8E0;
-extern s32 D_01DDE8E8;
-extern s32 D_01DDE8F0;
+extern s32 g_question_answer;
+extern s32 g_pause_cursor;
 extern s8 D_003D2F90[][0x20];
 extern s8 D_00404E68[];
 extern u32 D_01DDE860;
-extern u8 D_009E95C0;
-extern u8 D_009E9730;
-extern u8 D_009E9738;
-extern u8 D_01DDE818;
+extern u8 g_command_play_mode;
+extern u8 g_pause_side;
+extern u8 g_paused;
+extern u8 g_menu_step;
 
-extern void func_00155CA0(K_331CA0 *);
-extern void func_00302AE0(R_330D40 *, s32, s32);
-extern void func_00302BA0(R_330D40 *, s32, s32, s32);
-extern void func_003396F0(s32, s32, s8 *, s32);
-extern void func_00339E90(s32, s32, s8);
-extern void func_0033BB40(L_33C9C0 *, u8);
-extern void func_0033C9C0(K_331CA0 *);
+extern void task_end(K_331CA0 *);
+extern void menu_part_draw(R_330D40 *, s32, s32);
+extern void menu_part_draw_alpha(R_330D40 *, s32, s32, s32);
+extern void menu_text_draw(s32, s32, s8 *, s32);
+extern void menu_yes_no_draw(s32, s32, s8);
+extern void command_record_line_draw(L_33C9C0 *, u8);
+extern void command_edit_texts_task(K_331CA0 *);
 
 /* 0x33C9C0 */
-void func_0033C9C0(K_331CA0 *t) {
+void command_edit_texts_task(K_331CA0 *t) {
     s32 i;
     s32 y, x;
-    L_33C9C0 *r = &D_009E8B10[D_009E9730];
-    if (D_009E9738 == 0 || D_009E95C0 == 0) {
-        func_00155CA0(t);
+    L_33C9C0 *r = &g_command_records[g_pause_side];
+    if (g_paused == 0 || g_command_play_mode == 0) {
+        task_end(t);
         return;
     }
-    switch (D_01DDE818) {
+    switch (g_menu_step) {
     case 0:
         return;
     case 1:
         break;
     case 2:
-        x = D_00404A00[D_01DDE8F0].x + 0xB4;
-        y = D_00404A00[D_01DDE8F0].y;
-        func_003396F0(x, y, D_003D2F90[D_01DDE8F0], 0);
-        func_00339E90(x + 0x24, y + 0x12, D_01DDE8E8);
+        x = D_00404A00[g_pause_cursor].x + 0xB4;
+        y = D_00404A00[g_pause_cursor].y;
+        menu_text_draw(x, y, D_003D2F90[g_pause_cursor], 0);
+        menu_yes_no_draw(x + 0x24, y + 0x12, g_question_answer);
         break;
     case 3:
         x = 0xC0;
         y = 0x80;
-        func_00302AE0(&D_003D32FC, x, y);
+        menu_part_draw(&D_003D32FC, x, y);
         if (D_01DDE8B0) {
-            func_00302BA0(&D_003D3398, 0x160, 0xC0, 0xA0);
+            menu_part_draw_alpha(&D_003D3398, 0x160, 0xC0, 0xA0);
         }
         if (D_01DDE864 && D_01DDE860 >= 6) {
             y += D_01DDE864 * 32;
-            func_00302AE0(&D_003D3314, 0x180, y);
+            menu_part_draw(&D_003D3314, 0x180, y);
         } else {
             x += D_01DDE860 * 32;
             y += D_01DDE864 * 32;
-            func_00302AE0(&D_003D3308, x, y);
+            menu_part_draw(&D_003D3308, x, y);
         }
         break;
     case 4:
-        func_0033BB40(r, 1);
+        command_record_line_draw(r, 1);
         return;
     case 9:
-        func_00155CA0(t);
+        task_end(t);
         break;
     }
     {
         s8(*p)[0x2C] = (s8(*)[0x2C])D_00404A00;
         X_33C9C0 *q = (X_33C9C0 *)p;
         for (i = 0; i < 9; i++, p++, q++) {
-            D_01DDE8E0 = D_01DDE8F0 != i;
-            func_003396F0(q->x, q->y, &(*p)[4], D_01DDE8E0);
+            D_01DDE8E0 = g_pause_cursor != i;
+            menu_text_draw(q->x, q->y, &(*p)[4], D_01DDE8E0);
         }
     }
-    func_003396F0(D_00404A00[D_01DDE8F0].x - 0x12, D_00404A00[D_01DDE8F0].y, D_00404E68, 0);
-    func_0033BB40(r, 0);
+    menu_text_draw(D_00404A00[g_pause_cursor].x - 0x12, D_00404A00[g_pause_cursor].y, D_00404E68, 0);
+    command_record_line_draw(r, 0);
 }

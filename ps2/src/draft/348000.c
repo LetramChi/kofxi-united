@@ -33,16 +33,16 @@ typedef struct {
     s8 name[32];
 } R_348830;
 
-extern R_348250 *D_003D4060;
-extern R_348830 *D_003D4068;
-extern s16 D_01DFBE90;
-extern s32 D_009BD9C0;
-extern s32 D_01DDEAB8;
-extern s32 D_01DE4378;
-extern s32 D_01DEDD80;
+extern R_348250 *g_lobby_ids;
+extern R_348830 *g_lobby_areas;
+extern s16 g_task_count;
+extern s32 g_fade_level;
+extern s32 g_lobby_socket;
+extern s32 g_network_cursor;
+extern s32 g_lobby_id;
 extern s32 D_01DEDD88;
-extern s32 D_01DEDD90;
-extern s32 D_01DEDDC0;
+extern s32 g_network_area;
+extern s32 g_lobby_packet;
 extern s8 D_003D5930[];
 extern s8 D_003D5BF0[];
 extern s8 D_003D5F60[];
@@ -57,7 +57,7 @@ extern s8 D_003D6440[];
 extern s8 D_004050C0[];
 extern s8 D_00405200[];
 extern s8 D_009E9510[];
-extern s8 D_009E9550[];
+extern s8 g_own_name[];
 extern s8 D_01DEDDA0[];
 extern s8 game_mode;
 extern u8 D_009E94A0;
@@ -66,180 +66,180 @@ extern u8 D_01DFBEA9;
 extern u8 D_01DFBEAA;
 extern u8 D_01DFBEAB;
 
-extern s32 func_0014E3F0(s32, s32);
-extern s32 func_001A4610(s32);
-extern s32 func_001A4910();
-extern s32 func_002099E0(s8 *, s32);
-extern s32 func_0020A460();
-extern s32 func_0020E310(s8 *, s8 *);
-extern s32 func_0020E4C0(u8, s8 *, s8 *);
-extern s32 func_0020E790(s8 *, s8 *, s32);
-extern s32 func_0020E800(u8, s8 *, s8 *, s32);
-extern s32 func_0020E910(s32, s8 *, s8 *);
-extern s32 func_00343460(s8 *);
+extern s32 sound_play(s32, s32);
+extern s32 screen_memory_layout(s32);
+extern s32 network_menu_files_load();
+extern s32 network_draw_task_set(s8 *, s32);
+extern s32 menu_layer_lists_reset();
+extern s32 layout_draw(s8 *, s8 *);
+extern s32 layout_item_draw_number(u8, s8 *, s8 *);
+extern s32 layout_draw_turned(s8 *, s8 *, s32);
+extern s32 layout_item_draw_number_turned(u8, s8 *, s8 *, s32);
+extern s32 menu_choices_draw(s32, s8 *, s8 *);
+extern s32 network_slide_in_then(s8 *);
 extern s8 *strcpy(s8 *, s8 *);
-extern u16 func_001A3420(u8, s32, s32);
+extern u16 pads_pressed(u8, s32, s32);
 extern void *memcpy(void *, void *, u32);
 extern void *memset(void *, s32, u32);
-extern void func_00156350(s32, s32);
-extern void func_0020D6C0(s8 *, s8 *);
-extern void func_0020FE58(s32, s32, void *, s32);
-extern void func_003433F0();
-extern void func_00346490();
-extern void func_00347010();
-extern void func_00347260(void (*)(void));
-extern void func_003474F0();
-extern void func_00347DD0(void);
-extern void func_00348020(void);
-extern void func_00348250(void);
-extern void func_003485E0(void);
-extern void func_00348650(void);
-extern void func_00348680(void);
-extern void func_003486D0(void);
-extern void func_00348740(void);
-extern void func_003487C0(void);
-extern void func_00348830(void);
-extern void func_00348AF0(void);
-extern void func_00348BB0(void);
-extern void func_00348D40(void);
-extern void func_00348D80(void);
-extern void func_00348DF0();
-extern void func_0034B300(void);
+extern void task_set_with_next(s32, s32);
+extern void glyphs_from_sjis(s8 *, s8 *);
+extern void lobby_packet_send(s32, s32, void *, s32);
+extern void network_background_draw();
+extern void network_logout_and_close();
+extern void lobby_disconnect_poll();
+extern void lobby_reply_wait_then(void (*)(void));
+extern void lobby_id_menu_open();
+extern void lobby_server_change(void);
+extern void lobby_id_menu_quit_answer(void);
+extern void lobby_id_use(void);
+extern void lobby_enter_send(void);
+extern void lobby_entered(void);
+extern void lobby_record_ask(void);
+extern void lobby_record_received(void);
+extern void lobby_top_enter(void);
+extern void lobby_areas_ask(void);
+extern void lobby_areas_received(void);
+extern void lobby_area_enter(void);
+extern void network_option_draw(void);
+extern void network_option_open(void);
+extern void network_option_reopen(void);
+extern void network_option_menu();
+extern void lobby_room_server_set(void);
 extern void task_set_next(s8 *);
 
 /* 0x348020 */
-void func_00348020(void) {
+void lobby_id_menu_quit_answer(void) {
     s32 temp_s0;
 
-    temp_s0 = func_001A3420(3U, 0, 0) & 0xFFFF;
+    temp_s0 = pads_pressed(3U, 0, 0) & 0xFFFF;
     if (temp_s0 & 0xA0) {
-        func_0014E3F0(0x125, 0);
-        D_01DE4378 = !D_01DE4378;
+        sound_play(0x125, 0);
+        g_network_cursor = !g_network_cursor;
     }
     if (temp_s0 & 0x2000) {
-        if (D_01DE4378 == 0) {
-            func_0014E3F0(0x126, 0);
-            func_00156350((s32)func_00347010, (s32)func_00346490);
+        if (g_network_cursor == 0) {
+            sound_play(0x126, 0);
+            task_set_with_next((s32)lobby_disconnect_poll, (s32)network_logout_and_close);
         } else {
-            func_0014E3F0(0x13E, 0);
-            task_set_next((s8 *)func_003474F0);
+            sound_play(0x13E, 0);
+            task_set_next((s8 *)lobby_id_menu_open);
         }
     }
 }
 
 /* 0x348250 */
-void func_00348250(void) {
+void lobby_id_use(void) {
     B_348250 b;
     D_009E94A0 = 0;
     memset(&b, 0, 0x24);
-    memcpy(D_01DEDDA0, D_003D4060[D_01DE4378].a, 0x20);
-    memcpy(D_009E9550, D_003D4060[D_01DE4378].b, 0x20);
-    func_0020D6C0(D_009E9510, D_009E9550);
-    b.n = D_01DE4378 + 1;
-    strcpy(b.name, D_009E9550);
-    func_0020FE58(D_01DDEAB8, 0x4220, &b, 0x24);
-    func_00347260(func_00347DD0);
+    memcpy(D_01DEDDA0, g_lobby_ids[g_network_cursor].a, 0x20);
+    memcpy(g_own_name, g_lobby_ids[g_network_cursor].b, 0x20);
+    glyphs_from_sjis(D_009E9510, g_own_name);
+    b.n = g_network_cursor + 1;
+    strcpy(b.name, g_own_name);
+    lobby_packet_send(g_lobby_socket, 0x4220, &b, 0x24);
+    lobby_reply_wait_then(lobby_server_change);
 }
 
 /* 0x3485E0 */
-void func_003485E0(void) {
+void lobby_enter_send(void) {
     B_3485E0 b;
     memset(&b, 0, 0x28);
     memcpy(b.name, D_01DEDDA0, 0x20);
     strcpy(b.what, D_00405200);
-    func_0020FE58(D_01DDEAB8, 0x3010, &b, 0x28);
-    func_00347260(func_00348650);
+    lobby_packet_send(g_lobby_socket, 0x3010, &b, 0x28);
+    lobby_reply_wait_then(lobby_entered);
 }
 
 /* 0x348650 */
-void func_00348650(void) {
-    D_01DEDD88 = D_01DEDDC0;
-    D_01DEDD90 = 0;
-    task_set_next((s8 *)func_00348680);
+void lobby_entered(void) {
+    D_01DEDD88 = g_lobby_packet;
+    g_network_area = 0;
+    task_set_next((s8 *)lobby_record_ask);
 }
 
 /* 0x348680 */
-void func_00348680(void) {
+void lobby_record_ask(void) {
     s8 b[0x20];
     memcpy(b, D_01DEDDA0, 0x20);
-    func_0020FE58(D_01DDEAB8, 0x3520, b, 0x20);
-    func_00347260(func_003486D0);
+    lobby_packet_send(g_lobby_socket, 0x3520, b, 0x20);
+    lobby_reply_wait_then(lobby_record_received);
 }
 
 /* 0x348740 */
-void func_00348740(void) {
+void lobby_top_enter(void) {
     B_348740 b;
     memset(&b, 0, 16);
     b.a = D_01DEDD88;
     b.b = 0;
     strcpy(b.c, D_004050C0);
-    D_01DEDD80 = D_01DEDD88;
-    func_0020FE58(D_01DDEAB8, 0x3130, &b, 16);
-    func_00347260(func_003487C0);
+    g_lobby_id = D_01DEDD88;
+    lobby_packet_send(g_lobby_socket, 0x3130, &b, 16);
+    lobby_reply_wait_then(lobby_areas_ask);
 }
 
 /* 0x3487C0 */
-void func_003487C0(void) {
+void lobby_areas_ask(void) {
     N_312490 b;
     memset(&b, 0, 16);
     b.c = 0;
-    b.a = D_01DEDD80;
+    b.a = g_lobby_id;
     b.b = 2;
     b.d = 6;
-    func_0020FE58(D_01DDEAB8, 0x3120, &b, 16);
-    func_00347260(func_00348830);
+    lobby_packet_send(g_lobby_socket, 0x3120, &b, 16);
+    lobby_reply_wait_then(lobby_areas_received);
 }
 
 /* 0x348AF0 */
-void func_00348AF0(void) {
+void lobby_area_enter(void) {
     B_348740 b;
     memset(&b, 0, 16);
-    b.a = D_003D4068[D_01DEDD90].b;
-    b.b = D_01DEDD80;
+    b.a = g_lobby_areas[g_network_area].b;
+    b.b = g_lobby_id;
     strcpy(b.c, D_004050C0);
-    D_01DEDD80 = D_003D4068[D_01DEDD90].b;
-    func_0020FE58(D_01DDEAB8, 0x3130, &b, 16);
-    func_00347260(func_0034B300);
+    g_lobby_id = g_lobby_areas[g_network_area].b;
+    lobby_packet_send(g_lobby_socket, 0x3130, &b, 16);
+    lobby_reply_wait_then(lobby_room_server_set);
 }
 
 /* 0x348BB0 */
-void func_00348BB0(void) {
-    func_0020A460();
+void network_option_draw(void) {
+    menu_layer_lists_reset();
     if ((u32)(D_01DFBEA9 - 1) < 2U) {
-        func_0020E910(D_01DE4378, D_003D5930, D_003D61F0);
-        func_0020E310(D_003D5930, D_003D5BF0);
-        func_0020E4C0(D_01DFBEA8, D_003D5930, D_003D6330);
-        func_0020E4C0(D_01DFBEA9, D_003D5930, D_003D6380);
-        func_0020E4C0(D_01DFBEAA, D_003D5930, D_003D63B0);
-        func_0020E4C0(D_01DFBEAB, D_003D5930, D_003D63E0);
+        menu_choices_draw(g_network_cursor, D_003D5930, D_003D61F0);
+        layout_draw(D_003D5930, D_003D5BF0);
+        layout_item_draw_number(D_01DFBEA8, D_003D5930, D_003D6330);
+        layout_item_draw_number(D_01DFBEA9, D_003D5930, D_003D6380);
+        layout_item_draw_number(D_01DFBEAA, D_003D5930, D_003D63B0);
+        layout_item_draw_number(D_01DFBEAB, D_003D5930, D_003D63E0);
     } else {
-        func_0020E910(D_01DE4378, D_003D5930, D_003D6290);
-        func_0020E310(D_003D5930, D_003D5F60);
-        func_0020E4C0(D_01DFBEA8, D_003D5930, D_003D6330);
-        func_0020E4C0(D_01DFBEA9, D_003D5930, D_003D6380);
+        menu_choices_draw(g_network_cursor, D_003D5930, D_003D6290);
+        layout_draw(D_003D5930, D_003D5F60);
+        layout_item_draw_number(D_01DFBEA8, D_003D5930, D_003D6330);
+        layout_item_draw_number(D_01DFBEA9, D_003D5930, D_003D6380);
     }
-    if (D_01DE4378 == 1) {
-        func_0020E790(D_003D5930, D_003D6420, 0x5A);
-        func_0020E800(D_01DFBEA8, D_003D5930, D_003D6440, 0x5A);
+    if (g_network_cursor == 1) {
+        layout_draw_turned(D_003D5930, D_003D6420, 0x5A);
+        layout_item_draw_number_turned(D_01DFBEA8, D_003D5930, D_003D6440, 0x5A);
     }
 }
 
 /* 0x348D40 */
-void func_00348D40(void) {
-    func_002099E0((s8 *)func_00348BB0, 1);
-    D_01DFBE90 = 0;
-    D_01DE4378 = 0;
-    func_00343460((s8 *)func_00348DF0);
+void network_option_open(void) {
+    network_draw_task_set((s8 *)network_option_draw, 1);
+    g_task_count = 0;
+    g_network_cursor = 0;
+    network_slide_in_then((s8 *)network_option_menu);
 }
 
 /* 0x348D80 */
-void func_00348D80(void) {
-    func_001A4610(0);
-    func_001A4910();
-    D_009BD9C0 = 0;
+void network_option_reopen(void) {
+    screen_memory_layout(0);
+    network_menu_files_load();
+    g_fade_level = 0;
     game_mode = 0xC;
-    func_002099E0((s8 *)func_003433F0, 0);
-    func_002099E0((s8 *)func_00348BB0, 1);
-    D_01DFBE90 = 0;
-    func_00343460((s8 *)func_00348DF0);
+    network_draw_task_set((s8 *)network_background_draw, 0);
+    network_draw_task_set((s8 *)network_option_draw, 1);
+    g_task_count = 0;
+    network_slide_in_then((s8 *)network_option_menu);
 }

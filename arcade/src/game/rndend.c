@@ -6,99 +6,99 @@
 /* a player's slot, as far as this file reads it (504 bytes) */
 typedef struct {
     char unk0[10];
-    unsigned char b10;          /* 10 */
+    unsigned char played_by;    /* 10 */
     char unk11[9];
-    unsigned short w20;         /* 20: rounds won */
+    unsigned short wins;        /* 20: rounds won */
     char unk22[10];
     unsigned short w32;         /* 32 */
     unsigned short w34;         /* 34 */
     short w36;                  /* 36 */
     short w38;                  /* 38 */
     char unk40[28];
-    long l68;                   /* 68 */
+    long score;                 /* 68 */
     char unk72[432];
 } PLAYER;
 
-extern PLAYER g_8C27CBA4[4];
+extern PLAYER g_teams[4];
 
 typedef struct TASK {
     long unk[4];
     void *work;                 /* 16 */
 } TASK;
 
-extern long g_8C35BF24;
-unsigned char f_8C0A3B50(void);
-extern char g_8C27CA9D;
-extern unsigned char g_8C27CB5D;
-extern unsigned short g_8C27CB64;
-unsigned char f_8C0A39C8(void);
-extern char g_8C27CA9C;
-unsigned char f_8C0A3AF0(void);
-void f_8C0CECEC(void);
-void f_8C0CED80(void);
-extern unsigned short g_8C27CA8A;
-void f_8C095814(void);
-void f_8C079B50(TASK *t);
-void f_8C095568(void);
-void f_8C079B32(void (*func)(TASK *t), TASK *t);
-void f_8C0CA038(TASK *t);
-void f_8C0D1D60(TASK *t);
-void f_8C0CEC3C(unsigned char a);
-void f_8C0EA218(TASK *t);
-void f_8C0EA078(TASK *t);
-void f_8C0D95BC(TASK *t);
-void f_8C0A5EC8(TASK *t);
-void f_8C0669EE(TASK *t);
-void f_8C0951D8(TASK *t);
-void f_8C0699BC(TASK *t);
-void f_8C0E9CD4(TASK *t);
-void f_8C0E9E9C(TASK *t);
-void f_8C0EA880(TASK *t);
-void f_8C06625C(TASK *t);
-void f_8C0EA4F0(TASK *t);
-void f_8C0EA6B8(TASK *t);
-void f_8C0E994C(TASK *t);
+extern long g_round_flags;
+unsigned char round_result(void);
+extern char g_stage_number;
+extern unsigned char g_sides_playing;
+extern unsigned short g_scene_number;
+unsigned char sides_by_cpu(void);
+extern char g_story_step;
+unsigned char sides_that_won(void);
+void scores_check(void);
+void wins_check(void);
+extern unsigned short g_records_made;
+void join_forbid_quiet(void);
+void task_rewind(TASK *t);
+void players_all_out(void);
+void task_set(void (*func)(TASK *t), TASK *t);
+void round_start(TASK *t);
+void victory_start(TASK *t);
+void stage_end_hook(unsigned char a);
+void coin_demo2_start(TASK *t);
+void coin_demo_start(TASK *t);
+void ranking_start(TASK *t);
+void attract_start(TASK *t);
+void select_start(TASK *t);
+void board_error_start(TASK *t);
+void leader_select_start(TASK *t);
+void ending_start(TASK *t);
+void staff_roll_start(TASK *t);
+void bonus_start(TASK *t);
+void demo_movie_start_after_round(TASK *t);
+void middle_start(TASK *t);
+void middle_boss_start(TASK *t);
+void boss_before_start(TASK *t);
 #ifdef KOFXI_PORT             /* what it is; SHC gives the ROM's code with the other */
-char f_8C0D49EE(void);
+char credit_status(void);
 #else
-unsigned short f_8C0D49EE(void);
+unsigned short credit_status(void);
 #endif
-long f_8C0CEF3C(long a);
-extern short g_8C27CA96;
-extern unsigned char g_8C27CB5F;
-extern unsigned char g_8C27CB5E;
-extern unsigned char g_8C369E19;
-extern unsigned short g_8C27CB66;
-void f_8C0CEE14(unsigned char side);
-void f_8C0CEEC4(unsigned char side);
-extern short g_8C27CA92[2];
-void f_8C095732(unsigned char side);
-extern unsigned char g_8C27CA8C;
-long f_8C0EB008(long n);
-long f_8C0EB054(short n);
-extern char g_8C36A464[4];
-extern char g_8C36A468[4];
+long ending_earned(long a);
+extern short g_wins_limit;
+extern unsigned char g_side_joined;
+extern unsigned char g_sides_out;
+extern unsigned char g_setting_switches;
+extern unsigned short g_scene_number_before;
+void score_enter_name(unsigned char side);
+void wins_enter_name(unsigned char side);
+extern short g_continue_countdown[2];
+void player_state3(unsigned char side);
+extern unsigned char g_join_notices;
+long score_place(long n);
+long wins_place(short n);
+extern char g_score_places[4];
+extern char g_wins_places[4];
 extern char g_8C369DE4;
 extern char g_8C369DE5;
-extern unsigned char g_8C27D384[4];
+extern unsigned char g_name_entry_wanted[4];
 extern char g_8C36A348[4][80];
-extern short g_8C36A47C[4];
-extern short g_8C36A474[4];
-extern short g_8C36A46C[4];
-extern short g_8C27CB78[5];
-extern char g_8C27CB72[4];
+extern short g_name_keys[4];
+extern short g_name_stick_repeat[4];
+extern short g_name_stick_idle[4];
+extern short g_round_timer[5];
+extern char g_continues_used[4];
 int rand(void);
-char *f_8C0BCF20(long ch, long n);
+char *character_misc_block(long ch, long n);
 extern char g_8C12F310[];
-void f_8C0CEC4A(unsigned char a);
-void f_8C0D1E14(TASK *t);
-void f_8C0D3754(TASK *t);
-void f_8C095600(void);
-void f_8C0D73F8(TASK *t);
-void f_8C095668(void);
-void f_8C0E9B0C(TASK *t);
-void f_8C0EAD2C(TASK *t);
-unsigned short f_8C0CD84C(void);
+void player_gives_up(unsigned char a);
+void victory_start_kind1(TASK *t);
+void continue_start_after_stage(TASK *t);
+void players_out_state2(void);
+void game_over_start_after_stage(TASK *t);
+void players_out_state3(void);
+void boss_after_start(TASK *t);
+void name_entry_start(TASK *t);
+unsigned short round_what_next(void);
 
 #ifdef KOFXI_PORT
 int event_result(int what, int winner, void *task);
@@ -107,7 +107,7 @@ int select_goes(void *task);
 #endif
 
 /* the next stage, unless the game is over */
-void f_8C0CD7B0(void)
+void stage_next(void)
 {
     long u16;
     unsigned char b;
@@ -121,16 +121,16 @@ void f_8C0CD7B0(void)
     long u4;
     long u0;
 
-    b = f_8C0A3B50();
+    b = round_result();
     if (!b) {
-        g_8C27CA9D++;
+        g_stage_number++;
         for (i = 0; i < 4; i++) {
-            if (1 << i & g_8C27CB5D) {
+            if (1 << i & g_sides_playing) {
                 break;
             }
         }
         for (j = 0; j < 4; j++) {
-            if (!(1 << j & g_8C27CB5D)) {
+            if (!(1 << j & g_sides_playing)) {
                 break;
             }
         }
@@ -140,7 +140,7 @@ void f_8C0CD7B0(void)
 }
 
 /* what comes after the round: 1 the next round, 2 the ending, 4 the continue... */
-unsigned short f_8C0CD84C(void)
+unsigned short round_what_next(void)
 {
     long u8[2];
     unsigned short s;
@@ -149,23 +149,23 @@ unsigned short f_8C0CD84C(void)
     char u3;
     unsigned char i;
 
-    s = g_8C27CB64;
+    s = g_scene_number;
     if (s == 258) {
         return 1;
     }
-    m = f_8C0A39C8();
+    m = sides_by_cpu();
     m = m & 3;
     for (i = 0; i < 4; i++) {
-        if (1 << i & g_8C27CB5D) {
+        if (1 << i & g_sides_playing) {
             break;
         }
     }
     if (m) {
-        w = f_8C0A3B50();
-        if (!(g_8C35BF24 & 0x10000)) {
+        w = round_result();
+        if (!(g_round_flags & 0x10000)) {
             switch (w) {
             case 0:
-                if (g_8C27CA9C == 7) {
+                if (g_story_step == 7) {
                     return 6;
                 }
                 return 1;
@@ -177,7 +177,7 @@ unsigned short f_8C0CD84C(void)
         }
         switch (w) {
         case 0:
-            if (g_8C27CA9C == 7) {
+            if (g_story_step == 7) {
                 return 6;
             }
             return 1;
@@ -187,13 +187,13 @@ unsigned short f_8C0CD84C(void)
             return 1;
         }
     }
-    w = f_8C0A3AF0();
+    w = sides_that_won();
     if (w) {
         return 2;
     }
-    f_8C0CECEC();
-    f_8C0CED80();
-    if (g_8C27CA8A & 3) {
+    scores_check();
+    wins_check();
+    if (g_records_made & 3) {
         return 7;
     }
     return 4;
@@ -201,7 +201,7 @@ unsigned short f_8C0CD84C(void)
 
 /* the round is over: goes on to what comes next */
 PORT_ONLY(void replay_over(void);)
-void f_8C0CD9C4(TASK *t)
+void round_scene_next(TASK *t)
 {
     unsigned short s;
     unsigned short r;
@@ -213,70 +213,70 @@ void f_8C0CD9C4(TASK *t)
     char c;
 
     PORT_ONLY(replay_over();)
-    f_8C095814();
-    m = f_8C0A39C8();
+    join_forbid_quiet();
+    m = sides_by_cpu();
     m = m & 3;
-    s = g_8C27CB64;
+    s = g_scene_number;
     if (s == 258) {
-        f_8C079B50(t);
-        f_8C095568();
+        task_rewind(t);
+        players_all_out();
         return;
     }
 #ifdef KOFXI_PORT
     if (select_goes(t)) return;
 #endif
-    r = f_8C0CD84C();
+    r = round_what_next();
 #ifdef KOFXI_PORT
-    if (event_result(r, !(f_8C0A3AF0() & 1), t)) return;        /* port/src/event.c */
+    if (event_result(r, !(sides_that_won() & 1), t)) return;        /* port/src/event.c */
 #endif
     switch (r) {
     case 0:
-        f_8C079B32(f_8C0CA038, t);
+        task_set(round_start, t);
         return;
     case 1:
-        f_8C079B32(f_8C0D1D60, t);
+        task_set(victory_start, t);
         return;
     case 2:
-        a = f_8C0A3AF0();
+        a = sides_that_won();
         b = 1;
         c = 0;
         if (a & 1) {
             b = 0;
             c = 1;
         }
-        f_8C0CEC3C(b);
-        f_8C0CEC4A(c);
-        f_8C079B32(f_8C0D1E14, t);
+        stage_end_hook(b);
+        player_gives_up(c);
+        task_set(victory_start_kind1, t);
         return;
     case 3:
-        f_8C079B32(f_8C0D3754, t);
-        f_8C095568();
-        f_8C095600();
+        task_set(continue_start_after_stage, t);
+        players_all_out();
+        players_out_state2();
         return;
     case 4:
-        f_8C079B32(f_8C0D73F8, t);
-        f_8C095568();
-        f_8C095668();
+        task_set(game_over_start_after_stage, t);
+        players_all_out();
+        players_out_state3();
         return;
     case 5:
-        f_8C079B32(f_8C0D1D60, t);
+        task_set(victory_start, t);
         return;
     case 6:
-        f_8C079B32(f_8C0E9B0C, t);
-        g_8C27CA9C = 13;
+        task_set(boss_after_start, t);
+        g_story_step = 13;
         return;
     case 7:
-        f_8C079B32(f_8C0EAD2C, t);
-        f_8C095568();
+        task_set(name_entry_start, t);
+        players_all_out();
         return;
     default:
-        f_8C079B32(f_8C0D1D60, t);
+        task_set(victory_start, t);
         return;
     }
 }
 
 /* after the continue screen or a stage's end: where the game goes in each mode */
-void f_8C0CDB98(TASK *t)
+void scene_after_stage(TASK *t)
 {
     unsigned short s;
     unsigned short r;
@@ -290,82 +290,82 @@ void f_8C0CDB98(TASK *t)
     char u4;
     long x;
 
-    f_8C095814();
-    m = f_8C0A39C8();
+    join_forbid_quiet();
+    m = sides_by_cpu();
     m = m & 3;
     for (i = 0; i < 4; i++) {
         if (!(1 << i & m)) {
             break;
         }
     }
-    s = g_8C27CB64;
+    s = g_scene_number;
 #ifdef KOFXI_PORT
     if (event_next(t)) return;
 #endif
     switch (s) {
     case 1:
-        r = f_8C0D49EE();
+        r = credit_status();
         switch (r) {
         case 0:
-            f_8C079B32(f_8C0EA218, t);
+            task_set(coin_demo2_start, t);
             return;
         case 1:
-            f_8C079B32(f_8C0EA078, t);
+            task_set(coin_demo_start, t);
             return;
         case 2:
-            f_8C079B32(f_8C0D95BC, t);
+            task_set(ranking_start, t);
             return;
         default:
-            f_8C079B32(f_8C0D95BC, t);
+            task_set(ranking_start, t);
             return;
         }
     case 5:
-        r = f_8C0D49EE();
+        r = credit_status();
         switch (r) {
         case 0:
-            f_8C079B32(f_8C0EA218, t);
+            task_set(coin_demo2_start, t);
             return;
         case 1:
-            f_8C079B32(f_8C0EA078, t);
+            task_set(coin_demo_start, t);
             return;
         case 2:
-            f_8C079B32(f_8C0D95BC, t);
+            task_set(ranking_start, t);
             return;
         default:
-            f_8C079B32(f_8C0D95BC, t);
+            task_set(ranking_start, t);
             return;
         }
     case 7:
-        r = f_8C0D49EE();
+        r = credit_status();
         switch (r) {
         case 0:
-            f_8C079B32(f_8C0EA218, t);
+            task_set(coin_demo2_start, t);
             return;
         case 1:
-            f_8C079B32(f_8C0EA078, t);
+            task_set(coin_demo_start, t);
             return;
         case 2:
-            f_8C079B32(f_8C0A5EC8, t);
+            task_set(attract_start, t);
             return;
         default:
-            f_8C079B32(f_8C0A5EC8, t);
+            task_set(attract_start, t);
             return;
         }
     case 772:
-        f_8C079B32(f_8C0D73F8, t);
-        f_8C095568();
-        f_8C095668();
+        task_set(game_over_start_after_stage, t);
+        players_all_out();
+        players_out_state3();
         return;
     case 773:
-        f_8C079B32(f_8C0669EE, t);
+        task_set(select_start, t);
         return;
     case 774:
-        f_8C079B32(f_8C0951D8, t);
+        task_set(board_error_start, t);
         return;
     case 775:
-        switch (g_8C27CA9C) {
+        switch (g_story_step) {
         case 0:
-            g_8C27CA9C = 0;
+            g_story_step = 0;
         case 1:
         case 2:
         case 3:
@@ -374,98 +374,98 @@ void f_8C0CDB98(TASK *t)
         case 6:
         case 7:
         case 8:
-            f_8C079B32(f_8C0699BC, t);
+            task_set(leader_select_start, t);
             return;
         case 9:
-            f_8C079B32(f_8C0699BC, t);
+            task_set(leader_select_start, t);
             return;
         case 10:
-            g_8C27CA9C = 8;
-            f_8C079B32(f_8C0699BC, t);
+            g_story_step = 8;
+            task_set(leader_select_start, t);
             return;
         case 11:
-            g_8C27CA9C = 6;
-            f_8C079B32(f_8C0699BC, t);
+            g_story_step = 6;
+            task_set(leader_select_start, t);
             return;
         case 12:
-            g_8C27CA9C = 7;
-            f_8C079B32(f_8C0699BC, t);
+            g_story_step = 7;
+            task_set(leader_select_start, t);
             return;
         case 13:
-            g_8C27CA9C = 14;
-            f_8C079B32(f_8C0E9CD4, t);
+            g_story_step = 14;
+            task_set(ending_start, t);
             return;
         case 14:
-            g_8C27CA9C = 15;
-            f_8C079B32(f_8C0E9E9C, t);
+            g_story_step = 15;
+            task_set(staff_roll_start, t);
             return;
         case 15:
-            g_8C27CA9C = 16;
-            f_8C079B32(f_8C0EA880, t);
+            g_story_step = 16;
+            task_set(bonus_start, t);
             return;
         case 16:
-            f_8C0CECEC();
-            f_8C0CED80();
-            if (g_8C27CA8A & 3) {
-                f_8C079B32(f_8C0EAD2C, t);
-                f_8C095568();
+            scores_check();
+            wins_check();
+            if (g_records_made & 3) {
+                task_set(name_entry_start, t);
+                players_all_out();
                 return;
             }
-            f_8C079B32(f_8C0D73F8, t);
-            f_8C095568();
-            f_8C095668();
+            task_set(game_over_start_after_stage, t);
+            players_all_out();
+            players_out_state3();
             return;
         }
     case 776:
         if (!m) {
-            a = f_8C0A3AF0();
+            a = sides_that_won();
             b = 1;
             c = 0;
             if (a & 1) {
                 b = 0;
                 c = 1;
             }
-            if (g_8C27CA96 == -1 || g_8C27CBA4[b].w20 < g_8C27CA96) {
-                if (a == g_8C27CB5F) {
+            if (g_wins_limit == -1 || g_teams[b].wins < g_wins_limit) {
+                if (a == g_side_joined) {
                 }
-                if (g_8C27CA9D == 3) {
-                    x = f_8C0CEF3C(b);
+                if (g_stage_number == 3) {
+                    x = ending_earned(b);
                     switch (x) {
                     case 0:
-                        f_8C079B32(f_8C0699BC, t);
+                        task_set(leader_select_start, t);
                         return;
                     case 1:
-                        g_8C27CA9C = 1;
+                        g_story_step = 1;
                         break;
                     case 2:
-                        g_8C27CA9C = 2;
+                        g_story_step = 2;
                         break;
                     case 3:
-                        g_8C27CA9C = 3;
+                        g_story_step = 3;
                         break;
                     case 4:
-                        g_8C27CA9C = 4;
+                        g_story_step = 4;
                         break;
                     case 5:
-                        g_8C27CA9C = 5;
+                        g_story_step = 5;
                         break;
                     default:
-                        f_8C079B32(f_8C0699BC, t);
+                        task_set(leader_select_start, t);
                         return;
                     }
-                    f_8C079B32(f_8C06625C, t);
+                    task_set(demo_movie_start_after_round, t);
                     return;
                 }
-                if (g_8C27CA9D == 4) {
-                    switch (g_8C27CA9C) {
+                if (g_stage_number == 4) {
+                    switch (g_story_step) {
                     case 0:
                     case 1:
                     case 2:
                     case 3:
                     case 4:
                     case 5:
-                        g_8C27CA9C = 10;
-                        f_8C079B32(f_8C0EA4F0, t);
+                        g_story_step = 10;
+                        task_set(middle_start, t);
                         return;
                     case 6:
                     case 7:
@@ -479,17 +479,17 @@ void f_8C0CDB98(TASK *t)
                     case 15:
                     case 16:
                     default:
-                        g_8C27CA9C = 8;
-                        f_8C079B32(f_8C0699BC, t);
+                        g_story_step = 8;
+                        task_set(leader_select_start, t);
                         return;
                     }
                 }
-                if (g_8C27CA9D == 6) {
-                    switch (g_8C27CA9C) {
+                if (g_stage_number == 6) {
+                    switch (g_story_step) {
                     case 0:
                     case 8:
-                        g_8C27CA9C = 11;
-                        f_8C079B32(f_8C0EA6B8, t);
+                        g_story_step = 11;
+                        task_set(middle_boss_start, t);
                         return;
                     case 1:
                     case 2:
@@ -507,25 +507,25 @@ void f_8C0CDB98(TASK *t)
                     case 15:
                     case 16:
                     default:
-                        g_8C27CA9C = 6;
-                        f_8C079B32(f_8C0699BC, t);
+                        g_story_step = 6;
+                        task_set(leader_select_start, t);
                         return;
                     }
                 }
-                if (g_8C27CA9D == 7) {
-                    switch (g_8C27CA9C) {
+                if (g_stage_number == 7) {
+                    switch (g_story_step) {
                     case 0:
                     case 1:
                     case 2:
                     case 3:
                     case 4:
                     case 5:
-                        g_8C27CA9C = 7;
-                        f_8C079B32(f_8C0699BC, t);
+                        g_story_step = 7;
+                        task_set(leader_select_start, t);
                         return;
                     case 6:
-                        g_8C27CA9C = 12;
-                        f_8C079B32(f_8C0E994C, t);
+                        g_story_step = 12;
+                        task_set(boss_before_start, t);
                         return;
                     case 7:
                     case 8:
@@ -538,67 +538,67 @@ void f_8C0CDB98(TASK *t)
                     case 15:
                     case 16:
                     default:
-                        g_8C27CA9C = 7;
-                        f_8C079B32(f_8C0699BC, t);
+                        g_story_step = 7;
+                        task_set(leader_select_start, t);
                         return;
                     }
                 }
-                f_8C079B32(f_8C0699BC, t);
+                task_set(leader_select_start, t);
                 return;
             }
-            f_8C0CECEC();
-            f_8C0CED80();
-            if (g_8C27CA8A & 3) {
-                f_8C079B32(f_8C0EAD2C, t);
-                f_8C095568();
+            scores_check();
+            wins_check();
+            if (g_records_made & 3) {
+                task_set(name_entry_start, t);
+                players_all_out();
                 return;
             }
-            f_8C079B32(f_8C0D73F8, t);
-            f_8C095568();
-            f_8C095668();
+            task_set(game_over_start_after_stage, t);
+            players_all_out();
+            players_out_state3();
             return;
         }
-        w = f_8C0A3B50();
+        w = round_result();
         switch (w) {
         case 0:
-            if (g_8C27CA9D == 3) {
-                x = f_8C0CEF3C(i);
+            if (g_stage_number == 3) {
+                x = ending_earned(i);
                 switch (x) {
                 case 0:
-                    f_8C079B32(f_8C0699BC, t);
+                    task_set(leader_select_start, t);
                     return;
                 case 1:
-                    g_8C27CA9C = 1;
+                    g_story_step = 1;
                     break;
                 case 2:
-                    g_8C27CA9C = 2;
+                    g_story_step = 2;
                     break;
                 case 3:
-                    g_8C27CA9C = 3;
+                    g_story_step = 3;
                     break;
                 case 4:
-                    g_8C27CA9C = 4;
+                    g_story_step = 4;
                     break;
                 case 5:
-                    g_8C27CA9C = 5;
+                    g_story_step = 5;
                     break;
                 default:
-                    f_8C079B32(f_8C0699BC, t);
+                    task_set(leader_select_start, t);
                     return;
                 }
-                f_8C079B32(f_8C06625C, t);
+                task_set(demo_movie_start_after_round, t);
                 return;
             }
-            if (g_8C27CA9D == 4) {
-                switch (g_8C27CA9C) {
+            if (g_stage_number == 4) {
+                switch (g_story_step) {
                 case 0:
                 case 1:
                 case 2:
                 case 3:
                 case 4:
                 case 5:
-                    g_8C27CA9C = 10;
-                    f_8C079B32(f_8C0EA4F0, t);
+                    g_story_step = 10;
+                    task_set(middle_start, t);
                     return;
                 case 6:
                 case 7:
@@ -612,17 +612,17 @@ void f_8C0CDB98(TASK *t)
                 case 15:
                 case 16:
                 default:
-                    g_8C27CA9C = 8;
-                    f_8C079B32(f_8C0699BC, t);
+                    g_story_step = 8;
+                    task_set(leader_select_start, t);
                     return;
                 }
             }
-            if (g_8C27CA9D == 6) {
-                switch (g_8C27CA9C) {
+            if (g_stage_number == 6) {
+                switch (g_story_step) {
                 case 0:
                 case 8:
-                    g_8C27CA9C = 11;
-                    f_8C079B32(f_8C0EA6B8, t);
+                    g_story_step = 11;
+                    task_set(middle_boss_start, t);
                     return;
                 case 1:
                 case 2:
@@ -640,25 +640,25 @@ void f_8C0CDB98(TASK *t)
                 case 15:
                 case 16:
                 default:
-                    g_8C27CA9C = 6;
-                    f_8C079B32(f_8C0699BC, t);
+                    g_story_step = 6;
+                    task_set(leader_select_start, t);
                     return;
                 }
             }
-            if (g_8C27CA9D == 7) {
-                switch (g_8C27CA9C) {
+            if (g_stage_number == 7) {
+                switch (g_story_step) {
                 case 0:
                 case 1:
                 case 2:
                 case 3:
                 case 4:
                 case 5:
-                    g_8C27CA9C = 7;
-                    f_8C079B32(f_8C0699BC, t);
+                    g_story_step = 7;
+                    task_set(leader_select_start, t);
                     return;
                 case 6:
-                    g_8C27CA9C = 12;
-                    f_8C079B32(f_8C0E994C, t);
+                    g_story_step = 12;
+                    task_set(boss_before_start, t);
                     return;
                 case 7:
                 case 8:
@@ -671,141 +671,141 @@ void f_8C0CDB98(TASK *t)
                 case 15:
                 case 16:
                 default:
-                    g_8C27CA9C = 7;
-                    f_8C079B32(f_8C0699BC, t);
+                    g_story_step = 7;
+                    task_set(leader_select_start, t);
                     return;
                 }
             }
-            f_8C079B32(f_8C0699BC, t);
+            task_set(leader_select_start, t);
             return;
         case 1:
         case 2:
-            f_8C0CECEC();
-            f_8C0CED80();
-            if (g_8C27CA8A & 3) {
-                f_8C079B32(f_8C0EAD2C, t);
-                f_8C095568();
+            scores_check();
+            wins_check();
+            if (g_records_made & 3) {
+                task_set(name_entry_start, t);
+                players_all_out();
                 return;
             }
-            if (g_8C369E19 & 4) {
-                f_8C079B32(f_8C0D3754, t);
-                f_8C095568();
-                f_8C095600();
+            if (g_setting_switches & 4) {
+                task_set(continue_start_after_stage, t);
+                players_all_out();
+                players_out_state2();
                 return;
             }
-            f_8C079B32(f_8C0D73F8, t);
-            f_8C095568();
-            f_8C095668();
+            task_set(game_over_start_after_stage, t);
+            players_all_out();
+            players_out_state3();
             return;
         }
     case 777:
-        f_8C079B32(f_8C0669EE, t);
+        task_set(select_start, t);
         return;
     case 778:
         m = 0;
         for (j = 0; j < 4; j++) {
-            if (!(1 << j & g_8C27CB5D)) {
+            if (!(1 << j & g_sides_playing)) {
                 m |= 1 << j;
             }
         }
         if (m & 3) {
-            if (g_8C27CA9C == 1 || g_8C27CA9C == 2 || g_8C27CA9C == 3 || g_8C27CA9C == 4 || g_8C27CA9C == 5) {
-                f_8C079B32(f_8C0699BC, t);
+            if (g_story_step == 1 || g_story_step == 2 || g_story_step == 3 || g_story_step == 4 || g_story_step == 5) {
+                task_set(leader_select_start, t);
                 return;
             }
         }
-        f_8C079B32(f_8C0669EE, t);
+        task_set(select_start, t);
         return;
     case 779:
-        f_8C079B32(f_8C0699BC, t);
+        task_set(leader_select_start, t);
         return;
     case 780:
-        g_8C27CA8A = 0;
-        if (g_8C369E19 & 4) {
-            if (g_8C27CA9C < 12) {
-            if ((g_8C27CB5E & 3) == 3) {
-                f_8C079B32(f_8C0D73F8, t);
-                f_8C095568();
-                f_8C095668();
+        g_records_made = 0;
+        if (g_setting_switches & 4) {
+            if (g_story_step < 12) {
+            if ((g_sides_out & 3) == 3) {
+                task_set(game_over_start_after_stage, t);
+                players_all_out();
+                players_out_state3();
                 return;
             }
-            if (g_8C27CA96 != -1) {
-                if (g_8C27CBA4[0].w20 >= g_8C27CA96) {
-                    f_8C079B32(f_8C0D73F8, t);
-                    f_8C095568();
-                    f_8C095668();
+            if (g_wins_limit != -1) {
+                if (g_teams[0].wins >= g_wins_limit) {
+                    task_set(game_over_start_after_stage, t);
+                    players_all_out();
+                    players_out_state3();
                     return;
-                } else if (g_8C27CBA4[1].w20 >= g_8C27CA96) {
-                    f_8C079B32(f_8C0D73F8, t);
-                    f_8C095568();
-                    f_8C095668();
+                } else if (g_teams[1].wins >= g_wins_limit) {
+                    task_set(game_over_start_after_stage, t);
+                    players_all_out();
+                    players_out_state3();
                     return;
                 }
             }
-            f_8C079B32(f_8C0D3754, t);
-            f_8C095568();
-            f_8C095600();
+            task_set(continue_start_after_stage, t);
+            players_all_out();
+            players_out_state2();
             return;
         }
         }
-        f_8C079B32(f_8C0D73F8, t);
-        f_8C095568();
-        f_8C095668();
+        task_set(game_over_start_after_stage, t);
+        players_all_out();
+        players_out_state3();
         return;
     case 781:
-        f_8C079B32(f_8C0699BC, t);
+        task_set(leader_select_start, t);
         return;
     case 782:
-        f_8C079B32(f_8C0669EE, t);
+        task_set(select_start, t);
         return;
     case 783:
         if (!m) {
-            if (g_8C27CB66 != 776) {
-                f_8C079B32(f_8C0D73F8, t);
-                f_8C095568();
-                f_8C095668();
+            if (g_scene_number_before != 776) {
+                task_set(game_over_start_after_stage, t);
+                players_all_out();
+                players_out_state3();
                 return;
             }
-            a = f_8C0A3AF0();
+            a = sides_that_won();
             b = 1;
             c = 0;
             if (a & 1) {
                 b = 0;
                 c = 1;
             }
-            if (g_8C27CA96 == -1 || g_8C27CBA4[b].w20 < g_8C27CA96) {
-                if (a == g_8C27CB5F) {
+            if (g_wins_limit == -1 || g_teams[b].wins < g_wins_limit) {
+                if (a == g_side_joined) {
                 }
-                f_8C0CEC3C(b);
-                f_8C0CEC4A(c);
-                f_8C079B32(f_8C0699BC, t);
+                stage_end_hook(b);
+                player_gives_up(c);
+                task_set(leader_select_start, t);
                 return;
             }
-            f_8C0CECEC();
-            f_8C0CED80();
-            if (g_8C27CA8A & 3) {
-                f_8C079B32(f_8C0EAD2C, t);
-                f_8C095568();
+            scores_check();
+            wins_check();
+            if (g_records_made & 3) {
+                task_set(name_entry_start, t);
+                players_all_out();
                 return;
             }
-            f_8C079B32(f_8C0D73F8, t);
-            f_8C095568();
-            f_8C095668();
+            task_set(game_over_start_after_stage, t);
+            players_all_out();
+            players_out_state3();
             return;
         }
-        w = f_8C0A3B50();
+        w = round_result();
         switch (w) {
         case 0:
-            if (g_8C27CA9D == 4) {
-                switch (g_8C27CA9C) {
+            if (g_stage_number == 4) {
+                switch (g_story_step) {
                 case 0:
                 case 1:
                 case 2:
                 case 3:
                 case 4:
                 case 5:
-                    g_8C27CA9C = 10;
-                    f_8C079B32(f_8C0EA4F0, t);
+                    g_story_step = 10;
+                    task_set(middle_start, t);
                     return;
                 case 6:
                 case 7:
@@ -819,17 +819,17 @@ void f_8C0CDB98(TASK *t)
                 case 15:
                 case 16:
                 default:
-                    g_8C27CA9C = 8;
-                    f_8C079B32(f_8C0699BC, t);
+                    g_story_step = 8;
+                    task_set(leader_select_start, t);
                     return;
                 }
             }
-            if (g_8C27CA9D == 6) {
-                switch (g_8C27CA9C) {
+            if (g_stage_number == 6) {
+                switch (g_story_step) {
                 case 0:
                 case 8:
-                    g_8C27CA9C = 11;
-                    f_8C079B32(f_8C0EA6B8, t);
+                    g_story_step = 11;
+                    task_set(middle_boss_start, t);
                     return;
                 case 1:
                 case 2:
@@ -847,25 +847,25 @@ void f_8C0CDB98(TASK *t)
                 case 15:
                 case 16:
                 default:
-                    g_8C27CA9C = 6;
-                    f_8C079B32(f_8C0699BC, t);
+                    g_story_step = 6;
+                    task_set(leader_select_start, t);
                     return;
                 }
             }
-            if (g_8C27CA9D == 7) {
-                switch (g_8C27CA9C) {
+            if (g_stage_number == 7) {
+                switch (g_story_step) {
                 case 0:
                 case 1:
                 case 2:
                 case 3:
                 case 4:
                 case 5:
-                    g_8C27CA9C = 7;
-                    f_8C079B32(f_8C0699BC, t);
+                    g_story_step = 7;
+                    task_set(leader_select_start, t);
                     return;
                 case 6:
-                    g_8C27CA9C = 12;
-                    f_8C079B32(f_8C0E994C, t);
+                    g_story_step = 12;
+                    task_set(boss_before_start, t);
                     return;
                 case 7:
                 case 8:
@@ -878,73 +878,73 @@ void f_8C0CDB98(TASK *t)
                 case 15:
                 case 16:
                 default:
-                    g_8C27CA9C = 7;
-                    f_8C079B32(f_8C0699BC, t);
+                    g_story_step = 7;
+                    task_set(leader_select_start, t);
                     return;
                 }
             }
-            f_8C079B32(f_8C0699BC, t);
+            task_set(leader_select_start, t);
             return;
         case 1:
         case 2:
-            f_8C0CECEC();
-            f_8C0CED80();
-            if (g_8C27CA8A & 3) {
-                f_8C079B32(f_8C0EAD2C, t);
-                f_8C095568();
+            scores_check();
+            wins_check();
+            if (g_records_made & 3) {
+                task_set(name_entry_start, t);
+                players_all_out();
                 return;
             }
-            if (g_8C369E19 & 4) {
-                f_8C079B32(f_8C0D3754, t);
-                f_8C095568();
-                f_8C095600();
+            if (g_setting_switches & 4) {
+                task_set(continue_start_after_stage, t);
+                players_all_out();
+                players_out_state2();
                 return;
             }
-            f_8C079B32(f_8C0D73F8, t);
-            f_8C095568();
-            f_8C095668();
+            task_set(game_over_start_after_stage, t);
+            players_all_out();
+            players_out_state3();
             return;
         }
     }
-    f_8C079B32(f_8C0D73F8, t);
-    f_8C095568();
-    f_8C095668();
+    task_set(game_over_start_after_stage, t);
+    players_all_out();
+    players_out_state3();
     return;
 }
 
-void f_8C0CEC3C(unsigned char a)
+void stage_end_hook(unsigned char a)
 {
 }
 
 /* a player gives up: the side is out and the CPU takes it */
-void f_8C0CEC4A(unsigned char side)
+void player_gives_up(unsigned char side)
 {
     char z = 0;
 
-    g_8C27CBA4[side].b10 = 0;
-    g_8C27CB5D &= ~(1 << side);
-    g_8C27CB5E |= 1 << side;
-    f_8C0CEE14(side);
-    f_8C0CEEC4(side);
-    g_8C27CA92[0] = 0;
-    g_8C27CA92[1] = 59;
-    f_8C095732(side);
-    g_8C27CA8C |= 1 << side + 2;
+    g_teams[side].played_by = 0;
+    g_sides_playing &= ~(1 << side);
+    g_sides_out |= 1 << side;
+    score_enter_name(side);
+    wins_enter_name(side);
+    g_continue_countdown[0] = 0;
+    g_continue_countdown[1] = 59;
+    player_state3(side);
+    g_join_notices |= 1 << side + 2;
 }
 
 /* the players' scores: which of them makes the ranking */
-void f_8C0CECEC(void)
+void scores_check(void)
 {
     long i;
     long n;
 
-    g_8C27CA8A &= 0xFFFE;
+    g_records_made &= 0xFFFE;
     for (i = 0; i < 4; i++) {
-        if (1 << i & g_8C27CB5D) {
-            n = f_8C0EB008(g_8C27CBA4[i].l68);
+        if (1 << i & g_sides_playing) {
+            n = score_place(g_teams[i].score);
             if (n <= 9) {
-                g_8C27CA8A |= 1;
-                g_8C36A464[i] = n;
+                g_records_made |= 1;
+                g_score_places[i] = n;
                 g_8C369DE4 = n + 1;
             }
         }
@@ -952,18 +952,18 @@ void f_8C0CECEC(void)
 }
 
 /* the same for the rounds won */
-void f_8C0CED80(void)
+void wins_check(void)
 {
     long i;
     long n;
 
-    g_8C27CA8A &= 0xFFFD;
+    g_records_made &= 0xFFFD;
     for (i = 0; i < 4; i++) {
-        if (1 << i & g_8C27CB5D) {
-            n = f_8C0EB054(g_8C27CBA4[i].w20);
+        if (1 << i & g_sides_playing) {
+            n = wins_place(g_teams[i].wins);
             if (n <= 9) {
-                g_8C27CA8A |= 2;
-                g_8C36A468[i] = n;
+                g_records_made |= 2;
+                g_wins_places[i] = n;
                 g_8C369DE5 = n + 1;
             }
         }
@@ -971,43 +971,43 @@ void f_8C0CED80(void)
 }
 
 /* a side's score makes the ranking: its name is entered */
-void f_8C0CEE14(unsigned char side)
+void score_enter_name(unsigned char side)
 {
     long n;
 
-    n = f_8C0EB008(g_8C27CBA4[side].l68);
+    n = score_place(g_teams[side].score);
     if (n <= 9) {
-        g_8C27D384[side] |= 1;
-        g_8C36A464[side] = n;
+        g_name_entry_wanted[side] |= 1;
+        g_score_places[side] = n;
         g_8C36A348[side][0] = 0;
-        g_8C36A47C[side] = 0;
-        g_8C36A474[side] = 0;
-        g_8C36A46C[side] = 0;
+        g_name_keys[side] = 0;
+        g_name_stick_repeat[side] = 0;
+        g_name_stick_idle[side] = 0;
     }
 }
 
 /* the same for the rounds won */
-void f_8C0CEEC4(unsigned char side)
+void wins_enter_name(unsigned char side)
 {
     long n;
 
-    n = f_8C0EB054(g_8C27CBA4[side].w20);
+    n = wins_place(g_teams[side].wins);
     if (n <= 9) {
-        g_8C27D384[side] |= 2;
-        g_8C36A468[side] = n;
+        g_name_entry_wanted[side] |= 2;
+        g_wins_places[side] = n;
         g_8C36A348[side][0] = 0;
     }
 }
 
 /* the ending a side has earned: 1, 2, 3 or 4/5 at random */
-long f_8C0CEF3C(long side)
+long ending_earned(long side)
 {
     PLAYER *p;
     long r;
 
     r = 0;
-    p = &g_8C27CBA4[side];
-    if (p->w34 >= 2 && !p->w36 && p->w38 == 0 && g_8C27CB78[4] <= 10800 && !g_8C27CB72[side]) {
+    p = &g_teams[side];
+    if (p->w34 >= 2 && !p->w36 && p->w38 == 0 && g_round_timer[4] <= 10800 && !g_continues_used[side]) {
         r = 2;
     } else if (p->w34 + p->w32 >= 6 && !p->w36 && !p->w38) {
         if ((long)(rand() * 0.0006103515625f) % 2) {
@@ -1015,7 +1015,7 @@ long f_8C0CEF3C(long side)
         } else {
             r = 5;
         }
-    } else if (p->w34 >= 1 && g_8C27CB78[4] <= 10800 && g_8C27CB72[side] == 0) {
+    } else if (p->w34 >= 1 && g_round_timer[4] <= 10800 && g_continues_used[side] == 0) {
         r = 1;
     } else {
         r = 3;

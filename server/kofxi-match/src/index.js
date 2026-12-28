@@ -1,0 +1,362 @@
+// kofxi-match: where two players find each other by a code, to play by internet without a VPN.
+//
+// The match does not go through here. It only gives to each one the addresses the other has in his network and from
+// internet (STUN); then both games connect directly by UDP. It knows nothing of the game: README.md.
+//
+// A request is application/x-www-form-urlencoded; an answer, lines of "key=value". No JSON is needed in the game.
+//
+//   GET  /v1/ping                                -> ok=1, seen=<public IP, as HTTP sees it>
+//   POST /v1/host   name ver lan pub v6 nat      -> code token ttl seen
+//   GET  /v1/poll?code=&token=                   -> state=waiting | state=matched + who joins
+//   POST /v1/join   code name ver lan pub v6 nat -> state=ok + the host | error=...
+//   POST /v1/close  code token                   -> ok=1
+//   POST /v1/watch  code name ver lan pub v6 nat -> state=ok + the host | error=...
+//
+// To watch: in the match the host goes on asking /v1/poll, with live=1. The room is then "live", /v1/watch writes down each
+// one who wants to see it, and the host's next poll has the list (watchers=N, w0=id|name|lan|pub|v6 ...).
+//
+// Each code is a Durable Object (MatchRoom). If its host stops asking for ROOM_TTL_MS, it goes away by itself.
+
+const PROTO = "2";
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // without 0/O nor 1/I
+const CODE_LEN = 6;
+const ROOM_TTL_MS = 60_000;      // this long without a word of the host: the room is closed
+const MATCHED_KEEP_MS = 120_000; // once they have met it is kept, for another try
+const MAX_BODY = 2048;
+const WATCHER_KEEP_MS = 30_000;  // who watches is in the list for this long, and asks again
+const MAX_WATCHERS = 16;         // in one room
+
+// ---------------------------------------------------------------------------------------
+// Tools
+
+function text(lines, status = 200) {
+  const body = Object.entries(lines)
+    .filter(([, v]) => v !== undefined && v !== null)
+    .map(([k, v]) => `${k}=${v}`)
+    .join("\n") + "\n";
+  return new Response(body, {
+    status,
+    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+const err = (code, status = 400) => text({ error: code }, status);
+
+function clientIp(request) {
+  return request.headers.get("cf-connecting-ip") || "";
+}
+
+// Who asks, for the limits: an IPv4 address, or the first half of an IPv6 one, that is of the same house
+function whose(ip) {
+  if (!ip.includes(":")) return ip;
+  const [left, right] = ip.toLowerCase().split("::");
+  const a = left ? left.split(":") : [], b = right ? right.split(":") : [];
+  const all = right === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return all.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":");
+}
+
+// Too much in a minute from the same place? (wrangler.toml.) TRIES: a new room, or a code; ASKS: the rest, that goes on while a room is open
+async function tooMany(env, path, ip) {
+  const limit = path === "/v1/host" || path === "/v1/join" || path === "/v1/watch" ? env.TRIES : env.ASKS;
+  if (!limit || !path.startsWith("/v1/")) return false;
+  return !(await limit.limit({ key: whose(ip) })).success;
+}
+
+function normCode(raw) {
+  const c = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (c.length !== CODE_LEN) return "";
+  for (const ch of c) if (!CODE_ALPHABET.includes(ch)) return "";
+  return c;
+}
+
+function newCode() {
+  const bytes = new Uint8Array(CODE_LEN);
+  crypto.getRandomValues(bytes);
+  let s = "";
+  for (const b of bytes) s += CODE_ALPHABET[b & 31];
+  return s;
+}
+
+function newToken() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// What goes to the other player cannot break the lines.
+function clean(v, max) {
+  return String(v || "").replace(/[\r\n=]/g, " ").trim().slice(0, max);
+}
+
+// "ip:port,ip:port", IPv4. What is not that is thrown away.
+function cleanEndpoints(v, maxCount) {
+  const out = [];
+  for (const part of String(v || "").split(",")) {
+    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3}):(\d{1,5})$/.exec(part.trim());
+    if (!m) continue;
+    const octets = m.slice(1, 5).map(Number);
+    const port = Number(m[5]);
+    if (octets.some((o) => o > 255) || port < 1 || port > 65535) continue;
+    out.push(`${octets.join(".")}:${port}`);
+    if (out.length >= maxCount) break;
+  }
+  return out.join(",");
+}
+
+// "[v6]:port,[v6]:port", IPv6: hexadecimal and ':'. The game checks the rest.
+function cleanEndpoints6(v, maxCount) {
+  const out = [];
+  for (const part of String(v || "").split(",")) {
+    const m = /^\[([0-9a-fA-F:]{2,39})\]:(\d{1,5})$/.exec(part.trim());
+    if (!m) continue;
+    const port = Number(m[2]);
+    if (port < 1 || port > 65535 || !m[1].includes(":")) continue;
+    out.push(`[${m[1].toLowerCase()}]:${port}`);
+    if (out.length >= maxCount) break;
+  }
+  return out.join(",");
+}
+
+function peerInfo(form, seen) {
+  return {
+    name: clean(form.get("name"), 24) || "PLAYER",
+    ver: clean(form.get("ver"), 64),
+    lan: cleanEndpoints(form.get("lan"), 4),
+    pub: cleanEndpoints(form.get("pub"), 2),
+    v6: cleanEndpoints6(form.get("v6"), 2),
+    nat: clean(form.get("nat"), 16) || "unknown",
+    seen: clean(seen, 45),
+  };
+}
+
+async function readForm(request) {
+  const len = Number(request.headers.get("content-length") || "0");
+  if (len > MAX_BODY) return null;
+  const body = await request.text();
+  if (body.length > MAX_BODY) return null;
+  return new URLSearchParams(body);
+}
+
+function room(env, code) {
+  return env.ROOMS.get(env.ROOMS.idFromName(code));
+}
+
+// ---------------------------------------------------------------------------------------
+// The door: it checks each request and gives it to the room of its code.
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const seen = clientIp(request);
+
+    if (await tooMany(env, url.pathname, seen)) return err("too_many", 429);
+
+    if (url.pathname === "/v1/ping" && request.method === "GET") {
+      return text({ ok: 1, proto: PROTO, seen });
+    }
+
+    if (url.pathname === "/v1/host" && request.method === "POST") {
+      const form = await readForm(request);
+      if (!form) return err("too_large", 413);
+      const info = peerInfo(form, seen);
+      if (!info.ver) return err("bad_request");
+      // A new code; another one if it is in use.
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = newCode();
+        const token = newToken();
+        const res = await room(env, code).fetch("https://room/create", {
+          method: "POST",
+          body: JSON.stringify({ code, token, host: info }),
+        });
+        if (res.status === 409) continue;
+        if (!res.ok) return err("server", 500);
+        return text({ code, token, ttl: ROOM_TTL_MS / 1000, seen, proto: PROTO });
+      }
+      return err("busy", 503);
+    }
+
+    if (url.pathname === "/v1/poll" && request.method === "GET") {
+      const code = normCode(url.searchParams.get("code"));
+      const token = url.searchParams.get("token") || "";
+      if (!code || !token) return err("bad_request");
+      const live = url.searchParams.get("live") === "1";
+      return room(env, code).fetch("https://room/poll", {
+        method: "POST",
+        body: JSON.stringify({ token, live }),
+      });
+    }
+
+    if (url.pathname === "/v1/join" && request.method === "POST") {
+      const form = await readForm(request);
+      if (!form) return err("too_large", 413);
+      const code = normCode(form.get("code"));
+      if (!code) return err("not_found", 404);
+      const info = peerInfo(form, seen);
+      if (!info.ver) return err("bad_request");
+      return room(env, code).fetch("https://room/join", {
+        method: "POST",
+        body: JSON.stringify({ guest: info }),
+      });
+    }
+
+    if (url.pathname === "/v1/watch" && request.method === "POST") {
+      const form = await readForm(request);
+      if (!form) return err("too_large", 413);
+      const code = normCode(form.get("code"));
+      if (!code) return err("not_found", 404);
+      const info = peerInfo(form, seen);
+      if (!info.ver) return err("bad_request");
+      return room(env, code).fetch("https://room/watch", {
+        method: "POST",
+        body: JSON.stringify({ watcher: info }),
+      });
+    }
+
+    if (url.pathname === "/v1/close" && request.method === "POST") {
+      const form = await readForm(request);
+      if (!form) return err("too_large", 413);
+      const code = normCode(form.get("code"));
+      const token = form.get("token") || "";
+      if (!code || !token) return err("bad_request");
+      return room(env, code).fetch("https://room/close", {
+        method: "POST",
+        body: JSON.stringify({ token }),
+      });
+    }
+
+    if (url.pathname === "/" && request.method === "GET") {
+      return new Response("kofxi-match\n", { headers: { "content-type": "text/plain" } });
+    }
+    return err("not_found", 404);
+  },
+};
+
+// ---------------------------------------------------------------------------------------
+// The room: one Durable Object for each code.
+
+export class MatchRoom {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.state = null; // { code, token, host, guest, matchedAt, lastPoll, live, watchers }
+    this.loaded = false;
+  }
+
+  async load() {
+    if (!this.loaded) {
+      this.state = (await this.ctx.storage.get("state")) || null;
+      this.loaded = true;
+    }
+    return this.state;
+  }
+
+  async save() {
+    await this.ctx.storage.put("state", this.state);
+  }
+
+  async wipe() {
+    this.state = null;
+    await this.ctx.storage.deleteAll();
+    await this.ctx.storage.deleteAlarm();
+  }
+
+  expired(s, now) {
+    if (!s) return true;
+    // Live (they play, and the host goes on asking): like one that waits.
+    if (s.live) return now - s.lastPoll > ROOM_TTL_MS;
+    if (s.matchedAt) return now - Math.max(s.matchedAt, s.lastPoll || 0) > MATCHED_KEEP_MS;
+    return now - s.lastPoll > ROOM_TTL_MS;
+  }
+
+  due(s) {
+    if (s.live) return s.lastPoll + ROOM_TTL_MS;
+    if (s.matchedAt) return Math.max(s.matchedAt, s.lastPoll || 0) + MATCHED_KEEP_MS;
+    return s.lastPoll + ROOM_TTL_MS;
+  }
+
+  async fetch(request) {
+    const path = new URL(request.url).pathname;
+    const msg = await request.json();
+    const now = Date.now();
+    let s = await this.load();
+    if (s && this.expired(s, now)) {
+      await this.wipe();
+      s = null;
+    }
+
+    if (path === "/create") {
+      if (s) return new Response("taken", { status: 409 });
+      this.state = { code: msg.code, token: msg.token, host: msg.host, guest: null, matchedAt: 0, lastPoll: now };
+      await this.save();
+      await this.ctx.storage.setAlarm(now + ROOM_TTL_MS + 5_000);
+      return new Response("ok");
+    }
+
+    if (path === "/poll") {
+      if (!s) return err("expired", 410);
+      if (msg.token !== s.token) return err("forbidden", 403);
+      s.lastPoll = now;
+      if (msg.live) {
+        // They play: who has asked to watch lately.
+        s.live = true;
+        s.watchers = (s.watchers || []).filter((w) => now - w.at <= WATCHER_KEEP_MS);
+        await this.save();
+        const out = { state: "live", watchers: s.watchers.length };
+        s.watchers.forEach((w, i) => {
+          out["w" + i] = [w.id, w.name, w.lan, w.pub, w.v6].join("|");
+        });
+        return text(out);
+      }
+      await this.save();
+      if (!s.guest) return text({ state: "waiting", ttl: ROOM_TTL_MS / 1000 });
+      const g = s.guest;
+      return text({ state: "matched", name: g.name, ver: g.ver, lan: g.lan, pub: g.pub, v6: g.v6, nat: g.nat, seen: g.seen });
+    }
+
+    if (path === "/join") {
+      if (!s) return err("not_found", 404);
+      if (s.live) return err("busy", 409);  // they play already
+      const g = msg.guest;
+      if (g.ver !== s.host.ver) return text({ error: "version", ver: s.host.ver }, 409);
+      // A second one can only be the same one again (from the same IP).
+      if (s.guest && s.guest.seen !== g.seen) return err("busy", 409);
+      s.guest = g;
+      if (!s.matchedAt) s.matchedAt = now;
+      await this.save();
+      await this.ctx.storage.setAlarm(now + MATCHED_KEEP_MS + 5_000);
+      const h = s.host;
+      return text({ state: "ok", name: h.name, ver: h.ver, lan: h.lan, pub: h.pub, v6: h.v6, nat: h.nat, seen: h.seen });
+    }
+
+    if (path === "/watch") {
+      if (!s) return err("not_found", 404);
+      const w = msg.watcher;
+      if (w.ver !== s.host.ver) return text({ error: "version", ver: s.host.ver }, 409);
+      if (!s.live) return err("not_started", 409);
+      s.watchers = (s.watchers || []).filter((x) => now - x.at <= WATCHER_KEEP_MS && !(x.seen === w.seen && x.pub === w.pub && x.lan === w.lan));
+      if (s.watchers.length >= MAX_WATCHERS) return err("busy", 409);
+      const id = newToken().slice(0, 8);
+      s.watchers.push({ id, name: w.name.replace(/\|/g, "/"), lan: w.lan, pub: w.pub, v6: w.v6, seen: w.seen, at: now });
+      await this.save();
+      const h = s.host;
+      return text({ state: "ok", id, name: h.name, ver: h.ver, lan: h.lan, pub: h.pub, v6: h.v6, nat: h.nat });
+    }
+
+    if (path === "/close") {
+      if (s && msg.token === s.token) await this.wipe();
+      return text({ ok: 1 });
+    }
+
+    return err("not_found", 404);
+  }
+
+  async alarm() {
+    const s = await this.load();
+    const now = Date.now();
+    if (!s || this.expired(s, now)) {
+      await this.wipe();
+      return;
+    }
+    // It is alive: to be seen again when its time comes.
+    await this.ctx.storage.setAlarm(this.due(s) + 5_000);
+  }
+}

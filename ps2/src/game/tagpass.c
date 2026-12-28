@@ -1,4 +1,4 @@
-/* tagpass.c - a fighter's pass while his team is being tagged (func_00186220). Its place is player.c, but the original
+/* tagpass.c - a fighter's pass while his team is being tagged (fighter_task_while_tagged). Its place is player.c, but the original
  * compiled it in a longer file (docs/matching.md, "The size of the file") */
 #include "game/kofxi.h"
 
@@ -64,31 +64,31 @@ typedef struct {
     short a72;
 } RPT;
 typedef struct {
-    short w0;
-    short w2;
+    short x;
+    short y;
     char unk4[68];
-    int l72;
-    int l76;
+    int frac_x;
+    int frac_y;
     char unk80[60];
-    unsigned char b140;
+    unsigned char flips;
     char unk141[15];
     int l156;
     char unk160[60];
-    unsigned int l220;
+    unsigned int id;
     int l224;
     int l228;
     unsigned short w232;
-    unsigned short w234;
-    unsigned short w236;
-    unsigned short w238;
-    unsigned short w240;
-    unsigned short w242;
-    unsigned short w244;
-    unsigned char b246;
-    unsigned char b247;
+    unsigned short chr;
+    unsigned short action;
+    unsigned short last_action;
+    unsigned short new_action;
+    unsigned short queued_action;
+    unsigned short queued_action2;
+    unsigned char asked_state;
+    unsigned char form;
     char unk248[264];
-    unsigned char *p512;
-    char b516;
+    unsigned char *voice_script;
+    char doing;
     char unk517[95];
     unsigned char b612;
     char unk613[3];
@@ -114,10 +114,10 @@ typedef struct {
     unsigned char b1188;
     char unk1189[1];
     RPT g;
-    unsigned char b1264;
+    unsigned char round_flags;
     char unk1265[5];
-    short w1270;
-    unsigned short w1272;
+    short voice_timer;
+    unsigned short voice;
     short w1274;
     short w1276;
     short w1278;
@@ -134,19 +134,19 @@ typedef struct {
     char unk1406[100];
     short w1506;
     char unk1508[13];
-    char b1521;
+    char helper_slot;
     char unk1522[6];
     char x1528[8];
 } OBJ;
 typedef struct {
     char unk0;
-    unsigned char b1;
+    unsigned char chr;
     char unk2[6];
-    short w8;
-    short w10;
-    short w12;
-    short w14;
-    char b16;
+    short life;
+    short red_life;
+    short stun;
+    short guard;
+    char place;
     char unk17[7];
     char b24;
     char b25;
@@ -156,9 +156,9 @@ typedef struct {
     char unk0[3];
     unsigned char b3;
     char unk4[1];
-    unsigned char b5;
-    char unk6[1];
-    char b7;
+    unsigned char members;
+    char won[1];
+    char hits;
     char unk8[4];
     int l12;
     unsigned char b16;
@@ -166,17 +166,17 @@ typedef struct {
     unsigned short w24;
     unsigned short w26;
     char unk1C[12];
-    unsigned char b40[3];
-    char b43;
+    unsigned char order[3];
+    char won_how;
     char unk2C[2];
     short w44;
     short w46[3];
     short w52;
-    char unk38[4];
+    char gauge[4];
     int l60;
     char unk40[36];
-    TASK *t84;
-    TASK *t88;
+    TASK *floor_task;
+    TASK *side_task;
     TASK *sub[3];
     TASK *tasks[3];
     char unk84[200];
@@ -203,16 +203,16 @@ typedef struct {
     char buf[2];
 } PADW;
 extern PLAYER teams[4];
-TASK *func_00189F20(int player);
-void func_00186E70(OBJ *p);
-void func_00185FB0(OBJ *p);
-PADW *func_00189EC0(int id);
-short func_0018B070(OBJ *p);
-void func_0016ABF0(OBJ *p);
-void func_0016ABF0(OBJ *p);
-void func_00185FB0(OBJ *p);
+TASK *member_task_of(int player);
+void fighter_frame_begin(OBJ *p);
+void fighter_effects_frame(OBJ *p);
+PADW *side_work_of(int id);
+short actions_idle(OBJ *p);
+void action_start(OBJ *p);
+void action_start(OBJ *p);
+void fighter_effects_frame(OBJ *p);
 /* a fighter task pass while the team is being tagged */
-void func_00186220(TASK *t)
+void fighter_task_while_tagged(TASK *t)
 {
     PADW *pw;
     OBJ *a;
@@ -224,59 +224,59 @@ void func_00186220(TASK *t)
     unsigned char go = 1;
     OBJ *fl;
     a = t->work;
-    nt = func_00189F20(a->l220);
+    nt = member_task_of(a->id);
     q = nt->work;
-    pw = func_00189EC0(q->l220);
-    port = (a->l220 & 12) >> 2;
-    tt = teams[port].t84;
+    pw = side_work_of(q->id);
+    port = (a->id & 12) >> 2;
+    tt = teams[port].floor_task;
     fl = tt->work;
-    func_00186E70(q);
-    if (q->w236 == 81) {
-        q->b246 = 8;
-    } else if (q->w236 == 159 || (q->fl2[0] & 0x10000000)) {
+    fighter_frame_begin(q);
+    if (q->action == 81) {
+        q->asked_state = 8;
+    } else if (q->action == 159 || (q->fl2[0] & 0x10000000)) {
         if (fl == q) {
-            q->b246 = 2;
-            q->w240 = 0;
-            func_0016ABF0(q);
+            q->asked_state = 2;
+            q->new_action = 0;
+            action_start(q);
             q->fl2[0] &= 0xEFFFFFFF;
             pw->b22 &= 252;
             go = 0;
         } else {
             q->fl2[0] &= 0xEFFFFFFF;
-            q->b246 = 8;
-            go = 0;
-        }
-    } else if (q->w236 == 0) {
-        if (fl == q) {
-            q->b246 = 2;
-            pw->b22 &= 252;
-        } else {
-            q->fl2[0] &= 0xEFFFFFFF;
-            q->b246 = 8;
+            q->asked_state = 8;
             go = 0;
         }
-    } else if (q->w236 == 5) {
+    } else if (q->action == 0) {
         if (fl == q) {
-            q->b246 = 2;
+            q->asked_state = 2;
             pw->b22 &= 252;
         } else {
             q->fl2[0] &= 0xEFFFFFFF;
-            q->b246 = 8;
+            q->asked_state = 8;
+            go = 0;
+        }
+    } else if (q->action == 5) {
+        if (fl == q) {
+            q->asked_state = 2;
+            pw->b22 &= 252;
+        } else {
+            q->fl2[0] &= 0xEFFFFFFF;
+            q->asked_state = 8;
             go = 0;
         }
     } else if (q->fl[2] & 1) {
-        q->b246 = 2;
+        q->asked_state = 2;
         pw->b22 &= 252;
     } else if (q->fl[2] & 512) {
-        q->b246 = 2;
+        q->asked_state = 2;
         pw->b22 &= 252;
     }
     if (go) {
-        if ((act = func_0018B070(q)) != -1) {
-            q->w240 = act;
-            func_0016ABF0(q);
+        if ((act = actions_idle(q)) != -1) {
+            q->new_action = act;
+            action_start(q);
         }
     }
-    func_00185FB0(q);
+    fighter_effects_frame(q);
     return;
 }

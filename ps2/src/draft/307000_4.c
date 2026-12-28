@@ -3,37 +3,37 @@
 
 #include "game/types.h"
 
-extern s8 *D_01D11DB8;
+extern s8 *g_full_picture;
 extern s8 D_01D11D50[];
-extern volatile u16 D_01D11DB0;
+extern volatile u16 g_full_picture_tiles;
 
-extern void func_00101150(s32, s32);
-extern void func_001014C8(void *, s16, s32, s32, s32, s32, s32, s32);
-extern void func_001017F0(void *, void *);
-extern void func_0010CEE0(s32);
-extern void func_00307390(s32, s32);
-extern void func_00307610(void);
-extern void func_00307630(void);
-extern void func_003076D0(void);
+extern void sceGsSyncPath(s32, s32);
+extern void sceGsSetDefLoadImage(void *, s16, s32, s32, s32, s32, s32, s32);
+extern void sceGsExecLoadImage(void *, void *);
+extern void ps2_FlushCache(s32);
+extern void full_picture_tile_draw(s32, s32);
+extern void full_picture_begin(void);
+extern void full_picture_send(void);
+extern void full_picture_draw(void);
 
 /* 0x3076D0 */
-void func_003076D0(void) {
+void full_picture_draw(void) {
     u32 j, i;
-    func_00307610();
+    full_picture_begin();
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 5; j++) {
-            func_001014C8(D_01D11D50, D_01D11DB0 * 512 + 0x3480, 4, 0, 0, 0, 0x80, 0x80);
-            func_0010CEE0(0);
-            func_001017F0(D_01D11D50, D_01D11DB8 + ((j + i * 5) << 16));
-            func_00101150(0, 0);
-            func_00307390(j, i);
-            D_01D11DB0++;
-            if (D_01D11DB0 == 2) {
-                func_00307630();
-                D_01D11DB0 = 0;
+            sceGsSetDefLoadImage(D_01D11D50, g_full_picture_tiles * 512 + 0x3480, 4, 0, 0, 0, 0x80, 0x80);
+            ps2_FlushCache(0);
+            sceGsExecLoadImage(D_01D11D50, g_full_picture + ((j + i * 5) << 16));
+            sceGsSyncPath(0, 0);
+            full_picture_tile_draw(j, i);
+            g_full_picture_tiles++;
+            if (g_full_picture_tiles == 2) {
+                full_picture_send();
+                g_full_picture_tiles = 0;
             }
         }
     }
-    func_00307630();
-    D_01D11DB0 = 0;
+    full_picture_send();
+    g_full_picture_tiles = 0;
 }

@@ -3,98 +3,98 @@
 
 #include "game/types.h"
 
-extern s32 D_01DE4378;
-extern s8 *D_003D40A0;
-extern s8 *D_01DDEAB8;
-extern s8 *D_01DDEAD0;
+extern s32 g_network_cursor;
+extern s8 *g_network_socket;
+extern s8 *g_lobby_socket;
+extern s8 *g_lobby_server;
 extern s8 D_003D4200[];
 extern s8 D_01DDFE80;
 extern s8 D_01DE00E0[];
 
-extern s32 func_0014E3F0(s32, s32);
-extern s32 func_0020F2A8(s8 *);
-extern u16 func_001A3420(u8, s32, s32);
-extern void func_00156350(s32, s32);
-extern void func_003464B0();
-extern void func_003466F0(void);
-extern void func_003467A0();
-extern void func_003468F0(void);
-extern void func_00346970(void);
-extern void func_003469C0();
-extern void func_00346A30();
-extern void func_00346A70(void);
-extern void func_00346B20();
-extern void func_00346B70(void);
-extern void func_00347010();
-extern void func_00347280();
+extern s32 sound_play(s32, s32);
+extern s32 lobby_socket_state(s8 *);
+extern u16 pads_pressed(u8, s32, s32);
+extern void task_set_with_next(s32, s32);
+extern void network_sockets_close();
+extern void network_lost_button(void);
+extern void network_lost_close_lobby();
+extern void network_server_closed_button(void);
+extern void network_line_cut_button(void);
+extern void network_retry_ask_connected();
+extern void network_retry_ask_again();
+extern void network_retry_choice(void);
+extern void network_quit_ask();
+extern void network_quit_choice(void);
+extern void lobby_disconnect_poll();
+extern void lobby_login_start();
 extern void task_set_next(s8 *);
 
 /* 0x3466F0 */
-void func_003466F0(void) {
-    if (func_001A3420(3U, 0, 0) & 0xFFFF & 0x2000) {
-        func_0014E3F0(0x126, 0);
-        if (func_0020F2A8(&D_01DDFE80) > 0) {
-            D_01DDEAB8 = &D_01DDFE80;
-            D_01DDEAD0 = D_003D4200;
-            D_003D40A0 = D_01DE00E0;
-            func_00156350((s32)func_00347010, (s32)func_003467A0);
+void network_lost_button(void) {
+    if (pads_pressed(3U, 0, 0) & 0xFFFF & 0x2000) {
+        sound_play(0x126, 0);
+        if (lobby_socket_state(&D_01DDFE80) > 0) {
+            g_lobby_socket = &D_01DDFE80;
+            g_lobby_server = D_003D4200;
+            g_network_socket = D_01DE00E0;
+            task_set_with_next((s32)lobby_disconnect_poll, (s32)network_lost_close_lobby);
             return;
         }
-        task_set_next((s8 *)func_003467A0);
+        task_set_next((s8 *)network_lost_close_lobby);
     }
 }
 
 /* 0x3468F0 */
-void func_003468F0(void) {
-    if (func_001A3420(3U, 0, 0) & 0xFFFF & 0x2000) {
-        task_set_next((s8 *)func_003469C0);
+void network_server_closed_button(void) {
+    if (pads_pressed(3U, 0, 0) & 0xFFFF & 0x2000) {
+        task_set_next((s8 *)network_retry_ask_connected);
     }
 }
 
 /* 0x346970 */
-void func_00346970(void) {
-    if (func_001A3420(3U, 0, 0) & 0xFFFF & 0x2000) {
-        func_0014E3F0(0x126, 0);
-        task_set_next((s8 *)func_003464B0);
+void network_line_cut_button(void) {
+    if (pads_pressed(3U, 0, 0) & 0xFFFF & 0x2000) {
+        sound_play(0x126, 0);
+        task_set_next((s8 *)network_sockets_close);
     }
 }
 
 /* 0x346A70 */
-void func_00346A70(void) {
+void network_retry_choice(void) {
     s32 temp_s0;
 
-    temp_s0 = func_001A3420(3U, 0, 0) & 0xFFFF;
+    temp_s0 = pads_pressed(3U, 0, 0) & 0xFFFF;
     if (temp_s0 & 0xA0) {
-        func_0014E3F0(0x125, 0);
-        D_01DE4378 = !D_01DE4378;
+        sound_play(0x125, 0);
+        g_network_cursor = !g_network_cursor;
     }
     if (temp_s0 & 0x2000) {
-        if (D_01DE4378 == 0) {
-            func_0014E3F0(0x126, 0);
-            task_set_next((s8 *)func_00347280);
+        if (g_network_cursor == 0) {
+            sound_play(0x126, 0);
+            task_set_next((s8 *)lobby_login_start);
         } else {
-            func_0014E3F0(0x13E, 0);
-            task_set_next((s8 *)func_00346B20);
+            sound_play(0x13E, 0);
+            task_set_next((s8 *)network_quit_ask);
         }
     }
 }
 
 /* 0x346B70 */
-void func_00346B70(void) {
+void network_quit_choice(void) {
     s32 temp_s0;
 
-    temp_s0 = func_001A3420(3U, 0, 0) & 0xFFFF;
+    temp_s0 = pads_pressed(3U, 0, 0) & 0xFFFF;
     if (temp_s0 & 0xA0) {
-        func_0014E3F0(0x125, 0);
-        D_01DE4378 = !D_01DE4378;
+        sound_play(0x125, 0);
+        g_network_cursor = !g_network_cursor;
     }
     if (temp_s0 & 0x2000) {
-        if (D_01DE4378 == 0) {
-            func_0014E3F0(0x126, 0);
-            task_set_next((s8 *)func_003464B0);
+        if (g_network_cursor == 0) {
+            sound_play(0x126, 0);
+            task_set_next((s8 *)network_sockets_close);
         } else {
-            func_0014E3F0(0x13E, 0);
-            task_set_next((s8 *)func_00346A30);
+            sound_play(0x13E, 0);
+            task_set_next((s8 *)network_retry_ask_again);
         }
     }
 }

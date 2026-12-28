@@ -21,32 +21,32 @@ typedef struct {
     V_31B310 v[4];
 } P_31BDA0;
 
-extern f32 D_009BD9C0;
-extern s32 *D_01DC0370;
-extern s32 D_009BE688;
+extern f32 g_fade_level;
+extern s32 *g_packet_at;
+extern s32 g_dma_gif;
 extern s32 D_700000C0[];
 extern s32 D_700000D0[];
 extern s32 D_70000190[];
 extern s8 *D_01DA4790;
 extern s8 D_70000060[];
-extern u8 D_009BD9C8;
-extern volatile u8 D_009CB280;
+extern u8 g_fade_flags;
+extern volatile u8 g_options_display;
 
-extern s32 func_00312C20(s32);
-extern void func_00101150(s32, s32);
-extern void func_001014C8(void *, s16, s32, s32, s32, s32, s16, s16);
-extern void func_001017F0(void *, void *);
-extern void func_00102810(s32, void *);
-extern void func_0010CEE0(s32);
-extern void func_003034B0(f32 *, f32 *, f32 *);
-extern void func_0031BDA0(P_31BDA0 *);
+extern s32 size_power_of_two(s32);
+extern void sceGsSyncPath(s32, s32);
+extern void sceGsSetDefLoadImage(void *, s16, s32, s32, s32, s32, s16, s16);
+extern void sceGsExecLoadImage(void *, void *);
+extern void sceDmaSend(s32, void *);
+extern void ps2_FlushCache(s32);
+extern void stage_quad_place(f32 *, f32 *, f32 *);
+extern void stage_quad_draw_8bit(P_31BDA0 *);
 
 static int double_seen_31BDA0(double x) {
     return x < 0;
 }
 
 /* 0x31BDA0 */
-void func_0031BDA0(P_31BDA0 *p) {
+void stage_quad_draw_8bit(P_31BDA0 *p) {
     s32 c;
     s32 r;
     s32 v0;
@@ -79,10 +79,10 @@ void func_0031BDA0(P_31BDA0 *p) {
     r = (s32)(r + 1) >> 1;
     g = (s32)(g + 1) >> 1;
     b = (s32)(b + 1) >> 1;
-    if (D_009BD9C8 & 2) {
-        r = g = b = (s32)((1.0 - D_009BD9C0) * 128.0);
+    if (g_fade_flags & 2) {
+        r = g = b = (s32)((1.0 - g_fade_level) * 128.0);
     }
-    func_003034B0(&fa, &fb, &fc);
+    stage_quad_place(&fa, &fb, &fc);
     if (fc < 0.999f) {
         x0 = (v[0].x - 0.1) * 16.0;
         x1 = (v[3].x + 0.1) * 16.0;
@@ -99,65 +99,65 @@ void func_0031BDA0(P_31BDA0 *p) {
     v0 = v[0].v * w;
     v1 = v[3].v * w;
     if (px != D_01DA4790) {
-        func_001014C8(D_70000060, 0x3480, 4, 0, 0, 0, w, w);
-        func_0010CEE0(0);
-        func_001017F0(D_70000060, px);
-        func_00101150(0, 0);
+        sceGsSetDefLoadImage(D_70000060, 0x3480, 4, 0, 0, 0, w, w);
+        ps2_FlushCache(0);
+        sceGsExecLoadImage(D_70000060, px);
+        sceGsSyncPath(0, 0);
         D_01DA4790 = px;
     }
-    D_01DC0370 = D_700000D0;
-    ((u64 *)D_01DC0370)[0] = (u64)4 | (u64)0x10000000 << 32;
-    ((u64 *)D_01DC0370)[1] = 0xE;
-    ((u64 *)D_01DC0370)[2] = 0;
-    ((u64 *)D_01DC0370)[3] = 0x3F;
-    D_01DC0370 += 8;
-    ((u64 *)D_01DC0370)[0] = (u64)0x3480 | (u64)4 << 14 | (u64)0 << 20 | (u64)func_00312C20(w) << 26 |
-                             (u64)func_00312C20(w) << 30 | (u64)1 << 34 | (u64)0 << 35 | (u64)0 << 37 | (u64)0 << 51 |
+    g_packet_at = D_700000D0;
+    ((u64 *)g_packet_at)[0] = (u64)4 | (u64)0x10000000 << 32;
+    ((u64 *)g_packet_at)[1] = 0xE;
+    ((u64 *)g_packet_at)[2] = 0;
+    ((u64 *)g_packet_at)[3] = 0x3F;
+    g_packet_at += 8;
+    ((u64 *)g_packet_at)[0] = (u64)0x3480 | (u64)4 << 14 | (u64)0 << 20 | (u64)size_power_of_two(w) << 26 |
+                             (u64)size_power_of_two(w) << 30 | (u64)1 << 34 | (u64)0 << 35 | (u64)0 << 37 | (u64)0 << 51 |
                              (u64)0 << 55 | (u64)0 << 56 | (u64)1 << 61;
-    ((u64 *)D_01DC0370)[1] = 6;
-    ((u64 *)D_01DC0370)[2] = 0;
-    ((u64 *)D_01DC0370)[3] = 0x14;
-    ((u64 *)D_01DC0370)[4] = 5;
-    ((u64 *)D_01DC0370)[5] = 8;
-    ((u64 *)D_01DC0370)[6] = (u64)0x8001 | (u64)0x60AB4000 << 32;
-    ((u64 *)D_01DC0370)[7] = 0x513513;
-    D_01DC0370 += 16;
-    D_01DC0370[0] = u0 * 16;
-    D_01DC0370[1] = v0 * 16;
-    D_01DC0370[2] = 0;
-    D_01DC0370[3] = 0;
-    D_01DC0370 += 4;
-    D_01DC0370[0] = r;
-    D_01DC0370[1] = g;
-    D_01DC0370[2] = b;
-    D_01DC0370[3] = a;
-    D_01DC0370 += 4;
-    D_01DC0370[0] = x0 + 0x8000;
-    D_01DC0370[1] = D_009CB280 ? (((s32)((u32)y0 + 0x8000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y0 + 0x8000;
-    D_01DC0370[2] = -0x57CD;
-    D_01DC0370[3] = 0;
-    D_01DC0370 += 4;
-    D_01DC0370[0] = u1 * 16;
-    D_01DC0370[1] = v1 * 16;
-    D_01DC0370[2] = 0;
-    D_01DC0370[3] = 0;
-    D_01DC0370 += 4;
-    D_01DC0370[0] = r;
-    D_01DC0370[1] = g;
-    D_01DC0370[2] = b;
-    D_01DC0370[3] = a;
-    D_01DC0370 += 4;
-    D_01DC0370[0] = x1 + 0x8000;
-    D_01DC0370[1] = D_009CB280 ? (((s32)((u32)y1 + 0x8000) - 0x8000) * 448 / 480 + 0x8000) : y1 + 0x8000;
-    D_01DC0370[2] = -0x57CD;
-    D_01DC0370[3] = 0;
-    D_01DC0370 += 4;
+    ((u64 *)g_packet_at)[1] = 6;
+    ((u64 *)g_packet_at)[2] = 0;
+    ((u64 *)g_packet_at)[3] = 0x14;
+    ((u64 *)g_packet_at)[4] = 5;
+    ((u64 *)g_packet_at)[5] = 8;
+    ((u64 *)g_packet_at)[6] = (u64)0x8001 | (u64)0x60AB4000 << 32;
+    ((u64 *)g_packet_at)[7] = 0x513513;
+    g_packet_at += 16;
+    g_packet_at[0] = u0 * 16;
+    g_packet_at[1] = v0 * 16;
+    g_packet_at[2] = 0;
+    g_packet_at[3] = 0;
+    g_packet_at += 4;
+    g_packet_at[0] = r;
+    g_packet_at[1] = g;
+    g_packet_at[2] = b;
+    g_packet_at[3] = a;
+    g_packet_at += 4;
+    g_packet_at[0] = x0 + 0x8000;
+    g_packet_at[1] = g_options_display ? (((s32)((u32)y0 + 0x8000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y0 + 0x8000;
+    g_packet_at[2] = -0x57CD;
+    g_packet_at[3] = 0;
+    g_packet_at += 4;
+    g_packet_at[0] = u1 * 16;
+    g_packet_at[1] = v1 * 16;
+    g_packet_at[2] = 0;
+    g_packet_at[3] = 0;
+    g_packet_at += 4;
+    g_packet_at[0] = r;
+    g_packet_at[1] = g;
+    g_packet_at[2] = b;
+    g_packet_at[3] = a;
+    g_packet_at += 4;
+    g_packet_at[0] = x1 + 0x8000;
+    g_packet_at[1] = g_options_display ? (((s32)((u32)y1 + 0x8000) - 0x8000) * 448 / 480 + 0x8000) : y1 + 0x8000;
+    g_packet_at[2] = -0x57CD;
+    g_packet_at[3] = 0;
+    g_packet_at += 4;
     *(s128_1A0F90 *)D_700000C0 = 0;
     D_700000C0[0] = 0x1000000C;
     *(s128_1A0F90 *)D_70000190 = 0;
     D_70000190[0] = 0x70000000;
-    func_0010CEE0(0);
-    func_00102810(D_009BE688, D_700000C0);
+    ps2_FlushCache(0);
+    sceDmaSend(g_dma_gif, D_700000C0);
     while (*(volatile s32 *)0x1000A000 & 0x100)
         ;
 }

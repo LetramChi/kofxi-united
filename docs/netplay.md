@@ -1,0 +1,292 @@
+# Rollback netplay in a native port, step by step
+
+How the netplay of KOF XI United is made, written so that the same way can be taken to another game. Each part says first what is true of any
+port, and then *Here*, what was done in this one and where it is. What is not done yet is at the end, and is kept up to date.
+
+## 0. Is the game ready for it?
+
+Rollback asks for four things. Without one of them the network's code is wasted work, so they come first and in this order.
+
+| | What is asked | How it is proved |
+|---|---|---|
+| 1 | **The same buttons give the same fight** | two runs with the same seed and the same buttons: a sum of each frame, the two files compared |
+| 2 | **A frame can be kept and gone back to** | go back N frames after *every* frame, play them with wrong buttons, go back again, play them with the right ones, and compare all the memory |
+| 3 | **It is fast**: to keep one, to go back 7 and to play 7 without a picture fit in 16.7 ms with room for the next one | measured in the slowest PC there will be |
+| 4 | **Going back is neither seen nor heard**: no picture, no sound cut or repeated | the sound of a run with rollback is the sound of one without |
+
+Test 2 is worth more than any match between two PCs: it finds in a minute what two players would see as "it desyncs sometimes".
+
+*Here:* 1 `--same FILE`; 2 and 3 `--rollback N`, `--ends`, `--again N` (`arcade/port/src/same.c`), and `kofxi-dev.exe --rollback-test` for a player's
+PC (`trial.c`); 4 `sound_frame(0, 0)`.
+
+## 1. The same fight
+
+What makes two PCs differ, from what is most usual to what is least:
+
+- **The random numbers** seeded with the PC's clock. One seed, sent by the host, and set again in the frame the match starts in.
+- **A clock** the game reads (of the PC, of the board). It has to count frames.
+- **The player's options and saves**: difficulty, damage, unlocked characters, records. See 4.
+- **Variables without a value**: what the stack or the padding of a struct had. `-ftrivial-auto-var-init=zero`; structs that are copied whole, cleared before.
+- **Floating point**: the same compiler flags for all (`-msse2 -mfpmath=sse`, no `-ffast-math`), and the rounding mode set by the program after opening the
+  graphics card, whose driver may change it.
+- **Loading**: how many frames a file takes. In a match it takes always the same, or everybody waits for it.
+- **What the game does by itself with what is drawn**: frames skipped, a texture that is not there yet.
+- **The sound**, when the game asks "has that voice ended?". The answer comes from the count of frames, not from the PC's card.
+
+## 2. Keeping a frame and going back
+
+Two ways:
+
+- *Save the variables of the fight, one by one.* Small, and each one forgotten is a desync.
+- *Save all the memory*, and make it cheap. Nothing is forgotten. **This is the one to take** when the game's memory can be put in a few known blocks.
+
+To make it cheap, one copy of everything as it was in the last frame, and for each frame only what the pages it changed had before. To go back, those
+are put again from the last to the first.
+
+What has to go back, and is easy to forget: the memory the game asks for (its heap) and who has each piece; the battery memory or coins of the board; the
+port's own variables that the fight changes (the score of a set!); the seed and the clock; the textures that the game rewrites; the voices that are sounding.
+What must **not** go back: the window, the controls, the files, the network, the statistics.
+
+*Here:* `arcade/port/src/back.c`.
+
+- 12 MB in all; a frame changes some 40 pages of 4 KB. 0.2 ms to keep one, 0.5 to go back 7, with the list of written pages that Windows gives for memory asked with
+  `MEM_WRITE_WATCH` (`GetWriteWatch`); without the list, comparing all, 0.9 and 1.1.
+- Textures: what they had is taken in the two places of the program that write them (`ninja.c`). Sounds: shared and counted, never copied (`sound.c`).
+- `back_quiet` is "this frame is played again": no picture, no sound, no wait, nothing written to disk.
+- **When it cannot be kept**: while files are read or the fight is being built, there is work half done that no copy can take. Then nothing is kept
+  and nothing is guessed (see 5).
+- The last frame of a fight may be a wrong guess, and the frames after it cannot be kept. The ones before stay good for 12 frames more.
+
+## 3. The network's library
+
+[GekkoNet](https://github.com/HeatXD/GekkoNet) (BSD-2). It does not touch the game nor the network: it says what to do in each frame, and asks for a way to
+send and to receive. `port/gekkonet/` is its copy, with its `zpp_bits` (MIT), compiled without asio.
+
+Three events come out of `gekko_update_session`, and the order is the program:
+
+    Load f       go back to the state after frame f
+    Advance f    play frame f with these buttons (rolling_back: without picture nor sound)
+    Save f       this is the state after frame f: give a checksum
+
+What its documents do not say, or say in passing, and cost time:
+
+1. **`SetDelay` loses inputs when the delay goes up in the middle of a match**: it repeats the last one as many times as the *new* delay, not as many as the
+   difference. Fixed in our copy (`src/input.cpp`); upstream still had it on 24 December 2026.
+2. **Each poll forgets the events of the one before.** `gekko_session_events` has to be read after *every* `gekko_update_session` and *every*
+   `gekko_network_poll`. If not, "the other one has gone" is lost and the game waits for ever.
+3. The first `Save` is of frame -1, before any is played.
+4. `state_size` can be 4 bytes: the game keeps its own frames, and GekkoNet only has the number and the checksum.
+5. `gekko_set_input_prediction_window(session, 0)` in the middle of a match is lockstep: nothing is guessed. The one given at the start must be more than 0.
+6. `gekko_frames_ahead` counts the delay: both sides must have the same one.
+7. In Windows, link it as a library (`.a`) at the end. Joined with other objects by `ld -r`, the parts of C++ that are repeated in each file are lost.
+   And the same `g++` as the linker's (`-win32` or `-posix`), not one of each.
+
+## 4. Both start the same
+
+No save is downloaded, neither from the host nor from a server. A file would have to be hosted, checked, and guarded from who changes it. Instead:
+
+1. **The greeting.** Who joins says hello; who waits answers with the terms, that come back: so the ping is measured (the median of 8 or more). They compare the
+   version of the program, and stop there with a clear text if it is another.
+2. **The terms**, all from the host: seed, delay, stage, time to choose, language, and whether *both* have the optional content.
+3. **Standard options.** Those that change the fight go to their factory values in both, and the player's come back at the end. The battery memory, empty.
+4. **The player's files are neither read nor written** while there is a match. Not even records.
+5. The game goes straight to the character select, the seed is set there, and that is frame 0.
+
+*Here:* `net_meet` and `net_begins` (`net.c`), `event_opens` (`event.c`), `board_alone` (`board.c`), and `net_on()` in `options_save` and in `block`, the only
+two places that write the player's files.
+
+| Kind of packet | From | What |
+|---|---|---|
+| `H` | who joins | hello, my version (each 100 ms, until answered) |
+| `W` / `R` | host / who joins | the terms with the hour, and the same back: the ping |
+| `S` / `A` | host / who joins | these are the last ones / agreed |
+| `G` | both | GekkoNet's |
+| `B` | who ends | goodbye, and why. Five times, for some may be lost |
+
+Each packet begins with two letters of the program, so that anything else that arrives to the port is thrown away. After the greeting only the address of who
+answered is heard.
+
+### Before it: the room and the menu
+
+Two players have to find each other, and that is another problem, with its own code. It knows nothing of the game nor of the rollback, so it goes to another port as it is.
+
+- **A room is a code** of six letters, without those that are taken for one another (0 and O, 1 and I). In one network who joins asks every PC of it, and the rooms answer: the
+  code is enough, nobody writes an address, and the rooms there are can be listed. By internet the same code is asked to a server (below).
+- One ask to 255.255.255.255 is not enough: Windows sends it by one card only, and it may be a virtual one. One for each network the PC is in.
+- When they find each other both see who the other is, the set and the connection, and three seconds later it starts: who waits says when. If the word is lost, the other starts too.
+- The room does not close its port: the match goes on with the same one. By internet a router lets in only what comes to a port that has already asked, and another port is to start again.
+- The menu looks like the game's own: the game goes on drawing what is behind, and the buttons and the texts are drawn over it at the size of the window.
+
+*Here:* `port/src/room.c` (the room), `ps2/port/src/netplay.c` (the pages: NETPLAY, YOUR ROOM, ENTER CODE, RIVAL FOUND, YOUR NAME), and `greet` in `arcade/port/src/main.c`.
+
+### By internet
+
+Two PCs at home cannot call each other: each router lets in only answers. What is done, with one code for both cases:
+
+1. **How am I seen from outside?** From the *same* UDP port that will be played with, a STUN question to two servers (Cloudflare's and Google's, free, no account). The answer is the address and the port
+   the router has given. If the two answers have different ports, the router is of the strict ones.
+2. **The code server** ([server/kofxi-match](../server/kofxi-match/README.md): how it is put on Cloudflare, what is said to it, what it holds). The host gives its addresses (in its network, from outside, and the new
+   ones of IPv6) and gets a code; who joins gives his with the code, and each one gets the other's. HTTPS, in a thread: the menu never waits for it.
+3. **Both call at once**, to every address of the other, each 150 ms. The first ones die in the other's router; but each one opens its own router for the answer, and one of the next goes in. The first that is
+   answered is the one taken: at home, the one of the network.
+4. **It is closed to others.** Each one makes a key for that match (X25519) and sends its open half signed with the code. From there on each packet is closed (XChaCha20 and Poly1305, 24 bytes more), with a
+   number that cannot come twice. A packet that opens is of the other player: if it comes from another address, his router has changed it, and it is followed.
+5. The same port, with its key, goes to the match.
+
+What is easy to do wrong:
+
+- To close the port between the room and the match, or to ask STUN from another one.
+- To believe who answers. The code is only said in the same network: a room that answered with its code to anybody would give it away.
+- **To send a struct as it is between two programs.** The two versions here are compiled with other options, and a `double` moved: 116 bytes in one, 120 in the other, and they did not hear each other. `packed`, and the
+  size checked.
+- To wait for the network in the frame of the menu. Names, HTTPS and STUN: asked, and looked at in the next frames.
+- Without internet the room still works at home: a code of its own, and the page says ONLY THIS NETWORK.
+- `localhost` tests say nothing of this. See 8, "Two homes".
+
+When it cannot be: with a strict router (many mobile networks, some companies) the port seen by STUN is not the one used for the other player. Tried: with one strict and the other an ordinary one, or both
+strict, there is no way in, and after 25 s it says THE TWO NETWORKS DO NOT LET YOU CONNECT. The log says how each PC is seen and by where they met, without addresses (`room_note`). IPv6 (written, not tried yet), a port opened by itself in the router, and a relay are the ways out.
+
+*Here:* `port/src/line.c` (the port, the addresses and the keys, over `port/monocypher`), `meet.c` (STUN and the code server), `room.c` (the room, that joins it all), `link_take` in `arcade/port/src/link.c`. For another
+game: those three files and Monocypher as they are, and in `room.c` its `VERSION`, that begins with the game's name.
+
+## 5. Two ways of playing in one match
+
+| | In a fight | Out of it: select, loading, winner, rematch |
+|---|---|---|
+| The other's buttons | guessed; go back if it was not so | waited for |
+| Delay | short, from the ping | long enough for the buttons to be there in time |
+| A frame can be kept | yes | no |
+
+This is what lets a game with loading screens and work in pieces have rollback without rewriting it. In each new frame:
+
+    can  = this frame could be kept
+    steady = can ? steady + 1 : 0
+    delay  = steady > 10 ? the fight's : the calm one
+    window = can ? min(7, frames there are to go back to) : 0
+
+- The fight's delay: ping up to 45 ms, 0; up to 100, 1; up to 160, 2; more, 3.
+- The calm one: `(ping / 2 + how much the ping varies / 2 + 8) / 16.7 + 2`, 12 at most. **With the short one, a ping of 90 ms made the select go at 50 frames
+  per second; with this, 60**, and nobody feels 5 frames in a menu.
+- As nothing is guessed out of the fights, what is chosen there (rematch, exit) is sure at once, in both and in the same frame.
+
+## 6. The frame
+
+The order matters for the delay that is felt:
+
+    1  play the frame, show it, wait for its time
+    2  keep it (Save)
+    3  read the controls               <- as late as it can be
+    4  gekko_add_local_input, gekko_update_session
+    5  what it says: Load, then Advance + Save for each one played again, then Advance: the new one
+    6  if it says nothing, the other one is late: poll, rest 1 ms, and back to 3, with the window alive
+
+In a port the game often has its own loop and cannot be called "a frame at a time". It is not needed: `net_frame()` is called where the game waits for the next
+frame. It returns when there is a frame to play, with the buttons ready and `back_quiet` saying how. Going back changes the memory under the game, that goes on
+from the same place of its loop.
+
+**The pace.** Two PCs never go exactly at the same speed. The one that is ahead goes up to 3 % slower, from 0.15 frames on (`net_pace`, times the length of a frame).
+Never skip a frame nor stop one: it is seen. Measured: both stay within 0.6 frames.
+
+## 7. When something goes wrong
+
+- **Desync.** GekkoNet compares the checksums of frames that cannot change any more. The sum has the fight, the seed and the clock, and **no addresses**: they are others in each
+  PC. When they differ the match ends and both are told, with the frame. To go on would be two different fights.
+- **The other one leaves**: `B`, at once. **It falls**: after 12 seconds without a packet.
+- **The window is closed**: the program says goodbye on its way out (`atexit`), or the other one waits those 12 seconds.
+- While a match is on, what works in the background (making pictures, looking for updates) stops, and the keys that save, load or open a menu do nothing.
+- Before the match the game's window has to stay alive: here the intro goes on while the other player comes, and then both boards start again.
+- A length or a number that comes from the network is checked before it is used.
+
+### Replays
+
+A match online is a function of the same few things as one offline: how the fight begins, and the buttons of each frame. So each PC writes its own, a few KB,
+and it can be seen without network and by the other version of the program.
+
+- **What is guessed is written too**, by frame, and written again when it is played again. So are the frame's sum and who has been beaten.
+- The file is made in the first frame with nothing guessed before it: out of the fight, where nothing is.
+- The end of a fight may be a guess. If the frame is played again and the fight goes on, there is no end.
+- At the end of the file, who played, the set, the number of the match and the score, with its own mark: older versions do not look at it.
+
+*Here:* `replay_online` (`replay.c`). Checked: the six replays of an FT3 of two PCs have the same buttons in both, and each is the same fight in the other PC, with other options.
+
+### Sets
+
+The set's score is of the game's state, and goes back with it: a win that was a guess is not counted twice. In `event_state`, with the rest of the event mode.
+
+*Here:* `options.set` (CASUAL, FT3, FT5, FT10), of the event mode, with network or without; online, the one of who waits.
+Between its matches the players choose REMATCH, ORDER, LEADER or CHARACTER SELECT, or EXIT. When it ends, only NEW SET, that goes to the character select with the score from 0, or EXIT.
+
+## 8. How it is tested, with one PC
+
+Two copies of the game, without a window, each with random buttons of its own, a bad network made by the program, and the sums of every frame compared at the end.
+Everything that can be found this way is found before asking a person to play.
+
+    kofxi --data data --no-window --net-host --net-port 7845 --net-random 7 --net-frames 24000 --net-bad 30 15 5 --net-sums a.txt
+    kofxi --data data --no-window --net-join 127.0.0.1:7845 --net-port 8845 (the same) --net-sums b.txt
+
+| Option | What for |
+|---|---|
+| `--net-bad LATE UNEVEN LOST` | each packet LATE ms later, up to UNEVEN more, and LOST of each hundred lost. In both copies: the ping is twice that |
+| `--net-random N` | random buttons, others on each side; and the clock of the fights fast, so that they end |
+| `--net-fast N` | N times faster (the network is then N times worse) |
+| `--net-delay N`, `--net-window N` | fixed |
+| `--net-set N`, `--net-name NAME` | the set (0 to 3) and the player's name |
+| `--net-room host`, `--net-room CODE` | the room instead of an address: by the network or by internet, as in the menu |
+| `--net-fault FRAME` | changes the seed on one side: **the desync has to be found**. A test that never fails proves nothing |
+
+**Two homes**, in one Linux PC: `tools/nettest/up.sh cone cone` makes two routers and two PCs behind them, with the same addresses at home, as is usual; the real code server runs beside them with `wrangler dev`, and a
+STUN server of thirty lines. It says how at its beginning.
+
+What has to pass, and what came out on 27 December 2026:
+
+| Test | Result |
+|---|---|
+| Perfect network, 1,500 frames | 0 different |
+| 45 ms, 3 % lost, 24,000 frames | 0 different; 3,009 times back, 4.4 frames each |
+| 90 ms, 5 % lost, 7,000 frames | 0 different; the fight always at 60, without waits |
+| 150 ms, 10 % lost, 9,000 frames | 0 different; 7 frames back at most |
+| 72,000 frames, 9 fights with their rematches | 0 different |
+| Another ini, another language and broken saves on one side; PS2 characters | 0 different in 30,000 frames; the saves of both as they were |
+| Desync on purpose in frame 2,500 | found, both told: frame 2,500 |
+| Two homes, by code, 3,000 frames | in; 0 different |
+| The same home by code, with internet and without it | in; 0 different |
+| One router strict, or both | not in, and it says so |
+| A code that is not there; no internet | it says so, in 3 and in 6 seconds |
+| One copy killed | the other says so after 12 s |
+| Nobody touches anything until EXIT | both end in the same frame |
+| Without network, against the version before | the same, byte for byte, 20,000 frames |
+
+All of it on Linux and in one PC. Then, by the owner, two copies of Windows in one network: well. And by internet, by code, two real homes on 27 December 2026: met by IPv4, ordinary router, ping 120 to 134 ms with 1 ms of unevenness, delay 2; two fights at 59.9 frames per second, 1 frame late in 13,349, 2 frames back each time and 3 at most, no desync. Both logs seen: the two replays have the same frames and changes of buttons in the two PCs. Before it, with the other one as host and in PRACTICE while he waited, three fights of an FT3: 21,000 frames, 4 late, 4 frames back at most.
+
+## 9. The order for another game
+
+1. The same buttons, the same fight (1). Do not go on until it is so.
+2. Keep and go back (2), with its test after every frame and with faults made on purpose that it must find.
+3. Measure on the slowest PC, on Windows.
+4. Quiet frames: neither picture nor sound.
+5. GekkoNet between two copies in one PC, with a perfect network; then a bad one.
+6. The greeting, the standard options, the player's files untouched.
+7. The two delays, the pace, the goodbyes.
+8. Two PCs at home. Then by internet, with a code: "By internet", in 4, and the server's own README.
+9. The menu, the sets, the replays, the spectators.
+
+What can be taken as it is: `port/gekkonet/`, `link.c`, and most of `net.c`. What each game has to write: `back.c`'s list of what goes back, when a frame can be kept, the options that
+change the fight, how to go straight to the character select, and the checksum.
+
+## 10. Not done yet
+
+- By hand, in one network, there is also `kofxi-dev.exe --net-host` and `kofxi-dev.exe --net-join ADDRESS:7845` (test builds only).
+- A port opened by itself in the router (UPnP, NAT-PMP), for when one of the two is strict; IPv6 tried; spectators and the queue; the list of open rooms, and with it the players' addresses hidden (a relay).
+- Reconnection. The players' names in the fight. While one waits, PRACTICE.
+
+## Waiting for a rival
+
+YOUR ROOM has COPY CODE, PRACTICE and EXIT. PRACTICE leaves the room open: the main menu starts the training without HOW TO PLAY, `netplay_behind` goes on in each frame of the game, with a
+line at the bottom (the code, or who has come), and the match starts by itself. Going to ATOMISWAVE by hand closes the room (`netplay_forget`). The pages are drawn only when they change: the
+drawing of a whole page in each frame is what made them slow.
+
+## The names
+
+Up to 24 letters (ROOM_NAME), of those of a keyboard, as they are typed: "SDX | Letram Chi". The room's notes, the terms of the match (`TERMS.name`), the page between fights and the replays have
+room for all of it; what is too wide for its place is written smaller. A change of that size changes PROTO, for the two PCs have to have the same. The window gives letters (WM_CHAR), not keys,
+only while the name is being written.

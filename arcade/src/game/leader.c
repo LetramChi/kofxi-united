@@ -53,20 +53,20 @@ typedef struct {
 /* a player (504 bytes) */
 typedef struct {
     char unk0[5];
-    unsigned char b5;           /* 5: the members still standing */
-    char b6;                    /* 6: who plays it */
+    unsigned char members;      /* 5: the members still standing */
+    char won;                   /* 6: bit 0, it won */
     char unk7[3];
-    unsigned char b10;          /* 10: how the player plays (2: by hand) */
+    unsigned char played_by;    /* 10: 1 a human, 2 the CPU */
     char unk11[9];
-    unsigned short w20;         /* 20: the wins in a row */
+    unsigned short wins;        /* 20: the wins in a row */
     char unk22[18];
-    unsigned char b40[3];       /* 40: the order of the members */
+    unsigned char order[3];     /* 40: the order of the members */
     char unk43[33];
-    long l76;                   /* 76: the score */
+    long score_total;           /* 76: the score */
     char unk80[172];
     SLOT team[3];               /* 252 */
     char unk348[150];
-    char b498;                  /* 498: the special finishes */
+    char special_finishes;      /* 498: the special finishes */
     char unk499[5];
 } PLAYER;
 
@@ -100,61 +100,61 @@ typedef struct {
     unsigned char b34[3];       /* 34: its members' characters */
     unsigned char b37[3];       /* 37: the other side's */
 } RESULT;
-extern char g_8C2179A0;
-extern unsigned char g_8C27CAA4;
+extern char g_stage;
+extern unsigned char g_scene_ending;
 extern NJS_TEXLIST g_8C12F544;
 extern short g_8C12F550[][2];
 extern void *g_8C12F54C;
 extern CLIPDEF g_8C12F758[];
-extern PLAYER g_8C27CBA4[4];
-extern short g_8C27CB78[];   /* [0]: the time left */
-extern unsigned char g_8C27D394;
-extern unsigned char g_8C369E13;
-extern char g_8C27CA9D;
-extern unsigned char g_8C27CB5D;
-extern void *g_8C35B158[32];
+extern PLAYER g_teams[4];
+extern short g_round_timer[];   /* [0]: the time left */
+extern unsigned char g_round_won_by;
+extern unsigned char g_setting_wins_limit;
+extern char g_stage_number;
+extern unsigned char g_sides_playing;
+extern void *g_loaded_files[32];
 
-TASK *f_8C079918(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
-void f_8C079A54(TASK *t);
-void f_8C079B32(void (*func)(TASK *t), TASK *t);
-void f_8C079B50(TASK *t);
-void f_8C079850(void);
-void f_8C07A118(void (*func)(TASK *t));
-void f_8C0950CC(long n);
-void f_8C095854(void);
-void f_8C095800(void);
-void f_8C0A0906(void);
-void f_8C0DB304(void);
-void f_8C0DB380(void);
-void f_8C0CDB98(TASK *t);
-void f_8C061084(long first, long last, float z0, float dz);
-void *f_8C0BD75E(char *name);
-void *f_8C0EBEEC(void *p);
-void f_8C0BEB70(void **pp);
-void f_8C0BEB96(void);
-short f_8C0BEBCA(char **p, long n);
-long f_8C091E82(void);
-void f_8C091F22(NJS_TEXLIST *tl);
-void f_8C060B48(void);
-void f_8C060BF8(void *a, long b, NJS_TEXLIST *tl, void *c, void *d, long e, long f);
-void f_8C0A9CB8(void);
-void f_8C0C9590(void);
-void f_8C0C99A0(long n);
-char f_8C0C9BE6(void);
-void f_8C060FF2(void);
-void f_8C06154C(long n, long a, long b);
-long f_8C06175A(long n, long a);
-unsigned char f_8C0A3614(long side);
-void f_8C09576C(unsigned char n);
-unsigned short f_8C07A47E(long pad, long kind);
-void f_8C0A1D8E(void);
-void f_8C060E54(void);
-void f_8C0C7488(void);
-void f_8C0C7570(void);
-void f_8C0A49EC(long side);
+TASK *task_start(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
+void task_end(TASK *t);
+void task_set(void (*func)(TASK *t), TASK *t);
+void task_rewind(TASK *t);
+void tasks_clear(void);
+void scene_set_next(void (*func)(TASK *t));
+void scene_number_set(long n);
+void players_give_records(void);
+void join_forbid(void);
+void sounds_cut_all(void);
+void screen_reset(void);
+void mode_reset(void);
+void scene_after_stage(TASK *t);
+void clip_sprites_depth(long first, long last, float z0, float dz);
+void *file_read(char *name);
+void *unpack_lz(void *p);
+void free_and_clear(void **pp);
+void file_list_clear(void);
+short file_list_load(char **p, long n);
+long textures_are_loaded(void);
+void texture_queue_add(NJS_TEXLIST *tl);
+void movies_clear(void);
+void movie_add(void *a, long b, NJS_TEXLIST *tl, void *c, void *d, long e, long f);
+void file_slots_clear(void);
+void message_font_load(void);
+void messages_load(long n);
+char messages_are_loaded(void);
+void clips_reset(void);
+void clip_play(long n, long a, long b);
+long clip_is_over(long n, long a);
+unsigned char other_side(long side);
+void join_allow_side(unsigned char n);
+unsigned short pad_read(long pad, long kind);
+void music_fade_out(void);
+void movies_free(void);
+void fonts_free(void);
+void font_free(void);
+void wins_add(long side);
 void syMemSet(void *p, long c, long n);
 void njReleaseTexture(NJS_TEXLIST *tl);
-unsigned short f_8C07A52A(long pad, long kind);
+unsigned short pad_read_board(long pad, long kind);
 void njPrint(long loc, const char *fmt, ...);
 int sprintf(char *s, const char *fmt, ...);
 void njSetTextureInfo(NJS_TEXINFO *info, void *tex, long type, long w, long h);
@@ -165,18 +165,18 @@ void njSetTextureName(NJS_TEXNAME *name, void *addr, unsigned long index, unsign
 char g_8C12F530[] = "2005 08 07 18:11:24";
 
 /* the file's variables, in the order they have in RAM (8C368980-8C3695F8) */
-short g_8C368980[6];                    /* the first texture of each picture */
+short g_victory_first_texture[6];                    /* the first texture of each picture */
 unsigned char g_8C36898C[8];            /* nothing refers to it */
-RESULT g_8C368994;
+RESULT g_victory;
 NJS_TEXNAME g_8C3689BC[64];
-NJS_TEXINFO g_8C368CBC[64];
+NJS_TEXINFO g_victory_texture_infos[64];
 unsigned char g_8C3695BC[8];            /* nothing refers to it */
-GRID g_8C3695C4[3];
-unsigned char g_8C3695D0;
-short g_8C3695D2;
-unsigned char g_8C3695D4;
-unsigned char g_8C3695D5;               /* the director's step */
-void *g_8C3695D8[5];                    /* the five pictures */
+GRID g_victory_grids[3];
+unsigned char g_victory_kind;
+short g_victory_time;
+unsigned char g_victory_over;
+unsigned char g_victory_step;               /* the director's step */
+void *g_victory_files[5];                    /* the five pictures */
 unsigned char g_8C3695EC[8];            /* nothing refers to it */
 unsigned char g_8C3695F4;               /* what the menu asked for */
 
@@ -457,109 +457,109 @@ CLIPDEF g_8C12F758[PORT_ONLY(7 +) 237] = {
 
 char *g_8C130450[] = { "Win_Movie.Mdp", "vstable.bin" };
 
-void f_8C0D1BF8(TASK *t);
-void f_8C0D1CAC(TASK *t);
-void f_8C0D1EB4(TASK *t);
-void f_8C0D1EEC(TASK *t);
-void f_8C0D1F20(TASK *t);
-void f_8C0D277C(TASK *t);
+void victory_start_menu(TASK *t);
+void victory_start_kind1_menu(TASK *t);
+void victory_wait(TASK *t);
+void victory_end(TASK *t);
+void victory_director(TASK *t);
+void victory_play(TASK *t);
 #ifdef KOFXI_PORT
 int event_goes_on(void);
 #endif
-void f_8C0D2ADC(void);
-void f_8C0D2B24(long side);
-void f_8C0D2DFA(void);
-void f_8C0D2E94(TASK *t);
-void f_8C0D2EF4(TASK *t);
-void f_8C0D2F68(TASK *t);
-void f_8C0D2F8A(TASK *t);
-void f_8C0D3104(TASK *t);
+void victory_free(void);
+void victory_result(long side);
+void victory_results(void);
+void victory_debug_start(TASK *t);
+void victory_debug_wait(TASK *t);
+void victory_debug_end(TASK *t);
+void victory_debug_init(TASK *t);
+void victory_debug_menu(TASK *t);
 
-/* the four ways in: after the match (0 or 1 into g_8C3695D0), going on to the menu or to
+/* the four ways in: after the match (0 or 1 into g_victory_kind), going on to the menu or to
  * the next round */
-void f_8C0D1BF8(TASK *t)
+void victory_start_menu(TASK *t)
 {
-    f_8C0950CC(776);
-    f_8C095854();
-    f_8C0DB304();
-    f_8C079850();
-    f_8C0A0906();
-    g_8C3695D5 = 0;
-    g_8C3695D4 = 0;
-    g_8C3695D0 = 0;
-    g_8C3695D2 = 150;
-    f_8C079918(f_8C0D1F20, "LeaderDirector", 9, 4, 0)->work;
-    f_8C07A118(f_8C0D2E94);
-    f_8C079B32(f_8C0D1EB4, t);
+    scene_number_set(776);
+    players_give_records();
+    screen_reset();
+    tasks_clear();
+    sounds_cut_all();
+    g_victory_step = 0;
+    g_victory_over = 0;
+    g_victory_kind = 0;
+    g_victory_time = 150;
+    task_start(victory_director, "LeaderDirector", 9, 4, 0)->work;
+    scene_set_next(victory_debug_start);
+    task_set(victory_wait, t);
 }
 
-void f_8C0D1CAC(TASK *t)
+void victory_start_kind1_menu(TASK *t)
 {
-    f_8C0950CC(776);
-    f_8C095854();
-    f_8C0DB304();
-    f_8C079850();
-    f_8C0A0906();
-    g_8C3695D5 = 0;
-    g_8C3695D4 = 0;
-    g_8C3695D0 = 1;
-    g_8C3695D2 = 150;
-    f_8C079918(f_8C0D1F20, "LeaderDirector", 9, 4, 0)->work;
-    f_8C07A118(f_8C0D2E94);
-    f_8C079B32(f_8C0D1EB4, t);
+    scene_number_set(776);
+    players_give_records();
+    screen_reset();
+    tasks_clear();
+    sounds_cut_all();
+    g_victory_step = 0;
+    g_victory_over = 0;
+    g_victory_kind = 1;
+    g_victory_time = 150;
+    task_start(victory_director, "LeaderDirector", 9, 4, 0)->work;
+    scene_set_next(victory_debug_start);
+    task_set(victory_wait, t);
 }
 
-void f_8C0D1D60(TASK *t)
+void victory_start(TASK *t)
 {
-    f_8C0950CC(776);
-    f_8C095854();
-    f_8C0DB304();
-    f_8C079850();
-    f_8C0A0906();
-    g_8C3695D5 = 0;
-    g_8C3695D4 = 0;
-    g_8C3695D0 = 0;
-    g_8C3695D2 = 150;
-    f_8C079918(f_8C0D1F20, "LeaderDirector", 9, 4, 0)->work;
-    f_8C07A118(f_8C0CDB98);
-    f_8C079B32(f_8C0D1EB4, t);
+    scene_number_set(776);
+    players_give_records();
+    screen_reset();
+    tasks_clear();
+    sounds_cut_all();
+    g_victory_step = 0;
+    g_victory_over = 0;
+    g_victory_kind = 0;
+    g_victory_time = 150;
+    task_start(victory_director, "LeaderDirector", 9, 4, 0)->work;
+    scene_set_next(scene_after_stage);
+    task_set(victory_wait, t);
 }
 
-void f_8C0D1E14(TASK *t)
+void victory_start_kind1(TASK *t)
 {
-    f_8C0950CC(776);
-    f_8C095854();
-    f_8C0DB304();
-    g_8C3695D5 = 0;
-    g_8C3695D4 = 0;
-    g_8C3695D0 = 1;
-    g_8C3695D2 = 150;
-    f_8C079918(f_8C0D1F20, "LeaderDirector", 9, 4, 0)->work;
-    f_8C07A118(f_8C0CDB98);
-    f_8C079B32(f_8C0D1EB4, t);
+    scene_number_set(776);
+    players_give_records();
+    screen_reset();
+    g_victory_step = 0;
+    g_victory_over = 0;
+    g_victory_kind = 1;
+    g_victory_time = 150;
+    task_start(victory_director, "LeaderDirector", 9, 4, 0)->work;
+    scene_set_next(scene_after_stage);
+    task_set(victory_wait, t);
 }
 
 /* waits for the director to be done */
-void f_8C0D1EB4(TASK *t)
+void victory_wait(TASK *t)
 {
     long u0;
 
-    if (g_8C3695D4) {
-        f_8C095800();
-        f_8C079B32(f_8C0D1EEC, t);
+    if (g_victory_over) {
+        join_forbid();
+        task_set(victory_end, t);
     }
 }
 
-void f_8C0D1EEC(TASK *t)
+void victory_end(TASK *t)
 {
-    g_8C27CAA4 = 255;
-    f_8C0DB380();
-    f_8C0D2ADC();
-    f_8C079B50(t);
+    g_scene_ending = 255;
+    mode_reset();
+    victory_free();
+    task_rewind(t);
 }
 
 /* the director: loads the pictures and the movie, then plays it */
-void f_8C0D1F20(TASK *t)
+void victory_director(TASK *t)
 {
     char buf1[64];
     long k;
@@ -571,133 +571,134 @@ void f_8C0D1F20(TASK *t)
     char buf0[32];
 
     k = 5;
-    switch (g_8C3695D5) {
+    switch (g_victory_step) {
     case 0:
-        f_8C0D2DFA();
-        f_8C061084(1, 100, 0.0f, 0.5f);
-        g_8C3695D5++;
+        victory_results();
+        clip_sprites_depth(1, 100, 0.0f, 0.5f);
+        g_victory_step++;
     case 1:
-        p = f_8C0BD75E("win_000.lz");
-        g_8C3695D8[0] = f_8C0EBEEC(p);
-        f_8C0BEB70(&p);
-        sprintf(buf1, "win_b_%02d.Lz", g_8C2179A0);
-        p = f_8C0BD75E(buf1);
-        g_8C3695D8[1] = f_8C0EBEEC(p);
-        f_8C0BEB70(&p);
-        x = g_8C368994.b34[2];
+        p = file_read("win_000.lz");
+        g_victory_files[0] = unpack_lz(p);
+        free_and_clear(&p);
+        sprintf(buf1, "win_b_%02d.Lz", g_stage);
+        p = file_read(buf1);
+        g_victory_files[1] = unpack_lz(p);
+        free_and_clear(&p);
+        x = g_victory.b34[2];
         sprintf(buf0, "win_c_s_%02X.lz", x);
         PORT_ONLY(sprintf(buf0, "win_c_s_%02X.lz", port_won(2, x));)
-        p = f_8C0BD75E(buf0);
-        g_8C3695D8[2] = f_8C0EBEEC(p);
-        f_8C0BEB70(&p);
-        x = g_8C368994.b34[1];
+        p = file_read(buf0);
+        g_victory_files[2] = unpack_lz(p);
+        free_and_clear(&p);
+        x = g_victory.b34[1];
         sprintf(buf0, "win_c_m_%02X.lz", x);
         PORT_ONLY(sprintf(buf0, "win_c_m_%02X.lz", port_won(1, x));)
-        p = f_8C0BD75E(buf0);
-        g_8C3695D8[3] = f_8C0EBEEC(p);
-        f_8C0BEB70(&p);
-        x = g_8C368994.b34[0];
+        p = file_read(buf0);
+        g_victory_files[3] = unpack_lz(p);
+        free_and_clear(&p);
+        x = g_victory.b34[0];
         sprintf(buf0, "win_c_l_%02X.lz", x);
         PORT_ONLY(sprintf(buf0, "win_c_l_%02X.lz", port_won(0, x));)
-        p = f_8C0BD75E(buf0);
-        g_8C3695D8[4] = f_8C0EBEEC(p);
-        f_8C0BEB70(&p);
-        g_8C3695D5++;
+        p = file_read(buf0);
+        g_victory_files[4] = unpack_lz(p);
+        free_and_clear(&p);
+        g_victory_step++;
         break;
     case 2:
         for (i = 0; i < 5; i++) {
-            g_8C368980[i] = 0;
+            g_victory_first_texture[i] = 0;
         }
-        njSetTextureName(g_8C3689BC, g_8C3695D8[0], i + 256, 0x40800000);
-        g_8C368980[1] = g_8C368980[0] + 1;
-        tex = g_8C3695D8[1];
+        njSetTextureName(g_8C3689BC, g_victory_files[0], i + 256, 0x40800000);
+        g_victory_first_texture[1] = g_victory_first_texture[0] + 1;
+        tex = g_victory_files[1];
         for (i = 0; i < tex->b20 * tex->b21; i++) {
-            n = g_8C368980[1] + i;
-            njSetTextureInfo(&g_8C368CBC[n], (char *)tex + tex->l12 + tex->w16 * tex->w18 * i * 2,
+            n = g_victory_first_texture[1] + i;
+            njSetTextureInfo(&g_victory_texture_infos[n], (char *)tex + tex->l12 + tex->w16 * tex->w18 * i * 2,
                              256, tex->w16, tex->w18);
-            njSetTextureName(&g_8C3689BC[n], &g_8C368CBC[n], n + 16, 0x40800000);
+            njSetTextureName(&g_8C3689BC[n], &g_victory_texture_infos[n], n + 16, 0x40800000);
         }
-        g_8C368980[2] = g_8C368980[1] + tex->b20 * tex->b21;
-        tex = g_8C3695D8[2];
+        g_victory_first_texture[2] = g_victory_first_texture[1] + tex->b20 * tex->b21;
+        tex = g_victory_files[2];
         for (i = 0; i < tex->b20 * tex->b21; i++) {
-            n = g_8C368980[2] + i;
-            njSetTextureInfo(&g_8C368CBC[n], (char *)tex + tex->l12 + tex->w16 * tex->w18 * i * 2,
+            n = g_victory_first_texture[2] + i;
+            njSetTextureInfo(&g_victory_texture_infos[n], (char *)tex + tex->l12 + tex->w16 * tex->w18 * i * 2,
                              256, tex->w16, tex->w18);
-            njSetTextureName(&g_8C3689BC[n], &g_8C368CBC[n], n + 16, 0x40800000);
+            njSetTextureName(&g_8C3689BC[n], &g_victory_texture_infos[n], n + 16, 0x40800000);
         }
-        g_8C368980[3] = g_8C368980[2] + tex->b20 * tex->b21;
-        g_8C3695C4[0].w0 = tex->b20;
-        g_8C3695C4[0].w2 = tex->b21;
-        tex = g_8C3695D8[3];
+        g_victory_first_texture[3] = g_victory_first_texture[2] + tex->b20 * tex->b21;
+        g_victory_grids[0].w0 = tex->b20;
+        g_victory_grids[0].w2 = tex->b21;
+        tex = g_victory_files[3];
         for (i = 0; i < tex->b20 * tex->b21; i++) {
-            n = g_8C368980[3] + i;
-            njSetTextureInfo(&g_8C368CBC[n], (char *)tex + tex->l12 + tex->w16 * tex->w18 * i * 2,
+            n = g_victory_first_texture[3] + i;
+            njSetTextureInfo(&g_victory_texture_infos[n], (char *)tex + tex->l12 + tex->w16 * tex->w18 * i * 2,
                              256, tex->w16, tex->w18);
-            njSetTextureName(&g_8C3689BC[n], &g_8C368CBC[n], n + 16, 0x40800000);
+            njSetTextureName(&g_8C3689BC[n], &g_victory_texture_infos[n], n + 16, 0x40800000);
         }
-        g_8C368980[4] = g_8C368980[3] + tex->b20 * tex->b21;
-        g_8C3695C4[1].w0 = tex->b20;
-        g_8C3695C4[1].w2 = tex->b21;
-        tex = g_8C3695D8[4];
+        g_victory_first_texture[4] = g_victory_first_texture[3] + tex->b20 * tex->b21;
+        g_victory_grids[1].w0 = tex->b20;
+        g_victory_grids[1].w2 = tex->b21;
+        tex = g_victory_files[4];
         for (i = 0; i < tex->b20 * tex->b21; i++) {
-            n = g_8C368980[4] + i;
-            njSetTextureInfo(&g_8C368CBC[n], (char *)tex + tex->l12 + tex->w16 * tex->w18 * i * 2,
+            n = g_victory_first_texture[4] + i;
+            njSetTextureInfo(&g_victory_texture_infos[n], (char *)tex + tex->l12 + tex->w16 * tex->w18 * i * 2,
                              256, tex->w16, tex->w18);
-            njSetTextureName(&g_8C3689BC[n], &g_8C368CBC[n], n + 16, 0x40800000);
+            njSetTextureName(&g_8C3689BC[n], &g_victory_texture_infos[n], n + 16, 0x40800000);
         }
-        g_8C368980[5] = g_8C368980[4] + tex->b20 * tex->b21;
-        g_8C3695C4[2].w0 = tex->b20;
-        g_8C3695C4[2].w2 = tex->b21;
-        g_8C12F544.nbTexture = g_8C368980[5];
-        PORT_ONLY(port_winner_frames((short *)g_8C12F758, sizeof g_8C12F758[0], (short *)g_8C3695C4,
+        g_victory_first_texture[5] = g_victory_first_texture[4] + tex->b20 * tex->b21;
+        g_victory_grids[2].w0 = tex->b20;
+        g_victory_grids[2].w2 = tex->b21;
+        g_8C12F544.nbTexture = g_victory_first_texture[5];
+        PORT_ONLY(port_winner_frames((short *)g_8C12F758, sizeof g_8C12F758[0], (short *)g_victory_grids,
                                      &g_8C12F550[0][0]);)
-        f_8C091F22(&g_8C12F544);
-        f_8C0BEB70(&g_8C3695D8[0]);
-        f_8C0BEB70(&g_8C3695D8[1]);
-        f_8C0BEB70(&g_8C3695D8[2]);
-        f_8C0BEB70(&g_8C3695D8[3]);
-        f_8C0BEB70(&g_8C3695D8[4]);
-        f_8C0A9CB8();
-        g_8C3695D5++;
+        texture_queue_add(&g_8C12F544);
+        free_and_clear(&g_victory_files[0]);
+        free_and_clear(&g_victory_files[1]);
+        free_and_clear(&g_victory_files[2]);
+        free_and_clear(&g_victory_files[3]);
+        free_and_clear(&g_victory_files[4]);
+        file_slots_clear();
+        g_victory_step++;
         break;
     case 3:
-        if (f_8C091E82()) {
-            f_8C060B48();
-            f_8C0BEB96();
-            g_8C3695D5++;
+        if (textures_are_loaded()) {
+            movies_clear();
+            file_list_clear();
+            g_victory_step++;
         }
         break;
     case 4:
-        if (f_8C0BEBCA(&g_8C130450[0], 1)) {
+        if (file_list_load(&g_8C130450[0], 1)) {
             for (i = 0; (unsigned long)i < 1; i++) {
-                f_8C060BF8(g_8C35B158[i], 0, &g_8C12F544, g_8C12F550, g_8C12F758, 0, 0);
+                PORT_ONLY(port_winner_movie(g_loaded_files[i]);)
+                movie_add(g_loaded_files[i], 0, &g_8C12F544, g_8C12F550, g_8C12F758, 0, 0);
             }
-            f_8C0BEB96();
-            g_8C3695D5++;
+            file_list_clear();
+            g_victory_step++;
         }
         break;
     case 5:
-        if (f_8C0BEBCA(&g_8C130450[1], 1)) {
-            g_8C12F54C = g_8C35B158[0];
-            f_8C0BEB96();
-            g_8C3695D5++;
+        if (file_list_load(&g_8C130450[1], 1)) {
+            g_8C12F54C = g_loaded_files[0];
+            file_list_clear();
+            g_victory_step++;
         }
         break;
     case 6:
-        f_8C0C9590();
-        g_8C3695D5++;
+        message_font_load();
+        g_victory_step++;
     case 7:
-        if (f_8C0C9BE6() == 1) {
-            g_8C3695D5++;
+        if (messages_are_loaded() == 1) {
+            g_victory_step++;
         }
         break;
     case 8:
-        f_8C0C99A0(0);
-        g_8C3695D5++;
+        messages_load(0);
+        g_victory_step++;
     case 9:
-        if (f_8C0C9BE6() == 1) {
-            g_8C3695D5 = 0;
-            f_8C079B32(f_8C0D277C, t);
+        if (messages_are_loaded() == 1) {
+            g_victory_step = 0;
+            task_set(victory_play, t);
         }
         break;
     case 10:
@@ -706,58 +707,58 @@ void f_8C0D1F20(TASK *t)
 }
 
 /* after the movie: the voices, then waits for a button or the time */
-void f_8C0D277C(TASK *t)
+void victory_play(TASK *t)
 {
     unsigned short key;
 
-    switch (g_8C3695D5) {
+    switch (g_victory_step) {
     case 0:
-        f_8C095800();
-        f_8C060FF2();
-        if (g_8C368994.b32 == 3) {
-            f_8C06154C(0, 1, 0);
+        join_forbid();
+        clips_reset();
+        if (g_victory.b32 == 3) {
+            clip_play(0, 1, 0);
         } else {
-            f_8C06154C(6, 1, 0);
+            clip_play(6, 1, 0);
         }
-        f_8C06154C(4, 1, 0);
-        f_8C06154C(8, 1, 0);
-        switch (g_8C3695D0) {
+        clip_play(4, 1, 0);
+        clip_play(8, 1, 0);
+        switch (g_victory_kind) {
         case 0:
-            if (g_8C368994.l0 == 1) {
-                f_8C06154C(1, 1, 0);
+            if (g_victory.l0 == 1) {
+                clip_play(1, 1, 0);
             } else {
-                f_8C06154C(5, 1, 0);
+                clip_play(5, 1, 0);
             }
             break;
         case 1:
-            f_8C06154C(2, 1, 0);
-            g_8C368994.b33 = 0;
-            switch (g_8C369E13) {
+            clip_play(2, 1, 0);
+            g_victory.b33 = 0;
+            switch (g_setting_wins_limit) {
             case 1:
-                if (g_8C368994.l28 >= 10) {
-                    f_8C06154C(3, 1, 0);
-                    g_8C368994.b33 = 1;
+                if (g_victory.l28 >= 10) {
+                    clip_play(3, 1, 0);
+                    g_victory.b33 = 1;
                 }
                 break;
             case 2:
-                if (g_8C368994.l28 >= 20) {
-                    f_8C06154C(3, 1, 0);
-                    g_8C368994.b33 = 1;
+                if (g_victory.l28 >= 20) {
+                    clip_play(3, 1, 0);
+                    g_victory.b33 = 1;
                 }
                 break;
             case 3:
-                if (g_8C368994.l28 >= 30) {
-                    f_8C06154C(3, 1, 0);
-                    g_8C368994.b33 = 1;
+                if (g_victory.l28 >= 30) {
+                    clip_play(3, 1, 0);
+                    g_victory.b33 = 1;
                 }
                 break;
             case 4:
-                if (g_8C368994.l28 >= 1) {
+                if (g_victory.l28 >= 1) {
 #ifdef KOFXI_PORT
                     if (!event_goes_on())       /* port/src/event.c: this is not the end */
 #endif
-                    f_8C06154C(3, 1, 0);
-                    g_8C368994.b33 = 1;
+                    clip_play(3, 1, 0);
+                    g_victory.b33 = 1;
                 }
                 break;
             case 0:
@@ -766,75 +767,75 @@ void f_8C0D277C(TASK *t)
             }
             break;
         }
-        switch (g_8C368994.b32) {
+        switch (g_victory.b32) {
         case 3:
-            f_8C06154C(g_8C368994.b34[2] + 89, 1, 0);
+            clip_play(g_victory.b34[2] + 89, 1, 0);
         case 2:
-            f_8C06154C(g_8C368994.b34[1] + 49, 1, 0);
+            clip_play(g_victory.b34[1] + 49, 1, 0);
         case 1:
-            f_8C06154C(g_8C368994.b34[0] + 9, 1, 0);
+            clip_play(g_victory.b34[0] + 9, 1, 0);
             break;
         }
-        g_8C3695D5 = 1;
+        g_victory_step = 1;
         break;
     case 1:
-        if (g_8C368994.l0 == 1) {
-            if (g_8C27CA9D != 7) {
-                if (!g_8C368994.b33) {
-                    f_8C09576C(f_8C0A3614(g_8C368994.l4));
+        if (g_victory.l0 == 1) {
+            if (g_stage_number != 7) {
+                if (!g_victory.b33) {
+                    join_allow_side(other_side(g_victory.l4));
                 }
             } else {
-                f_8C095800();
+                join_forbid();
             }
         }
-        if (f_8C06175A(4, 0)) {
-            g_8C3695D5 = 10;
+        if (clip_is_over(4, 0)) {
+            g_victory_step = 10;
         }
-        if (g_8C3695D2 < 0) {
+        if (g_victory_time < 0) {
             key = 0;
-            if (g_8C27CB5D & 1) {
-                key = f_8C07A47E(0, 2);
-            } else if (g_8C27CB5D & 2) {
-                key = f_8C07A47E(1, 2);
-            } else if (g_8C27CB5D & 4) {
-                key = f_8C07A47E(2, 2);
-            } else if (g_8C27CB5D & 8) {
-                key = f_8C07A47E(3, 2);
+            if (g_sides_playing & 1) {
+                key = pad_read(0, 2);
+            } else if (g_sides_playing & 2) {
+                key = pad_read(1, 2);
+            } else if (g_sides_playing & 4) {
+                key = pad_read(2, 2);
+            } else if (g_sides_playing & 8) {
+                key = pad_read(3, 2);
             }
             if (key & 0x1F00) {
-                g_8C3695D5 = 10;
+                g_victory_step = 10;
             }
         } else {
-            g_8C3695D2--;
+            g_victory_time--;
         }
         break;
     case 10:
-        f_8C0A1D8E();
-        f_8C06154C(7, 1, 0);
-        g_8C3695D5++;
+        music_fade_out();
+        clip_play(7, 1, 0);
+        g_victory_step++;
     case 11:
-        if (f_8C06175A(7, 0)) {
-            g_8C3695D5 = 32;
+        if (clip_is_over(7, 0)) {
+            g_victory_step = 32;
         }
         break;
     case 32:
-        g_8C3695D4 = 1;
+        g_victory_over = 1;
         break;
     }
 }
 
 /* frees the pictures and the movie */
-void f_8C0D2ADC(void)
+void victory_free(void)
 {
     njReleaseTexture(&g_8C12F544);
-    f_8C060E54();
-    f_8C0C7488();
-    f_8C0C7570();
-    f_8C0BEB70(&g_8C12F54C);
+    movies_free();
+    fonts_free();
+    font_free();
+    free_and_clear(&g_8C12F54C);
 }
 
 /* the winning side's members, its bonuses and its score */
-void f_8C0D2B24(long side)
+void victory_result(long side)
 {
     long i;
     long n;
@@ -846,73 +847,73 @@ void f_8C0D2B24(long side)
     life = 0.0f;
     full = 0.0f;
     k = 0;
-    syMemSet(&g_8C368994, 0, 40);
-    g_8C368994.l0 = 0;
-    g_8C368994.l0 = g_8C27CBA4[side].b10;
+    syMemSet(&g_victory, 0, 40);
+    g_victory.l0 = 0;
+    g_victory.l0 = g_teams[side].played_by;
     for (i = 0; i < 3; i++) {
-        c = g_8C27CBA4[side].b40[i];
-        (&g_8C368994.b34[0])[i] = g_8C27CBA4[side].team[c].b1;
-        PORT_ONLY((&g_8C368994.b34[0])[i] = port_winner(i, g_8C27CBA4[side].team[c].b1);)
-        life += g_8C27CBA4[side].team[i].w8;
+        c = g_teams[side].order[i];
+        (&g_victory.b34[0])[i] = g_teams[side].team[c].b1;
+        PORT_ONLY((&g_victory.b34[0])[i] = port_winner(i, g_teams[side].team[c].b1);)
+        life += g_teams[side].team[i].w8;
     }
-    g_8C368994.b32 = g_8C27CBA4[side].b5;
-    if (g_8C3695D0) {
-        f_8C0A49EC(side);
+    g_victory.b32 = g_teams[side].members;
+    if (g_victory_kind) {
+        wins_add(side);
     }
-    g_8C368994.l28 = g_8C27CBA4[side].w20;
-    full = g_8C27CBA4[side].b5 * 112;
-    g_8C368994.l4 = side;
-    n = f_8C0A3614(side);
+    g_victory.l28 = g_teams[side].wins;
+    full = g_teams[side].members * 112;
+    g_victory.l4 = side;
+    n = other_side(side);
     for (i = 0; i < 3; i++) {
-        c = g_8C27CBA4[n].b40[i];
-        (&g_8C368994.b37[0])[i] = g_8C27CBA4[n].team[c].b1;
-        PORT_ONLY((&g_8C368994.b37[0])[i] = port_beaten(i, g_8C27CBA4[n].team[c].b1);)
+        c = g_teams[n].order[i];
+        (&g_victory.b37[0])[i] = g_teams[n].team[c].b1;
+        PORT_ONLY((&g_victory.b37[0])[i] = port_beaten(i, g_teams[n].team[c].b1);)
     }
-    g_8C368994.l8 = (long)(life / full * 100.0f) * 300;
+    g_victory.l8 = (long)(life / full * 100.0f) * 300;
     if (life == full) {
-        g_8C368994.l20 = 900000;
+        g_victory.l20 = 900000;
     } else {
-        g_8C368994.l20 = 0;
+        g_victory.l20 = 0;
     }
-    g_8C368994.l16 = g_8C27CBA4[side].b498 * 100000;
-    if (g_8C27CB78[0] >= 90) {
+    g_victory.l16 = g_teams[side].special_finishes * 100000;
+    if (g_round_timer[0] >= 90) {
         k = 1000;
-    } else if (g_8C27CB78[0] >= 80) {
+    } else if (g_round_timer[0] >= 80) {
         k = 600;
-    } else if (g_8C27CB78[0] >= 60) {
+    } else if (g_round_timer[0] >= 60) {
         k = 400;
-    } else if (g_8C27CB78[0] >= 40) {
+    } else if (g_round_timer[0] >= 40) {
         k = 300;
-    } else if (g_8C27CB78[0] >= 20) {
+    } else if (g_round_timer[0] >= 20) {
         k = 2000;
-    } else if (g_8C27CB78[0] >= 0) {
+    } else if (g_round_timer[0] >= 0) {
         k = 100;
     }
-    g_8C368994.l12 = g_8C27CB78[0] * k;
-    g_8C368994.l24 = g_8C368994.l8 + g_8C368994.l20 + g_8C368994.l16 + g_8C368994.l12;
-    if (!g_8C3695D0) {
-        g_8C27CBA4[side].l76 += g_8C368994.l24;
+    g_victory.l12 = g_round_timer[0] * k;
+    g_victory.l24 = g_victory.l8 + g_victory.l20 + g_victory.l16 + g_victory.l12;
+    if (!g_victory_kind) {
+        g_teams[side].score_total += g_victory.l24;
     }
 }
 
 /* the bonuses of the side or sides that won */
-void f_8C0D2DFA(void)
+void victory_results(void)
 {
     long i;
 
-    switch (g_8C27D394) {
+    switch (g_round_won_by) {
     case 0:
-        f_8C0D2B24(0);
+        victory_result(0);
         break;
     case 1:
-        f_8C0D2B24(1);
+        victory_result(1);
         break;
     case 2:
     case 3:
     default:
         for (i = 0; i < 4; i++) {
-            if (g_8C27CBA4[i].b10 == 2) {
-                f_8C0D2B24(i);
+            if (g_teams[i].played_by == 2) {
+                victory_result(i);
             }
         }
         break;
@@ -920,26 +921,26 @@ void f_8C0D2DFA(void)
 }
 
 /* SNK's victory demo menu */
-void f_8C0D2E94(TASK *t)
+void victory_debug_start(TASK *t)
 {
-    f_8C095854();
-    f_8C0DB304();
+    players_give_records();
+    screen_reset();
     g_8C3695F4 = 0;
-    f_8C079918(f_8C0D2F8A, "MenuDirector", 9, 33, 0);
-    f_8C079B32(f_8C0D2EF4, t);
+    task_start(victory_debug_init, "MenuDirector", 9, 33, 0);
+    task_set(victory_debug_wait, t);
 }
 
 /* waits for the menu, then shows the screen it asked for */
-void f_8C0D2EF4(TASK *t)
+void victory_debug_wait(TASK *t)
 {
     switch (g_8C3695F4) {
     case 1:
-        f_8C07A118(f_8C0D1BF8);
-        f_8C079B32(f_8C0D2F68, t);
+        scene_set_next(victory_start_menu);
+        task_set(victory_debug_end, t);
         break;
     case 2:
-        f_8C07A118(f_8C0D1CAC);
-        f_8C079B32(f_8C0D2F68, t);
+        scene_set_next(victory_start_kind1_menu);
+        task_set(victory_debug_end, t);
         break;
     case 3:
         break;
@@ -949,15 +950,15 @@ void f_8C0D2EF4(TASK *t)
     }
 }
 
-void f_8C0D2F68(TASK *t)
+void victory_debug_end(TASK *t)
 {
-    g_8C27CAA4 = 255;
-    f_8C0DB380();
-    f_8C079B50(t);
+    g_scene_ending = 255;
+    mode_reset();
+    task_rewind(t);
 }
 
 /* the menu's first frame: its lines and their first values */
-void f_8C0D2F8A(TASK *t)
+void victory_debug_init(TASK *t)
 {
     MENU *w;
     long i;
@@ -986,11 +987,11 @@ void f_8C0D2F8A(TASK *t)
         w->line[i].b2 = 0;
         w->line[i].b1 = 0;
     }
-    f_8C079B32(f_8C0D3104, t);
+    task_set(victory_debug_menu, t);
 }
 
 /* the menu, a frame: the fighters of each side, the stage and the kind of victory */
-void f_8C0D3104(TASK *t)
+void victory_debug_menu(TASK *t)
 {
     char *names[40] = {
         "ASH", "OSWALD", "SHEN", "ELISABETH", "DUOLON", "BENIMARU", "TERRY", "KIM", "DUCK",
@@ -1012,10 +1013,10 @@ void f_8C0D3104(TASK *t)
 
     key = 0;
     w = t->work;
-    key |= f_8C07A52A(0, 2);
-    key |= f_8C07A52A(1, 2);
-    key |= f_8C07A52A(2, 2);
-    key |= f_8C07A52A(3, 2);
+    key |= pad_read_board(0, 2);
+    key |= pad_read_board(1, 2);
+    key |= pad_read_board(2, 2);
+    key |= pad_read_board(3, 2);
     if (key & 1) {
         w->b0--;
     }
@@ -1045,52 +1046,52 @@ void f_8C0D3104(TASK *t)
         if (w->b0 == 6) {
             g_8C3695F4 = 3;
         } else {
-            g_8C27CBA4[0].b6 = 1;
-            g_8C27CBA4[0].b10 = 128;
-            g_8C27CBA4[0].team[0].b1 = w->line[0].b0;
-            g_8C27CBA4[0].team[1].b1 = w->line[1].b0;
-            g_8C27CBA4[0].team[2].b1 = w->line[2].b0;
+            g_teams[0].won = 1;
+            g_teams[0].played_by = 128;
+            g_teams[0].team[0].b1 = w->line[0].b0;
+            g_teams[0].team[1].b1 = w->line[1].b0;
+            g_teams[0].team[2].b1 = w->line[2].b0;
             if (w->line[5].b0 == 1) {
-                g_8C27CBA4[0].b5 = 1;
+                g_teams[0].members = 1;
             } else {
-                g_8C27CBA4[0].b5 = 3;
+                g_teams[0].members = 3;
             }
             if (w->line[5].b0 == 1) {
-                switch (g_8C369E13) {
+                switch (g_setting_wins_limit) {
                 case 1:
-                    g_8C368994.l28 = 9;
+                    g_victory.l28 = 9;
                     break;
                 case 2:
-                    g_8C368994.l28 = 19;
+                    g_victory.l28 = 19;
                     break;
                 case 3:
-                    g_8C368994.l28 = 29;
+                    g_victory.l28 = 29;
                     break;
                 case 4:
-                    g_8C368994.l28 = 0;
+                    g_victory.l28 = 0;
                     break;
                 case 0:
-                    g_8C368994.l28 = 0;
+                    g_victory.l28 = 0;
                 default:
                     break;
                 }
             } else {
-                g_8C368994.l28 = 0;
+                g_victory.l28 = 0;
             }
-            g_8C27CBA4[0].b40[0] = 0;
-            g_8C27CBA4[0].b40[1] = 1;
-            g_8C27CBA4[0].b40[2] = 2;
-            g_8C27CBA4[1].b6 = 0;
-            g_8C27CBA4[1].b10 = 128;
-            g_8C27CBA4[1].team[0].b1 = w->line[3].b0;
-            g_8C27CBA4[1].team[1].b1 = w->line[3].b0;
-            g_8C27CBA4[1].team[2].b1 = w->line[3].b0;
-            g_8C27CBA4[1].b40[0] = 0;
-            g_8C27CBA4[1].b40[1] = 1;
-            g_8C27CBA4[1].b40[2] = 2;
-            g_8C27CBA4[2].b6 = 85;
-            g_8C27CBA4[3].b6 = 85;
-            g_8C2179A0 = w->line[4].b0;
+            g_teams[0].order[0] = 0;
+            g_teams[0].order[1] = 1;
+            g_teams[0].order[2] = 2;
+            g_teams[1].won = 0;
+            g_teams[1].played_by = 128;
+            g_teams[1].team[0].b1 = w->line[3].b0;
+            g_teams[1].team[1].b1 = w->line[3].b0;
+            g_teams[1].team[2].b1 = w->line[3].b0;
+            g_teams[1].order[0] = 0;
+            g_teams[1].order[1] = 1;
+            g_teams[1].order[2] = 2;
+            g_teams[2].won = 85;
+            g_teams[3].won = 85;
+            g_stage = w->line[4].b0;
             if (w->line[5].b0 >= 2) {
                 g_8C3695F4 = 2;
             } else {
@@ -1110,6 +1111,6 @@ void f_8C0D3104(TASK *t)
 }
 
 /* nothing calls it */
-void f_8C0D3520(void)
+void victory_nothing(void)
 {
 }

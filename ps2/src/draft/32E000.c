@@ -10,33 +10,33 @@ typedef struct {
 } K_32E0F0;
 
 extern K_32E0F0 D_01DDE510[];
-extern s32 D_009BE688;
+extern s32 g_dma_gif;
 extern s32 D_01DDE500[];
 extern s32 D_01DDE5D0[];
 extern s32 D_01DDE690[];
-extern volatile u8 D_009CB280;
+extern volatile u8 g_options_display;
 
-extern void func_00102810(s32, void *);
-extern void func_0010CEE0(s32);
-extern void func_0032E0F0(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
-extern void func_0032E5E0(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
-extern void func_0032EA10(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
-extern void func_0032EE30(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
+extern void sceDmaSend(s32, void *);
+extern void ps2_FlushCache(s32);
+extern void cell_quad_4bit(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
+extern void cell_quad_blend(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
+extern void cell_quad_blend_2(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
+extern void cell_quad_blend_3(s32, s32, s32, s32, s32, s32, s32, s32, u32, u32, u32, u32);
 
 static inline s32 adj_32E5E0(u32 y) {
-    return D_009CB280 ? (((s32)y - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y;
+    return g_options_display ? (((s32)y - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y;
 }
 
 static inline s32 adj_32EA10(u32 y) {
-    return D_009CB280 ? (((s32)y - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y;
+    return g_options_display ? (((s32)y - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y;
 }
 
 static inline s32 adj_32EE30(u32 y) {
-    return D_009CB280 ? (((s32)y - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y;
+    return g_options_display ? (((s32)y - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y;
 }
 
 /* 0x32E0F0 */
-void func_0032E0F0(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v1, u32 r, u32 g, u32 b, u32 a) {
+void cell_quad_4bit(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v1, u32 r, u32 g, u32 b, u32 a) {
     K_32E0F0 *k = (K_32E0F0 *)(s32)D_01DDE510;
     k[0].g[0] = (u64)4 | (u64)0x10000000 << 32;
     k[0].g[1] = 0xE;
@@ -61,7 +61,7 @@ void func_0032E0F0(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v
     k[0].v[1][3] = a;
     k[0].v[2][0] = x0 * 16 + 0x6C00;
     k[0].v[2][1] =
-        D_009CB280 ? (((s32)((u32)(y0 * 16) + 0x7000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y0 * 16 + 0x7000;
+        g_options_display ? (((s32)((u32)(y0 * 16) + 0x7000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y0 * 16 + 0x7000;
     k[0].v[2][2] = -0x57CD;
     k[0].v[2][3] = 0;
     k[0].v[3][0] = u1;
@@ -74,21 +74,21 @@ void func_0032E0F0(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v
     k[0].v[4][3] = a;
     k[0].v[5][0] = x1 * 16 + 0x6C00;
     k[0].v[5][1] =
-        D_009CB280 ? (((s32)((u32)(y1 * 16) + 0x7000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y1 * 16 + 0x7000;
+        g_options_display ? (((s32)((u32)(y1 * 16) + 0x7000) - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y1 * 16 + 0x7000;
     k[0].v[5][2] = -0x57CD;
     k[0].v[5][3] = 0;
     *(s128_1A0F90 *)D_01DDE500 = 0;
     D_01DDE500[0] = 0x1000000C;
     *(s128_1A0F90 *)D_01DDE5D0 = 0;
     D_01DDE5D0[0] = 0x70000000;
-    func_0010CEE0(0);
-    func_00102810(D_009BE688, D_01DDE500);
+    ps2_FlushCache(0);
+    sceDmaSend(g_dma_gif, D_01DDE500);
     while (*(volatile s32 *)0x1000A000 & 0x100)
         ;
 }
 
 /* 0x32E5E0 */
-void func_0032E5E0(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v1, u32 r, u32 g, u32 b, u32 a) {
+void cell_quad_blend(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v1, u32 r, u32 g, u32 b, u32 a) {
     K_32E0F0 *k = (K_32E0F0 *)(s32)D_01DDE510;
     k[0].g[0] = (u64)4 | (u64)0x10000000 << 32;
     k[0].g[1] = 0xE;
@@ -168,14 +168,14 @@ void func_0032E5E0(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v
     D_01DDE500[0] = 0x10000018;
     *(s128_1A0F90 *)D_01DDE690 = 0;
     D_01DDE690[0] = 0x70000000;
-    func_0010CEE0(0);
-    func_00102810(D_009BE688, D_01DDE500);
+    ps2_FlushCache(0);
+    sceDmaSend(g_dma_gif, D_01DDE500);
     while (*(volatile s32 *)0x1000A000 & 0x100)
         ;
 }
 
 /* 0x32EA10 */
-void func_0032EA10(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v1, u32 r, u32 g, u32 b, u32 a) {
+void cell_quad_blend_2(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v1, u32 r, u32 g, u32 b, u32 a) {
     K_32E0F0 *k = (K_32E0F0 *)(s32)D_01DDE510;
     k[0].g[0] = (u64)4 | (u64)0x10000000 << 32;
     k[0].g[1] = 0xE;
@@ -255,14 +255,14 @@ void func_0032EA10(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v
     D_01DDE500[0] = 0x10000018;
     *(s128_1A0F90 *)D_01DDE690 = 0;
     D_01DDE690[0] = 0x70000000;
-    func_0010CEE0(0);
-    func_00102810(D_009BE688, D_01DDE500);
+    ps2_FlushCache(0);
+    sceDmaSend(g_dma_gif, D_01DDE500);
     while (*(volatile s32 *)0x1000A000 & 0x100)
         ;
 }
 
 /* 0x32EE30 */
-void func_0032EE30(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v1, u32 r, u32 g, u32 b, u32 a) {
+void cell_quad_blend_3(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v1, u32 r, u32 g, u32 b, u32 a) {
     K_32E0F0 *k = (K_32E0F0 *)(s32)D_01DDE510;
     k[0].g[0] = (u64)4 | (u64)0x10000000 << 32;
     k[0].g[1] = 0xE;
@@ -342,8 +342,8 @@ void func_0032EE30(s32 x0, s32 y0, s32 x1, s32 y1, s32 u0, s32 v0, s32 u1, s32 v
     D_01DDE500[0] = 0x10000018;
     *(s128_1A0F90 *)D_01DDE690 = 0;
     D_01DDE690[0] = 0x70000000;
-    func_0010CEE0(0);
-    func_00102810(D_009BE688, D_01DDE500);
+    ps2_FlushCache(0);
+    sceDmaSend(g_dma_gif, D_01DDE500);
     while (*(volatile s32 *)0x1000A000 & 0x100)
         ;
 }

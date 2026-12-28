@@ -53,7 +53,7 @@ typedef struct {
     u8 n2;
 } S_204510;
 
-extern S_204510 *D_01C09BF8;
+extern S_204510 *g_colorset;
 extern T_204510 D_00399C80[];
 extern T_204510 D_0039A10C;
 extern T_204510 D_0039A118;
@@ -61,74 +61,74 @@ extern T_204510 D_0039A124;
 extern T_204510 D_0039A130;
 extern s32 D_00399820[];
 extern s32 D_00399860[];
-extern u32 D_009BDA70;
+extern u32 g_frame_count;
 
-extern void func_00204480(s32, s32, T_204510 *);
-extern void func_00204510(void);
+extern void colorset_sprite_draw(s32, s32, T_204510 *);
+extern void colorset_cursor_draw(void);
 
 static inline void mark_204510(s32 on, s32 x, s32 y, T_204510 *t) {
     if (on) {
-        func_00204480(x, y, t);
+        colorset_sprite_draw(x, y, t);
     }
 }
 
 /* 0x204510 */
-void func_00204510(void) {
+void colorset_cursor_draw(void) {
     s32 all;
     s32 z;
     s32 r;
     s32 x;
-    s32 k = (u8)((D_01C09BF8->f0 == 3) ? (0x35) : (0x36));
+    s32 k = (u8)((g_colorset->f0 == 3) ? (0x35) : (0x36));
     s32 c;
     s32 x0;
     s32 t;
     s32 n;
     s32 *y;
-    n = (D_01C09BF8->two) ? (12) : (D_01C09BF8->n2);
-    all = D_01C09BF8->ff;
-    if (all && (D_01C09BF8->y == 0)) {
+    n = (g_colorset->two) ? (12) : (g_colorset->n2);
+    all = g_colorset->ff;
+    if (all && (g_colorset->y == 0)) {
         return;
     }
-    if (D_01C09BF8->st) {
-        if (D_01C09BF8->f9 != D_01C09BF8->z5C) {
+    if (g_colorset->st) {
+        if (g_colorset->f9 != g_colorset->z5C) {
             return;
         }
         if (all == 0) {
             x0 = 0x150;
             y = D_00399820;
-            if (D_01C09BF8->fa != D_01C09BF8->h20) {
+            if (g_colorset->fa != g_colorset->h20) {
                 return;
             }
         } else {
             x0 = 0x3E;
             y = D_00399860;
-            if (D_01C09BF8->fa != D_01C09BF8->a65) {
+            if (g_colorset->fa != g_colorset->a65) {
                 return;
             }
         }
-        for (c = D_01C09BF8->fc; c < (D_01C09BF8->fe + 1); c++) {
-            for (r = D_01C09BF8->fb; r < (D_01C09BF8->fd + 1); r++) {
-                func_00204480(x0 + (r * 16), y[c], &D_00399C80[k]);
+        for (c = g_colorset->fc; c < (g_colorset->fe + 1); c++) {
+            for (r = g_colorset->fb; r < (g_colorset->fd + 1); r++) {
+                colorset_sprite_draw(x0 + (r * 16), y[c], &D_00399C80[k]);
             }
         }
-        if ((D_01C09BF8->f0 == 3) && ((D_009BDA70 & 0x1F) < 0x10)) {
-            x = x0 + (16.0f * (D_01C09BF8->fb + ((D_01C09BF8->fd - D_01C09BF8->fb) / 2.0f)));
-            t = y[D_01C09BF8->fc] - 16;
-            if (D_01C09BF8->fc > 0) {
-                func_00204480(x, t, &D_0039A10C);
+        if ((g_colorset->f0 == 3) && ((g_frame_count & 0x1F) < 0x10)) {
+            x = x0 + (16.0f * (g_colorset->fb + ((g_colorset->fd - g_colorset->fb) / 2.0f)));
+            t = y[g_colorset->fc] - 16;
+            if (g_colorset->fc > 0) {
+                colorset_sprite_draw(x, t, &D_0039A10C);
             }
-            t = y[D_01C09BF8->fe] + 16;
-            if (D_01C09BF8->fe < (n - 1)) {
-                func_00204480(x, t, &D_0039A118);
+            t = y[g_colorset->fe] + 16;
+            if (g_colorset->fe < (n - 1)) {
+                colorset_sprite_draw(x, t, &D_0039A118);
             }
-            x = x0 + ((D_01C09BF8->fb * 16) - 16);
-            z = y[D_01C09BF8->fc] + ((y[D_01C09BF8->fe] - y[D_01C09BF8->fc]) / 2.0f);
-            if (D_01C09BF8->fb > 0) {
-                func_00204480(x, z, &D_0039A124);
+            x = x0 + ((g_colorset->fb * 16) - 16);
+            z = y[g_colorset->fc] + ((y[g_colorset->fe] - y[g_colorset->fc]) / 2.0f);
+            if (g_colorset->fb > 0) {
+                colorset_sprite_draw(x, z, &D_0039A124);
             }
-            x = (x0 + (D_01C09BF8->fd * 16)) + 16;
-            if (D_01C09BF8->fd < 14) {
-                func_00204480(x, z, &D_0039A130);
+            x = (x0 + (g_colorset->fd * 16)) + 16;
+            if (g_colorset->fd < 14) {
+                colorset_sprite_draw(x, z, &D_0039A130);
             }
         }
     }

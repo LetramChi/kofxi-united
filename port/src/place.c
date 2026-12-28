@@ -27,7 +27,7 @@ void place_ask(void)
     int people = training_people(), who = people == 3 ? options.swap : people == 2;
 
     if (EVENT_MODE) { menu_notice("START POSITIONS", "NOT IN THE EVENT MODE"); return; }
-    if (g_8C27CB64 != 0x303 || !people) { menu_notice("START POSITIONS", "ONLY IN A FIGHT"); return; }
+    if (g_scene_number != 0x303 || !people) { menu_notice("START POSITIONS", "ONLY IN A FIGHT"); return; }
     if (placing) return;
     corner = board_pad[who] & 4 ? -1 : board_pad[who] & 8 ? 1 : 0;
     played = dummy_stop();
@@ -57,27 +57,27 @@ void place_frame(void)
 {
     static int held;
     char *a, *b;
-    int x[2], to, end = g_8C2179A0[1];
+    int x[2], to, end = g_stage[1];
 
     if (place_held && !held) place_ask();
     held = place_held;
     if (!placing) return;
-    if (g_8C27CB64 != 0x303 || ++placing > TOO_LONG) {
+    if (g_scene_number != 0x303 || ++placing > TOO_LONG) {
         placing = 0;
         menu_notice("START POSITIONS", "NOT NOW");
         return;
     }
-    a = f_8C0A3866(0);
-    b = f_8C0A3866(1);
+    a = side_fighter(0);
+    b = side_fighter(1);
     if (!stands(a) || !stands(b)) return;
-    x[0] = corner < 0 ? EDGE : corner ? end - EDGE - CLOSE : g_8C2179A0[3] - APART;
-    x[1] = corner < 0 ? EDGE + CLOSE : corner ? end - EDGE : g_8C2179A0[3] + APART;
+    x[0] = corner < 0 ? EDGE : corner ? end - EDGE - CLOSE : g_stage[3] - APART;
+    x[1] = corner < 0 ? EDGE + CLOSE : corner ? end - EDGE : g_stage[3] + APART;
     put(a, x[0], 1);
     put(b, x[1], 0);
     to = (x[0] + x[1]) / 2 - 320;
-    g_8C27CAA8[0] = to < 0 ? 0 : to > end - 640 ? end - 640 : to;
-    g_8C27CAA8[1] = g_8C2179A0[2] - 480;
-    f_8C0DB580();
+    g_camera[0] = to < 0 ? 0 : to > end - 640 ? end - 640 : to;
+    g_camera[1] = g_stage[2] - 480;
+    camera_edges();
     meter_restart();
     placing = 0;
     dummy_back(played);

@@ -1,8 +1,9 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
+from root import ROOT
 import re,pickle,sys
 sys.path[:0]=['/tmp/x'];sys.argv=['x']
 import os
-os.chdir('/home/claude/kofxi-ps2')
+os.chdir(ROOT)
 R=[(0x12E830,0x1A5908),(0x1A7B70,0x1A7EB8),(0x203C50,0x20ED00),(0x2FD030,0x3583B8)]
 rows=[l.rstrip('\n').split('\t') for l in list(open('build/census.tsv'))[1:]]
 S={int(r[0],16):int(r[1],16) for r in rows}

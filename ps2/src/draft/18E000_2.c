@@ -9,49 +9,49 @@ typedef struct {
 } C_18EA60;
 
 extern C_18EA60 D_009BBDC8[];
-extern s8 D_009BBCC0[];
-extern u8 D_009BBC40[];
-extern u8 D_009BBD40;
+extern s8 g_character_slot[];
+extern u8 g_character_load_slot[];
+extern u8 g_character_slot_next;
 
-extern s16 func_0018E7A0(void);
-extern s32 func_0018EA60(s32);
-extern s32 func_0032D2A0(s32);
-extern void *func_001A4E80(s32);
-extern void *func_0032C8B0(u16, s32);
+extern s16 character_slot_free_find(void);
+extern s32 character_file_load_now(s32);
+extern s32 preloaded_find(s32);
+extern void *heap_block_size(s32);
+extern void *file_part(u16, s32);
 extern void *syMalloc(s32);
-extern void func_0018EC60(s32, u8);
-extern void func_001A3DB0(void *, void *);
-extern void func_0032D010(void *, s32);
-extern void func_0032D300(s32);
+extern void character_sections_find(s32, u8);
+extern void disc_file_read(void *, void *);
+extern void character_file_name(void *, s32);
+extern void preloaded_forget(s32);
 
 /* 0x18EA60 */
-s32 func_0018EA60(s32 n) {
+s32 character_file_load_now(s32 n) {
     s8 b[0x40];
     u16 w77;
-    u8 w9646 = func_0018E7A0();
+    u8 w9646 = character_slot_free_find();
     s32 r;
-    if (((u8 *)D_009BBCC0)[(u16)n] != 0xFF) {
+    if (((u8 *)g_character_slot)[(u16)n] != 0xFF) {
         return 1;
     }
-    D_009BBC40[(u16)n] = w9646;
+    g_character_load_slot[(u16)n] = w9646;
     w77 = n;
-    func_0032D010(b, w77);
+    character_file_name(b, w77);
     if (w77 == 0x30) {
-        D_009BBDC8[w9646].p = func_0032C8B0(5, 12);
+        D_009BBDC8[w9646].p = file_part(5, 12);
     } else if (w77 == 0x31) {
-        D_009BBDC8[w9646].p = func_0032C8B0(5, 13);
+        D_009BBDC8[w9646].p = file_part(5, 13);
     } else if (w77 == 0x28) {
-        (*(w9646 + D_009BBDC8)).p = func_0032C8B0(5, 11);
-    } else if ((r = func_0032D2A0((u16)n)) != 0) {
+        (*(w9646 + D_009BBDC8)).p = file_part(5, 11);
+    } else if ((r = preloaded_find((u16)n)) != 0) {
         u16 t8980;
-        D_009BBDC8[w9646].p = func_001A4E80(r);
-        func_0032D300(t8980 = (n = n));
+        D_009BBDC8[w9646].p = heap_block_size(r);
+        preloaded_forget(t8980 = (n = n));
     } else {
         D_009BBDC8[w9646].p = syMalloc(0x183800);
-        func_001A3DB0(b, D_009BBDC8[w9646].p);
+        disc_file_read(b, D_009BBDC8[w9646].p);
     }
-    func_0018EC60(n, w9646);
-    ((u8 *)D_009BBCC0)[(u16)n] = w9646;
-    D_009BBD40 += 1;
+    character_sections_find(n, w9646);
+    ((u8 *)g_character_slot)[(u16)n] = w9646;
+    g_character_slot_next += 1;
     return 1;
 }

@@ -11,21 +11,21 @@ extern f32 D_009E9790;
 extern f32 D_009E9794;
 extern f32 D_009E9798;
 extern s32 D_00411DE0;
-extern s32 D_01CB0C68;
+extern s32 g_menu_quads_count;
 extern u8 game_mode;
 
-extern s32 func_00303260();
+extern s32 menu_quads_draw();
 #ifndef KOFXI_PORT
-extern s32 func_003036D0(void);
+extern s32 texture_queue_add(void);
 #endif
-extern s32 func_0032C8B0(s32, s32);
-extern s32 func_00341C70();
-extern void func_00303170(E_303170 *, s32);
-extern void func_00303440(void);
-extern void func_003034B0(f32 *, f32 *, f32 *);
-extern void func_00303610(void);
-extern void func_003036C0(void);
-extern void func_003036E0(void);
+extern s32 file_part(s32, s32);
+extern s32 gallery_frame_draw();
+extern void menu_quads_sort(E_303170 *, s32);
+extern void menu_quads_frame(void);
+extern void stage_quad_place(f32 *, f32 *, f32 *);
+extern void debug_palette_load(void);
+extern void texture_queue_clear(void);
+extern void texture_reads_clear(void);
 extern void njSetCameraExPosition(void *);
 extern void njSetPerspective(void);
 
@@ -34,7 +34,7 @@ static int double_seen_3034B0(double x) {
 }
 
 /* 0x303170 */
-void func_00303170(E_303170 *p, s32 n) {
+void menu_quads_sort(E_303170 *p, s32 n) {
     E_303170 t;
     s32 i;
     s32 j;
@@ -51,12 +51,12 @@ void func_00303170(E_303170 *p, s32 n) {
 }
 
 /* 0x303440 */
-void func_00303440(void) {
+void menu_quads_frame(void) {
     if (game_mode == 0xA) {
-        func_00341C70();
+        gallery_frame_draw();
     }
-    func_00303260();
-    D_01CB0C68 = 0;
+    menu_quads_draw();
+    g_menu_quads_count = 0;
 }
 
 /* 0x303480 */
@@ -67,7 +67,7 @@ void njSetCameraExPosition(void *arg0) {
 }
 
 /* 0x3034B0 */
-void func_003034B0(f32 *a, f32 *b, f32 *c) {
+void stage_quad_place(f32 *a, f32 *b, f32 *c) {
     f32 f;
     *a = D_009E9790 + 7.93951;
     *b = D_009E9794 + 139.915;
@@ -80,27 +80,27 @@ void njSetPerspective(void) {
 }
 
 /* 0x303610 */
-void func_00303610(void) {
-    D_00411DE0 = func_0032C8B0(5, 0xE);
+void debug_palette_load(void) {
+    D_00411DE0 = file_part(5, 0xE);
 }
 
 /* 0x3036C0 */
-void func_003036C0(void) {
+void texture_queue_clear(void) {
 }
 
 /* 0x3036D0 */
 #ifdef KOFXI_PORT
-s32 func_003036D0(void *list) {        /* a screen's textures are in memory: port/src/signs.c */
+s32 texture_queue_add(void *list) {        /* a screen's textures are in memory: port/src/signs.c */
     void signs_list(const void *);
     signs_list(list);
     return 0;
 }
 #else
-s32 func_003036D0(void) {
+s32 texture_queue_add(void) {
     return 0;
 }
 #endif
 
 /* 0x3036E0 */
-void func_003036E0(void) {
+void texture_reads_clear(void) {
 }

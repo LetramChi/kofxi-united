@@ -38,22 +38,22 @@ typedef struct {
 
 #ifdef NON_MATCHING
 /* probably 0x163C50, not matching yet */
-void f_8C060368(void)
+void keyboard_exit(void)
 {
     pdKbdExit();
     pdMouseExit();
 }
 #endif
 
-int func_00171AB0(int n);
-void func_0016A220(int obj, int a, int b, int c);
+int pad_of(int n);
+void motion_feed(int obj, int a, int b, int c);
 
-extern unsigned int D_009BA208[];
+extern unsigned int g_debug_bits[];
 
-extern short D_009BDA60[3];
+extern short g_round_timer[3];
 
 /* the digit of n at position pos (0 the units) */
-int func_00321EC0(int n, int pos)
+int digit_of(int n, int pos)
 {
     int pow10[10] = { 1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000 };
 

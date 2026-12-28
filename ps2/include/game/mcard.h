@@ -16,7 +16,7 @@ typedef struct {
     unsigned short timer;   /* +0x10 frames left, or the answer chosen (1 the other, 0 next) */
     unsigned short timer2;  /* +0x12 frames left to answer (0x2FDE60) */
 } McMsg;
-extern McMsg D_01DFBE80;
+extern McMsg g_task_shared;
 
 /* the card screen's messages (mcmsg.c). The task to go on to is passed as an int, as SNK's calls do: written as a
  * pointer, the compiler sets the arguments in another order */
@@ -24,11 +24,11 @@ extern McMsg D_01DFBE80;
 extern void card_message(int msg, int next);
 extern void card_message_timed(int msg, int next);
 extern void card_wait_button(int msg, int next);
-extern void func_002FE150(int msg, int next);
+extern void card_wait_any_button(int msg, int next);
 extern void card_ask(int msg, int no, int yes);
-extern void func_002FE270(int msg, int no, int yes);
-extern void func_002FE330(int msg, int no, int yes);
-extern void func_002FE3D0(int msg, int no, int yes);
+extern void card_ask_yes_first(int msg, int no, int yes);
+extern void card_ask_timed(int msg, int no, int yes);
+extern void card_ask_pad1(int msg, int no, int yes);
 
 /* Sony's libmc */
 extern int sceMcGetInfo(int port, int slot, int *type, int *free, int *format);
@@ -48,23 +48,23 @@ typedef struct {
 } McDirEntry __attribute__((aligned(64)));   /* sceMcTblGetDir, 0x40 bytes, aligned on 64 as Sony declares it */
 
 extern char D_004030E0[];         /* "/BISLPS-25660SYS/BISLPS-25660SYS" */
-extern int D_009E9728;
-extern unsigned char D_009CB288;   /* saving to the card is on (the save keeps it, offset 0xC556) */
+extern int g_soft_reset_off;
+extern unsigned char g_autosave;   /* saving to the card is on (the save keeps it, offset 0xC556) */
 extern unsigned char D_01CB0C20;   /* a card was already seen: a new one now means it was changed */
 extern unsigned char D_01CB0C28;   /* the card was changed: write without asking about the old save */
 
 extern void save_build(void);
-extern int func_002FE460(void);    /* writes the save: 1 when it went well */
-extern int func_002FE770(void);    /* reads the save */
-extern int func_002FEA80(void);    /* KB the save needs on the card, -1 when it is all there */
-extern void func_001A4610(int);
-extern void func_002FD030(void);
-extern void func_002FDA10(void);
-extern void func_002FDFA0(TaskFn);
-extern void func_002FDA30(void);
-extern void func_002FDA50(void);
-extern void func_002FDAE0(void);
-extern void func_002FDB40(void);
-extern unsigned char D_01CB0C40;   /* what the card screen shows */
+extern int card_save_write(void);    /* writes the save: 1 when it went well */
+extern int card_save_read(void);    /* reads the save */
+extern int card_save_space_needed(void);    /* KB the save needs on the card, -1 when it is all there */
+extern void screen_memory_layout(int);
+extern void card_buffer_set(void);
+extern void card_screen_end(void);
+extern void card_blank_then(TaskFn);
+extern void card_screen_end_to_network(void);
+extern void card_screen_end_to_settings_pick(void);
+extern void card_message_timed_wait(void);
+extern void card_message_button_wait_pad(void);
+extern unsigned char g_card_screen_parts;   /* what the card screen shows */
 
 #endif

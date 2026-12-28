@@ -10,14 +10,14 @@ typedef struct {
 
 extern CH_14D700 D_00415DC4[];
 extern CH_14D700 D_00419F10[];
-extern u8 D_0092F364;
+extern u8 g_setting_switches;
 
-extern f32 func_0014D700(u8, f32);
-extern void func_001B9D68(s32, s32, s32);
+extern f32 sound_pan_set(u8, f32);
+extern void ADXT_SetOutPan(s32, s32, s32);
 
 /* 0x14D700 */
-f32 func_0014D700(u8 ch, f32 v) {
-    if (D_0092F364 & 0x10) {
+f32 sound_pan_set(u8 ch, f32 v) {
+    if (g_setting_switches & 0x10) {
         s32 n = (-15.0f) * v;
         if (n > 15) {
             n = 15;
@@ -25,7 +25,7 @@ f32 func_0014D700(u8 ch, f32 v) {
             n = -15;
         }
         if (D_00419F10[ch & 0xFF].h != n) {
-            func_001B9D68(D_00415DC4[ch & 0xFF].h, 0, n);
+            ADXT_SetOutPan(D_00415DC4[ch & 0xFF].h, 0, n);
             D_00419F10[ch & 0xFF].h = n;
         }
     }

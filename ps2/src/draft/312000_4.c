@@ -3,59 +3,59 @@
 
 #include "game/types.h"
 
-extern s16 D_01DFBE90;
-extern s32 D_01D4D930;
-extern s32 D_01DE4378;
-extern u8 D_01D4D938;
-extern u8 D_01D4D940;
+extern s16 g_task_count;
+extern s32 g_command_list_ask;
+extern s32 g_network_cursor;
+extern u8 g_command_list_page;
+extern u8 g_command_list_chosen;
 
-extern s32 func_0014E3F0(s32, s32);
-extern s32 func_00311F50(u8, u8);
-extern u16 func_001A3420(u8, s32, s32);
-extern void func_0020EB80(s32);
-extern void func_003122B0(void);
-extern void func_003123D0();
-extern void func_003125D0(s32, s32);
-extern void func_00312630();
-extern void func_00312820(void);
-extern void func_003464B0();
+extern s32 sound_play(s32, s32);
+extern s32 command_list_page_draw(u8, u8);
+extern u16 pads_pressed(u8, s32, s32);
+extern void network_error_text_number(s32);
+extern void command_list_draw(void);
+extern void patch_check_start();
+extern void patch_progress_set(s32, s32);
+extern void patch_error();
+extern void patch_retry_answer(void);
+extern void network_sockets_close();
 extern void task_set_next(s8 *);
 
 /* 0x3122B0 */
-void func_003122B0(void) {
-    if (D_01D4D930 != 0) {
-        func_00311F50(D_01D4D940, D_01D4D938);
-        D_01D4D930 = 0;
+void command_list_draw(void) {
+    if (g_command_list_ask != 0) {
+        command_list_page_draw(g_command_list_chosen, g_command_list_page);
+        g_command_list_ask = 0;
     }
 }
 
 /* 0x3125D0 */
-void func_003125D0(s32 arg0, s32 arg1) {
+void patch_progress_set(s32 arg0, s32 arg1) {
     if (arg0 == 0xA) {
-        func_0020EB80(arg1);
-        D_01DFBE90 = (s16)-arg1;
+        network_error_text_number(arg1);
+        g_task_count = (s16)-arg1;
     } else {
-        D_01DFBE90 = 0;
+        g_task_count = 0;
     }
-    task_set_next((s8 *)func_00312630);
+    task_set_next((s8 *)patch_error);
 }
 
 /* 0x312820 */
-void func_00312820(void) {
+void patch_retry_answer(void) {
     s16 temp_v0;
 
-    temp_v0 = func_001A3420(3U, 0, 0);
+    temp_v0 = pads_pressed(3U, 0, 0);
     if (temp_v0 & 0xA0) {
-        func_0014E3F0(0x125, 0);
-        D_01DE4378 = !D_01DE4378;
+        sound_play(0x125, 0);
+        g_network_cursor = !g_network_cursor;
     } else {
         if (temp_v0 & 0x2000) {
-            func_0014E3F0(0x126, 0);
-            if (D_01DE4378 != 0) {
-                task_set_next((s8 *)func_003464B0);
+            sound_play(0x126, 0);
+            if (g_network_cursor != 0) {
+                task_set_next((s8 *)network_sockets_close);
                 return;
             }
-            task_set_next((s8 *)func_003123D0);
+            task_set_next((s8 *)patch_check_start);
         }
     }
 }

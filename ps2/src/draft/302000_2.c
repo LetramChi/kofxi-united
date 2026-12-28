@@ -44,11 +44,11 @@ typedef struct {
     int e;
 } Q_302F50;
 
-extern Q_302F50 D_01CB0D00[];
-extern int D_01CB0C68;
+extern Q_302F50 g_menu_quads[];
+extern int g_menu_quads_count;
 extern s128_1A0F90 D_01CC2490;
 extern s128_1A0F90 D_01CC25C0;
-extern s32 D_009BE688;
+extern s32 g_dma_gif;
 extern s8 *D_01CB0CA0;
 extern s8 *D_01CB0CB0[];
 extern s8 *D_01CB0CD8;
@@ -60,20 +60,20 @@ extern s8 D_01CC2180[][0x60];
 extern s8 D_01DDE910[];
 extern s8 D_01DDE970[];
 
-extern float func_003128D0(int);
-extern float func_00312900(int);
-extern void func_00101150(s32, s32);
-extern void func_001017F0(void *, void *);
-extern void func_00102810(s32, s32);
-extern void func_0010CEE0(s32);
-extern void func_003021D0(void);
-extern void func_00302280(Q_303260_302280 *);
-extern void func_00302330(s32);
-extern void func_00302B40(R_302AE0 *, s32, s32, s32, s32, s32, s32);
-extern void func_00302C50(R_302AE0 *, s32, s32, s32);
-extern void func_00302CB0(R_302AE0 *, s32, s32, s32, s32);
-extern void func_00302EA0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_00302F50(int, int, int, unsigned int, unsigned int, int, int, int, int, unsigned char, int,
+extern float sine_degrees(int);
+extern float cosine_degrees(int);
+extern void sceGsSyncPath(s32, s32);
+extern void sceGsExecLoadImage(void *, void *);
+extern void sceDmaSend(s32, s32);
+extern void ps2_FlushCache(s32);
+extern void menu_font_page_send(void);
+extern void menu_own_page_send(Q_303260_302280 *);
+extern void menu_page_send(s32);
+extern void menu_part_draw_sized(R_302AE0 *, s32, s32, s32, s32, s32, s32);
+extern void menu_part_draw_depth(R_302AE0 *, s32, s32, s32);
+extern void menu_part_draw_depth_alpha(R_302AE0 *, s32, s32, s32, s32);
+extern void menu_quad_add(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void menu_quad_add_turned(int, int, int, unsigned int, unsigned int, int, int, int, int, unsigned char, int,
                           unsigned char, int);
 
 static int double_seen_302F50(double x) {
@@ -81,72 +81,72 @@ static int double_seen_302F50(double x) {
 }
 
 /* 0x3021D0 */
-void func_003021D0(void) {
-    func_0010CEE0(0);
-    func_001017F0(D_01CC1E20, D_01CB0CA0);
-    func_00101150(0, 0);
-    func_001017F0(D_01CC1DC0, D_01CB0CD8);
-    func_00101150(0, 0);
+void menu_font_page_send(void) {
+    ps2_FlushCache(0);
+    sceGsExecLoadImage(D_01CC1E20, D_01CB0CA0);
+    sceGsSyncPath(0, 0);
+    sceGsExecLoadImage(D_01CC1DC0, D_01CB0CD8);
+    sceGsSyncPath(0, 0);
     D_01CC2490 = 0;
     *((s32 *)(&D_01CC2490)) = 0x10000012;
     D_01CC25C0 = 0;
     *((s32 *)(&D_01CC25C0)) = 0x70000000;
-    func_0010CEE0(0);
-    func_00102810(D_009BE688, (s32)(&D_01CC2490));
+    ps2_FlushCache(0);
+    sceDmaSend(g_dma_gif, (s32)(&D_01CC2490));
 }
 
 /* 0x302280 */
-void func_00302280(Q_303260_302280 *arg0) {
+void menu_own_page_send(Q_303260_302280 *arg0) {
     s32 temp_a1;
-    func_0010CEE0(0);
-    func_001017F0(D_01DDE910, (void *)arg0->e);
-    func_00101150(0, 0);
+    ps2_FlushCache(0);
+    sceGsExecLoadImage(D_01DDE910, (void *)arg0->e);
+    sceGsSyncPath(0, 0);
     temp_a1 = arg0->e + 0x400;
     arg0->e += 0x400;
-    func_001017F0(D_01DDE970, (void *)temp_a1);
-    func_00101150(0, 0);
+    sceGsExecLoadImage(D_01DDE970, (void *)temp_a1);
+    sceGsSyncPath(0, 0);
     D_01CC2490 = 0;
     *((s32 *)(&D_01CC2490)) = 0x10000012;
     D_01CC25C0 = 0;
     *((s32 *)(&D_01CC25C0)) = 0x70000000;
-    func_0010CEE0(0);
-    func_00102810(D_009BE688, (s32)(&D_01CC2490));
+    ps2_FlushCache(0);
+    sceDmaSend(g_dma_gif, (s32)(&D_01CC2490));
 }
 
 /* 0x302330 */
-void func_00302330(s32 arg0) {
-    func_0010CEE0(0);
-    func_001017F0(D_01CC2180[arg0], D_01CB0CB0[arg0]);
-    func_00101150(0, 0);
-    func_001017F0(D_01CC1E80[arg0], D_01CB0CE0[arg0]);
-    func_00101150(0, 0);
+void menu_page_send(s32 arg0) {
+    ps2_FlushCache(0);
+    sceGsExecLoadImage(D_01CC2180[arg0], D_01CB0CB0[arg0]);
+    sceGsSyncPath(0, 0);
+    sceGsExecLoadImage(D_01CC1E80[arg0], D_01CB0CE0[arg0]);
+    sceGsSyncPath(0, 0);
     D_01CC2490 = 0;
     *((s32 *)(&D_01CC2490)) = 0x10000012;
     D_01CC25C0 = 0;
     *((s32 *)(&D_01CC25C0)) = 0x70000000;
-    func_0010CEE0(0);
-    func_00102810(D_009BE688, (s32)(&D_01CC2490));
+    ps2_FlushCache(0);
+    sceDmaSend(g_dma_gif, (s32)(&D_01CC2490));
 }
 
 /* 0x302B40 */
-void func_00302B40(R_302AE0 *r, s32 b, s32 c, s32 d, s32 e, s32 f, s32 g) {
-    func_00302EA0(b, c - 16, d, e, f, r->x, r->y, r->w, r->h, g, 0, r->z);
+void menu_part_draw_sized(R_302AE0 *r, s32 b, s32 c, s32 d, s32 e, s32 f, s32 g) {
+    menu_quad_add(b, c - 16, d, e, f, r->x, r->y, r->w, r->h, g, 0, r->z);
 }
 
 /* 0x302C50 */
-void func_00302C50(R_302AE0 *r, s32 b, s32 c, s32 d) {
-    func_00302EA0(b, c - 16, d, r->w, r->h, r->x, r->y, r->w, r->h, 255, 0, r->z);
+void menu_part_draw_depth(R_302AE0 *r, s32 b, s32 c, s32 d) {
+    menu_quad_add(b, c - 16, d, r->w, r->h, r->x, r->y, r->w, r->h, 255, 0, r->z);
 }
 
 /* 0x302CB0 */
-void func_00302CB0(R_302AE0 *r, s32 b, s32 c, s32 d, s32 e) {
-    func_00302EA0(b, c - 16, d, r->w, r->h, r->x, r->y, r->w, r->h, e, 0, r->z);
+void menu_part_draw_depth_alpha(R_302AE0 *r, s32 b, s32 c, s32 d, s32 e) {
+    menu_quad_add(b, c - 16, d, r->w, r->h, r->x, r->y, r->w, r->h, e, 0, r->z);
 }
 
 /* 0x302F50 */
-void func_00302F50(int x, int y, int z, unsigned int w, unsigned int h, int a, int b, int c, int d, unsigned char m,
+void menu_quad_add_turned(int x, int y, int z, unsigned int w, unsigned int h, int a, int b, int c, int d, unsigned char m,
                    int e, unsigned char r, int ang) {
-    Q_302F50 *q = D_01CB0D00 + D_01CB0C68;
+    Q_302F50 *q = g_menu_quads + g_menu_quads_count;
     int i;
     int cx;
     unsigned int cy;
@@ -161,8 +161,8 @@ void func_00302F50(int x, int y, int z, unsigned int w, unsigned int h, int a, i
     q->y[1] = (q->y[3] = y + h);
     cx = x + (w / 2);
     cy = y + (h / 2);
-    s = func_003128D0(ang);
-    n = func_00312900(ang);
+    s = sine_degrees(ang);
+    n = cosine_degrees(ang);
     for (i = 0; i < 4; i++) {
         int px;
         int py;
@@ -181,7 +181,7 @@ void func_00302F50(int x, int y, int z, unsigned int w, unsigned int h, int a, i
     q->b = b;
     q->c = c;
     q->d = d;
-    D_01CB0C68++;
+    g_menu_quads_count++;
     q->z = z;
     q->r = (q->g = r);
     q->e = e;

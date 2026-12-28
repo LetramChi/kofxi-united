@@ -3,24 +3,24 @@
 
 #include "game/types.h"
 
-extern s8 D_0092F340;
-extern u8 D_0092F35B;
+extern s8 g_stage_loaded;
+extern u8 g_game_settings;
 
 extern s32 rand(void);
-extern void func_0014B510(s8);
-extern void func_001543F0(s32);
-extern void func_00154680(void);
+extern void stage_voice_load(s8);
+extern void stage_load_with_3d(s32);
+extern void stage_load_random(void);
 
 /* 0x154680 */
-void func_00154680(void) {
+void stage_load_random(void) {
     s32 n;
     do {
-        if (D_0092F35B == 1) {
+        if (g_game_settings == 1) {
             n = rand() % 9;
         } else {
             n = rand() % 17;
         }
-    } while (n == D_0092F340);
-    func_001543F0(n);
-    func_0014B510(D_0092F340);
+    } while (n == g_stage_loaded);
+    stage_load_with_3d(n);
+    stage_voice_load(g_stage_loaded);
 }

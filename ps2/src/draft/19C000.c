@@ -3,12 +3,12 @@
 
 #include "game/types.h"
 
-extern u8 D_0092F35B;
+extern u8 g_game_settings;
 
-extern void func_0019CEF0(s8 *, s32);
+extern void lifebar_place_set(s8 *, s32);
 
 /* 0x19CEF0 */
-void func_0019CEF0(s8 *arg0, s32 arg1) {
+void lifebar_place_set(s8 *arg0, s32 arg1) {
     struct {
         s8 pad[0x100];
         struct {
@@ -21,7 +21,7 @@ void func_0019CEF0(s8 *arg0, s32 arg1) {
 
     el->e[arg1 & 0xFFFF].f0 = 0x243;
     el->e[arg1 & 0xFFFF].f4 = 0x12C;
-    if (D_0092F35B == 0) {
+    if (g_game_settings == 0) {
         el->e[arg1 & 0xFFFF].f4 = 0x258;
     }
     FIELD(arg0, s8, 0xF7) = 1;

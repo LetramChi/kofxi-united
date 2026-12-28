@@ -4,12 +4,12 @@
 #include "game/types.h"
 
 extern s8 save_gallery;
-extern u16 D_009E9718;
+extern u16 g_unlocks_new;
 
-extern void func_003428A0(void);
+extern void gallery_unlock_all(void);
 
 /* 0x3428A0 */
-void func_003428A0(void) {
+void gallery_unlock_all(void) {
     u8 *var_t0_2;
     s32 var_t0;
     s32 var_a3_2;
@@ -20,7 +20,7 @@ void func_003428A0(void) {
     do {
         if (*var_a3 != 0xFF) {
             *var_a3 = 0xFF;
-            D_009E9718 = 0x4000 | (s32)D_009E9718;
+            g_unlocks_new = 0x4000 | (s32)g_unlocks_new;
         }
         var_t0 += 1;
         var_a3 += 1;
@@ -29,7 +29,7 @@ void func_003428A0(void) {
     var_a3_2 = 0;
     do {
         if (FIELD(var_t0_2, u8, 0x28) != 0xFF) {
-            D_009E9718 = 0x8000 | (u16)D_009E9718;
+            g_unlocks_new = 0x8000 | (u16)g_unlocks_new;
             FIELD((s32)var_t0_2, u8, 0x28) = 0xFFU;
         }
         var_t0_2 = var_t0_2 + 1;

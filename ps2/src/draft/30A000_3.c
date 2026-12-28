@@ -75,20 +75,20 @@ extern s32 D_01D33BB0;
 extern s32 D_01D33BC0[];
 extern s8 D_01D31F40[];
 
-extern void func_00103418(void *, void *, void *);
-extern void func_00103A48(void *, void *, void *);
-extern void func_00103B18(void *, void *);
-extern void func_00103CC0(void *);
-extern void func_00103D90(void *, void *, f32);
-extern void func_00103E80(void *, void *, f32);
-extern void func_00103F78(void *, void *, f32);
-extern void func_00309740(void *, void *);
-extern void func_0030A510(s32, N_30A620 *, u32);
-extern void func_0030A620(s32, N_30A620 *, u32);
-extern void func_0030ADB0(s32, N_30ADB0 *);
+extern void sceVu0MulMatrix(void *, void *, void *);
+extern void sceVu0TransMatrix(void *, void *, void *);
+extern void sceVu0CopyMatrix(void *, void *);
+extern void sceVu0UnitMatrix(void *);
+extern void sceVu0RotMatrixZ(void *, void *, f32);
+extern void sceVu0RotMatrixX(void *, void *, f32);
+extern void sceVu0RotMatrixY(void *, void *, f32);
+extern void scene3d_matrix_scale(void *, void *);
+extern void scene3d_queue_node(s32, N_30A620 *, u32);
+extern void scene3d_queue_tree(s32, N_30A620 *, u32);
+extern void scene3d_node_base_matrix(s32, N_30ADB0 *);
 
 /* 0x30A620 */
-void func_0030A620(s32 a, N_30A620 *n, u32 mask) {
+void scene3d_queue_tree(s32 a, N_30A620 *n, u32 mask) {
     O_30A510 *o = n->o;
     s32 f;
     s32 k;
@@ -106,24 +106,24 @@ void func_0030A620(s32 a, N_30A620 *n, u32 mask) {
         }
     }
     if (n->kid) {
-        func_0030A510(a, n->kid, mask);
+        scene3d_queue_node(a, n->kid, mask);
     }
     if (n->sib) {
-        func_0030A620(a, n->sib, mask);
+        scene3d_queue_tree(a, n->sib, mask);
     }
 }
 
 /* 0x30ADB0 */
-void func_0030ADB0(s32 a, N_30ADB0 *o) {
+void scene3d_node_base_matrix(s32 a, N_30ADB0 *o) {
     s8 rr[0x40];
     s8 mm[0x40];
     M_307C60 *m = o->m;
     s32 i;
-    func_00103CC0(D_01D31F40);
-    func_00103CC0(mm);
-    func_00103A48(mm, mm, m->v100);
-    func_00309740(mm, m->vE0);
-    func_00103CC0(rr);
+    sceVu0UnitMatrix(D_01D31F40);
+    sceVu0UnitMatrix(mm);
+    sceVu0TransMatrix(mm, mm, m->v100);
+    scene3d_matrix_scale(mm, m->vE0);
+    sceVu0UnitMatrix(rr);
     for (i = 0; i < 3; i++) {
         if (m->rx[i] > 3.141421318054199f) {
             m->r[i] = m->r[i] - 6.282842636108398f * (f32)(s32)((3.141421318054199f + m->rx[i]) / 6.282842636108398f);
@@ -131,16 +131,16 @@ void func_0030ADB0(s32 a, N_30ADB0 *o) {
             m->r[i] += 6.282842636108398f * -(s32)((m->rx[i] - 3.141421318054199f) / 6.282842636108398f);
         }
     }
-    func_00103E80(rr, rr, m->r[0]);
-    func_00103F78(rr, rr, m->r[1]);
-    func_00103D90(rr, rr, m->r[2]);
-    func_00103418(mm, mm, rr);
-    func_00103418(D_01D31F40, D_01D31F40, mm);
-    func_00103B18(o->m60, D_01D31F40);
+    sceVu0RotMatrixX(rr, rr, m->r[0]);
+    sceVu0RotMatrixY(rr, rr, m->r[1]);
+    sceVu0RotMatrixZ(rr, rr, m->r[2]);
+    sceVu0MulMatrix(mm, mm, rr);
+    sceVu0MulMatrix(D_01D31F40, D_01D31F40, mm);
+    sceVu0CopyMatrix(o->m60, D_01D31F40);
     if (o->child) {
-        func_0030ADB0(a, o->child);
+        scene3d_node_base_matrix(a, o->child);
     }
     if (o->next) {
-        func_0030ADB0(a, o->next);
+        scene3d_node_base_matrix(a, o->next);
     }
 }

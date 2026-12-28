@@ -24,7 +24,7 @@ typedef struct {
     s32 kB8;
 } O_30A190;
 
-extern s32 D_009BE688;
+extern s32 g_dma_gif;
 extern s32 D_01D21E10;
 extern s32 D_01D21E18;
 extern s32 D_01D21E30;
@@ -42,104 +42,104 @@ extern s8 D_01D33DC0[];
 extern s8 D_01D34520[];
 extern void *D_01D320C0;
 
-extern s32 func_00103CC0(s8 *);
-extern s32 func_00309A20(void *);
-extern s32 func_0030AB40(s32 *, s32);
-extern s32 func_0030ADB0(s32 *, s32);
-extern void func_00102810(s32, s32);
-extern void func_00103418(void *, void *, void *);
-extern void func_0010CEE0(s32);
-extern void func_00309770(s32);
-extern void func_00309CA0(void *, void *, s32, s32);
-extern void func_00309DC0(s32, void *, s32, s32);
-extern void func_00309E20(s32, void *, s32, s32);
-extern void func_0030A190(O_30A190 *);
-extern void func_0030A2B0(O_30A190 *);
-extern void func_0030A3F0(O_30A190 *);
-extern void func_0030A730(void);
-extern void func_0030A780(void);
-extern void func_0030AD50(s32 *);
-extern void func_0030AF70(s32 *);
+extern s32 sceVu0UnitMatrix(s8 *);
+extern s32 scene3d_box_off_screen(void *);
+extern s32 scene3d_node_rest_matrix(s32 *, s32);
+extern s32 scene3d_node_base_matrix(s32 *, s32);
+extern void sceDmaSend(s32, s32);
+extern void sceVu0MulMatrix(void *, void *, void *);
+extern void ps2_FlushCache(s32);
+extern void scene3d_texture_use(s32);
+extern void scene3d_points_to_screen(void *, void *, s32, s32);
+extern void scene3d_points_to_packet_48(s32, void *, s32, s32);
+extern void scene3d_points_to_packet_32(s32, void *, s32, s32);
+extern void scene3d_mesh_draw_whole(O_30A190 *);
+extern void scene3d_mesh_draw_uv(O_30A190 *);
+extern void scene3d_mesh_draw_whole_uv(O_30A190 *);
+extern void scene3d_sorted_queue_clear(void);
+extern void scene3d_queue_clear(void);
+extern void scene3d_rest_matrices(s32 *);
+extern void scene3d_base_matrices(s32 *);
 
 /* 0x30A190 */
-void func_0030A190(O_30A190 *o) {
+void scene3d_mesh_draw_whole(O_30A190 *o) {
     M_30A190 *m = o->m;
     s32 k;
     if (m->n) {
-        func_00103418(D_01D31F00, D_01D320C0, o->mx);
+        sceVu0MulMatrix(D_01D31F00, D_01D320C0, o->mx);
         if (o->m->f & 0x4000000) {
-            func_00103418(D_01D31F00, D_01D31F00, D_01D31EC0);
+            sceVu0MulMatrix(D_01D31F00, D_01D31F00, D_01D31EC0);
         }
         D_01D21E18 += m->n;
         k = m->k118;
         if (k == 0) {
             k = m->k114;
         }
-        func_00309CA0(D_01D21E50, D_01D31F00, k, m->k110);
-        func_00309770(m->k17C);
+        scene3d_points_to_screen(D_01D21E50, D_01D31F00, k, m->k110);
+        scene3d_texture_use(m->k17C);
         k = m->n;
-        func_00309DC0(o->kB8, D_01D21E50, m->k120, k);
+        scene3d_points_to_packet_48(o->kB8, D_01D21E50, m->k120, k);
         D_01D21E30 += m->n;
-        func_0010CEE0(0);
-        func_00102810(D_009BE688, o->kB4);
+        ps2_FlushCache(0);
+        sceDmaSend(g_dma_gif, o->kB4);
         D_01D21E10++;
     }
 }
 
 /* 0x30A2B0 */
-void func_0030A2B0(O_30A190 *o) {
+void scene3d_mesh_draw_uv(O_30A190 *o) {
     M_30A190 *m = o->m;
     s32 k;
     if (m->n) {
-        func_00103418(D_01D31F00, D_01D320C0, o->mx);
+        sceVu0MulMatrix(D_01D31F00, D_01D320C0, o->mx);
         if (o->m->f & 0x4000000) {
-            func_00103418(D_01D31F00, D_01D31F00, D_01D31EC0);
+            sceVu0MulMatrix(D_01D31F00, D_01D31F00, D_01D31EC0);
         }
-        if (m->k118 || !func_00309A20((s8 *)m + 0x30)) {
+        if (m->k118 || !scene3d_box_off_screen((s8 *)m + 0x30)) {
             D_01D21E18 += m->n;
             k = m->k118;
             if (k == 0) {
                 k = m->k114;
             }
-            func_00309CA0(D_01D21E50, D_01D31F00, k, m->k110);
-            func_00309770(m->k17C);
+            scene3d_points_to_screen(D_01D21E50, D_01D31F00, k, m->k110);
+            scene3d_texture_use(m->k17C);
             k = m->n;
-            func_00309E20(o->kB8, D_01D21E50, m->k120, k);
+            scene3d_points_to_packet_32(o->kB8, D_01D21E50, m->k120, k);
             D_01D21E30 += m->n;
-            func_0010CEE0(0);
-            func_00102810(D_009BE688, o->kB4);
+            ps2_FlushCache(0);
+            sceDmaSend(g_dma_gif, o->kB4);
             D_01D21E10++;
         }
     }
 }
 
 /* 0x30A3F0 */
-void func_0030A3F0(O_30A190 *o) {
+void scene3d_mesh_draw_whole_uv(O_30A190 *o) {
     M_30A190 *m = o->m;
     s32 k;
     if (m->n) {
-        func_00103418(D_01D31F00, D_01D320C0, o->mx);
+        sceVu0MulMatrix(D_01D31F00, D_01D320C0, o->mx);
         if (o->m->f & 0x4000000) {
-            func_00103418(D_01D31F00, D_01D31F00, D_01D31EC0);
+            sceVu0MulMatrix(D_01D31F00, D_01D31F00, D_01D31EC0);
         }
         D_01D21E18 += m->n;
         k = m->k118;
         if (k == 0) {
             k = m->k114;
         }
-        func_00309CA0(D_01D21E50, D_01D31F00, k, m->k110);
-        func_00309770(m->k17C);
+        scene3d_points_to_screen(D_01D21E50, D_01D31F00, k, m->k110);
+        scene3d_texture_use(m->k17C);
         k = m->n;
-        func_00309E20(o->kB8, D_01D21E50, m->k120, k);
+        scene3d_points_to_packet_32(o->kB8, D_01D21E50, m->k120, k);
         D_01D21E30 += m->n;
-        func_0010CEE0(0);
-        func_00102810(D_009BE688, o->kB4);
+        ps2_FlushCache(0);
+        sceDmaSend(g_dma_gif, o->kB4);
         D_01D21E10++;
     }
 }
 
 /* 0x30A730 */
-void func_0030A730(void) {
+void scene3d_sorted_queue_clear(void) {
     s8 *var_a1;
     s32 var_a0;
 
@@ -161,7 +161,7 @@ void func_0030A730(void) {
 }
 
 /* 0x30A780 */
-void func_0030A780(void) {
+void scene3d_queue_clear(void) {
     s8 *var_a1;
     s32 var_a0;
 
@@ -189,31 +189,31 @@ void func_0030A780(void) {
 }
 
 /* 0x30AD50 */
-void func_0030AD50(s32 *arg0) {
+void scene3d_rest_matrices(s32 *arg0) {
     s32 temp_a1;
 
-    func_00103CC0(D_01D31F40);
+    sceVu0UnitMatrix(D_01D31F40);
     D_01D31EB0 = 0;
     D_01D31EB4 = 0;
     D_01D31EB8 = 0;
     D_01D31EBC = 0;
     temp_a1 = *arg0;
     if (temp_a1 != 0) {
-        func_0030AB40(arg0, temp_a1);
+        scene3d_node_rest_matrix(arg0, temp_a1);
     }
 }
 
 /* 0x30AF70 */
-void func_0030AF70(s32 *arg0) {
+void scene3d_base_matrices(s32 *arg0) {
     s32 temp_a1;
 
-    func_00103CC0(D_01D31F40);
+    sceVu0UnitMatrix(D_01D31F40);
     D_01D31EB0 = 0;
     D_01D31EB4 = 0;
     D_01D31EB8 = 0;
     D_01D31EBC = 0;
     temp_a1 = *arg0;
     if (temp_a1 != 0) {
-        func_0030ADB0(arg0, temp_a1);
+        scene3d_node_base_matrix(arg0, temp_a1);
     }
 }

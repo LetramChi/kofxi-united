@@ -5,29 +5,29 @@
 
 extern s8 D_00360D70[];
 extern s8 D_009B4108[];
-extern s8 D_009B4110[];
+extern s8 g_victory_files[];
 extern s8 D_009B4114[];
 extern s8 D_009B4118[];
 extern s8 D_009B411C[];
 extern s8 D_009B4120[];
 
-extern s32 func_0018F420(s8 *);
-extern s32 func_0019ACB0();
-extern s32 func_0019ADB0();
-extern s32 func_00322A70();
+extern s32 free_and_clear(s8 *);
+extern s32 fonts_free();
+extern s32 font_free();
+extern s32 movies_free();
 extern s32 njReleaseTexture(s8 *);
-extern void func_0015E550(void);
+extern void victory_free(void);
 
 /* 0x15E550 */
-void func_0015E550(void) {
+void victory_free(void) {
     njReleaseTexture(D_00360D70);
-    func_00322A70();
-    func_0019ACB0();
-    func_0019ADB0();
-    func_0018F420(D_009B4108);
-    func_0018F420(D_009B4110);
-    func_0018F420(D_009B4114);
-    func_0018F420(D_009B4118);
-    func_0018F420(D_009B411C);
-    func_0018F420(D_009B4120);
+    movies_free();
+    fonts_free();
+    font_free();
+    free_and_clear(D_009B4108);
+    free_and_clear(g_victory_files);
+    free_and_clear(D_009B4114);
+    free_and_clear(D_009B4118);
+    free_and_clear(D_009B411C);
+    free_and_clear(D_009B4120);
 }

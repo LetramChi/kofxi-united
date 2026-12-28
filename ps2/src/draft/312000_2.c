@@ -40,12 +40,12 @@ typedef struct {
 } B_312CB0;
 typedef int __attribute__((mode(TI))) s128_1A0F90;
 
-extern E_312B40 D_01DA4DF0[];
-extern s32 *D_01DC0370;
-extern s32 D_009BE688;
+extern E_312B40 g_draws[];
+extern s32 *g_packet_at;
+extern s32 g_dma_gif;
 extern s32 D_01D4D920;
-extern s32 D_01D4D938;
-extern s32 D_01DA29E0;
+extern s32 g_command_list_page;
+extern s32 g_draws_count;
 extern s32 D_700000C0[];
 extern s32 D_700000D0[];
 extern s32 D_70000190[];
@@ -53,87 +53,87 @@ extern s8 *D_01DA4790;
 extern s8 D_01DA29C0[];
 extern s8 D_01DA29D0[];
 extern s8 D_70000060[];
-extern u8 D_01D4D940;
-extern volatile u16 D_01DFBE92;
-extern volatile u8 D_009CB280;
+extern u8 g_command_list_chosen;
+extern volatile u16 g_task_count2;
+extern volatile u8 g_options_display;
 
-extern s16 func_00312100(u8, u8);
+extern s16 command_list_page_exists(u8, u8);
 extern s32 func_002741E8(void);
-extern s32 func_00312C20(s32);
+extern s32 size_power_of_two(s32);
 extern void *memcpy(void *, void *, u32);
 extern void *memset(void *, s32, u32);
-extern void func_00101150(s32, s32);
-extern void func_001014C8(void *, s16, s32, s32, s32, s32, s16, s16);
-extern void func_001017F0(void *, void *);
-extern void func_00102810(s32, void *);
-extern void func_0010CEE0(s32);
-extern void func_0011C188(s32);
-extern void func_003121B0(void);
-extern void func_003122F0(void);
-extern void func_00312410(void);
-extern void func_00312490(void);
-extern void func_00312740(void);
-extern void func_00312790(void);
-extern void func_00312CB0(B_312CB0 *);
-extern void func_00314180(void);
+extern void sceGsSyncPath(s32, s32);
+extern void sceGsSetDefLoadImage(void *, s16, s32, s32, s32, s32, s16, s16);
+extern void sceGsExecLoadImage(void *, void *);
+extern void sceDmaSend(s32, void *);
+extern void ps2_FlushCache(s32);
+extern void sceCdDiskReady(s32);
+extern void command_list_page_previous(void);
+extern void patch_library_start(void);
+extern void patch_check_begin(void);
+extern void patch_check_poll(void);
+extern void patch_error_wait(void);
+extern void patch_error_button(void);
+extern void textured_sprite_draw(B_312CB0 *);
+extern void polygon_2d_draw(void);
 extern void njDrawPolygon2DExSetData(V_307B90 *, s32);
 extern void task_set_next(void (*)(void));
 
 static inline s32 adj_312CB0(u32 y) {
-    return D_009CB280 ? (((s32)y - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y;
+    return g_options_display ? (((s32)y - 0x8000) * 448 / 480 + 0x8000) & ~0xF : y;
 }
 
 /* 0x3121B0 */
-void func_003121B0(void) {
-    if (D_01D4D938 != 0) {
-        D_01D4D938--;
+void command_list_page_previous(void) {
+    if (g_command_list_page != 0) {
+        g_command_list_page--;
         return;
     }
-    D_01D4D938 = D_01D4D920 - 1;
-    while (!func_00312100(D_01D4D940, D_01D4D938)) {
-        D_01D4D938--;
+    g_command_list_page = D_01D4D920 - 1;
+    while (!command_list_page_exists(g_command_list_chosen, g_command_list_page)) {
+        g_command_list_page--;
     }
 }
 
 /* 0x312410 */
-void func_00312410(void) {
-    func_003122F0();
-    func_0011C188(0);
+void patch_check_begin(void) {
+    patch_library_start();
+    sceCdDiskReady(0);
     if (func_002741E8()) {
         *(s32 *)1 = 1;
     }
     memset(D_01DA29D0, 0, 16);
     memset(D_01DA29C0, 0, 16);
-    task_set_next(func_00312490);
-    func_00312490();
+    task_set_next(patch_check_poll);
+    patch_check_poll();
 }
 
 /* 0x312740 */
-void func_00312740(void) {
-    D_01DFBE92--;
-    if (D_01DFBE92 == 0) {
-        task_set_next(func_00312790);
+void patch_error_wait(void) {
+    g_task_count2--;
+    if (g_task_count2 == 0) {
+        task_set_next(patch_error_button);
     }
 }
 
 /* 0x312B40 */
 void njDrawPolygon2DExSetData(V_307B90 *v, s32 n) {
     E_312B40 *e;
-    if (D_01DA29E0 >= 400) {
+    if (g_draws_count >= 400) {
         *(s32 *)1 = 1;
     }
     if (n > 16) {
         *(s32 *)1 = 1;
     }
-    e = &D_01DA4DF0[D_01DA29E0++];
+    e = &g_draws[g_draws_count++];
     e->z = (u32)(1000.0f * v->z) + 0x80000000;
-    e->f = func_00314180;
+    e->f = polygon_2d_draw;
     e->n = n;
     memcpy((s8 *)e + 4, v, n * 16);
 }
 
 /* 0x312CB0 */
-void func_00312CB0(B_312CB0 *p) {
+void textured_sprite_draw(B_312CB0 *p) {
     u32 u1;
     u32 i;
     u32 b;
@@ -243,36 +243,36 @@ void func_00312CB0(B_312CB0 *p) {
             if (ok) {
                 if (px != (u8 *)D_01DA4790) {
                     if (t->psm != 2) {
-                        func_001014C8(D_70000060, 0x3480, 4, 2, 0, 0, tw, th);
-                        func_0010CEE0(0);
-                        func_001017F0(D_70000060, px);
-                        func_00101150(0, 0);
+                        sceGsSetDefLoadImage(D_70000060, 0x3480, 4, 2, 0, 0, tw, th);
+                        ps2_FlushCache(0);
+                        sceGsExecLoadImage(D_70000060, px);
+                        sceGsSyncPath(0, 0);
                     } else {
-                        func_001014C8(D_70000060, 0x3480, 4, 0, 0, 0, tw, th);
-                        func_0010CEE0(0);
-                        func_001017F0(D_70000060, px);
-                        func_00101150(0, 0);
+                        sceGsSetDefLoadImage(D_70000060, 0x3480, 4, 0, 0, 0, tw, th);
+                        ps2_FlushCache(0);
+                        sceGsExecLoadImage(D_70000060, px);
+                        sceGsSyncPath(0, 0);
                     }
                     D_01DA4790 = (s8 *)px;
                 }
-                D_01DC0370 = D_700000D0;
-                d = (u64 *)D_01DC0370;
+                g_packet_at = D_700000D0;
+                d = (u64 *)g_packet_at;
                 d[0] = (u64)4 | (u64)0x10000000 << 32;
                 d[1] = 0xE;
                 d[2] = 0;
                 d[3] = 0x3F;
-                D_01DC0370 += 8;
-                d = (u64 *)D_01DC0370;
+                g_packet_at += 8;
+                d = (u64 *)g_packet_at;
                 if (t->psm != 2) {
-                    d[0] = (u64)0x3480 | (u64)4 << 14 | (u64)2 << 20 | (u64)func_00312C20(tw) << 26 |
-                           (u64)func_00312C20(th) << 30 | (u64)1 << 34 | (u64)tfx << 35 | (u64)0 << 37 | (u64)0 << 51 |
+                    d[0] = (u64)0x3480 | (u64)4 << 14 | (u64)2 << 20 | (u64)size_power_of_two(tw) << 26 |
+                           (u64)size_power_of_two(th) << 30 | (u64)1 << 34 | (u64)tfx << 35 | (u64)0 << 37 | (u64)0 << 51 |
                            (u64)0 << 55 | (u64)0 << 56 | (u64)1 << 61;
                 } else {
-                    d[0] = (u64)0x3480 | (u64)4 << 14 | (u64)0 << 20 | (u64)func_00312C20(tw) << 26 |
-                           (u64)func_00312C20(th) << 30 | (u64)1 << 34 | (u64)tfx << 35 | (u64)0 << 37 | (u64)0 << 51 |
+                    d[0] = (u64)0x3480 | (u64)4 << 14 | (u64)0 << 20 | (u64)size_power_of_two(tw) << 26 |
+                           (u64)size_power_of_two(th) << 30 | (u64)1 << 34 | (u64)tfx << 35 | (u64)0 << 37 | (u64)0 << 51 |
                            (u64)0 << 55 | (u64)0 << 56 | (u64)1 << 61;
                 }
-                d = (u64 *)D_01DC0370;
+                d = (u64 *)g_packet_at;
                 d[1] = 6;
                 d[2] = 0;
                 d[3] = 0x14;
@@ -280,45 +280,45 @@ void func_00312CB0(B_312CB0 *p) {
                 d[5] = 8;
                 d[6] = (u64)0x8001 | (u64)0x60AB4000 << 32;
                 d[7] = 0x513513;
-                D_01DC0370 += 16;
-                D_01DC0370[0] = 8;
-                D_01DC0370[1] = 8;
-                D_01DC0370[2] = 0;
-                D_01DC0370[3] = 0;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = r;
-                D_01DC0370[1] = g;
-                D_01DC0370[2] = b;
-                D_01DC0370[3] = a;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = x * 16 + 0x6C00;
-                D_01DC0370[1] = adj_312CB0((y) * 16 + 0x7100);
-                D_01DC0370[2] = -0x57CD;
-                D_01DC0370[3] = 0;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = u1;
-                D_01DC0370[1] = v1;
-                D_01DC0370[2] = 0;
-                D_01DC0370[3] = 0;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = r;
-                D_01DC0370[1] = g;
-                D_01DC0370[2] = b;
-                D_01DC0370[3] = a;
-                D_01DC0370 += 4;
-                D_01DC0370[0] = (x + dx) * 16 + 0x6C00;
-                D_01DC0370[1] = D_009CB280
+                g_packet_at += 16;
+                g_packet_at[0] = 8;
+                g_packet_at[1] = 8;
+                g_packet_at[2] = 0;
+                g_packet_at[3] = 0;
+                g_packet_at += 4;
+                g_packet_at[0] = r;
+                g_packet_at[1] = g;
+                g_packet_at[2] = b;
+                g_packet_at[3] = a;
+                g_packet_at += 4;
+                g_packet_at[0] = x * 16 + 0x6C00;
+                g_packet_at[1] = adj_312CB0((y) * 16 + 0x7100);
+                g_packet_at[2] = -0x57CD;
+                g_packet_at[3] = 0;
+                g_packet_at += 4;
+                g_packet_at[0] = u1;
+                g_packet_at[1] = v1;
+                g_packet_at[2] = 0;
+                g_packet_at[3] = 0;
+                g_packet_at += 4;
+                g_packet_at[0] = r;
+                g_packet_at[1] = g;
+                g_packet_at[2] = b;
+                g_packet_at[3] = a;
+                g_packet_at += 4;
+                g_packet_at[0] = (x + dx) * 16 + 0x6C00;
+                g_packet_at[1] = g_options_display
                                     ? (((s32)((u32)((y + dy) * 16) + 0x7100) - 0x8000) * 448 / 480 + 0x8000) & ~0xF
                                     : (y + dy) * 16 + 0x7100;
-                D_01DC0370[2] = -0x57CD;
-                D_01DC0370[3] = 0;
-                D_01DC0370 += 4;
+                g_packet_at[2] = -0x57CD;
+                g_packet_at[3] = 0;
+                g_packet_at += 4;
                 *(s128_1A0F90 *)D_700000C0 = 0;
                 D_700000C0[0] = 0x1000000C;
                 *(s128_1A0F90 *)D_70000190 = 0;
                 D_70000190[0] = 0x70000000;
-                func_0010CEE0(0);
-                func_00102810(D_009BE688, D_700000C0);
+                ps2_FlushCache(0);
+                sceDmaSend(g_dma_gif, D_700000C0);
                 while (*(volatile s32 *)0x1000A000 & 0x100)
                     ;
             }

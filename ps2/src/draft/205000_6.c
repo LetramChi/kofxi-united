@@ -15,25 +15,25 @@ typedef struct {
     u8 f[9];
 } G_205C80;
 
-extern G_205C80 *D_01C09BF8;
-extern u8 D_003998A0[];
+extern G_205C80 *g_colorset;
+extern u8 g_colorset_order[];
 
-extern void func_00205C80(u8, u8, u8, u8);
+extern void colorset_marks_set(u8, u8, u8, u8);
 
 /* 0x205C80 */
-void func_00205C80(u8 a, u8 b, u8 c, u8 d) {
-    D_01C09BF8->f[0] = D_003998A0[a];
-    D_01C09BF8->f[1] = D_01C09BF8->k ? D_01C09BF8->at : b;
-    D_01C09BF8->f[4] = c;
-    D_01C09BF8->f[2] = c;
-    D_01C09BF8->f[7] = c;
-    D_01C09BF8->f[5] = d;
-    D_01C09BF8->f[3] = d;
-    D_01C09BF8->f[8] = d;
-    D_01C09BF8->f[6] = D_01C09BF8->k != 0;
-    if (D_01C09BF8->c) {
-        D_01C09BF8->f[2] = 0;
-        D_01C09BF8->f[4] = 14;
+void colorset_marks_set(u8 a, u8 b, u8 c, u8 d) {
+    g_colorset->f[0] = g_colorset_order[a];
+    g_colorset->f[1] = g_colorset->k ? g_colorset->at : b;
+    g_colorset->f[4] = c;
+    g_colorset->f[2] = c;
+    g_colorset->f[7] = c;
+    g_colorset->f[5] = d;
+    g_colorset->f[3] = d;
+    g_colorset->f[8] = d;
+    g_colorset->f[6] = g_colorset->k != 0;
+    if (g_colorset->c) {
+        g_colorset->f[2] = 0;
+        g_colorset->f[4] = 14;
     }
-    D_01C09BF8->on = 1;
+    g_colorset->on = 1;
 }

@@ -5,15 +5,15 @@
 
 extern u8 game_mode;
 
-extern s32 func_0019F1E0();
+extern s32 random_table_next();
 extern s32 njRandom();
-extern void func_0019F230(void);
+extern void random_number(void);
 
 /* 0x19F230 */
-void func_0019F230(void) {
+void random_number(void) {
     if (game_mode != 0xD) {
         njRandom();
         return;
     }
-    func_0019F1E0();
+    random_table_next();
 }

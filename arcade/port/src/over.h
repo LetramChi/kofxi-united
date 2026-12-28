@@ -12,12 +12,13 @@ typedef struct {
     int fresh;                          /* it has changed since who shows it took it */
     int x, y, times;                    /* its place in the window, and how many of the window's dots each one is */
 } LAYER;
-enum { OVER_ART, OVER_BOXES, OVER_METER, OVER_INFO, OVER_COMBO1, OVER_COMBO2, OVER_MENU, OVERS }; /* the first one goes behind the game */
+enum { OVER_ART, OVER_BOXES, OVER_METER, OVER_INFO, OVER_COMBO1, OVER_COMBO2, OVER_SCORE, OVER_EVENT, OVER_REPLAY, OVER_MENU, OVER_CURTAIN, OVERS }; /* the first one goes behind the game */
 extern LAYER over[OVERS];
 extern int over_fps;                    /* to be shown, or -1 */
 
 void over_place(int sw, int sh, int *x, int *y, int *w, int *h);        /* where the game goes in the window: 4:3 */
 void over_frame(int sw, int sh);        /* prepares them for a window of that size */
+void bar_over(int gx, int gy, int gw, int gh);           /* bar.c: what a replay says */
 void over_tick(void);                   /* a frame of the game: what each one has pressed */
 void over_restart(void);
 const char *over_name(int character);

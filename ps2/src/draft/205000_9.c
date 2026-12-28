@@ -23,9 +23,9 @@ typedef struct {
 } BU_205960;
 
 extern s8 D_0039A200[][4];
-extern u8 D_003998A0[];
+extern u8 g_colorset_order[];
 
-extern s32 func_00205960(s32, s32, u32);
+extern s32 colorset_cursor_to_character(s32, s32, u32);
 
 static inline s8 *rA_205960(int n) {
     return D_0039A200[n];
@@ -77,7 +77,7 @@ static inline s32 iG_205960(s32 n) {
 }
 
 /* 0x205960 */
-s32 func_00205960(s32 cur, s32 old, u32 dir) {
+s32 colorset_cursor_to_character(s32 cur, s32 old, u32 dir) {
     s32 c;
     s32 n;
     s32 found;
@@ -96,17 +96,17 @@ s32 func_00205960(s32 cur, s32 old, u32 dir) {
     }
     if (cur < 0x20) {
         c = cur - 0x18;
-        if (func_002076F0(D_003998A0[old])) {
+        if (character_unlocked(g_colorset_order[old])) {
             return old;
         }
         p = D_0039A200[iC_205960(cur)];
-        func_00205C30(c, &x, &y);
+        colorset_character_pair(c, &x, &y);
     } else {
         p = D_0039A200[cur - 0x20];
         q = p + dir;
         if (cur) {
         }
-        func_00205C30(*q, &x, &y);
+        colorset_character_pair(*q, &x, &y);
         p = D_0039A200[*q];
     }
     if (dir < 2) {
@@ -114,16 +114,16 @@ s32 func_00205960(s32 cur, s32 old, u32 dir) {
         r = x;
         n = 0;
         found = 0;
-        for (dist = 8; !func_002076F0(r); y = v) {
+        for (dist = 8; !character_unlocked(r); y = v) {
             side = 3;
             if (y > 0x26) {
                 side = 2;
             }
             while ((!n) || (x != r)) {
-                func_00205C30(p[side], &x, &yy);
+                colorset_character_pair(p[side], &x, &yy);
                 p = D_0039A200[p[side]];
-                if (func_002076F0(x)) {
-                    g = func_00123140(yy - y);
+                if (character_unlocked(x)) {
+                    g = game_abs(yy - y);
                     if (g < dist) {
                         v = yy;
                         found = 1;
@@ -135,7 +135,7 @@ s32 func_00205960(s32 cur, s32 old, u32 dir) {
             if (found) {
                 break;
             }
-            func_00205C30(p[dir], &x, &yy);
+            colorset_character_pair(p[dir], &x, &yy);
             p = D_0039A200[p[dir]];
             n = 0;
             r = x;
@@ -143,9 +143,9 @@ s32 func_00205960(s32 cur, s32 old, u32 dir) {
         }
         return (v == 0x7F) ? (0xFF) : (v);
     }
-    while (!func_002076F0(x)) {
+    while (!character_unlocked(x)) {
         if (p[dir] != 0xFF) {
-            func_00205C30(p[dir], &x, &y);
+            colorset_character_pair(p[dir], &x, &y);
             p = D_0039A200[p[dir]];
         } else {
             y = 0xFF;

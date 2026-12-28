@@ -54,12 +54,12 @@ typedef struct { float x, y, z, u, v; u8 c[4]; } CARD_DOT;      /* in dots of th
  * things 1 or 2 apart next to the end of the console's 32 bits, and decimals are finest next to 0 */
 typedef struct { u32 fbp; int slot, look, modulate, own_alpha, blend, test, against, ztest, zwrite; } CARD_HOW;
 typedef struct { CARD_HOW how; int first, n; } CARD_BATCH;
-#define CARD_OWN 30                         /* the last ones: the pictures of hd.c */
+#define CARD_OWN 71                         /* the last ones: the pictures of hd.c */
 #define CARD_SLOTS (1024 + CARD_OWN)
 #define CARD_AIMS 2                         /* the two pictures the game draws on in turn */
 typedef struct {                            /* each one that knows how to draw */
     int (*size)(int times);
-    void (*texture)(int slot, int w, int h, const u32 *dots);
+    void (*texture)(int slot, int w, int h, int y, int rows, const u32 *dots);     /* those rows of it; dots 0: nobody wants it */
     void (*draw)(const CARD_BATCH *b, int n, const CARD_DOT *d, int dots);
     void (*read)(u32 *to);
 } CARD;
@@ -69,6 +69,7 @@ int card_open(const CARD *who, int times);
 int card_size(int times);
 int card_times(void);
 void card_texture(int slot, int w, int h, const u32 *dots);
+void card_texture_rows(int slot, int w, int h, int y, int rows, const u32 *what);      /* a large one, piece by piece */
 CARD_DOT *card_add(const CARD_HOW *how, int n);
 void card_flush(void);
 void card_show(u32 fbp);
@@ -105,12 +106,20 @@ void sound_record(const char *file);
 int window_sound(const short *data, int n);  /* what to give; how many samples more or fewer it wants next */
 int window_open(void);                      /* 0: this build has none */
 void window_took(const char *what);
+int port_buttons_type(int player);         /* BUTTON LAYOUT: 0 TYPE A, 1 TYPE B, 2 CUSTOM */
+void port_buttons_set(int player, int type);
+void port_buttons_loaded(void);
+void port_card_picture(int which, u8 *page);    /* what a challenge asks for, in the language of the options, in the place of the game's picture */
+extern u64 port_card_sum;                   /* what gs.c knows it by */
+void port_titles_picture(u8 *page);             /* and so the titles of GALLERY's ENDING pictures */
+extern u64 port_titles_sum;                 /* 0: they are the game's */
 unsigned port_confirm(int player, unsigned pad);    /* the pad with cross and circle as CONFIRM BUTTON says */
 void window_frame(void);                    /* shows gs_picture, waits for the next frame's time and fills port_pad */
 void window_error(const char *text);
 void window_text(const char *text);         /* the help: where it was asked, or in a box */
 int window_arcade_first(void);              /* before the game starts, when its files are not there. 0: there is no arcade version */
 int window_ask(const char *text);           /* yes or no */
+void window_quit(void);                     /* the program ends */
 void window_arcade(void);                   /* the arcade version, in the same place. It comes back when the player does */
 extern int port_full;
 extern unsigned short port_from[];          /* Windows: the folder it was started from */

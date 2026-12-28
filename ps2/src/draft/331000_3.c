@@ -52,13 +52,13 @@ extern R_330D40 D_003D1AD8;
 extern R_330D40 D_003D1AE4;
 extern R_330D40 D_003D1AF0;
 extern R_330D40 D_003D1AFC;
-extern s32 D_01DDE7C8;
-extern s32 D_01DDE7D0;
-extern s32 D_01DDE808;
+extern s32 g_menu_items_in;
+extern s32 g_menu_frames;
+extern s32 g_menu_cursor;
 extern s32 main_menu_column;
 extern s32 main_menu_row;
 extern s8 D_00404648[];
-extern s8 D_009CB270;
+extern s8 g_options_game;
 extern s8 D_009CB271;
 extern s8 D_009CB272;
 extern s8 D_009CB273;
@@ -69,36 +69,36 @@ extern s8 D_009CB277;
 extern s8 D_009CB278;
 extern s8 D_009CB279;
 extern s8 D_009CB27A;
-extern u8 D_01DDE810;
-extern u8 D_01DDE818;
-extern u8 D_01DDE820;
+extern u8 g_menu_flags;
+extern u8 g_menu_step;
+extern u8 g_menu_which;
 
-extern K_331CA0 *func_00155B50(void (*)(void), s8 *, s32, s32, s32);
-extern s32 func_001A3420(s32, s32, s32);
-extern s8 func_00336520(s8, s32);
-extern s8 func_003367C0(s8, s32);
-extern void func_0014E3F0(s32, s32);
-extern void func_00302AE0(R_330D40 *, s32, s32);
-extern void func_00302BA0(R_330D40 *, s32, s32, s32);
-extern void func_00302EA0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0032FCD0(void);
-extern void func_0032FF70(void (*)(void), s8, s8, s16, s32, s32);
-extern void func_00330010(void (*)(void), s8, s8, s16, s32, s32);
-extern void func_00330220(void *);
-extern void func_00331760(void);
-extern void func_00331AE0(K_3303D0 *);
-extern void func_00331CA0(void);
-extern void func_003321E0(void);
-extern void func_00332800(void);
-extern void func_00336C10(void);
+extern K_331CA0 *task_start(void (*)(void), s8 *, s32, s32, s32);
+extern s32 pads_pressed(s32, s32, s32);
+extern s8 menu_cursor_up_down(s8, s32);
+extern s8 menu_cursor_left_right(s8, s32);
+extern void sound_play(s32, s32);
+extern void menu_part_draw(R_330D40 *, s32, s32);
+extern void menu_part_draw_alpha(R_330D40 *, s32, s32, s32);
+extern void menu_quad_add(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void menu_screen_begin(void);
+extern void menu_item_slide_in(void (*)(void), s8, s8, s16, s32, s32);
+extern void menu_item_slide_in_last(void (*)(void), s8, s8, s16, s32, s32);
+extern void menu_item_move(void *);
+extern void option_menu(void);
+extern void option_menu_item_task(K_3303D0 *);
+extern void game_setting_menu(void);
+extern void game_setting_item_task(void);
+extern void game_setting_cursor_task(void);
+extern void game_setting_defaults(void);
 extern void task_set(void (*)(void));
 
 /* 0x331AE0 */
-void func_00331AE0(K_3303D0 *t) {
+void option_menu_item_task(K_3303D0 *t) {
     W_3303D0 *w;
     R_330D40 *r;
     s32 x, y, n;
-    func_00330220(t);
+    menu_item_move(t);
     w = t->w;
     x = w->x;
     y = w->y;
@@ -107,35 +107,35 @@ void func_00331AE0(K_3303D0 *t) {
         n = 0x40;
     }
     if (main_menu_row == w->id) {
-        func_00302AE0(&D_003D1AE4, x, y);
+        menu_part_draw(&D_003D1AE4, x, y);
         r = (R_330D40 *)(s32)&D_003D1AF0;
-        func_00302EA0(x + 0x20, y - 16, -0x57CD, n, 0x20, r->x, r->y, r->w, r->h, 0xFF, 0, 1);
-        func_00302AE0(&D_003D1AFC, x + 0x20 + n, y);
-        func_00302AE0(&D_003D1A60[w->id], x, y);
+        menu_quad_add(x + 0x20, y - 16, -0x57CD, n, 0x20, r->x, r->y, r->w, r->h, 0xFF, 0, 1);
+        menu_part_draw(&D_003D1AFC, x + 0x20 + n, y);
+        menu_part_draw(&D_003D1A60[w->id], x, y);
     } else {
-        func_00302BA0(&D_003D1AC0, x, y, 0xA0);
+        menu_part_draw_alpha(&D_003D1AC0, x, y, 0xA0);
         r = (R_330D40 *)(s32)&D_003D1ACC;
-        func_00302EA0(x + 0x20, y - 16, -0x57CD, n, 0x20, r->x, r->y, r->w, r->h, 0xA0, 0, 1);
-        func_00302BA0(&D_003D1AD8, x + 0x20 + n, y, 0xA0);
-        func_00302AE0(&D_003D1A60[w->id], x, y);
+        menu_quad_add(x + 0x20, y - 16, -0x57CD, n, 0x20, r->x, r->y, r->w, r->h, 0xA0, 0, 1);
+        menu_part_draw_alpha(&D_003D1AD8, x + 0x20 + n, y, 0xA0);
+        menu_part_draw(&D_003D1A60[w->id], x, y);
     }
 }
 
 /* 0x331CA0 */
-void func_00331CA0(void) {
+void game_setting_menu(void) {
     s16 e;
-    switch (D_01DDE818) {
+    switch (g_menu_step) {
     case 0:
-        func_0032FCD0();
-        D_01DDE808 = main_menu_row;
-        D_01DDE818++;
+        menu_screen_begin();
+        g_menu_cursor = main_menu_row;
+        g_menu_step++;
         break;
     case 1:
-        if ((D_01DDE7D0 & 1) == 0 && D_01DDE7C8 < 11) {
-            switch (D_01DDE7C8) {
+        if ((g_menu_frames & 1) == 0 && g_menu_items_in < 11) {
+            switch (g_menu_items_in) {
             case 0:
-                func_0032FF70(func_003321E0, 1, 0, 0x280, 0x30, 0x160);
-                D_01DDE7C8++;
+                menu_item_slide_in(game_setting_item_task, 1, 0, 0x280, 0x30, 0x160);
+                g_menu_items_in++;
                 break;
             case 1:
             case 2:
@@ -143,94 +143,94 @@ void func_00331CA0(void) {
             case 4:
             case 5:
             case 6:
-                func_0032FF70(func_003321E0, 0, D_01DDE7C8, -0x200, (D_01DDE7C8 - 1) * 32 + 0x50, 0x160);
-                D_01DDE7C8++;
+                menu_item_slide_in(game_setting_item_task, 0, g_menu_items_in, -0x200, (g_menu_items_in - 1) * 32 + 0x50, 0x160);
+                g_menu_items_in++;
                 break;
             case 7:
-                func_0032FF70(func_003321E0, 0, D_01DDE7C8, -0x200, 0x120, 0x160);
-                D_01DDE7C8++;
+                menu_item_slide_in(game_setting_item_task, 0, g_menu_items_in, -0x200, 0x120, 0x160);
+                g_menu_items_in++;
                 break;
             case 8:
-                func_0032FF70(func_003321E0, 0, D_01DDE7C8, -0x200, 0x150, 0x160);
-                D_01DDE7C8++;
+                menu_item_slide_in(game_setting_item_task, 0, g_menu_items_in, -0x200, 0x150, 0x160);
+                g_menu_items_in++;
                 break;
             case 9:
-                func_00330010(func_003321E0, 0, D_01DDE7C8, -0x200, 0x190, 0xC0);
-                D_01DDE7C8++;
+                menu_item_slide_in_last(game_setting_item_task, 0, g_menu_items_in, -0x200, 0x190, 0xC0);
+                g_menu_items_in++;
                 break;
             case 10:
-                func_0032FF70(func_003321E0, 1, 10, 0x280, 0x190, 0x1E0);
-                D_01DDE7C8++;
+                menu_item_slide_in(game_setting_item_task, 1, 10, 0x280, 0x190, 0x1E0);
+                g_menu_items_in++;
                 break;
             }
         }
-        if ((D_01DDE810 & 1) && (D_01DDE810 & 2)) {
-            D_01DDE818++;
-            func_00155B50(func_00332800, D_00404648, 0, 0, 0);
+        if ((g_menu_flags & 1) && (g_menu_flags & 2)) {
+            g_menu_step++;
+            task_start(game_setting_cursor_task, D_00404648, 0, 0, 0);
         }
-        D_01DDE7D0++;
+        g_menu_frames++;
         break;
     case 2:
-        e = func_001A3420(2, 0, 0);
-        D_01DDE808 = func_00336520(D_01DDE808, 12);
-        switch (D_01DDE808) {
+        e = pads_pressed(2, 0, 0);
+        g_menu_cursor = menu_cursor_up_down(g_menu_cursor, 12);
+        switch (g_menu_cursor) {
         case 0:
-            D_009CB270 = func_003367C0(D_009CB270, 2);
+            g_options_game = menu_cursor_left_right(g_options_game, 2);
             break;
         case 1:
-            D_009CB271 = func_003367C0(D_009CB271, 8);
+            D_009CB271 = menu_cursor_left_right(D_009CB271, 8);
             break;
         case 2:
-            D_009CB272 = func_003367C0(D_009CB272, 6);
+            D_009CB272 = menu_cursor_left_right(D_009CB272, 6);
             break;
         case 3:
-            D_009CB274 = func_003367C0(D_009CB274, 3);
+            D_009CB274 = menu_cursor_left_right(D_009CB274, 3);
             break;
         case 4:
-            D_009CB273 = func_003367C0(D_009CB273, 2);
+            D_009CB273 = menu_cursor_left_right(D_009CB273, 2);
             break;
         case 5:
-            D_009CB275 = func_003367C0(D_009CB275, 8);
+            D_009CB275 = menu_cursor_left_right(D_009CB275, 8);
             break;
         case 6:
-            D_009CB276 = func_003367C0(D_009CB276, 8);
+            D_009CB276 = menu_cursor_left_right(D_009CB276, 8);
             break;
         case 7:
-            D_009CB277 = func_003367C0(D_009CB277, 2);
+            D_009CB277 = menu_cursor_left_right(D_009CB277, 2);
             break;
         case 8:
-            D_009CB278 = func_003367C0(D_009CB278, 2);
+            D_009CB278 = menu_cursor_left_right(D_009CB278, 2);
             break;
         case 9:
-            D_009CB279 = func_003367C0(D_009CB279, 2);
+            D_009CB279 = menu_cursor_left_right(D_009CB279, 2);
             break;
         case 10:
-            D_009CB27A = func_003367C0(D_009CB27A, 2);
+            D_009CB27A = menu_cursor_left_right(D_009CB27A, 2);
             break;
         }
         if (e & 1) {
-            func_00336C10();
+            game_setting_defaults();
             main_menu_column = 0;
-            func_0014E3F0(0x126, 0);
-        } else if (((e & 0x2000) && D_01DDE808 == 11) || (e & 0x4000)) {
+            sound_play(0x126, 0);
+        } else if (((e & 0x2000) && g_menu_cursor == 11) || (e & 0x4000)) {
             if (e & 0x2000) {
-                func_0014E3F0(0x126, 0);
+                sound_play(0x126, 0);
             } else {
-                func_0014E3F0(0x13E, 0);
+                sound_play(0x13E, 0);
             }
-            D_01DDE818++;
-            D_01DDE810 = 0;
+            g_menu_step++;
+            g_menu_flags = 0;
         }
         break;
     case 3:
-        if ((D_01DDE810 & 1) && (D_01DDE810 & 2)) {
-            D_01DDE818++;
+        if ((g_menu_flags & 1) && (g_menu_flags & 2)) {
+            g_menu_step++;
         }
         break;
     case 4:
-        task_set(func_00331760);
-        D_01DDE820 = 1;
-        D_01DDE818 = 0;
+        task_set(option_menu);
+        g_menu_which = 1;
+        g_menu_step = 0;
         main_menu_row = 0;
         main_menu_column = 0;
         break;

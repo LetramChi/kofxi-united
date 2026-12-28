@@ -17,14 +17,14 @@ typedef struct {
 
 extern H_1A5130 D_009EB8A0[];
 extern s32 D_009EB7F8;
-extern s8 *D_009EB8F0;
+extern s8 *g_heap_first;
 extern s8 D_009EB800[];
 extern s8 D_009EB850[];
 extern s8 D_009EB8A4[];
 
-extern N_1A5130 *func_001A49D0(void);
-extern void func_001A51F0(s32 *, s32 *, u32 *);
-extern void func_001A5870(void);
+extern N_1A5130 *heap_node_new(void);
+extern void heap_multi_stat(s32 *, s32 *, u32 *);
+extern void heap_multi_clear(void);
 extern void syMallocMultiCreate(s32 *, s32, u32);
 extern void syMallocStat(s32 *, u32 *);
 
@@ -33,7 +33,7 @@ void syMallocStat(s32 *arg0, u32 *arg1) {
     u32 temp_a2;
     s8 *var_t0;
 
-    var_t0 = D_009EB8F0;
+    var_t0 = g_heap_first;
     *arg0 = 0;
     *arg1 = 0;
     if (var_t0 != NULL) {
@@ -61,7 +61,7 @@ void syMallocMultiCreate(s32 *h, s32 base, u32 n) {
         if (D_009EB8A0[i].on == 0) {
             D_009EB8A0[i].on = 1;
             *h = i;
-            D_009EB8A0[i].p = func_001A49D0();
+            D_009EB8A0[i].p = heap_node_new();
             q = D_009EB8A0[i].p;
             q->prev = 0;
             q->next = 0;
@@ -74,7 +74,7 @@ void syMallocMultiCreate(s32 *h, s32 base, u32 n) {
 }
 
 /* 0x1A51F0 */
-void func_001A51F0(s32 *arg0, s32 *arg1, u32 *arg2) {
+void heap_multi_stat(s32 *arg0, s32 *arg1, u32 *arg2) {
     u32 temp_a0;
     s8 *var_t0;
 
@@ -96,7 +96,7 @@ void func_001A51F0(s32 *arg0, s32 *arg1, u32 *arg2) {
 }
 
 /* 0x1A5870 */
-void func_001A5870(void) {
+void heap_multi_clear(void) {
     s32 var_a2;
     s8 *var_a1;
     s8 *var_a0;

@@ -23,11 +23,11 @@ typedef struct {
     s8 r[1];
 } Y_34BC30;
 
-extern Z_34BC30 *D_003D4070;
+extern Z_34BC30 *g_world_ranking;
 extern s32 D_01DE42C0;
-extern s32 D_01DE4378;
-extern s32 D_01DEDD90;
-extern s8 *D_003D4078;
+extern s32 g_network_cursor;
+extern s32 g_network_area;
+extern s8 *g_own_ranking;
 extern s8 D_003D7720[];
 extern s8 D_003D7950[];
 extern s8 D_003D7B50[];
@@ -40,87 +40,87 @@ extern s8 D_003D84F0[];
 extern s8 D_003D86D0[];
 extern s8 D_003D86E0[];
 extern s8 D_003D86F0[];
-extern s8 D_009E9550[];
+extern s8 g_own_name[];
 
-extern s32 func_0014E3F0(s32, s32);
-extern s32 func_0020A460();
-extern s32 func_0020A660(s32, s32);
-extern s32 func_0020DB00(s32, s32, s8 *);
-extern s32 func_0020DC30(s32, s32, s32, s8 *);
-extern s32 func_0020DF80(s8 *, s8 *);
-extern s32 func_0020E310(s8 *, s8 *);
-extern s32 func_0020E500(s32, s32, s8 *, s8 *);
-extern s32 func_0020E910(s32, s8 *, s8 *);
-extern s32 func_0034BAA0(s8 **);
+extern s32 sound_play(s32, s32);
+extern s32 menu_layer_lists_reset();
+extern s32 menu_text_transition_set(s32, s32);
+extern s32 glyphs_large_draw(s32, s32, s8 *);
+extern s32 glyphs_large_draw_right(s32, s32, s32, s8 *);
+extern s32 layout_item_draw(s8 *, s8 *);
+extern s32 layout_draw(s8 *, s8 *);
+extern s32 layout_digits_draw(s32, s32, s8 *, s8 *);
+extern s32 menu_choices_draw(s32, s8 *, s8 *);
+extern s32 text_number_next(s8 **);
 extern s32 strcmp(s8 *, s8 *);
-extern u16 func_001A3420(u8, s32, s32);
+extern u16 pads_pressed(u8, s32, s32);
 extern void *memcpy(void *, void *, u32);
-extern void func_00156350(s32, s32);
-extern void func_002099E0(s32, s32);
-extern void func_0020D6C0(s8 *, s8 *);
-extern void func_0020D850(s8 *, s32);
-extern void func_003465E0();
-extern void func_00347010();
-extern void func_00348830();
-extern void func_0034A2A0();
-extern void func_0034ABE0();
-extern void func_0034B030(void);
-extern void func_0034B170(void);
-extern void func_0034B230(void);
-extern void func_0034B350(void);
-extern void func_0034B870(void);
-extern void func_0034BB50(s8 *, s8 **);
-extern void func_0034BC30(s32, Y_34BC30 *);
+extern void task_set_with_next(s32, s32);
+extern void network_draw_task_set(s32, s32);
+extern void glyphs_from_sjis(s8 *, s8 *);
+extern void glyphs_from_number(s8 *, s32);
+extern void network_logout_and_login();
+extern void lobby_disconnect_poll();
+extern void lobby_areas_received();
+extern void player_search_draw();
+extern void player_search_pick();
+extern void player_search_error_button(void);
+extern void lobby_leave_answer(void);
+extern void lobby_area_menu_draw(void);
+extern void world_ranking_menu_draw(void);
+extern void own_ranking_draw(void);
+extern void text_field_next(s8 *, s8 **);
+extern void world_ranking_points_read(s32, Y_34BC30 *);
 extern void task_set_next(s8 *);
 
 /* 0x34B030 */
-void func_0034B030(void) {
-    if (func_001A3420(3U, 0, 0) & 0xFFFF & 0x2000) {
-        func_0014E3F0(0x126, 0);
-        func_002099E0((s32)func_0034A2A0, 1);
-        task_set_next((s8 *)func_0034ABE0);
+void player_search_error_button(void) {
+    if (pads_pressed(3U, 0, 0) & 0xFFFF & 0x2000) {
+        sound_play(0x126, 0);
+        network_draw_task_set((s32)player_search_draw, 1);
+        task_set_next((s8 *)player_search_pick);
     }
 }
 
 /* 0x34B170 */
-void func_0034B170(void) {
+void lobby_leave_answer(void) {
     s32 temp_s0;
 
-    temp_s0 = func_001A3420(3U, 0, 0) & 0xFFFF;
+    temp_s0 = pads_pressed(3U, 0, 0) & 0xFFFF;
     if (temp_s0 & 0xA0) {
-        func_0014E3F0(0x125, 0);
-        D_01DE4378 = !D_01DE4378;
+        sound_play(0x125, 0);
+        g_network_cursor = !g_network_cursor;
     }
     if (temp_s0 & 0x2000) {
-        if (D_01DE4378 == 0) {
-            func_0014E3F0(0x126, 0);
-            func_00156350((s32)func_00347010, (s32)func_003465E0);
+        if (g_network_cursor == 0) {
+            sound_play(0x126, 0);
+            task_set_with_next((s32)lobby_disconnect_poll, (s32)network_logout_and_login);
         } else {
-            func_0014E3F0(0x13E, 0);
-            task_set_next((s8 *)func_00348830);
+            sound_play(0x13E, 0);
+            task_set_next((s8 *)lobby_areas_received);
         }
     }
 }
 
 /* 0x34B230 */
-void func_0034B230(void) {
+void lobby_area_menu_draw(void) {
     s32 temp_a0;
     s32 var_s2;
     s32 *var_s1;
     s8 *var_s0;
 
-    func_0020A460();
-    func_0020E910(D_01DEDD90 + 4, D_003D7720, D_003D7B50);
-    func_0020E310(D_003D7720, D_003D7950);
+    menu_layer_lists_reset();
+    menu_choices_draw(g_network_area + 4, D_003D7720, D_003D7B50);
+    layout_draw(D_003D7720, D_003D7950);
     var_s2 = 0;
     var_s1 = &D_01DE42C0;
     var_s0 = D_003D7C30;
     do {
         temp_a0 = *var_s1;
         if (temp_a0 >= 0) {
-            func_0020E500(temp_a0, 4, D_003D7720, var_s0);
+            layout_digits_draw(temp_a0, 4, D_003D7720, var_s0);
         } else {
-            func_0020E500(0, 4, D_003D7720, var_s0);
+            layout_digits_draw(0, 4, D_003D7720, var_s0);
         }
         var_s2 += 1;
         var_s1 += 1;
@@ -129,49 +129,49 @@ void func_0034B230(void) {
 }
 
 /* 0x34B350 */
-void func_0034B350(void) {
-    func_0020A460();
-    func_0020E910(D_01DE4378, D_003D7C90, D_003D7E50);
-    func_0020E310(D_003D7C90, D_003D7D90);
+void world_ranking_menu_draw(void) {
+    menu_layer_lists_reset();
+    menu_choices_draw(g_network_cursor, D_003D7C90, D_003D7E50);
+    layout_draw(D_003D7C90, D_003D7D90);
 }
 
 /* 0x34B870 */
-void func_0034B870(void) {
-    func_0020A460();
-    func_0020E310(D_003D83D0, D_003D84F0);
-    if (FIELD(D_003D4078, s32, 0x58) != 0) {
-        func_0020A660(3, 0);
-        func_0020DB00(0xE0, 0x50, D_003D4078 + 0x70);
-        func_0020A660(4, 0);
-        func_0020DB00(0xE0, 0x77, D_003D4078 + 0x90);
-        func_0020A660(3, 0);
-        func_0020DB00(0xE0, 0x9E, D_003D4078 + 0xB0);
-        func_0020A660(4, 0);
-        func_0020DB00(0xE0, 0xC5, D_003D4078 + 0xD0);
-        func_0020A660(3, 0);
-        func_0020DB00(0xE0, 0xEC, D_003D4078 + 0xF0);
-        func_0020A660(4, 0);
-        func_0020DB00(0xE0, 0x113, D_003D4078 + 0x110);
-        func_0020A660(4, 0);
-        func_0020DC30(5, 0xE0, 0x161, D_003D4078 + 0x150);
-        func_0020DF80(D_003D83D0, D_003D86E0);
-        func_0020DB00(0x1A0, 0x161, D_003D4078 + 0x170);
+void own_ranking_draw(void) {
+    menu_layer_lists_reset();
+    layout_draw(D_003D83D0, D_003D84F0);
+    if (FIELD(g_own_ranking, s32, 0x58) != 0) {
+        menu_text_transition_set(3, 0);
+        glyphs_large_draw(0xE0, 0x50, g_own_ranking + 0x70);
+        menu_text_transition_set(4, 0);
+        glyphs_large_draw(0xE0, 0x77, g_own_ranking + 0x90);
+        menu_text_transition_set(3, 0);
+        glyphs_large_draw(0xE0, 0x9E, g_own_ranking + 0xB0);
+        menu_text_transition_set(4, 0);
+        glyphs_large_draw(0xE0, 0xC5, g_own_ranking + 0xD0);
+        menu_text_transition_set(3, 0);
+        glyphs_large_draw(0xE0, 0xEC, g_own_ranking + 0xF0);
+        menu_text_transition_set(4, 0);
+        glyphs_large_draw(0xE0, 0x113, g_own_ranking + 0x110);
+        menu_text_transition_set(4, 0);
+        glyphs_large_draw_right(5, 0xE0, 0x161, g_own_ranking + 0x150);
+        layout_item_draw(D_003D83D0, D_003D86E0);
+        glyphs_large_draw(0x1A0, 0x161, g_own_ranking + 0x170);
     }
-    if (FIELD(D_003D4078, s32, 0x68) != 0) {
-        func_0020DC30(5, 0xE0, 0x13A, D_003D4078 + 0x190);
-        func_0020DF80(D_003D83D0, D_003D86D0);
-        func_0020DB00(0x1A0, 0x13A, D_003D4078 + 0x1B0);
+    if (FIELD(g_own_ranking, s32, 0x68) != 0) {
+        glyphs_large_draw_right(5, 0xE0, 0x13A, g_own_ranking + 0x190);
+        layout_item_draw(D_003D83D0, D_003D86D0);
+        glyphs_large_draw(0x1A0, 0x13A, g_own_ranking + 0x1B0);
     }
-    if (FIELD(D_003D4078, s32, 0x60) != 0) {
-        func_0020A660(3, 0);
-        func_0020DC30(5, 0xE0, 0x188, D_003D4078 + 0x1D0);
-        func_0020DF80(D_003D83D0, D_003D86F0);
-        func_0020DB00(0x1A0, 0x188, D_003D4078 + 0x1F0);
+    if (FIELD(g_own_ranking, s32, 0x60) != 0) {
+        menu_text_transition_set(3, 0);
+        glyphs_large_draw_right(5, 0xE0, 0x188, g_own_ranking + 0x1D0);
+        layout_item_draw(D_003D83D0, D_003D86F0);
+        glyphs_large_draw(0x1A0, 0x188, g_own_ranking + 0x1F0);
     }
 }
 
 /* 0x34BAA0 */
-s32 func_0034BAA0(s8 **pp) {
+s32 text_number_next(s8 **pp) {
     s32 c = 0;
     s8 *p = *pp;
     if (!p) {
@@ -202,7 +202,7 @@ s32 func_0034BAA0(s8 **pp) {
 }
 
 /* 0x34BB50 */
-void func_0034BB50(s8 *d, s8 **pp) {
+void text_field_next(s8 *d, s8 **pp) {
     s8 *p = *pp;
     s32 t;
     s8 c;
@@ -248,24 +248,24 @@ void func_0034BB50(s8 *d, s8 **pp) {
 }
 
 /* 0x34BC30 */
-void func_0034BC30(s32 k, Y_34BC30 *y) {
+void world_ranking_points_read(s32 k, Y_34BC30 *y) {
     s8 *p;
-    memcpy(D_003D4070[k].a, y->a, 0x20);
-    memcpy(D_003D4070[k].n, y->n, 0x20);
-    if (strcmp(D_003D4070[k].n, D_009E9550) == 0) {
-        D_003D4070[k].me = 1;
+    memcpy(g_world_ranking[k].a, y->a, 0x20);
+    memcpy(g_world_ranking[k].n, y->n, 0x20);
+    if (strcmp(g_world_ranking[k].n, g_own_name) == 0) {
+        g_world_ranking[k].me = 1;
     } else {
-        D_003D4070[k].me = 0;
+        g_world_ranking[k].me = 0;
     }
-    D_003D4070[k].id = y->id;
+    g_world_ranking[k].id = y->id;
     p = y->r;
-    func_0034BAA0(&p);
-    D_003D4070[k].v = func_0034BAA0(&p);
-    D_003D4070[k].sum = func_0034BAA0(&p);
-    D_003D4070[k].sum += func_0034BAA0(&p);
-    D_003D4070[k].sum += func_0034BAA0(&p);
-    func_0020D6C0(D_003D4070[k].t1, D_003D4070[k].n);
-    func_0020D850(D_003D4070[k].t2, D_003D4070[k].id);
-    func_0020D850(D_003D4070[k].t3, D_003D4070[k].v);
-    func_0020D850(D_003D4070[k].t4, D_003D4070[k].sum);
+    text_number_next(&p);
+    g_world_ranking[k].v = text_number_next(&p);
+    g_world_ranking[k].sum = text_number_next(&p);
+    g_world_ranking[k].sum += text_number_next(&p);
+    g_world_ranking[k].sum += text_number_next(&p);
+    glyphs_from_sjis(g_world_ranking[k].t1, g_world_ranking[k].n);
+    glyphs_from_number(g_world_ranking[k].t2, g_world_ranking[k].id);
+    glyphs_from_number(g_world_ranking[k].t3, g_world_ranking[k].v);
+    glyphs_from_number(g_world_ranking[k].t4, g_world_ranking[k].sum);
 }

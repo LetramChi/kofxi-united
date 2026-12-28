@@ -93,13 +93,13 @@ typedef struct {
     unsigned char b1;           /* 1: its alpha */
 } DSLOT;
 
-extern unsigned char g_8C3697A4[];     /* each picture's flags: 32 ready, 128 wanted */
-extern DTEX g_8C130770[];
-extern DSLOT g_8C369688[];
-extern unsigned char g_8C130D70;       /* the slot of the screen's fade */
+extern unsigned char g_demo_picture_flags[];     /* each picture's flags: 32 ready, 128 wanted */
+extern DTEX g_demo_pictures[];
+extern DSLOT g_demo_slots[];
+extern unsigned char g_demo_fade_slot;       /* the slot of the screen's fade */
 
-DPIC *f_8C0D8DC0(unsigned short i);
-void f_8C0D130C(NJS_POINT3 *base, NJS_POINT3 *p, long *ang, NJS_POINT3 *out);
+DPIC *demo_picture_data(unsigned short i);
+void point_turn(NJS_POINT3 *base, NJS_POINT3 *p, long *ang, NJS_POINT3 *out);
 long njSetTexture(NJS_TEXLIST *tl);
 void njSetTextureNum(unsigned long n);
 void njDrawTextureEx(VTX *p, long n, long trans);
@@ -112,10 +112,10 @@ void njTranslate(float *m, float x, float y, float z);
 float cos(float x);
 float sin(float x);             /* the library's sin */
 
-void f_8C0E1D52(unsigned long col, float s, float x, float y, float z, float r, short n);
+void draw_disc(unsigned long col, float s, float x, float y, float z, float r, short n);
 
 /* a picture; 0 until it has been loaded */
-long f_8C0E07A0(DOBJ *w)
+long demo_draw_picture(DOBJ *w)
 {
     float u0 = 0.0f;
     float v0 = 0.0f;
@@ -149,17 +149,17 @@ long f_8C0E07A0(DOBJ *w)
     NJS_TEXLIST *tl;
 
     idx = (w->l28 >> 12) - 1;
-    g_8C3697A4[idx] |= 128;
-    if (!(g_8C3697A4[idx] & 32)) {
+    g_demo_picture_flags[idx] |= 128;
+    if (!(g_demo_picture_flags[idx] & 32)) {
         return 0;
     }
-    if (w->b25 < g_8C130D70) {
-        if (g_8C369688[g_8C130D70].b0) {
-            c = 255 - g_8C369688[g_8C130D70].b1;
+    if (w->b25 < g_demo_fade_slot) {
+        if (g_demo_slots[g_demo_fade_slot].b0) {
+            c = 255 - g_demo_slots[g_demo_fade_slot].b1;
             col = (c << 16) | (c << 8) | c;
         }
     }
-    pic = f_8C0D8DC0(idx);
+    pic = demo_picture_data(idx);
     if (!pic) {
         return 1;
     }
@@ -183,7 +183,7 @@ long f_8C0E07A0(DOBJ *w)
     }
     ny = pic->b21;
     nx = pic->b20;
-    tl = &g_8C130770[idx].tl;
+    tl = &g_demo_pictures[idx].tl;
     col |= w->b172 << 24;
     w->v[0].col = col;
     w->v[1].col = col;
@@ -255,7 +255,7 @@ long f_8C0E07A0(DOBJ *w)
                 for (n = 0; n < 4; n++) {
                     p[n] = *(NJS_POINT3 *)&v[n];
                     out[n] = (NJS_POINT3 *)&v[n];
-                    f_8C0D130C(&base, &p[n], ang, out[n]);
+                    point_turn(&base, &p[n], ang, out[n]);
                 }
             } else {
                 if (tw > 0) {
@@ -280,7 +280,7 @@ long f_8C0E07A0(DOBJ *w)
 }
 
 /* a box, of one colour or going from one to another */
-void f_8C0E0FA8(DOBJ *w)
+void demo_draw_box(DOBJ *w)
 {
     NJS_POLYGON_VTX vtx[4];
     GRAD *g;
@@ -312,7 +312,7 @@ void f_8C0E0FA8(DOBJ *w)
     unsigned long alpha;
     float f = 1.0f;
 
-    if (g_8C369688[w->b25].b0 == 1 && w->b25 == g_8C130D70 && w->b172 != 255) {
+    if (g_demo_slots[w->b25].b0 == 1 && w->b25 == g_demo_fade_slot && w->b172 != 255) {
         return;
     }
     g = &w->box;
@@ -344,9 +344,9 @@ void f_8C0E0FA8(DOBJ *w)
     s = 1.0f - t;
     alpha = w->b172 << 24;
     col = alpha | (g->b8 << 16) | (g->b9 << 8) | g->b10;
-    if (w->b25 < g_8C130D70) {
-        if (g_8C369688[g_8C130D70].b0 == 1) {
-            f = (255 - g_8C369688[g_8C130D70].b1) / 255.0f;
+    if (w->b25 < g_demo_fade_slot) {
+        if (g_demo_slots[g_demo_fade_slot].b0 == 1) {
+            f = (255 - g_demo_slots[g_demo_fade_slot].b1) / 255.0f;
             col = alpha | ((unsigned long)(g->b8 * f) << 16) | ((unsigned long)(g->b9 * f) << 8) | (unsigned long)(g->b10 * f);
         }
     }
@@ -356,8 +356,8 @@ void f_8C0E0FA8(DOBJ *w)
     vtx[3].col = col;
     if (g->b0) {
         col2 = alpha | (g->b11 << 16) | (g->b12 << 8) | g->b13;
-        if (w->b25 < g_8C130D70) {
-            if (g_8C369688[g_8C130D70].b0 == 1) {
+        if (w->b25 < g_demo_fade_slot) {
+            if (g_demo_slots[g_demo_fade_slot].b0 == 1) {
                 col2 = alpha | ((unsigned long)(g->b11 * f) << 16) | ((unsigned long)(g->b12 * f) << 8) | (unsigned long)(g->b13 * f);
             }
         }
@@ -475,14 +475,14 @@ void f_8C0E0FA8(DOBJ *w)
             p[i].y = vtx[i].y;
             p[i].z = z;
             out[i] = (NJS_POINT3 *)&vtx[i];
-            f_8C0D130C(&base, &p[i], ang, out[i]);
+            point_turn(&base, &p[i], ang, out[i]);
         }
     }
     njDrawPolygon(vtx, 4, w->b172 != 255);
 }
 
 /* a circle */
-void f_8C0E1CA0(DOBJ *w)
+void demo_draw_circle(DOBJ *w)
 {
     unsigned short r;
     unsigned long col;
@@ -495,11 +495,11 @@ void f_8C0E1CA0(DOBJ *w)
     col |= (w->b208[0] & 255) << 16;
     col |= (w->b208[1] & 255) << 8;
     col |= (w->b208[2] & 255);
-    f_8C0E1D52(col, 1.0f, w->f36, w->f40, z, r, 56);
+    draw_disc(col, 1.0f, w->f36, w->f40, z, r, 56);
 }
 
 /* a circle of n sides, its alpha times s, in fans of three */
-void f_8C0E1D52(unsigned long col, float s, float x, float y, float z, float r, short n)
+void draw_disc(unsigned long col, float s, float x, float y, float z, float r, short n)
 {
     float pi = 3.14159275f;
     float step;
@@ -600,7 +600,7 @@ void f_8C0E1D52(unsigned long col, float s, float x, float y, float z, float r, 
 }
 
 /* the whole screen in a colour */
-void f_8C0E22B8(unsigned long col)
+void draw_full_screen(unsigned long col)
 {
     NJS_POLYGON_VTX v[4];
 
@@ -626,19 +626,19 @@ void f_8C0E22B8(unsigned long col)
 }
 
 /* in white, so much of it */
-void f_8C0E2360(long alpha)
+void screen_fade_white(long alpha)
 {
     if (alpha > 255) {
         alpha = 255;
     }
-    f_8C0E22B8((alpha << 24) | 0xFFFFFF);
+    draw_full_screen((alpha << 24) | 0xFFFFFF);
 }
 
 /* and in black */
-void f_8C0E2398(long alpha)
+void screen_fade_black(long alpha)
 {
     if (alpha > 255) {
         alpha = 255;
     }
-    f_8C0E22B8(alpha << 24);
+    draw_full_screen(alpha << 24);
 }

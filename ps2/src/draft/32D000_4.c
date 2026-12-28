@@ -3,14 +3,14 @@
 
 #include "game/types.h"
 
-extern u8 D_009E9700;
-extern u8 D_009E9708;
+extern u8 g_preloaded_characters;
+extern u8 g_preloaded_files;
 
 extern s32 syFree(s32);
-extern void func_0032D300(s32);
+extern void preloaded_forget(s32);
 
 /* 0x32D300 */
-void func_0032D300(s32 arg0) {
+void preloaded_forget(s32 arg0) {
     s32 temp_s0;
     s32 var_s3;
     u8 *var_s2;
@@ -21,8 +21,8 @@ void func_0032D300(s32 arg0) {
         return;
     }
     var_s3 = 0;
-    var_s2 = &D_009E9700;
-    var_s1 = &D_009E9708;
+    var_s2 = &g_preloaded_characters;
+    var_s1 = &g_preloaded_files;
     do {
         if (*var_s2 == temp_s0) {
             syFree(*var_s1);

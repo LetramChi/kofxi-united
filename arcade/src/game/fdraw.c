@@ -116,26 +116,26 @@ typedef struct {
 
 /* what this file reads of a fighter */
 typedef struct {
-    short w0;                   /* 0: x */
-    short w2;                   /* 2: y */
-    float f4;                   /* 4: depth */
+    short x;                    /* 0: x */
+    short y;                    /* 2: y */
+    float z;                    /* 4: depth */
     char b8;                    /* 8: the kind of thing, for its depth */
     char unk9[39];
     unsigned char b48;          /* 48 */
     unsigned char b49;          /* 49 */
     char unk50[14];
-    long l64;                   /* 64: pushed in x */
-    long l68;                   /* 68: in y */
+    long push_x;                /* 64: pushed in x */
+    long push_y;                /* 68: in y */
     char unk72[68];
-    unsigned char b140;         /* 140: flips */
+    unsigned char flips;        /* 140: flips */
     char unk141[3];
-    float f144;                 /* 144: scale x */
-    float f148;                 /* 148: scale y */
+    float scale_x;              /* 144: scale x */
+    float scale_y;              /* 148: scale y */
     char unk152[4];
     SPRSRC src;                 /* 156 */
-    unsigned long l220;         /* 220: the player */
+    unsigned long id;           /* 220: the player */
     char unk224[10];
-    short w234;                 /* 234: the character */
+    short chr;                  /* 234: the character */
     char unk236[388];
     unsigned long l624;         /* 624 */
     char unk628[30];
@@ -150,14 +150,14 @@ typedef struct {
     unsigned long fl[3];        /* 1164: flags */
     unsigned long fl2[3];       /* 1176 */
     char unk1188[76];
-    unsigned char b1264;        /* 1264 */
+    unsigned char round_flags;  /* 1264 */
     char unk1265[271];
     long l1536;                 /* 1536: shaken in x */
     long l1540;                 /* 1540: in y */
 } OBJ;
 
-extern unsigned char g_8C27D388;    /* 1: fade the fighters, 2: stop after */
-extern float g_8C27D38C;            /* how much */
+extern unsigned char g_fade_flags;    /* 1: fade the fighters, 2: stop after */
+extern float g_fade_level;            /* how much */
 
 /* the colour of each kind of box, for the debug drawing */
 unsigned long g_8C12ABEC[256] = {
@@ -196,55 +196,55 @@ unsigned long g_8C12ABEC[256] = {
 };
 
 /* the file's variables, in the order they have in RAM (8C217FCC-8C25B250) */
-unsigned long g_8C217FCC;               /* fighters in the list */
-OBJ *g_8C217FD0[128];                   /* the fighters to draw this frame */
+unsigned long g_draw_list_count;               /* fighters in the list */
+OBJ *g_draw_list[128];                   /* the fighters to draw this frame */
 NJS_TEXNAME g_8C2181D0[1024];
 char g_8C21B1D0[36];
-unsigned long g_8C21B1F4;
+unsigned long g_sprite_texture_next;
 unsigned long g_8C21B1F8;
-unsigned long g_8C21B1FC;
-unsigned char g_8C21B200[262208];       /* 32-byte blocks of pixels to send this frame */
+unsigned long g_pixel_blocks_count;
+unsigned char g_pixel_blocks[262208];       /* 32-byte blocks of pixels to send this frame */
 long g_8C25B240;
 long g_8C25B244;
 long g_8C25B248;
 long g_8C25B24C;
 
 /* the fighters' textures */
-NJS_TEXLIST g_8C12AFEC = { g_8C2181D0, 1024 };
-void f_8C0950EE();
-void f_8C08D71C(void);
-void f_8C0932D8(VTX *v, long n, unsigned long t, long a);
-unsigned char f_8C0B7A9C(short y);
-extern NJS_TEXLIST g_8C12F154;
+NJS_TEXLIST g_common_textures = { g_8C2181D0, 1024 };
+void halt();
+void depth_flag_clear(void);
+void draw_textured(VTX *v, long n, unsigned long t, long a);
+unsigned char shadow_alpha(short y);
+extern NJS_TEXLIST g_effect_textures;
 void syMemCopy32(void *d, void *s, long n);
-void f_8C092ABA(NJS_TEXLIST *t, unsigned long a, unsigned long d, unsigned long o, long n);
-void f_8C0923EC(NJS_TEXLIST *t, unsigned long tex, long b, long a, long n);
+void texture_read_add(NJS_TEXLIST *t, unsigned long a, unsigned long d, unsigned long o, long n);
+void texture_queue_add2(NJS_TEXLIST *t, unsigned long tex, long b, long a, long n);
 int abs(int);
-void f_8C0CF588(OBJ *o);
+void fighter_color_choose(OBJ *o);
 void njTextureClampMode(long m);
 void njTextureFilterMode(long m);
-unsigned long *f_8C0BC780(short ch);
-TASK *f_8C0A377A(unsigned long pl);
-unsigned short f_8C0CF628(OBJ *o, PART *p, char a, short b);
-long f_8C08552E(COLOR *c);
-float f_8C08D276(unsigned long a, unsigned char b, float z0);
-unsigned long f_8C08E400(FSPR *s, SPRSRC *x);
-long f_8C08E690(long a, long b, long c, long d);
-void f_8C08E6E4(FSPR *s, SPRSRC *x, long c, long bank);
-void f_8C08DB72(FSPR *s, long bank);
-extern unsigned long g_8C35AB38[];  /* drawing flags */
+unsigned long *character_parts(short ch);
+TASK *member_task_of(unsigned long pl);
+unsigned short fighter_color_row(OBJ *o, PART *p, char a, short b);
+long color_frame(COLOR *c);
+float depth_next_or(unsigned long a, unsigned char b, float z0);
+unsigned long sprite_send_rows(FSPR *s, SPRSRC *x);
+long sprite_is_visible(long a, long b, long c, long d);
+void sprite_send_and_draw(FSPR *s, SPRSRC *x, long c, long bank);
+void sprite_draw(FSPR *s, long bank);
+extern unsigned long g_debug_bits[];  /* drawing flags */
 /* the shadows: which way they fall, how long they are */
 typedef struct {
     unsigned char mode;
     float len;
 } SHADOW;
-extern SHADOW g_8C35AB2C;
-long f_8C08E75E(OBJ *o);
-void f_8C0854E0(COLOR *c);
-long f_8C08DA18(PART *p);
+extern SHADOW g_fog;
+long fighter_draw(OBJ *o);
+void color_clear(COLOR *c);
+long part_clear(PART *p);
 
 /* whether a player number is not one of the slots' */
-long f_8C08D738(unsigned long a)
+long id_is_not_a_slot(unsigned long a)
 {
     switch (a & ~255) {
     case 0x100:
@@ -270,22 +270,22 @@ long f_8C08D738(unsigned long a)
     }
 }
 
-void f_8C08D7FE(void)
+void common_textures_free(void)
 {
-    njReleaseTexture(&g_8C12AFEC);
+    njReleaseTexture(&g_common_textures);
 }
 
 /* empty the list */
-void f_8C08D818(void)
+void draw_list_clear(void)
 {
     long i;
 
-    g_8C21B1F4 = 0;
+    g_sprite_texture_next = 0;
     g_8C21B1F8 = 0;
-    g_8C21B1FC = 0;
-    g_8C217FCC = 0;
+    g_pixel_blocks_count = 0;
+    g_draw_list_count = 0;
     for (i = 0; i < 128; i++) {
-        g_8C217FD0[i] = 0;
+        g_draw_list[i] = 0;
     }
     g_8C25B240 = 0;
     g_8C25B244 = 0;
@@ -294,69 +294,69 @@ void f_8C08D818(void)
 }
 
 /* put a fighter in the list */
-void f_8C08D898(OBJ *o)
+void draw_list_add(OBJ *o)
 {
     long l0;
 
     if (o) {
-        if (g_8C217FCC < 128) {
-            if (f_8C08D738(o->l220)) {
-                f_8C0950EE();
+        if (g_draw_list_count < 128) {
+            if (id_is_not_a_slot(o->id)) {
+                halt();
             }
-            g_8C217FD0[g_8C217FCC] = o;
-            g_8C217FCC++;
+            g_draw_list[g_draw_list_count] = o;
+            g_draw_list_count++;
         } else {
-            f_8C0950EE();
+            halt();
         }
     } else {
-        f_8C0950EE();
+        halt();
     }
 }
 
 /* draw the fighters in the list, and empty it */
-void f_8C08D900(void)
+void draw_list_draw(void)
 {
     unsigned long i;
     long l68;
     OBJ *o;
     float m[16];
 
-    for (i = 0; i < g_8C217FCC; i++) {
-        o = g_8C217FD0[i];
-        if (!o->l220) {
-            f_8C0950EE();
+    for (i = 0; i < g_draw_list_count; i++) {
+        o = g_draw_list[i];
+        if (!o->id) {
+            halt();
         }
-        if (g_8C27D388 & 1) {
-            njExecuteFade(g_8C27D38C);
+        if (g_fade_flags & 1) {
+            njExecuteFade(g_fade_level);
             njFadeEnable();
         }
-        f_8C08E75E(o);
-        if (g_8C27D388 & 2) {
+        fighter_draw(o);
+        if (g_fade_flags & 2) {
             njFadeDisable();
         }
     }
-    g_8C21B1F8 = g_8C21B1F4;
-    g_8C21B1FC = 0;
-    g_8C217FCC = 0;
-    f_8C08D71C();
+    g_8C21B1F8 = g_sprite_texture_next;
+    g_pixel_blocks_count = 0;
+    g_draw_list_count = 0;
+    depth_flag_clear();
 }
 
 /* set up n parts */
-long f_8C08D9C8(PART *p, long n)
+long parts_clear(PART *p, long n)
 {
     long i;
     PART *q;
 
     q = p;
     for (i = 0; i < n; i++) {
-        f_8C08DA18(q);
-        f_8C0854E0(&q->c24);
+        part_clear(q);
+        color_clear(&q->c24);
         q++;
     }
     return 0;
 }
 
-long f_8C08DA18(PART *p)
+long part_clear(PART *p)
 {
     p->b16 = 1;
     p->b17 = 0;
@@ -379,7 +379,7 @@ long f_8C08DA18(PART *p)
 }
 
 /* copy a part */
-long f_8C08DAAE(PART *d, PART *s)
+long part_copy(PART *d, PART *s)
 {
     d->b17 = s->b17;
     d->w8 = s->w8;
@@ -401,7 +401,7 @@ long f_8C08DAAE(PART *d, PART *s)
 }
 
 /* draw a sprite, and its shadow on the floor */
-void f_8C08DB72(FSPR *s, long bank)
+void sprite_draw(FSPR *s, long bank)
 {
     float u0;
     float v0;
@@ -424,7 +424,7 @@ void f_8C08DB72(FSPR *s, long bank)
     };
 
     if (s->w34) {
-        njSetTexture(&g_8C12AFEC);
+        njSetTexture(&g_common_textures);
         njSetPaletteBankNum(s->l12, bank);
         njSetTextureNum(s->l12);
         u0 = 0.0f;
@@ -475,10 +475,10 @@ void f_8C08DB72(FSPR *s, long bank)
         v->y = q.y[3];
         v->u = u1;
         v->v = v1;
-        if (g_8C35AB38[0] & 0x80000000) {
-            f_8C0932D8(s->l4, 4, 0, 0);
+        if (g_debug_bits[0] & 0x80000000) {
+            draw_textured(s->l4, 4, 0, 0);
         } else {
-            f_8C0932D8(s->l4, 4, s->l0->l12, 0);
+            draw_textured(s->l4, 4, s->l0->l12, 0);
         }
         if (s->b54) {
             sh.x[0] = q.x[0];
@@ -488,30 +488,30 @@ void f_8C08DB72(FSPR *s, long bank)
             fy = s->w52;
             floor = 672 - s->w52;
             z = s->f56;
-            switch (g_8C35AB2C.mode) {
+            switch (g_fog.mode) {
             case 0:
             case 2:
-                sh.y[0] = (float)q.y[0] + (fy - q.y[0]) - (fy - q.y[0]) * g_8C35AB2C.len + floor;
-                sh.y[1] = (float)q.y[1] + (fy - q.y[1]) - (fy - q.y[1]) * g_8C35AB2C.len + floor;
-                sh.y[2] = (float)q.y[2] + (fy - q.y[2]) - (fy - q.y[2]) * g_8C35AB2C.len + floor;
-                sh.y[3] = (float)q.y[3] + (fy - q.y[3]) - (fy - q.y[3]) * g_8C35AB2C.len + floor;
+                sh.y[0] = (float)q.y[0] + (fy - q.y[0]) - (fy - q.y[0]) * g_fog.len + floor;
+                sh.y[1] = (float)q.y[1] + (fy - q.y[1]) - (fy - q.y[1]) * g_fog.len + floor;
+                sh.y[2] = (float)q.y[2] + (fy - q.y[2]) - (fy - q.y[2]) * g_fog.len + floor;
+                sh.y[3] = (float)q.y[3] + (fy - q.y[3]) - (fy - q.y[3]) * g_fog.len + floor;
                 break;
             case 1:
             case 3:
-                sh.y[0] = (float)q.y[0] + (fy - q.y[0]) + (fy - q.y[0]) * g_8C35AB2C.len + floor;
-                sh.y[1] = (float)q.y[1] + (fy - q.y[1]) + (fy - q.y[1]) * g_8C35AB2C.len + floor;
-                sh.y[2] = (float)q.y[2] + (fy - q.y[2]) + (fy - q.y[2]) * g_8C35AB2C.len + floor;
-                sh.y[3] = (float)q.y[3] + (fy - q.y[3]) + (fy - q.y[3]) * g_8C35AB2C.len + floor;
+                sh.y[0] = (float)q.y[0] + (fy - q.y[0]) + (fy - q.y[0]) * g_fog.len + floor;
+                sh.y[1] = (float)q.y[1] + (fy - q.y[1]) + (fy - q.y[1]) * g_fog.len + floor;
+                sh.y[2] = (float)q.y[2] + (fy - q.y[2]) + (fy - q.y[2]) * g_fog.len + floor;
+                sh.y[3] = (float)q.y[3] + (fy - q.y[3]) + (fy - q.y[3]) * g_fog.len + floor;
                 break;
             }
-            switch (g_8C35AB2C.mode) {
+            switch (g_fog.mode) {
             case 0:
             case 1:
-                col = (unsigned char)f_8C0B7A9C(s->w52) << 24;
+                col = (unsigned char)shadow_alpha(s->w52) << 24;
                 break;
             case 2:
             case 3:
-                col = (unsigned char)f_8C0B7A9C(s->w52) << 24 | 0xFFFFFF;
+                col = (unsigned char)shadow_alpha(s->w52) << 24 | 0xFFFFFF;
                 break;
             }
             v = vt;
@@ -546,17 +546,17 @@ void f_8C08DB72(FSPR *s, long bank)
             v->col = col;
             v->u = u1;
             v->v = v1;
-            if (g_8C35AB38[0] & 0x80000000) {
-                f_8C0932D8(vt, 4, 0, 0);
+            if (g_debug_bits[0] & 0x80000000) {
+                draw_textured(vt, 4, 0, 0);
             } else {
-                f_8C0932D8(vt, 4, s->l0->l12, 0);
+                draw_textured(vt, 4, s->l0->l12, 0);
             }
         }
     }
 }
 
 /* send a sprite's rows of pixels, from main memory or from texture memory */
-unsigned long f_8C08E400(FSPR *s, SPRSRC *x)
+unsigned long sprite_send_rows(FSPR *s, SPRSRC *x)
 {
     unsigned long a;
     unsigned long off;
@@ -571,33 +571,33 @@ unsigned long f_8C08E400(FSPR *s, SPRSRC *x)
             off = s->l12 << 5;
             if (*x->l0) {
                 src = *x->l0 + off;
-                d = (unsigned long *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                d += g_8C21B1FC << 3;
+                d = (unsigned long *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                d += g_pixel_blocks_count << 3;
                 if (s->l12) {
                     syMemCopy32(d, src, 1);
-                    g_8C21B1FC++;
+                    g_pixel_blocks_count++;
                 } else {
                     for (i = 0; i < s->w36; i++) {
                         syMemCopy32(d, src, 1);
-                        g_8C21B1FC++;
+                        g_pixel_blocks_count++;
                         d += 8;
                     }
                 }
             }
         }
     } else {
-        njSetTexture(&g_8C12F154);
+        njSetTexture(&g_effect_textures);
         a = s->l12 >> 4;
         off = (s->l12 & 15) << 5;
-        d = (unsigned long *)((unsigned long)(g_8C21B200 + 31) & ~31);
-        d += g_8C21B1FC << 3;
+        d = (unsigned long *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+        d += g_pixel_blocks_count << 3;
         if (s->l12) {
-            f_8C092ABA(&g_8C12F154, a, (unsigned long)d, off, 32);
-            g_8C21B1FC++;
+            texture_read_add(&g_effect_textures, a, (unsigned long)d, off, 32);
+            g_pixel_blocks_count++;
         } else {
             for (i = 0; i < s->w36; i++) {
-                f_8C092ABA(&g_8C12F154, a, (unsigned long)d, off, 32);
-                g_8C21B1FC++;
+                texture_read_add(&g_effect_textures, a, (unsigned long)d, off, 32);
+                g_pixel_blocks_count++;
                 d += 8;
             }
         }
@@ -606,7 +606,7 @@ unsigned long f_8C08E400(FSPR *s, SPRSRC *x)
 }
 
 /* the texture a sprite uses this frame */
-unsigned long f_8C08E598(SPRSRC *x, long b, FSPR *s)
+unsigned long sprite_texture(SPRSRC *x, long b, FSPR *s)
 {
     unsigned long r;
 
@@ -618,19 +618,19 @@ unsigned long f_8C08E598(SPRSRC *x, long b, FSPR *s)
                 s->l24 = 0;
             }
         } else {
-            r = g_8C21B1F4;
-            f_8C0923EC(x->l4, r, b, 0, s->w34 << 5);
-            g_8C21B1F4++;
-            if (g_8C21B1F4 >= 1024) {
-                g_8C21B1F4 = 0;
+            r = g_sprite_texture_next;
+            texture_queue_add2(x->l4, r, b, 0, s->w34 << 5);
+            g_sprite_texture_next++;
+            if (g_sprite_texture_next >= 1024) {
+                g_sprite_texture_next = 0;
             }
         }
     } else {
-        r = g_8C21B1F4;
-        f_8C0923EC(&g_8C12AFEC, r, b, 0, s->w34 << 5);
-        g_8C21B1F4++;
-        if (g_8C21B1F4 >= 1024) {
-            g_8C21B1F4 = 0;
+        r = g_sprite_texture_next;
+        texture_queue_add2(&g_common_textures, r, b, 0, s->w34 << 5);
+        g_sprite_texture_next++;
+        if (g_sprite_texture_next >= 1024) {
+            g_sprite_texture_next = 0;
         }
     }
     if (s->w36) {
@@ -640,7 +640,7 @@ unsigned long f_8C08E598(SPRSRC *x, long b, FSPR *s)
     return r;
 }
 
-long f_8C08E690(long a, long b, long c, long d)
+long sprite_is_visible(long a, long b, long c, long d)
 {
     long l12;
     long l8;
@@ -656,22 +656,22 @@ skip:
 }
 
 /* send a sprite's pixels and draw it */
-void f_8C08E6E4(FSPR *s, SPRSRC *x, long c, long bank)
+void sprite_send_and_draw(FSPR *s, SPRSRC *x, long c, long bank)
 {
     if (s->w34 > 0 && s->w34 < 16) {
         s->l12 = 0;
         s->w36 = 1;
-        f_8C08E400(s, x);
+        sprite_send_rows(s, x);
         s->w34 += s->w36;
     }
-    s->l12 = f_8C08E598(x, c, s);
-    f_8C08DB72(s, bank);
+    s->l12 = sprite_texture(x, c, s);
+    sprite_draw(s, bank);
     return;
 }
 
 /* draw a fighter: each of its three parts is a grid of 8x8 cells, read from the character's
  * table in one of ten packings, sent in strips of up to 16 and drawn */
-long f_8C08E75E(OBJ *o)
+long fighter_draw(OBJ *o)
 {
     unsigned char w;
     unsigned char h;
@@ -727,30 +727,30 @@ long f_8C08E75E(OBJ *o)
     h = 8;
     pt = 0;
     po = 0;
-    sx = o->f144;
-    sy = o->f148;
-    x = o->w0;
-    y = o->w2;
+    sx = o->scale_x;
+    sy = o->scale_y;
+    x = o->x;
+    y = o->y;
     if (o->b48 & 8) {
-        if (o->b140 & 2) {
-            x += o->l64 * sx;
+        if (o->flips & 2) {
+            x += o->push_x * sx;
         } else {
-            x -= o->l64 * sx;
+            x -= o->push_x * sx;
         }
     }
     if (o->b49 & 8) {
-        if (o->b140 & 1) {
-            y += o->l68 * sy;
+        if (o->flips & 1) {
+            y += o->push_y * sy;
         } else {
-            y -= o->l68 * sy;
+            y -= o->push_y * sy;
         }
     }
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         x += o->l1536 * sx;
     } else {
         x -= o->l1536 * sx;
     }
-    if (o->b140 & 1) {
+    if (o->flips & 1) {
         y += o->l1540 * sy;
     } else {
         y -= o->l1540 * sy;
@@ -762,12 +762,12 @@ long f_8C08E75E(OBJ *o)
     spr.l0 = src;
     spr.f40 = sx;
     spr.f44 = sy;
-    f_8C0CF588(o);
+    fighter_color_choose(o);
     if (!(o->l624 & 4)) {
         njTextureClampMode(0x18000);
         o->b666 &= ~1;
         for (i = 0; i < 3; i++) {
-            if ((o->l220 & 0x180000) && i) {
+            if ((o->id & 0x180000) && i) {
                 continue;
             }
             if (part->b17 && part->b16) {
@@ -775,26 +775,26 @@ long f_8C08E75E(OBJ *o)
                 filt = part->b18 & 3;
                 switch (kind) {
                 case 0:
-                    o->f4 = f_8C08D276(o->l220, o->b8, o->f4);
-                    z = o->f4;
+                    o->z = depth_next_or(o->id, o->b8, o->z);
+                    z = o->z;
                     break;
                 case 1:
-                    z = f_8C08D276(o->l220, 1, o->f4);
+                    z = depth_next_or(o->id, 1, o->z);
                     break;
                 case 2:
-                    z = f_8C08D276(o->l220, 2, o->f4);
+                    z = depth_next_or(o->id, 2, o->z);
                     break;
                 case 3:
-                    z = f_8C08D276(o->l220, 3, o->f4);
+                    z = depth_next_or(o->id, 3, o->z);
                     break;
                 case 4:
-                    z = f_8C08D276(o->l220, 4, o->f4);
+                    z = depth_next_or(o->id, 4, o->z);
                     break;
                 case 5:
-                    z = f_8C08D276(o->l220, 5, o->f4);
+                    z = depth_next_or(o->id, 5, o->z);
                     break;
                 case 6:
-                    z = f_8C08D276(o->l220, 6, o->f4);
+                    z = depth_next_or(o->id, 6, o->z);
                     break;
                 }
                 vt[0].z = z;
@@ -804,7 +804,7 @@ long f_8C08E75E(OBJ *o)
                 switch (filt) {
                 case 3:
                 case 0:
-                    l104 = o->l220 & ~255;
+                    l104 = o->id & ~255;
                     switch (l104) {
                     case 0x100:
                     case 0x200:
@@ -828,7 +828,7 @@ long f_8C08E75E(OBJ *o)
                         njTextureFilterMode(0);
                         break;
                     default:
-                        f_8C0950EE();
+                        halt();
                         break;
                     }
                     break;
@@ -839,18 +839,18 @@ long f_8C08E75E(OBJ *o)
                     njTextureFilterMode(0x2000);
                     break;
                 }
-                tbl = f_8C0BC780(o->w234);
+                tbl = character_parts(o->chr);
                 if (tbl[0] <= part->w8) {
                     part->w8 = 0;
                 }
                 l112 = tbl[part->w8 + 1];
-                p = (unsigned char *)f_8C0BC780(o->w234) + l112;
-                part->l0 = g_8C21B1F4;
+                p = (unsigned char *)character_parts(o->chr) + l112;
+                part->l0 = g_sprite_texture_next;
                 if (src->b61) {
                     spr.l20 = 0;
                     spr.l24 = -1;
-                    if (o->l220 & 0x80000) {
-                        pt = f_8C0A377A(o->l220);
+                    if (o->id & 0x80000) {
+                        pt = member_task_of(o->id);
                         po = pt->work;
                         spr.l24 = po->part[i].l0;
                     }
@@ -863,7 +863,7 @@ long f_8C08E75E(OBJ *o)
                 rows = (unsigned char)(v >> 24);
                 part->b22 = cols;
                 part->b23 = rows;
-                bank = f_8C0CF628(o, part, o->b664, o->w658);
+                bank = fighter_color_row(o, part, o->b664, o->w658);
                 vt[0].ocol = src->ocol[0];
                 vt[1].ocol = src->ocol[1];
                 vt[2].ocol = src->ocol[2];
@@ -881,10 +881,10 @@ long f_8C08E75E(OBJ *o)
                 }
                 if (!(o->l624 & 0x49200)) {
                     if (!(o->l624 & 0x200000)) {
-                        f_8C08552E(&part->c24);
+                        color_frame(&part->c24);
                     }
                 }
-                if (o->l220 & 0x70000) {
+                if (o->id & 0x70000) {
                     vt[0].col = -1;
                     vt[1].col = -1;
                     vt[2].col = -1;
@@ -895,7 +895,7 @@ long f_8C08E75E(OBJ *o)
                     vt[3].ocol = 0;
                 }
                 spr.l8 = part->w8;
-                spr.b48 = part->b21 ^ o->b140;
+                spr.b48 = part->b21 ^ o->flips;
                 if (spr.b48 & 2) {
                     x0 = x - (short)(part->w12 * sx);
                     dx = -(short)(w * sx);
@@ -911,20 +911,20 @@ long f_8C08E75E(OBJ *o)
                     dy = h * sy;
                 }
                 spr.b54 = 1;
-                spr.w50 = o->w0;
-                spr.w52 = o->w2;
-                spr.f56 = f_8C08D276(o->l220, 8, o->f4);
-                if (!(o->l220 & 768)) {
+                spr.w50 = o->x;
+                spr.w52 = o->y;
+                spr.f56 = depth_next_or(o->id, 8, o->z);
+                if (!(o->id & 768)) {
                     spr.b54 = 0;
                 } else if (o->fl[0] & 0x8000) {
                     spr.b54 = 0;
-                } else if (o->b1264 & 128) {
+                } else if (o->round_flags & 128) {
                     spr.b54 = 0;
                 } else if (i) {
                     spr.b54 = 0;
                 } else if (part->c24.b4 == 0) {
                     spr.b54 = 0;
-                } else if (o->w2 != 672) {
+                } else if (o->y != 672) {
                     spr.b54 = 0;
                 } else if (o->fl2[0] & 256) {
                     spr.b54 = 0;
@@ -935,7 +935,7 @@ long f_8C08E75E(OBJ *o)
                     p += 4;
                     cx = x0;
                     njSetTextureNum(0);
-                    l232 = f_8C08E690(x0, y0, cols * dx, rows * dy);
+                    l232 = sprite_is_visible(x0, y0, cols * dx, rows * dy);
                     if (l232) {
                         for (row = 0; row < cols; row++) {
                             bits = *(unsigned long *)p;
@@ -943,8 +943,8 @@ long f_8C08E75E(OBJ *o)
                             cy = y0;
                             spr.w34 = 0;
                             spr.w36 = 0;
-                            d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                            d += g_8C21B1FC << 5;
+                            d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                            d += g_pixel_blocks_count << 5;
                             for (col = 0; col < rows; col++) {
                                 if (!bits) {
                                     break;
@@ -956,12 +956,12 @@ long f_8C08E75E(OBJ *o)
                                     }
                                     if (spr.w36) {
                                         spr.l12 = 0;
-                                        f_8C08E400(&spr, src);
+                                        sprite_send_rows(&spr, src);
                                         spr.w34 += spr.w36;
                                         spr.w36 = 0;
                                     }
                                     spr.l12 = tex;
-                                    f_8C08E400(&spr, src);
+                                    sprite_send_rows(&spr, src);
                                     tex++;
                                     spr.w34++;
                                 } else {
@@ -972,14 +972,14 @@ long f_8C08E75E(OBJ *o)
                                 bits >>= 1;
                                 cy += dy;
                                 if (spr.w34 + spr.w36 >= 16) {
-                                    f_8C08E6E4(&spr, src, (long)d, bank);
+                                    sprite_send_and_draw(&spr, src, (long)d, bank);
                                     spr.w34 = 0;
                                     spr.w36 = 0;
-                                    d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                                    d += g_8C21B1FC << 5;
+                                    d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                                    d += g_pixel_blocks_count << 5;
                                 }
                             }
-                            f_8C08E6E4(&spr, src, (long)d, bank);
+                            sprite_send_and_draw(&spr, src, (long)d, bank);
                             cx += dx;
                         }
                     }
@@ -989,7 +989,7 @@ long f_8C08E75E(OBJ *o)
                     p += 4;
                     cx = x0;
                     njSetTextureNum(0);
-                    l232 = f_8C08E690(x0, y0, cols * dx, rows * dy);
+                    l232 = sprite_is_visible(x0, y0, cols * dx, rows * dy);
                     if (l232) {
                         for (row = 0; row < cols; row++) {
                             bits = *(unsigned short *)p;
@@ -997,8 +997,8 @@ long f_8C08E75E(OBJ *o)
                             cy = y0;
                             spr.w34 = 0;
                             spr.w36 = 0;
-                            d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                            d += g_8C21B1FC << 5;
+                            d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                            d += g_pixel_blocks_count << 5;
                             for (col = 0; col < rows; col++) {
                                 if (!bits) {
                                     break;
@@ -1010,12 +1010,12 @@ long f_8C08E75E(OBJ *o)
                                     }
                                     if (spr.w36) {
                                         spr.l12 = 0;
-                                        f_8C08E400(&spr, src);
+                                        sprite_send_rows(&spr, src);
                                         spr.w34 += spr.w36;
                                         spr.w36 = 0;
                                     }
                                     spr.l12 = tex;
-                                    f_8C08E400(&spr, src);
+                                    sprite_send_rows(&spr, src);
                                     spr.w34++;
                                     tex++;
                                 } else {
@@ -1026,21 +1026,21 @@ long f_8C08E75E(OBJ *o)
                                 bits >>= 1;
                                 cy += dy;
                             }
-                            f_8C08E6E4(&spr, src, (long)d, bank);
+                            sprite_send_and_draw(&spr, src, (long)d, bank);
                             cx += dx;
                         }
                     }
                     break;
                 case 2:
                     cx = x0;
-                    l232 = f_8C08E690(x0, y0, cols * dx, rows * dy);
+                    l232 = sprite_is_visible(x0, y0, cols * dx, rows * dy);
                     if (l232) {
                         for (row = 0; row < cols; row++) {
                             cy = y0;
                             spr.w34 = 0;
                             spr.w36 = 0;
-                            d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                            d += g_8C21B1FC << 5;
+                            d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                            d += g_pixel_blocks_count << 5;
                             for (col = 0; col < rows; col++) {
                                 if (!spr.w34) {
                                     spr.w28 = cx;
@@ -1050,7 +1050,7 @@ long f_8C08E75E(OBJ *o)
                                     } else {
                                         l228 = rows - col;
                                     }
-                                    l232 = f_8C08E690(cx, cy, dx, dy * l228);
+                                    l232 = sprite_is_visible(cx, cy, dx, dy * l228);
                                     if (!l232) {
                                         for (k = 0; k < l228; k++) {
                                             tex = *(unsigned long *)p;
@@ -1066,7 +1066,7 @@ long f_8C08E75E(OBJ *o)
                                 spr.l12 = tex;
                                 if (spr.l12) {
                                     spr.w36 = 0;
-                                    f_8C08E400(&spr, src);
+                                    sprite_send_rows(&spr, src);
                                     spr.w34++;
                                 } else {
                                     if (spr.w34) {
@@ -1074,15 +1074,15 @@ long f_8C08E75E(OBJ *o)
                                     }
                                 }
                                 if (spr.w34 + spr.w36 >= 16) {
-                                    f_8C08E6E4(&spr, src, (long)d, bank);
+                                    sprite_send_and_draw(&spr, src, (long)d, bank);
                                     spr.w34 = 0;
                                     spr.w36 = 0;
-                                    d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                                    d += g_8C21B1FC << 5;
+                                    d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                                    d += g_pixel_blocks_count << 5;
                                 }
                                 cy += dy;
                             }
-                            f_8C08E6E4(&spr, src, (long)d, bank);
+                            sprite_send_and_draw(&spr, src, (long)d, bank);
                             cx += dx;
                         }
                     }
@@ -1095,8 +1095,8 @@ long f_8C08E75E(OBJ *o)
                         cy = y0;
                         spr.w34 = 0;
                         spr.w36 = 1;
-                        d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                        d += g_8C21B1FC << 5;
+                        d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                        d += g_pixel_blocks_count << 5;
                         for (col = 0; col < rows; col++) {
                             if (!spr.w34) {
                                 spr.w28 = cx;
@@ -1111,18 +1111,18 @@ long f_8C08E75E(OBJ *o)
                             }
                             spr.w28 = cx;
                             spr.w30 = cy;
-                            f_8C08E400(&spr, src);
+                            sprite_send_rows(&spr, src);
                             spr.w34++;
                             cy += dy;
                             if (spr.w34 + spr.w36 >= 16) {
-                                f_8C08E6E4(&spr, src, (long)d, bank);
+                                sprite_send_and_draw(&spr, src, (long)d, bank);
                                 spr.w34 = 0;
                                 spr.w36 = 0;
-                                d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                                d += g_8C21B1FC << 5;
+                                d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                                d += g_pixel_blocks_count << 5;
                             }
                         }
-                        f_8C08E6E4(&spr, src, (long)d, bank);
+                        sprite_send_and_draw(&spr, src, (long)d, bank);
                         cx += dx;
                     }
                     break;
@@ -1135,8 +1135,8 @@ long f_8C08E75E(OBJ *o)
                         cy = y0;
                         spr.w34 = 0;
                         spr.w36 = 0;
-                        d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                        d += g_8C21B1FC << 5;
+                        d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                        d += g_pixel_blocks_count << 5;
                         for (col = 0; col < rows; col++) {
                             if (!bits) {
                                 break;
@@ -1148,14 +1148,14 @@ long f_8C08E75E(OBJ *o)
                                 }
                                 if (spr.w36) {
                                     spr.l12 = 0;
-                                    f_8C08E400(&spr, src);
+                                    sprite_send_rows(&spr, src);
                                     spr.w34 += spr.w36;
                                     spr.w36 = 0;
                                 }
                                 tex = *(unsigned long *)p2;
                                 p2 += 4;
                                 spr.l12 = tex;
-                                f_8C08E400(&spr, src);
+                                sprite_send_rows(&spr, src);
                                 spr.w34++;
                             } else {
                                 if (spr.w34) {
@@ -1165,14 +1165,14 @@ long f_8C08E75E(OBJ *o)
                             bits >>= 1;
                             cy += dy;
                             if (spr.w34 + spr.w36 >= 16) {
-                                f_8C08E6E4(&spr, src, (long)d, bank);
+                                sprite_send_and_draw(&spr, src, (long)d, bank);
                                 spr.w34 = 0;
                                 spr.w36 = 0;
-                                d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                                d += g_8C21B1FC << 5;
+                                d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                                d += g_pixel_blocks_count << 5;
                             }
                         }
-                        f_8C08E6E4(&spr, src, (long)d, bank);
+                        sprite_send_and_draw(&spr, src, (long)d, bank);
                         cx += dx;
                     }
                     break;
@@ -1185,8 +1185,8 @@ long f_8C08E75E(OBJ *o)
                         cy = y0;
                         spr.w34 = 0;
                         spr.w36 = 0;
-                        d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                        d += g_8C21B1FC << 5;
+                        d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                        d += g_pixel_blocks_count << 5;
                         for (col = 0; col < rows; col++) {
                             if (!bits) {
                                 break;
@@ -1198,14 +1198,14 @@ long f_8C08E75E(OBJ *o)
                                 }
                                 if (spr.w36) {
                                     spr.l12 = 0;
-                                    f_8C08E400(&spr, src);
+                                    sprite_send_rows(&spr, src);
                                     spr.w34 += spr.w36;
                                     spr.w36 = 0;
                                 }
                                 tex = *(unsigned long *)p2;
                                 p2 += 4;
                                 spr.l12 = tex;
-                                f_8C08E400(&spr, src);
+                                sprite_send_rows(&spr, src);
                                 spr.w34++;
                             } else {
                                 if (spr.w34) {
@@ -1215,7 +1215,7 @@ long f_8C08E75E(OBJ *o)
                             bits >>= 1;
                             cy += dy;
                         }
-                        f_8C08E6E4(&spr, src, (long)d, bank);
+                        sprite_send_and_draw(&spr, src, (long)d, bank);
                         cx += dx;
                     }
                     break;
@@ -1230,8 +1230,8 @@ long f_8C08E75E(OBJ *o)
                         cy = y0;
                         spr.w34 = 0;
                         spr.w36 = 0;
-                        d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                        d += g_8C21B1FC << 5;
+                        d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                        d += g_pixel_blocks_count << 5;
                         for (col = 0; col < rows; col++) {
                             if (!bits) {
                                 break;
@@ -1243,13 +1243,13 @@ long f_8C08E75E(OBJ *o)
                                 }
                                 if (spr.w36) {
                                     spr.l12 = 0;
-                                    f_8C08E400(&spr, src);
+                                    sprite_send_rows(&spr, src);
                                     spr.w34 += spr.w36;
                                     spr.w36 = 0;
                                 }
                                 spr.l12 = *(unsigned short *)p2 + tex;
                                 p2 += 2;
-                                f_8C08E400(&spr, src);
+                                sprite_send_rows(&spr, src);
                                 spr.w34++;
                             } else {
                                 if (spr.w34) {
@@ -1259,14 +1259,14 @@ long f_8C08E75E(OBJ *o)
                             bits >>= 1;
                             cy += dy;
                             if (spr.w34 + spr.w36 >= 16) {
-                                f_8C08E6E4(&spr, src, (long)d, bank);
+                                sprite_send_and_draw(&spr, src, (long)d, bank);
                                 spr.w34 = 0;
                                 spr.w36 = 0;
-                                d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                                d += g_8C21B1FC << 5;
+                                d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                                d += g_pixel_blocks_count << 5;
                             }
                         }
-                        f_8C08E6E4(&spr, src, (long)d, bank);
+                        sprite_send_and_draw(&spr, src, (long)d, bank);
                         cx += dx;
                     }
                     break;
@@ -1281,8 +1281,8 @@ long f_8C08E75E(OBJ *o)
                         cy = y0;
                         spr.w34 = 0;
                         spr.w36 = 0;
-                        d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                        d += g_8C21B1FC << 5;
+                        d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                        d += g_pixel_blocks_count << 5;
                         for (col = 0; col < rows; col++) {
                             if (!bits) {
                                 break;
@@ -1294,13 +1294,13 @@ long f_8C08E75E(OBJ *o)
                                 }
                                 if (spr.w36) {
                                     spr.l12 = 0;
-                                    f_8C08E400(&spr, src);
+                                    sprite_send_rows(&spr, src);
                                     spr.w34 += spr.w36;
                                     spr.w36 = 0;
                                 }
                                 spr.l12 = *(unsigned short *)p2 + tex;
                                 p2 += 2;
-                                f_8C08E400(&spr, src);
+                                sprite_send_rows(&spr, src);
                                 spr.w34++;
                             } else {
                                 if (spr.w34) {
@@ -1310,7 +1310,7 @@ long f_8C08E75E(OBJ *o)
                             bits >>= 1;
                             cy += dy;
                         }
-                        f_8C08E6E4(&spr, src, (long)d, bank);
+                        sprite_send_and_draw(&spr, src, (long)d, bank);
                         cx += dx;
                     }
                     break;
@@ -1325,8 +1325,8 @@ long f_8C08E75E(OBJ *o)
                         cy = y0;
                         spr.w34 = 0;
                         spr.w36 = 0;
-                        d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                        d += g_8C21B1FC << 5;
+                        d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                        d += g_pixel_blocks_count << 5;
                         for (col = 0; col < rows; col++) {
                             if (!bits) {
                                 break;
@@ -1338,12 +1338,12 @@ long f_8C08E75E(OBJ *o)
                                 }
                                 if (spr.w36) {
                                     spr.l12 = 0;
-                                    f_8C08E400(&spr, src);
+                                    sprite_send_rows(&spr, src);
                                     spr.w34 += spr.w36;
                                     spr.w36 = 0;
                                 }
                                 spr.l12 = *p2++ + tex;
-                                f_8C08E400(&spr, src);
+                                sprite_send_rows(&spr, src);
                                 spr.w34++;
                             } else {
                                 if (spr.w34) {
@@ -1353,14 +1353,14 @@ long f_8C08E75E(OBJ *o)
                             bits >>= 1;
                             cy += dy;
                             if (spr.w34 + spr.w36 >= 16) {
-                                f_8C08E6E4(&spr, src, (long)d, bank);
+                                sprite_send_and_draw(&spr, src, (long)d, bank);
                                 spr.w34 = 0;
                                 spr.w36 = 0;
-                                d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                                d += g_8C21B1FC << 5;
+                                d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                                d += g_pixel_blocks_count << 5;
                             }
                         }
-                        f_8C08E6E4(&spr, src, (long)d, bank);
+                        sprite_send_and_draw(&spr, src, (long)d, bank);
                         cx += dx;
                     }
                     break;
@@ -1375,8 +1375,8 @@ long f_8C08E75E(OBJ *o)
                         cy = y0;
                         spr.w34 = 0;
                         spr.w36 = 0;
-                        d = (unsigned char *)((unsigned long)(g_8C21B200 + 31) & ~31);
-                        d += g_8C21B1FC << 5;
+                        d = (unsigned char *)((unsigned long)(g_pixel_blocks + 31) & ~31);
+                        d += g_pixel_blocks_count << 5;
                         for (col = 0; col < rows; col++) {
                             if (!bits) {
                                 break;
@@ -1388,12 +1388,12 @@ long f_8C08E75E(OBJ *o)
                                 }
                                 if (spr.w36) {
                                     spr.l12 = 0;
-                                    f_8C08E400(&spr, src);
+                                    sprite_send_rows(&spr, src);
                                     spr.w34 += spr.w36;
                                     spr.w36 = 0;
                                 }
                                 spr.l12 = *p2++ + tex;
-                                f_8C08E400(&spr, src);
+                                sprite_send_rows(&spr, src);
                                 spr.w34++;
                             } else {
                                 if (spr.w34) {
@@ -1403,7 +1403,7 @@ long f_8C08E75E(OBJ *o)
                             bits >>= 1;
                             cy += dy;
                         }
-                        f_8C08E6E4(&spr, src, (long)d, bank);
+                        sprite_send_and_draw(&spr, src, (long)d, bank);
                         cx += dx;
                     }
                     break;

@@ -4,10 +4,10 @@
 #include "game/types.h"
 
 extern s32 task_set_next(s8 *);
-extern void func_0034DCD0(void);
-extern void func_0034E0E0();
+extern void rematch_to_room_list(void);
+extern void room_list_ask_first();
 
 /* 0x34DCD0 */
-void func_0034DCD0(void) {
-    task_set_next((s8 *)func_0034E0E0);
+void rematch_to_room_list(void) {
+    task_set_next((s8 *)room_list_ask_first);
 }

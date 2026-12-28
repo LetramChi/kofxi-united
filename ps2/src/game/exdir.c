@@ -24,18 +24,18 @@ typedef struct {
     unsigned int nbTexture;
 } NJS_TEXLIST;
 
-extern unsigned char D_009BD9D0;
-extern int D_009BBB70[];               /* the files read */
+extern unsigned char g_scene_ending;
+extern int g_loaded_files[];               /* the files read */
 
 /* a team member (team.c) */
 typedef struct {
     unsigned char b0;
-    unsigned char b1;           /* 1: its character */
+    unsigned char chr;          /* 1: its character */
     char unk2[6];
     short life;                 /* 8: its life */
     short red;                  /* 10: the life it can win back (the red part of the bar) */
     short stun;                 /* 12: its stun gauge */
-    short w14;                  /* 14: the life shown */
+    short guard;                /* 14: the life shown */
     char unk16[16];
 } MEMBER;
 
@@ -49,22 +49,22 @@ typedef struct {
 /* a player's slot (team.c) */
 typedef struct {
     unsigned char b0;
-    unsigned char b1;            /* 1: the member on the floor */
+    unsigned char on_floor;      /* 1: the member on the floor */
     char unk2[3];
     unsigned char members;       /* 5: how many in the team */
-    char unk6[1];
+    char won[1];
     unsigned char hits;          /* 7: the hits in the combo */
     unsigned char last;          /* 8: the hits the frame before */
     unsigned char shown;         /* 9: the hits shown */
-    unsigned char b10;           /* 10: 1 = a human plays it */
+    unsigned char played_by;     /* 10: 1 = a human plays it */
     char unkB[1];
     unsigned int flags;          /* 12 */
     char unk10[2];
-    unsigned short w18;          /* 18 */
+    unsigned short script_flags; /* 18 */
     unsigned short wins;         /* 20: the rounds won in a row */
     char unk16[18];
     unsigned char order[3];      /* 40: the members' order */
-    unsigned char b43;           /* 43: how the round was won */
+    unsigned char won_how;       /* 43: how the round was won */
     unsigned char b44;           /* 44 */
     char unk2D[11];
     int gauge[2];                /* 56: the two gauges' totals */
@@ -77,9 +77,9 @@ typedef struct {
     char unk1EE[90];
 } PLAYER;                       /* 0x248 bytes; a field's name carries its place on the arcade */
 extern PLAYER teams[4];
-extern int D_009BDA70;                 /* the frame count */
+extern int g_frame_count;                 /* the frame count */
 extern unsigned char D_009BD9D8;        /* the debug switches */
-extern unsigned int D_01D4D918;        /* the game's flags */
+extern unsigned int g_round_flags;        /* the game's flags */
 
 /* where a life bar goes on the screen */
 typedef struct {
@@ -127,7 +127,7 @@ typedef struct {
     float z;
     unsigned int col;
 } PVTX;
-void func_00304B30(PVTX *v, int n, int a);
+void draw_flat(PVTX *v, int n, int a);
 
 extern NJS_TEXLIST g_8C12B598;
 extern short g_8C12B5A0[];
@@ -138,37 +138,37 @@ extern char *g_8C12BE9C[1];
 extern unsigned int g_8C12BEFC[];       /* the power gauge's colours, by stock */
 extern unsigned int g_8C12BF18[];       /* the other gauge's */
 
-TASK *func_00155B50(void (*func)(TASK *t), const char *name, int a, int b, int c);
-void func_00155A10(void);
-void func_00155DA0(void (*func)(TASK *t), TASK *t);
-void func_00155DC0(TASK *t);
-void func_0014D1F0(void);
-void func_001A0530(int n);
-void func_001A0CC0(void);
-void func_00155940(void);
-void func_0018F5A0(void);
-void func_0018F420(void *p);
-void func_0018F460(void);
-short func_0018F4B0(char **p, int n);
-void *func_001983B0(int h);
-void func_00197FF0(void);
-int func_003036A0(void);
-void func_003036D0(NJS_TEXLIST *tl);
-void func_003221B0(int a, int b, NJS_TEXLIST *tl, void *c, void *d, int e, int f);
-void func_00322A70(void);
-void func_00323980(int i, int slot);
-TASK *func_00323890(int i, int mode, int slot);
-int func_00323B40(int a, int b);
+TASK *task_start(void (*func)(TASK *t), const char *name, int a, int b, int c);
+void tasks_clear(void);
+void object_set_function(void (*func)(TASK *t), TASK *t);
+void task_rewind(TASK *t);
+void sounds_cut_all(void);
+void scene_number_set(int n);
+void join_forbid(void);
+void mode_reset(void);
+void file_list_free(void);
+void free_and_clear(void *p);
+void file_list_clear(void);
+short file_list_load(char **p, int n);
+void *unpack_lz(int h);
+void file_slots_clear(void);
+int textures_are_loaded(void);
+void texture_queue_add(NJS_TEXLIST *tl);
+void movie_add(int a, int b, NJS_TEXLIST *tl, void *c, void *d, int e, int f);
+void movies_free(void);
+void clip_stop(int i, int slot);
+TASK *clip_play(int i, int mode, int slot);
+int clip_is_over(int a, int b);
 void njSetBackColor(unsigned int c1, unsigned int c2, unsigned int c3);
 void njSetTextureName(NJS_TEXNAME *texname, void *addr, unsigned int globalIndex,
                       unsigned int attr);
 void njReleaseTexture(NJS_TEXLIST *texlist);
 
-void func_00134930(TASK *t);
-void func_00130130(TASK *t);
-void f_8C0A60BC(TASK *t);
-int func_0032D0A0(void);
-void func_001548D0_2(void);
+void leader_select_wait(TASK *t);
+void gauge_demo_end(TASK *t);
+void gauge_demo_director(TASK *t);
+int hud_load(void);
+void logos_back_after_screen_as2(void);
 
 /* a point */
 typedef struct {
@@ -176,99 +176,99 @@ typedef struct {
 } POS3;
 
 /* the file's variables, in the order they have in RAM (8C3599DC-8C359FD8) */
-unsigned char D_009BCED0;               /* the load's step */
+unsigned char g_hud_load_step;               /* the load's step */
 unsigned char g_8C3599DD;               /* the shake: how hard */
-BARPOS D_009BCBC0[4][3];
-GAUGEPOS D_009BC9C0[4][2];              /* the power gauge, the other */
-STUNPOS D_009BC8E0[4];
-POS3 D_009BC8A0[3];                     /* where the timer goes: its top left corner, its bottom
+BARPOS g_life_bar_places[4][3];
+GAUGEPOS g_gauge_places[4][2];              /* the power gauge, the other */
+STUNPOS g_stun_places[4];
+POS3 g_timer_places[3];                     /* where the timer goes: its top left corner, its bottom
                                          * left, its top right */
 NJS_TEXNAME g_8C359F04[4];
 void *g_8C359FC4[4];                    /* the textures read */
-char D_004158B8_3;                        /* set when the movie is loaded */
+char g_leader_select_over_as3;                        /* set when the movie is loaded */
 signed char g_8C359FD6;                 /* the shake's step, -1 when none */
-extern unsigned char D_009E9780;       /* the mode */
+extern unsigned char game_mode;       /* the mode */
 
 extern char D_009E95C8;
 extern int D_01D11D40;
-void func_003054D0(void);
+void pause_menu_open(void);
 
 extern unsigned char D_0092F35A;       /* 1 and 3: one against one, no teams */
 
-extern unsigned char D_009CB280;
+extern unsigned char g_options_display;
 
-void func_00134960(TASK *t);
+void leader_select_done(TASK *t);
 
-void func_00134930(TASK *t)
+void leader_select_wait(TASK *t)
 {
-    if (D_004158B8_3) {
-        func_00155DA0(func_00134960, t);
+    if (g_leader_select_over_as3) {
+        object_set_function(leader_select_done, t);
     }
 }
 
-void func_00130770(void);
+void ranking_free(void);
 
-void func_00130130(TASK *t)
+void gauge_demo_end(TASK *t)
 {
     int unused;
 
-    D_009BD9D0 = 255;
-    func_00155940();
-    func_00130770();
-    func_001548D0_2();
-    func_00155DC0(t);
+    g_scene_ending = 255;
+    mode_reset();
+    ranking_free();
+    logos_back_after_screen_as2();
+    task_rewind(t);
 }
 
 #ifdef NON_MATCHING
 /* 0x32D0A0, not matching yet */
 /* loads the four textures and the movie; 1 when done */
-int func_0032D0A0(void)
+int hud_load(void)
 {
     int i;
     int h;
 
-    switch (D_009BCED0) {
+    switch (g_hud_load_step) {
     case 0:
-        func_00197FF0();
-        func_0018F460();
-        D_009BCED0 = 16;
+        file_slots_clear();
+        file_list_clear();
+        g_hud_load_step = 16;
     case 16:
-        if (func_0018F4B0(g_8C12BE8C, 4)) {
+        if (file_list_load(g_8C12BE8C, 4)) {
             for (i = 0; i < 4; i++) {
-                h = D_009BBB70[i];
-                g_8C359FC4[i] = func_001983B0(h);
+                h = g_loaded_files[i];
+                g_8C359FC4[i] = unpack_lz(h);
             }
-            func_0018F5A0();
-            D_009BCED0 = 32;
+            file_list_free();
+            g_hud_load_step = 32;
         }
         break;
     case 32:
         for (i = 0; i < 4; i++) {
             njSetTextureName(&g_8C359F04[i], g_8C359FC4[i], i + 11, 0x40800000);
         }
-        D_009BCED0 = 33;
+        g_hud_load_step = 33;
     case 33:
-        func_003036D0(&g_8C12B598);
-        D_009BCED0 = 34;
+        texture_queue_add(&g_8C12B598);
+        g_hud_load_step = 34;
         break;
     case 34:
-        if (!func_003036A0()) {
+        if (!textures_are_loaded()) {
             break;
         }
-        func_0018F460();
+        file_list_clear();
         for (i = 0; i < 4; i++) {
-            func_0018F420(&g_8C359FC4[i]);
+            free_and_clear(&g_8C359FC4[i]);
         }
-        func_00197FF0();
-        D_009BCED0 = 48;
+        file_slots_clear();
+        g_hud_load_step = 48;
         break;
     case 48:
-        if (func_0018F4B0(g_8C12BE9C, 1)) {
+        if (file_list_load(g_8C12BE9C, 1)) {
             for (i = 0; i < sizeof g_8C12BE9C / sizeof g_8C12BE9C[0]; i++) {
-                func_003221B0(D_009BBB70[i], 0, &g_8C12B598, g_8C12B5A0, g_8C12B5B0, 2, 0);
+                movie_add(g_loaded_files[i], 0, &g_8C12B598, g_8C12B5A0, g_8C12B5B0, 2, 0);
             }
-            func_0018F460();
-            D_009BCED0 = 64;
+            file_list_clear();
+            g_hud_load_step = 64;
         }
         break;
     case 64:
@@ -280,8 +280,8 @@ int func_0032D0A0(void)
 
 /* draws the life bar of a side's k-th member: green (yellow when it is not on the floor) up to
  * its life, red up to the life it can win back, black to the end; it blinks white when low */
-extern int func_003542B0(void);
-void func_0018F8D0(int side, int k)
+extern int challenge_life_hidden(void);
+void draw_life_bar(int side, int k)
 {
     unsigned char a;
     int i;
@@ -292,7 +292,7 @@ void func_0018F8D0(int side, int k)
     PVTX pv[12];
     float w;
 
-    if (func_003542B0()) {
+    if (challenge_life_hidden()) {
         return;
     }
     m = teams[side].order[k];
@@ -304,9 +304,9 @@ void func_0018F8D0(int side, int k)
     if (red < 0.0f) {
         red = 0.0f;
     }
-    w = D_009BCBC0[side][k].x2 - D_009BCBC0[side][k].x0;
-    pv[0].x = D_009BCBC0[side][k].x0;
-    pv[1].x = D_009BCBC0[side][k].x1;
+    w = g_life_bar_places[side][k].x2 - g_life_bar_places[side][k].x0;
+    pv[0].x = g_life_bar_places[side][k].x0;
+    pv[1].x = g_life_bar_places[side][k].x1;
     if (side) {
         pv[0].x -= 1.0f;
         pv[1].x -= 1.0f;
@@ -319,11 +319,11 @@ void func_0018F8D0(int side, int k)
     pv[7].x = pv[6].x;
     pv[8].x = pv[6].x;
     pv[9].x = pv[6].x;
-    pv[10].x = D_009BCBC0[side][k].x2;
-    pv[11].x = D_009BCBC0[side][k].x3;
-    pv[0].y = D_009BCBC0[side][k].y0;
-    pv[1].y = D_009BCBC0[side][k].y1;
-    if (D_009CB280 == 1) {
+    pv[10].x = g_life_bar_places[side][k].x2;
+    pv[11].x = g_life_bar_places[side][k].x3;
+    pv[0].y = g_life_bar_places[side][k].y0;
+    pv[1].y = g_life_bar_places[side][k].y1;
+    if (g_options_display == 1) {
         pv[1].y += 1.0f;
     }
     for (i = 1; i <= 5; i++) {
@@ -331,15 +331,15 @@ void func_0018F8D0(int side, int k)
         (pv + 1)[i * 2].y = pv[1].y;
     }
     for (i = 0; i < 12; i++) {
-        pv[i].z = D_009BCBC0[0][0].z;
+        pv[i].z = g_life_bar_places[0][0].z;
     }
-    a = D_009BCBC0[side][k].alpha;
+    a = g_life_bar_places[side][k].alpha;
     if (k == 0) {
-        if (teams[side].team[m].w14 <= 11 && (D_009BDA70 & 1)) {
+        if (teams[side].team[m].guard <= 11 && (g_frame_count & 1)) {
             col = 0xFFFFFF;
-        } else if (teams[side].team[m].w14 <= 33.6000023f && (D_009BDA70 & 4)) {
+        } else if (teams[side].team[m].guard <= 33.6000023f && (g_frame_count & 4)) {
             col = 0xFFFFFF;
-        } else if (teams[side].b1 == m) {
+        } else if (teams[side].on_floor == m) {
             col = 0x11FD43;
         } else if (D_0092F35A) {
             col = 0x11FD43;
@@ -347,7 +347,7 @@ void func_0018F8D0(int side, int k)
             col = 0xFCB212;
         }
     } else {
-        if (teams[side].b1 == m) {
+        if (teams[side].on_floor == m) {
             col = 0x11FD43;
         } else if (D_0092F35A) {
             col = 0x11FD43;
@@ -364,13 +364,13 @@ void func_0018F8D0(int side, int k)
     pv[9].col = pv[8].col;
     pv[10].col = pv[8].col;
     pv[11].col = pv[8].col;
-    func_00304B30(pv, 12, 1);
+    draw_flat(pv, 12, 1);
 }
 
 /* draws a side's power gauge: the part filled in the colour of its stock, the rest in the colour
  * of the stock below */
 extern unsigned int D_00364D00[];
-void func_0018FCC0(int side)
+void draw_power_gauge(int side)
 {
     PVTX pv[8];
     int i;
@@ -378,20 +378,20 @@ void func_0018FCC0(int side)
     float w;
     int n;
 
-    w = D_009BC9C0[side][0].x2 - D_009BC9C0[side][0].x0;
+    w = g_gauge_places[side][0].x2 - g_gauge_places[side][0].x0;
     n = teams[side].gauge[0] / 112;
     frac = (float)(teams[side].gauge[0] % 112) / 112.0f;
-    pv[0].x = D_009BC9C0[side][0].x0;
+    pv[0].x = g_gauge_places[side][0].x0;
     pv[1].x = pv[0].x;
     pv[2].x = pv[0].x + w * frac;
     pv[3].x = pv[2].x;
     pv[4].x = pv[2].x;
     pv[5].x = pv[2].x;
-    pv[6].x = D_009BC9C0[side][0].x2;
+    pv[6].x = g_gauge_places[side][0].x2;
     pv[7].x = pv[6].x;
-    pv[0].y = D_009BC9C0[side][0].y0;
-    pv[1].y = D_009BC9C0[side][0].y1;
-    if (D_009CB280 == 1) {
+    pv[0].y = g_gauge_places[side][0].y0;
+    pv[1].y = g_gauge_places[side][0].y1;
+    if (g_options_display == 1) {
         pv[1].y += 1.0f;
     }
     for (i = 1; i <= 3; i++) {
@@ -399,26 +399,26 @@ void func_0018FCC0(int side)
         (pv + 1)[i * 2].y = pv[1].y;
     }
     for (i = 0; i < 8; i++) {
-        pv[i].z = D_009BC9C0[side][0].z;
+        pv[i].z = g_gauge_places[side][0].z;
     }
     pv[0].col = (D_00364D00 + 1)[n];
-    pv[0].col |= D_009BC9C0[side][0].alpha << 24;
+    pv[0].col |= g_gauge_places[side][0].alpha << 24;
     pv[1].col = pv[0].col;
     pv[2].col = pv[0].col;
     pv[3].col = pv[0].col;
     pv[4].col = D_00364D00[n];
     if (n) {
-        pv[4].col |= D_009BC9C0[side][0].alpha << 24;
+        pv[4].col |= g_gauge_places[side][0].alpha << 24;
     }
     pv[5].col = pv[4].col;
     pv[6].col = pv[5].col;
     pv[7].col = pv[6].col;
-    func_00304B30(pv, 8, 1);
+    draw_flat(pv, 8, 1);
 }
 
 /* draws a side's other gauge the same way; from two stocks up it blinks */
 extern unsigned int D_00364D20[];
-void func_0018FEB0(int side)
+void draw_skill_gauge(int side)
 {
     PVTX pv[8];
     int i;
@@ -426,20 +426,20 @@ void func_0018FEB0(int side)
     float w;
     int n;
 
-    w = D_009BC9C0[side][1].x2 - D_009BC9C0[side][1].x0;
+    w = g_gauge_places[side][1].x2 - g_gauge_places[side][1].x0;
     n = teams[side].gauge[1] / 112;
     frac = (float)(teams[side].gauge[1] % 112) / 112.0f;
-    pv[0].x = D_009BC9C0[side][1].x0;
+    pv[0].x = g_gauge_places[side][1].x0;
     pv[1].x = pv[0].x;
     pv[2].x = pv[0].x + w * frac;
     pv[3].x = pv[2].x;
     pv[4].x = pv[2].x;
     pv[5].x = pv[2].x;
-    pv[6].x = D_009BC9C0[side][1].x2;
+    pv[6].x = g_gauge_places[side][1].x2;
     pv[7].x = pv[6].x;
-    pv[0].y = D_009BC9C0[side][1].y0;
-    pv[1].y = D_009BC9C0[side][1].y1;
-    if (D_009CB280 == 1) {
+    pv[0].y = g_gauge_places[side][1].y0;
+    pv[1].y = g_gauge_places[side][1].y1;
+    if (g_options_display == 1) {
         pv[1].y += 1.0f;
     }
     for (i = 1; i <= 3; i++) {
@@ -447,44 +447,44 @@ void func_0018FEB0(int side)
         (pv + 1)[i * 2].y = pv[1].y;
     }
     for (i = 0; i < 8; i++) {
-        pv[i].z = D_009BC9C0[side][1].z;
+        pv[i].z = g_gauge_places[side][1].z;
     }
     if (n >= 2) {
-        if (D_009BDA70 & 1) {
+        if (g_frame_count & 1) {
             n = 4;
         }
     }
     pv[0].col = (D_00364D20 + 1)[n];
-    pv[0].col |= D_009BC9C0[side][1].alpha << 24;
+    pv[0].col |= g_gauge_places[side][1].alpha << 24;
     pv[1].col = pv[0].col;
     pv[2].col = pv[0].col;
     pv[3].col = pv[0].col;
     pv[4].col = D_00364D20[n];
     if (n) {
-        pv[4].col |= D_009BC9C0[side][1].alpha << 24;
+        pv[4].col |= g_gauge_places[side][1].alpha << 24;
     }
     pv[5].col = pv[4].col;
     pv[6].col = pv[5].col;
     pv[7].col = pv[6].col;
-    func_00304B30(pv, 8, 1);
+    draw_flat(pv, 8, 1);
 }
 
 /* draws the stun gauge of the member on the floor: red, blinking with white while it is low */
-void func_001900C0(int side)
+void draw_stun_gauge(int side)
 {
     char i;
     PVTX pv[8];
-    float w = D_009BC8E0[side].x2 - D_009BC8E0[side].x0;
+    float w = g_stun_places[side].x2 - g_stun_places[side].x0;
     unsigned char m = teams[side].order[0];
-    pv[1].x = (pv[0].x = D_009BC8E0[side].x0);
+    pv[1].x = (pv[0].x = g_stun_places[side].x0);
     pv[3].x = (pv[2].x = pv[0].x + (w * (teams[side].team[m].stun / 112.0f)));
     pv[4].x = pv[2].x;
     pv[5].x = pv[2].x;
-    pv[6].x = D_009BC8E0[side].x2;
+    pv[6].x = g_stun_places[side].x2;
     pv[7].x = pv[6].x;
-    pv[0].y = D_009BC8E0[side].y0;
-    pv[1].y = D_009BC8E0[side].y1;
-    if (D_009CB280 == 1) {
+    pv[0].y = g_stun_places[side].y0;
+    pv[1].y = g_stun_places[side].y1;
+    if (g_options_display == 1) {
         pv[1].y += 1.0f;
     }
     for (i = 1; i < 4; i++) {
@@ -493,18 +493,18 @@ void func_001900C0(int side)
     }
 
     for (i = 0; i < 8; i++) {
-        pv[i].z = D_009BC8E0[side].z;
+        pv[i].z = g_stun_places[side].z;
     }
 
     if (teams[side].team[m].stun >= 37) {
-        D_009BC8E0[side].low = 0;
+        g_stun_places[side].low = 0;
     }
     if (teams[side].team[m].stun < 29) {
-        D_009BC8E0[side].low = 1;
+        g_stun_places[side].low = 1;
     }
-    if (D_009BC8E0[side].low) {
-        D_009BC8E0[side].blink++;
-        if (D_009BC8E0[side].blink & 4) {
+    if (g_stun_places[side].low) {
+        g_stun_places[side].blink++;
+        if (g_stun_places[side].blink & 4) {
             pv[0].col = 0xFFFF0000;
         } else {
             pv[0].col = 0xFFFFFFFF;
@@ -519,7 +519,7 @@ void func_001900C0(int side)
     pv[5].col = pv[4].col;
     pv[6].col = pv[5].col;
     pv[7].col = pv[6].col;
-    func_00304B30(pv, 8, 1);
+    draw_flat(pv, 8, 1);
 }
 
 /* the work of a side's EX movie task */
@@ -533,7 +533,7 @@ typedef struct {
 
 /* a side's EX movie: the clip for the side and the team (one member or three), then its end;
  * when the side's flag 32 is set it cuts to the last clips */
-void func_001902F0(TASK *t)
+void hud_ex_movie_task(TASK *t)
 {
     EXWORK *w;
     int unused[3];
@@ -550,18 +550,18 @@ void func_001902F0(TASK *t)
             } else {
                 w->clip = 48;
             }
-            func_00323890(w->clip, 1, 2);
+            clip_play(w->clip, 1, 2);
         } else {
             if (teams[w->side].members == 1) {
                 w->clip = 54;
             } else {
                 w->clip = 43;
             }
-            func_00323890(w->clip, 1, 2);
+            clip_play(w->clip, 1, 2);
         }
         w->step = 1;
     case 1:
-        if (func_00323B40(w->clip, 2)) {
+        if (clip_is_over(w->clip, 2)) {
             w->step = 1;
             break;
         } else {
@@ -570,15 +570,15 @@ void func_001902F0(TASK *t)
     case 16:
         if (w->side) {
             if (teams[w->side].members == 1) {
-                func_00323890(57, 1, 2);
+                clip_play(57, 1, 2);
             } else {
-                func_00323890(49, 1, 2);
+                clip_play(49, 1, 2);
             }
         } else {
             if (teams[w->side].members == 1) {
-                func_00323890(55, 1, 2);
+                clip_play(55, 1, 2);
             } else {
-                func_00323890(44, 1, 2);
+                clip_play(44, 1, 2);
             }
         }
         w->step = 17;
@@ -586,15 +586,15 @@ void func_001902F0(TASK *t)
         break;
     case 32:
         if (w->side) {
-            func_00323890(49, 1, 2);
-            func_00323890(50, 1, 2);
-            func_00323890(51, 1, 2);
-            func_00323890(52, 1, 2);
+            clip_play(49, 1, 2);
+            clip_play(50, 1, 2);
+            clip_play(51, 1, 2);
+            clip_play(52, 1, 2);
         } else {
-            func_00323890(44, 1, 2);
-            func_00323890(45, 1, 2);
-            func_00323890(46, 1, 2);
-            func_00323890(47, 1, 2);
+            clip_play(44, 1, 2);
+            clip_play(45, 1, 2);
+            clip_play(46, 1, 2);
+            clip_play(47, 1, 2);
         }
         w->step = 33;
     case 33:
@@ -615,13 +615,13 @@ typedef struct {
     int ostocks;               /* 16: the other gauge's */
 } HUDWORK;
 
-void func_0018D010(int i, int j, unsigned char side);
-void func_00190C00(int side);
+void gauge_clamp(int i, int j, unsigned char side);
+void hud_gauge_clips_stop(int side);
 
 /* the frames around a side's gauges: the frame comes in, the power gauge flashes when a stock
  * is won, and the other gauge's frame changes with its stocks; with debug switch 2 the gauges
  * fill by themselves, with 4 the other is kept full */
-void func_001905B0(TASK *t)
+void hud_frames_task(TASK *t)
 {
     int t1[2][2] = {{58, 59}, {66, 67}};
     int t2[2][2] = {{60, 63}, {68, 71}};
@@ -646,7 +646,7 @@ void func_001905B0(TASK *t)
     u36 = 0;
     w = t->work;
     side = w->side;
-    if (teams[side].b10 == 1) {
+    if (teams[side].played_by == 1) {
         if (D_009BD9D8 & 2) {
             if ((teams[side].cnt[0] & 3) == 3) {
                 teams[side].gauge[0]++;
@@ -657,8 +657,8 @@ void func_001905B0(TASK *t)
             teams[side].gauge[1] = 224;
         }
     }
-    func_0018D010(0, 0, side);
-    func_0018D010(1, 0, side);
+    gauge_clamp(0, 0, side);
+    gauge_clamp(1, 0, side);
     o0 = w->stocks;
     o1 = w->ostocks;
     n0 = teams[side].gauge[0] / 112;
@@ -672,7 +672,7 @@ void func_001905B0(TASK *t)
         if (flags & 1) {
             w->power = 16;
         }
-        if (D_01D4D918 & 4) {
+        if (g_round_flags & 4) {
             switch (w->ostocks) {
             case 0:
                 if (w->other == 0 || w->other == 1) {
@@ -694,23 +694,23 @@ void func_001905B0(TASK *t)
                 break;
             }
         } else {
-            func_00190C00(side);
+            hud_gauge_clips_stop(side);
         }
     }
     switch (w->frame) {
     case 0:
         w->clip[0] = t1[side][0];
-        func_00323890(w->clip[0], 1, 2);
+        clip_play(w->clip[0], 1, 2);
         w->frame = 1;
         break;
     case 1:
-        if (func_00323B40(w->clip[0], 2)) {
+        if (clip_is_over(w->clip[0], 2)) {
             w->frame = 16;
         }
         break;
     case 16:
         w->clip[0] = t1[side][1];
-        func_00323890(w->clip[0], 1, 2);
+        clip_play(w->clip[0], 1, 2);
         w->frame = 17;
         break;
     case 17:
@@ -719,64 +719,64 @@ void func_001905B0(TASK *t)
     switch (w->power) {
     case 0:
         w->clip[1] = t2[side][0];
-        func_00323890(w->clip[1], 1, 2);
+        clip_play(w->clip[1], 1, 2);
         w->power = 1;
         break;
     case 1:
         break;
     case 16:
         w->clip[1] = t2[side][1];
-        func_00323890(w->clip[1], 1, 2);
+        clip_play(w->clip[1], 1, 2);
         w->power = 17;
         break;
     case 17:
-        if (func_00323B40(w->clip[1], 2)) {
+        if (clip_is_over(w->clip[1], 2)) {
             w->power = 0;
         }
         break;
     }
     switch (w->other) {
     case 0:
-        func_00190C00(side);
+        hud_gauge_clips_stop(side);
         w->other = 1;
         break;
     case 1:
         break;
     case 16:
-        func_00190C00(side);
+        hud_gauge_clips_stop(side);
         w->clip[2] = t3[side][0];
-        func_00323890(w->clip[2], 1, 2);
+        clip_play(w->clip[2], 1, 2);
         w->other = 17;
         break;
     case 17:
         break;
     case 32:
-        func_00190C00(side);
+        hud_gauge_clips_stop(side);
         w->clip[2] = t3[side][1];
-        func_00323890(w->clip[2], 1, 2);
+        clip_play(w->clip[2], 1, 2);
         w->other = 33;
         break;
     case 33:
-        if (func_00323B40(w->clip[2], 2)) {
+        if (clip_is_over(w->clip[2], 2)) {
             w->other = 16;
         }
         break;
     case 48:
-        func_00190C00(side);
+        hud_gauge_clips_stop(side);
         w->clip[3] = t4[side][0];
-        func_00323890(w->clip[3], 1, 2);
+        clip_play(w->clip[3], 1, 2);
         w->other = 49;
         break;
     case 49:
         break;
     case 64:
-        func_00190C00(side);
+        hud_gauge_clips_stop(side);
         w->clip[3] = t4[side][1];
-        func_00323890(w->clip[3], 1, 2);
+        clip_play(w->clip[3], 1, 2);
         w->other = 65;
         break;
     case 65:
-        if (func_00323B40(w->clip[3], 2)) {
+        if (clip_is_over(w->clip[3], 2)) {
             w->other = 48;
         }
         break;
@@ -784,47 +784,47 @@ void func_001905B0(TASK *t)
 }
 
 /* stops the other gauge's frame clips of a side */
-void func_00190C00(int side)
+void hud_gauge_clips_stop(int side)
 {
     if (side == 0) {
-        func_00323980(61, 2);
-        func_00323980(64, 2);
-        func_00323980(62, 2);
-        func_00323980(65, 2);
+        clip_stop(61, 2);
+        clip_stop(64, 2);
+        clip_stop(62, 2);
+        clip_stop(65, 2);
     } else {
-        func_00323980(69, 2);
-        func_00323980(72, 2);
-        func_00323980(70, 2);
-        func_00323980(73, 2);
+        clip_stop(69, 2);
+        clip_stop(72, 2);
+        clip_stop(70, 2);
+        clip_stop(73, 2);
     }
 }
 
-void func_0018F8D0(int side, int k);
-void func_001900C0(int side);
+void draw_life_bar(int side, int k);
+void draw_stun_gauge(int side);
 
 /* draws a side's life bars, one for each member, and its stun gauge */
-void func_00190C80(TASK *t)
+void hud_life_task(TASK *t)
 {
     int *w;
     int side;
 
     w = t->work;
     side = *w & 1;
-    func_0018F8D0(side, 0);
+    draw_life_bar(side, 0);
     if (teams[side].members >= 2) {
-        func_0018F8D0(side, 1);
+        draw_life_bar(side, 1);
     }
     if (teams[side].members >= 3) {
-        func_0018F8D0(side, 2);
+        draw_life_bar(side, 2);
     }
-    func_001900C0(side);
+    draw_stun_gauge(side);
 }
 
-void func_0018FCC0(int side);
-void func_0018FEB0(int side);
+void draw_power_gauge(int side);
+void draw_skill_gauge(int side);
 
 /* draws a side's power gauge, and the other when it is in play */
-void func_00190D20(TASK *t)
+void hud_gauges_task(TASK *t)
 {
     int side;
     int *w;
@@ -832,14 +832,14 @@ void func_00190D20(TASK *t)
     side = 0;
     w = t->work;
     side = *w & 1;
-    func_0018FCC0(side);
-    if (D_01D4D918 & 4) {
-        func_0018FEB0(side);
+    draw_power_gauge(side);
+    if (g_round_flags & 4) {
+        draw_skill_gauge(side);
     }
 }
 
 /* how hard a hit was, from its damage (negative): 0 to 3 */
-int func_00190D70(short dmg)
+int hit_hardness(short dmg)
 {
     int r;
 
@@ -856,7 +856,7 @@ int func_00190D70(short dmg)
 
 /* how much a hit takes off the gauge at 1260, by how hard it was (lessened in a long combo, not
  * for 4), larger for the member on the floor */
-int func_00190DD0(unsigned int id, char lvl)
+int hit_gauge_loss(unsigned int id, char lvl)
 {
     char t1[2][5] = {{0, 2, 8, 16, 32}, {0, 3, 12, 24, 32}};
     char t2[3][2] = {{0, 0}, {-1, 1}, {-2, 0}};
@@ -885,7 +885,7 @@ int func_00190DD0(unsigned int id, char lvl)
             k = t2[i][1];
         }
     }
-    if (teams[side].b1 == mem) {
+    if (teams[side].on_floor == mem) {
         r = t1[1][k];
     } else {
         r = t1[0][k];
@@ -893,17 +893,17 @@ int func_00190DD0(unsigned int id, char lvl)
     return r;
 }
 
-void *func_0018A0A0(int side, int m);
-void f_8C0941BC(void *data, int count, short x, short y, float z);
+void *member_fighter(int side, int m);
+void draw_pieces(void *data, int count, short x, short y, float z);
 void njSetTexture(void *tl);
 
-/* the sprites a task collects in a frame, drawn at once by f_8C0941BC */
+/* the sprites a task collects in a frame, drawn at once by draw_pieces */
 typedef struct {
     int count;
     void *ptr;
     char data[576];
 } BATCH;
-void func_0013AEC0(BATCH *batch, short n, short x, short y, float z, unsigned short u, unsigned short v, short w,
+void batch_add_turned_quad(BATCH *batch, short n, short x, short y, float z, unsigned short u, unsigned short v, short w,
            short h, float sx, float sy, unsigned short a4, unsigned short a5, unsigned char a6,
            unsigned short tw, unsigned short th, int c0, int c1, int c2, int c3, short cx, short cy,
            short a76, short a80, short a84, short a88, int a92);
@@ -927,24 +927,24 @@ typedef struct {
     char blink;                 /* 186 */
 } TIMEWORK;
 extern short g_8C27D392;                /* the balance between the sides, -90 to 90 */
-extern unsigned char D_009BDA50;        /* where it goes when no one hits (2: by the players) */
+extern unsigned char g_round_won_by;        /* where it goes when no one hits (2: by the players) */
 extern unsigned char sides_in_play;        /* the players a human plays */
-extern short D_009BDA60[5];             /* the time: left, frames to the next second, frames a
+extern short g_round_timer[5];             /* the time: left, frames to the next second, frames a
                                          * second, the time before, frames gone */
-extern unsigned short D_00415C60;       /* the time shown */
-extern unsigned int D_009BA208[];
+extern unsigned short g_cpu_time;       /* the time shown */
+extern unsigned int g_debug_bits[];
 
 /* the timer: counts down the time (unless the board says it is infinite), plays its clips when
  * it changes, leans toward the side that hits, shakes with the hits, and blinks at ten seconds */
-extern short D_009BD9B8;
-extern signed char D_009BCEC8;
+extern short g_round_balance;
+extern signed char g_timer_shake;
 extern unsigned char D_009BCEC0;
 extern short D_00364CA0[][9];
 extern unsigned char D_0092F35C;
 extern char D_00364290[];
-extern void func_00314DA0(void *tex, void *v, int n, float x, float y, float z);
+extern void clip_sprites_add(void *tex, void *v, int n, float x, float y, float z);
 typedef struct { int count; void *ptr; } BAT190;
-void func_00190F30(TASK *t) {
+void hud_timer_task(TASK *t) {
  TIMEWORK *w; short x; char data[0x248]; int i; short y; short s; int d; int u36; short ww; int u48; int u12; int col; int u32; int j; BAT190 batch; short hh; HITGAUGE *f; int draw; short u54; char lvl; short tgt;
  u54 = 0;
     lvl = 0;
@@ -952,24 +952,24 @@ void func_00190F30(TASK *t) {
     w = t->work;
     batch.count = 0;
     batch.ptr = data;
-    if (!(D_01D4D918 & 0x10000)) {
+    if (!(g_round_flags & 0x10000)) {
         for (i = 0; i < 2; i++) {
             for (j = 0; j < 3; j++) {
-                f = func_0018A0A0(i, j);
+                f = member_fighter(i, j);
                 if (f) {
                     d = f->w1260;
                     if (d != 0) {
                         if (i) {
-                            D_009BD9B8 = D_009BD9B8 - d;
+                            g_round_balance = g_round_balance - d;
                         } else {
-                            D_009BD9B8 = D_009BD9B8 + d;
+                            g_round_balance = g_round_balance + d;
                         }
                     }
-                    if (D_009BD9B8 <= -90) {
-                        D_009BD9B8 = -90;
+                    if (g_round_balance <= -90) {
+                        g_round_balance = -90;
                     }
-                    if (D_009BD9B8 >= 90) {
-                        D_009BD9B8 = 90;
+                    if (g_round_balance >= 90) {
+                        g_round_balance = 90;
                     }
                     if (lvl < f->w1262) {
                         lvl = f->w1262;
@@ -977,26 +977,26 @@ void func_00190F30(TASK *t) {
                     f->w1260 = 0;
                     f->w1262 = 0;
                     if (lvl) {
-                        D_009BCEC8 = 0;
+                        g_timer_shake = 0;
                         D_009BCEC0 = lvl;
                     }
                 }
             }
         }
     }
-    if (D_009BCEC8 >= 0) {
-        s = D_00364CA0[D_009BCEC0][D_009BCEC8];
-        D_009BCEC8++;
+    if (g_timer_shake >= 0) {
+        s = D_00364CA0[D_009BCEC0][g_timer_shake];
+        g_timer_shake++;
     } else {
         s = 0;
     }
     if (s == 100) {
-        D_009BCEC8 = -1;
+        g_timer_shake = -1;
         D_009BCEC0 = 0;
         s = 0;
     }
-    if (D_009BCEC8 == -1 && (D_01D4D918 & 256)) {
-        switch (D_009BDA50) {
+    if (g_timer_shake == -1 && (g_round_flags & 256)) {
+        switch (g_round_won_by) {
         case 0:
             tgt = 90;
             break;
@@ -1016,38 +1016,38 @@ void func_00190F30(TASK *t) {
         default:
             break;
         }
-        s = tgt - D_009BD9B8;
+        s = tgt - g_round_balance;
         if (s >= 4) {
             s = 4;
         } else if (s <= -4) {
             s = -4;
         }
-        D_009BD9B8 += s;
+        g_round_balance += s;
         s = 0;
     }
-    w->angle = D_009BD9B8 + s;
-    D_009BDA60[3] = D_009BDA60[0];
-    if (D_01D4D918 & 4) {
-        if (!(D_01D4D918 & ~7)) {
-            if (D_009BDA60[1] >= 0) {
-                D_009BDA60[4]++;
-                if (!(D_009BA208[0] & 16)) {
-                    D_009BDA60[1]--;
-                    if (D_009BDA60[1] < 0) {
-                        D_009BDA60[1] = D_009BDA60[2];
-                        D_009BDA60[0]--;
+    w->angle = g_round_balance + s;
+    g_round_timer[3] = g_round_timer[0];
+    if (g_round_flags & 4) {
+        if (!(g_round_flags & ~7)) {
+            if (g_round_timer[1] >= 0) {
+                g_round_timer[4]++;
+                if (!(g_debug_bits[0] & 16)) {
+                    g_round_timer[1]--;
+                    if (g_round_timer[1] < 0) {
+                        g_round_timer[1] = g_round_timer[2];
+                        g_round_timer[0]--;
                     }
-                    if (D_009BDA60[0] < 0) {
-                        D_01D4D918 |= 0x40000;
-                        D_009BDA60[0] = 0;
+                    if (g_round_timer[0] < 0) {
+                        g_round_flags |= 0x40000;
+                        g_round_timer[0] = 0;
                     }
                 }
             }
         }
     }
-    D_00415C60 = D_009BDA60[0];
-    if (D_009BDA60[3] != D_009BDA60[0]) {
-        if (D_009BDA60[0] <= 10) {
+    g_cpu_time = g_round_timer[0];
+    if (g_round_timer[3] != g_round_timer[0]) {
+        if (g_round_timer[0] <= 10) {
             w->step = 32;
         } else {
             w->step = 16;
@@ -1055,11 +1055,11 @@ void func_00190F30(TASK *t) {
     }
     switch (w->step) {
     case 0:
-        func_00323890(37, 1, 2);
+        clip_play(37, 1, 2);
         w->step = 1;
     case 1:
-        if (func_00323B40(37, 2)) {
-            if (D_009BDA60[0] <= 10) {
+        if (clip_is_over(37, 2)) {
+            if (g_round_timer[0] <= 10) {
                 w->step = 32;
             } else {
                 w->step = 16;
@@ -1067,36 +1067,36 @@ void func_00190F30(TASK *t) {
         }
         break;
     case 16:
-        if (D_009BDA60[0] % 10 == 9) {
-            func_00323890(39, 1, 2);
+        if (g_round_timer[0] % 10 == 9) {
+            clip_play(39, 1, 2);
         } else {
-            func_00323890(41, 1, 2);
+            clip_play(41, 1, 2);
         }
         w->step = 17;
     case 17:
         break;
     case 32:
-        if (D_009BDA60[0] % 10 == 9) {
-            func_00323890(40, 1, 2);
+        if (g_round_timer[0] % 10 == 9) {
+            clip_play(40, 1, 2);
         } else {
-            func_00323890(42, 1, 2);
+            clip_play(42, 1, 2);
         }
         w->step = 33;
     case 33:
         break;
     }
-    if (D_009BD9B8 > 0) {
+    if (g_round_balance > 0) {
         col = 0x80FF0000;
     }
-    if (D_009BD9B8 < 0) {
+    if (g_round_balance < 0) {
         col = 0x800000FF;
     }
-    x = D_009BC8A0[0].x;
-    y = D_009BC8A0[0].y;
-    hh = (D_009BC8A0[1].y - D_009BC8A0[0].y) / 2.0f;
+    x = g_timer_places[0].x;
+    y = g_timer_places[0].y;
+    hh = (g_timer_places[1].y - g_timer_places[0].y) / 2.0f;
     draw = 1;
-    if (D_009BDA60[0] <= 10) {
-        if (!(D_01D4D918 & 0x10100)) {
+    if (g_round_timer[0] <= 10) {
+        if (!(g_round_flags & 0x10100)) {
             if (w->blink & 4) {
                 draw = 1;
             } else {
@@ -1105,32 +1105,32 @@ void func_00190F30(TASK *t) {
             w->blink++;
         }
     }
-    if (D_009BC8A0[0].z == 0.0f) {
+    if (g_timer_places[0].z == 0.0f) {
         draw = 0;
     }
     if (draw) {
         if (D_0092F35C == 1) {
-            func_0013AEC0((BAT190 *)&batch, 1, x, y, 0.0f, 0, 0, 128, 64, 1.0f, 1.0f, 0, 0, 0, 128, 128, -1, -1, -1, -1, 64, 64, 0, 0, 0, (short)w->angle, 8192);
-            func_0013AEC0((BAT190 *)&batch, 1, x, y + hh, 0.01f, 0, 64, 128, 64, 1.0f, 1.0f, 0, 0, 0, 128, 128, col, col, col, col, 64, 0, 0, 0, 0, (short)w->angle, 8192);
-            func_0013AEC0((BAT190 *)&batch, 3, x, y + hh, 0.01f, 0, 64, 128, 64, 1.0f, 1.0f, 0, 0, 0, 128, 128, -1, -1, -1, -1, 64, 0, 0, 0, 0, (short)w->angle, 0);
+            batch_add_turned_quad((BAT190 *)&batch, 1, x, y, 0.0f, 0, 0, 128, 64, 1.0f, 1.0f, 0, 0, 0, 128, 128, -1, -1, -1, -1, 64, 64, 0, 0, 0, (short)w->angle, 8192);
+            batch_add_turned_quad((BAT190 *)&batch, 1, x, y + hh, 0.01f, 0, 64, 128, 64, 1.0f, 1.0f, 0, 0, 0, 128, 128, col, col, col, col, 64, 0, 0, 0, 0, (short)w->angle, 8192);
+            batch_add_turned_quad((BAT190 *)&batch, 3, x, y + hh, 0.01f, 0, 64, 128, 64, 1.0f, 1.0f, 0, 0, 0, 128, 128, -1, -1, -1, -1, 64, 0, 0, 0, 0, (short)w->angle, 0);
         } else {
-            func_0013AEC0((BAT190 *)&batch, 1, x, y, 0.0f, 0, 0, 128, 64, 1.0f, 1.0f, 0, 0, 0, 128, 128, -1, -1, -1, -1, 64, 64, 0, 0, 0, 0, 8192);
+            batch_add_turned_quad((BAT190 *)&batch, 1, x, y, 0.0f, 0, 0, 128, 64, 1.0f, 1.0f, 0, 0, 0, 128, 128, -1, -1, -1, -1, 64, 64, 0, 0, 0, 0, 8192);
         }
     }
     w->w22 += 4;
     if (w->w22 >= 0) {
         w->w22 = 0;
     }
-    func_00314DA0(D_00364290, data, batch.count, 0.0f, 0.0f, D_009BC8A0[0].z);
+    clip_sprites_add(D_00364290, data, batch.count, 0.0f, 0.0f, g_timer_places[0].z);
 }
 
 extern unsigned short scene;       /* the stage being played */
-void func_00193970(void);
-void func_00311090(int a);
-void func_00155CA0(TASK *t);
+void sign_79(void);
+void stage_music(int a);
+void task_end(TASK *t);
 
 /* the round's opening clip; when it has played the round starts */
-void func_001917C0(TASK *t)
+void round_opening_task(TASK *t)
 {
     int unused[2];
     HUDWORK *w;
@@ -1138,43 +1138,43 @@ void func_001917C0(TASK *t)
     w = t->work;
     switch (w->frame) {
     case 0:
-        func_00323890(0, 1, 2);
+        clip_play(0, 1, 2);
         w->frame = 1;
     case 1:
-        if (func_00323B40(0, 2)) {
+        if (clip_is_over(0, 2)) {
             w->frame = 48;
         } else {
             break;
         }
     case 48:
         if (scene == 258) {
-            func_00193970();
+            sign_79();
         }
-        D_01D4D918 |= 4;
-        func_00311090(0);
-        func_00155CA0(t);
-        if (D_009E9780 == 8) {
+        g_round_flags |= 4;
+        stage_music(0);
+        task_end(t);
+        if (game_mode == 8) {
             D_009E95C8 = 0;
             if (!D_01D11D40) {
-                func_003054D0();
+                pause_menu_open();
             }
         }
         return;
     }
 }
 
-void func_00191B10(int side);
-void func_00191B60(int side);
-void func_00191BB0(int side);
-void func_00191C00(int side);
-void func_00191C40(TASK *t);
-void func_00191C70(TASK *t);
-void func_00191CA0(TASK *t);
-void func_00191CB0(TASK *t);
-void func_00191CF0(TASK *t);
+void sign_counter(int side);
+void sign_side_75(int side);
+void sign_side_76(int side);
+void sign_side_3(int side);
+void sign_7(TASK *t);
+void sign_8(TASK *t);
+void sign_1(TASK *t);
+void sign_2(TASK *t);
+void sign_74(TASK *t);
 
 /* plays the clips for what the side's flags announce */
-void func_001918C0(TASK *t)
+void hud_signs_task(TASK *t)
 {
     HUDWORK *w;
 
@@ -1182,137 +1182,137 @@ void func_001918C0(TASK *t)
     if (teams[w->side].hits >= 2) {
     }
     if (teams[w->side].flags & 32) {
-        func_00191B10(w->side);
+        sign_counter(w->side);
     }
     if (teams[w->side].flags & 128) {
-        func_00191B60(w->side);
+        sign_side_75(w->side);
     }
     if (teams[w->side].flags & 256) {
-        func_00191BB0(w->side);
+        sign_side_76(w->side);
     }
     if (teams[w->side].flags & 4) {
-        func_00191C00(w->side);
+        sign_side_3(w->side);
     }
     if (teams[w->side].flags & 16) {
-        func_00191C70(t);
+        sign_8(t);
     }
     if (teams[w->side].flags & 8) {
-        func_00191C40(t);
+        sign_7(t);
     }
     if (teams[w->side].flags & 1) {
-        func_00191CA0(t);
+        sign_1(t);
     }
     if (teams[w->side].flags & 2) {
-        func_00191CB0(t);
+        sign_2(t);
     }
     if (teams[w->side].flags & 64) {
-        func_00191CF0(t);
+        sign_74(t);
     }
 }
 
-void func_00191B10(int side)
+void sign_counter(int side)
 {
     int unused;
 
     switch (side) {
     case 0:
-        func_00323890(5, 1, 2);
+        clip_play(5, 1, 2);
         break;
     case 1:
-        func_00323890(6, 1, 2);
+        clip_play(6, 1, 2);
         break;
     }
 }
 
-void func_00191B60(int side)
+void sign_side_75(int side)
 {
     int unused;
 
     switch (side) {
     case 0:
-        func_00323890(75, 1, 2);
+        clip_play(75, 1, 2);
         break;
     case 1:
-        func_00323890(77, 1, 2);
+        clip_play(77, 1, 2);
         break;
     }
 }
 
-void func_00191BB0(int side)
+void sign_side_76(int side)
 {
     int unused;
 
     switch (side) {
     case 0:
-        func_00323890(76, 1, 2);
+        clip_play(76, 1, 2);
         break;
     case 1:
-        func_00323890(78, 1, 2);
+        clip_play(78, 1, 2);
         break;
     }
 }
 
-void func_00191C00(int side)
+void sign_side_3(int side)
 {
     int unused;
 
     if (side) {
-        func_00323890(4, 1, 2);
+        clip_play(4, 1, 2);
     } else {
-        func_00323890(3, 1, 2);
+        clip_play(3, 1, 2);
     }
 }
 
-void func_00191C40(TASK *t)
+void sign_7(TASK *t)
 {
     int unused;
 
-    func_00323980(8, 2);
-    func_00323890(7, 1, 2);
+    clip_stop(8, 2);
+    clip_play(7, 1, 2);
 }
 
-void func_00191C70(TASK *t)
+void sign_8(TASK *t)
 {
     int unused;
 
-    func_00323980(7, 2);
-    func_00323890(8, 1, 2);
+    clip_stop(7, 2);
+    clip_play(8, 1, 2);
 }
 
-void func_00191CA0(TASK *t)
+void sign_1(TASK *t)
 {
     int unused;
 
-    func_00323890(1, 1, 2);
+    clip_play(1, 1, 2);
 }
 
-void func_00191CB0(TASK *t)
+void sign_2(TASK *t)
 {
     int unused;
 
-    if (D_01D4D918 & 0x10100) {
+    if (g_round_flags & 0x10100) {
         return;
     }
-    func_00323890(2, 1, 2);
+    clip_play(2, 1, 2);
 }
 
-void func_00191CF0(TASK *t)
+void sign_74(TASK *t)
 {
     int unused;
 
-    func_00323890(74, 1, 2);
+    clip_play(74, 1, 2);
 }
 
-extern unsigned short D_0092F348;
-extern unsigned int D_00411D18[];
-void func_0014CC60(void);
-short func_0018A250(unsigned char side);
-int func_00323B70(int i, int slot);
-void func_00323510(int i, int on, int slot);
-void func_00192190(TASK *t);
+extern unsigned short g_stage_flags;
+extern unsigned int g_attribute_colors_flags[];
+void music_stop(void);
+short team_life(unsigned char side);
+int clip_is_playing(int i, int slot);
+void clip_hide(int i, int on, int slot);
+void ko_task(TASK *t);
 
 /* "Time over": its clip, then the "KO" task */
-void func_00191D00(TASK *t)
+void time_over_task(TASK *t)
 {
     HUDWORK *w;
     HUDWORK *nw;
@@ -1321,25 +1321,25 @@ void func_00191D00(TASK *t)
     w = t->work;
     switch (w->frame) {
     case 0:
-        func_00323890(14, 1, 2);
+        clip_play(14, 1, 2);
         w->frame = 1;
     case 1:
-        if (func_00323B40(14, 2)) {
+        if (clip_is_over(14, 2)) {
             w->frame = 2;
         }
         break;
     case 2:
-        nt = func_00155B50(func_00192190, "KO", 57, 3, 0);
+        nt = task_start(ko_task, "KO", 57, 3, 0);
         nw = nt->work;
         nw->frame = 0;
-        D_01D4D918 |= 8;
-        func_00155CA0(t);
+        g_round_flags |= 8;
+        task_end(t);
         return;
     }
 }
 
 /* the end of a round: the clip for how it was won, then the "KO" task */
-void func_00191DD0(TASK *t)
+void round_end_task(TASK *t)
 {
     HUDWORK *w;
     HUDWORK *nw;
@@ -1348,9 +1348,9 @@ void func_00191DD0(TASK *t)
     w = t->work;
     switch (w->frame) {
     case 0:
-        switch (D_009BDA50) {
+        switch (g_round_won_by) {
         case 0:
-            switch (teams[0].b43) {
+            switch (teams[0].won_how) {
             case 0:
                 w->frame = 16;
                 break;
@@ -1366,7 +1366,7 @@ void func_00191DD0(TASK *t)
             }
             break;
         case 1:
-            switch (teams[1].b43) {
+            switch (teams[1].won_how) {
             case 0:
                 w->frame = 16;
                 break;
@@ -1387,68 +1387,68 @@ void func_00191DD0(TASK *t)
             w->frame = 80;
             break;
         }
-        D_0092F348 |= 32;
-        teams[0].w18 |= 2048;
-        teams[1].w18 |= 2048;
-        D_00411D18[0] |= 1;
-        func_0014CC60();
+        g_stage_flags |= 32;
+        teams[0].script_flags |= 2048;
+        teams[1].script_flags |= 2048;
+        g_attribute_colors_flags[0] |= 1;
+        music_stop();
         break;
     case 16:
-        func_00323890(53, 1, 2);
-        if (D_009E9780 != 7) {
-            func_00323890(9, 1, 2);
+        clip_play(53, 1, 2);
+        if (game_mode != 7) {
+            clip_play(9, 1, 2);
         }
         w->power = 9;
         w->frame = 96;
         break;
     case 32:
-        func_00323890(53, 1, 2);
-        if (D_009E9780 != 7) {
-            func_00323890(11, 1, 2);
+        clip_play(53, 1, 2);
+        if (game_mode != 7) {
+            clip_play(11, 1, 2);
         }
         w->power = 11;
         w->frame = 96;
         break;
     case 48:
-        func_00323890(53, 1, 2);
-        if (D_009E9780 != 7) {
-            func_00323890(12, 1, 2);
+        clip_play(53, 1, 2);
+        if (game_mode != 7) {
+            clip_play(12, 1, 2);
         }
         w->power = 12;
         w->frame = 96;
         break;
     case 64:
-        func_00323890(53, 1, 2);
-        if (D_009E9780 != 7) {
-            func_00323890(13, 1, 2);
+        clip_play(53, 1, 2);
+        if (game_mode != 7) {
+            clip_play(13, 1, 2);
         }
         w->power = 13;
         w->frame = 96;
         break;
     case 80:
-        func_00323890(53, 1, 2);
-        if (D_009E9780 != 7) {
-            func_00323890(10, 1, 2);
+        clip_play(53, 1, 2);
+        if (game_mode != 7) {
+            clip_play(10, 1, 2);
         }
         w->power = 10;
         w->frame = 96;
         break;
     case 96:
-        if (func_00323B40(w->power, 2)) {
+        if (clip_is_over(w->power, 2)) {
             w->frame = 112;
-            teams[0].w18 |= 4096;
-            teams[1].w18 |= 4096;
-            D_0092F348 &= 0xFFDF;
-            D_00411D18[0] &= ~1;
+            teams[0].script_flags |= 4096;
+            teams[1].script_flags |= 4096;
+            g_stage_flags &= 0xFFDF;
+            g_attribute_colors_flags[0] &= ~1;
         }
         break;
     case 112:
-        if (D_01D4D918 & 0x20000) {
-            nt = func_00155B50(func_00192190, "KO", 57, 3, 0);
+        if (g_round_flags & 0x20000) {
+            nt = task_start(ko_task, "KO", 57, 3, 0);
             nw = nt->work;
             nw->frame = 0;
-            D_01D4D918 |= 16;
-            func_00155CA0(t);
+            g_round_flags |= 16;
+            task_end(t);
             return;
         }
         break;
@@ -1456,25 +1456,25 @@ void func_00191DD0(TASK *t)
 }
 
 /* "KO": the clip for who won (a perfect, or not) or a draw */
-void func_00192190(TASK *t)
+void ko_task(TASK *t)
 {
     HUDWORK *w;
 
     w = t->work;
     switch (w->frame) {
     case 0:
-        if (D_009E9780 == 7 || D_009E9780 == 8) {
+        if (game_mode == 7 || game_mode == 8) {
             w->frame = 96;
             break;
         }
-        switch (D_009BDA50) {
+        switch (g_round_won_by) {
         case 0:
-            if (teams[0].b10 == 2 && D_009E9780 != 13) {
+            if (teams[0].played_by == 2 && game_mode != 13) {
                 w->frame = 48;
             } else {
                 w->frame = 17;
                 if (!D_0092F35A) {
-                    if (func_0018A250(0) == 336) {
+                    if (team_life(0) == 336) {
                         w->frame = 16;
                     }
                 } else {
@@ -1485,12 +1485,12 @@ void func_00192190(TASK *t)
             }
             break;
         case 1:
-            if (teams[1].b10 == 2 && D_009E9780 != 13) {
+            if (teams[1].played_by == 2 && game_mode != 13) {
                 w->frame = 48;
             } else {
                 w->frame = 33;
                 if (!D_0092F35A) {
-                    if (func_0018A250(1) == 336) {
+                    if (team_life(1) == 336) {
                         w->frame = 32;
                     }
                 } else {
@@ -1506,97 +1506,97 @@ void func_00192190(TASK *t)
             w->frame = 64;
             break;
         }
-        D_01D4D918 |= 512;
+        g_round_flags |= 512;
         break;
     case 16:
-        func_00323890(19, 1, 2);
+        clip_play(19, 1, 2);
         w->power = 19;
         w->frame = 80;
         break;
     case 17:
-        func_00323890(16, 1, 2);
+        clip_play(16, 1, 2);
         w->power = 16;
         w->frame = 80;
         break;
     case 32:
-        func_00323890(20, 1, 2);
+        clip_play(20, 1, 2);
         w->power = 20;
         w->frame = 80;
         break;
     case 33:
-        func_00323890(17, 1, 2);
+        clip_play(17, 1, 2);
         w->power = 17;
         w->frame = 80;
         break;
     case 48:
-        func_00323890(18, 1, 2);
+        clip_play(18, 1, 2);
         w->power = 18;
         w->frame = 80;
         break;
     case 64:
-        func_00323890(15, 1, 2);
+        clip_play(15, 1, 2);
         w->power = 15;
         w->frame = 80;
         break;
     case 80:
-        if (func_00323B40(w->power, 2)) {
+        if (clip_is_over(w->power, 2)) {
             w->frame = 96;
         }
         break;
     case 96:
-        D_01D4D918 |= 32;
-        func_00155CA0(t);
+        g_round_flags |= 32;
+        task_end(t);
         return;
     }
 }
 
 /* turns the clips 21 to 36 on while clip 7 or 8 plays, off otherwise */
-void func_001924D0(HUDWORK *w)
+void hud_clips_follow(HUDWORK *w)
 {
-    if (func_00323B70(7, 2) || func_00323B70(8, 2)) {
-        func_00323510(21, 1, 2);
-        func_00323510(22, 1, 2);
-        func_00323510(23, 1, 2);
-        func_00323510(24, 1, 2);
-        func_00323510(25, 1, 2);
-        func_00323510(26, 1, 2);
-        func_00323510(27, 1, 2);
-        func_00323510(28, 1, 2);
-        func_00323510(29, 1, 2);
-        func_00323510(30, 1, 2);
-        func_00323510(31, 1, 2);
-        func_00323510(32, 1, 2);
-        func_00323510(33, 1, 2);
-        func_00323510(34, 1, 2);
-        func_00323510(35, 1, 2);
-        func_00323510(36, 1, 2);
+    if (clip_is_playing(7, 2) || clip_is_playing(8, 2)) {
+        clip_hide(21, 1, 2);
+        clip_hide(22, 1, 2);
+        clip_hide(23, 1, 2);
+        clip_hide(24, 1, 2);
+        clip_hide(25, 1, 2);
+        clip_hide(26, 1, 2);
+        clip_hide(27, 1, 2);
+        clip_hide(28, 1, 2);
+        clip_hide(29, 1, 2);
+        clip_hide(30, 1, 2);
+        clip_hide(31, 1, 2);
+        clip_hide(32, 1, 2);
+        clip_hide(33, 1, 2);
+        clip_hide(34, 1, 2);
+        clip_hide(35, 1, 2);
+        clip_hide(36, 1, 2);
     } else {
-        func_00323510(21, 0, 2);
-        func_00323510(22, 0, 2);
-        func_00323510(23, 0, 2);
-        func_00323510(24, 0, 2);
-        func_00323510(25, 0, 2);
-        func_00323510(26, 0, 2);
-        func_00323510(27, 0, 2);
-        func_00323510(28, 0, 2);
-        func_00323510(29, 0, 2);
-        func_00323510(30, 0, 2);
-        func_00323510(31, 0, 2);
-        func_00323510(32, 0, 2);
-        func_00323510(33, 0, 2);
-        func_00323510(34, 0, 2);
-        func_00323510(35, 0, 2);
-        func_00323510(36, 0, 2);
+        clip_hide(21, 0, 2);
+        clip_hide(22, 0, 2);
+        clip_hide(23, 0, 2);
+        clip_hide(24, 0, 2);
+        clip_hide(25, 0, 2);
+        clip_hide(26, 0, 2);
+        clip_hide(27, 0, 2);
+        clip_hide(28, 0, 2);
+        clip_hide(29, 0, 2);
+        clip_hide(30, 0, 2);
+        clip_hide(31, 0, 2);
+        clip_hide(32, 0, 2);
+        clip_hide(33, 0, 2);
+        clip_hide(34, 0, 2);
+        clip_hide(35, 0, 2);
+        clip_hide(36, 0, 2);
     }
 }
 
-void func_0019FE60(int player);
+void combo_moves_clear(int player);
 
 #ifdef KOFXI_PORT
 void training_sign(int side, int on);
 #endif
 /* the combo counter: the hits as they come, the combo's bonus when it ends, and its clips */
-void func_00192710(TASK *t)
+void combo_counter_task(TASK *t)
 {
     HUDWORK *w;
     int side;
@@ -1659,98 +1659,98 @@ void func_00192710(TASK *t)
             }
         }
         if (total) {
-            func_0018D3E0(side, total);
+            score_add(side, total);
             p->bonus = total;
-            func_0019FE60(side);
+            combo_moves_clear(side);
         }
     }
     switch (w->frame) {
     case 0:
         if (side) {
-            func_00323890(32, 1, 2);
+            clip_play(32, 1, 2);
             w->power = 32;
         } else {
-            func_00323890(25, 1, 2);
+            clip_play(25, 1, 2);
             w->power = 25;
         }
         w->frame = 1;
     case 1:
-        func_001924D0(w);
-        if (func_00323B40(w->power, 2)) {
+        hud_clips_follow(w);
+        if (clip_is_over(w->power, 2)) {
             w->frame = 16;
         }
         break;
     case 16:
         if (side) {
-            func_00323890(36, 1, 2);
-            func_00323890(31, 1, 2);
+            clip_play(36, 1, 2);
+            clip_play(31, 1, 2);
             if (flags & 2) {
-                func_00323890(34, 1, 2);
+                clip_play(34, 1, 2);
             }
             w->power = 31;
         } else {
-            func_00323890(35, 1, 2);
-            func_00323890(24, 1, 2);
+            clip_play(35, 1, 2);
+            clip_play(24, 1, 2);
             if (flags & 2) {
-                func_00323890(27, 1, 2);
+                clip_play(27, 1, 2);
             }
             w->power = 24;
         }
         w->frame = 17;
     case 17:
-        func_001924D0(w);
-        if (func_00323B40(w->power, 2)) {
+        hud_clips_follow(w);
+        if (clip_is_over(w->power, 2)) {
             w->frame = 18;
         }
         break;
     case 18:
-        func_001924D0(w);
+        hud_clips_follow(w);
         break;
     case 32:
         if (side) {
-            func_00323890(33, 1, 2);
+            clip_play(33, 1, 2);
             w->power = 33;
         } else {
-            func_00323890(26, 1, 2);
+            clip_play(26, 1, 2);
             w->power = 26;
         }
         w->frame = 33;
     case 33:
-        func_001924D0(w);
-        if (func_00323B40(w->power, 2)) {
+        hud_clips_follow(w);
+        if (clip_is_over(w->power, 2)) {
             w->frame = 48;
         }
         break;
     case 48:
         if (teams[side].shown >= 30) {
             if (side) {
-                func_00323890(29, 1, 2);
+                clip_play(29, 1, 2);
                 w->power = 29;
             } else {
-                func_00323890(22, 1, 2);
+                clip_play(22, 1, 2);
                 w->power = 22;
             }
         } else if (teams[side].shown >= 20) {
             if (side) {
-                func_00323890(28, 1, 2);
+                clip_play(28, 1, 2);
                 w->power = 28;
             } else {
-                func_00323890(21, 1, 2);
+                clip_play(21, 1, 2);
                 w->power = 21;
             }
         } else if (teams[side].shown >= 10) {
             if (side) {
-                func_00323890(30, 1, 2);
+                clip_play(30, 1, 2);
                 w->power = 30;
             } else {
-                func_00323890(23, 1, 2);
+                clip_play(23, 1, 2);
                 w->power = 23;
             }
         }
         w->frame = 49;
     case 49:
-        func_001924D0(w);
-        if (func_00323B40(w->power, 2)) {
+        hud_clips_follow(w);
+        if (clip_is_over(w->power, 2)) {
             w->frame = 64;
         }
         break;
@@ -1768,23 +1768,23 @@ void func_00192710(TASK *t)
 typedef struct {
     short u, v, w, h;
 } SPRRECT;
-extern SPRRECT D_003660C0[];            /* the font's characters (from 28) and the labels */
-extern char D_009BD538[];               /* the font's texture */
-void func_001788C0(SPRRECT *s, void *tex, float x, float y, int a, int b, float c, float d,
+extern SPRRECT g_font_cells[];            /* the font's characters (from 28) and the labels */
+extern char g_fixed_font[];               /* the font's texture */
+void draw_cell(SPRRECT *s, void *tex, float x, float y, int a, int b, float c, float d,
                 int e, int f);
 int sprintf(char *s, const char *fmt, ...);
 
 /* a side's rounds won in a row, with two humans; its score and the rounds against the machine */
-extern unsigned char D_009E9720;
+extern unsigned char g_player_side;
 extern int D_009BDA10;
-extern unsigned char D_009BDB10;
+extern unsigned char sides_in_play_as2;
 extern SPRRECT D_00364C70[];
 extern char D_00364290[];
-int func_003542B0(void);
-void func_0020A3E0(void);
-int func_00192D60(void);
+int challenge_life_hidden(void);
+void menu_layer_wins_ask(void);
+int mode_counts_wins(void);
 /* a side's rounds won in a row, with two humans; its score and the rounds against the machine */
-void func_00192DA0(TASK *t)
+void hud_wins_score_task(TASK *t)
 {
     char buf[32];
     PLAYER *p;
@@ -1793,86 +1793,86 @@ void func_00192DA0(TASK *t)
     int *w;
     int n;
 
-    n = func_003542B0();
+    n = challenge_life_hidden();
     if (n) {
         return;
     }
     w = t->work;
     side = *w;
     p = &teams[side];
-    if (D_01D4D918 & 4) {
-        if (D_009E9780 == 13) {
-            func_0020A3E0();
+    if (g_round_flags & 4) {
+        if (game_mode == 13) {
+            menu_layer_wins_ask();
         } else {
-            if (D_009E9780 == 8) {
+            if (game_mode == 8) {
                 return;
             }
-            if (D_009E9780 == 7 && side == D_009E9720) {
-                if (D_009E9720 == 0) {
+            if (game_mode == 7 && side == g_player_side) {
+                if (g_player_side == 0) {
                     if (D_0092F35A == 3) {
                         if (p->wins) {
-                            func_001788C0(&D_003660C0[12], D_009BD538, 64.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                            draw_cell(&g_font_cells[12], g_fixed_font, 64.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             sprintf(buf, "%02d", p->wins);
                             for (i = 0; i < 2; i++) {
-                                func_001788C0(&D_003660C0[buf[i] - 28], D_009BD538, i * 14 + 120, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                                draw_cell(&g_font_cells[buf[i] - 28], g_fixed_font, i * 14 + 120, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             }
                         } else {
-                            func_001788C0(&D_003660C0[11], D_009BD538, 64.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                            draw_cell(&g_font_cells[11], g_fixed_font, 64.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                         }
                     } else {
-                        func_001788C0(&D_003660C0[11], D_009BD538, 64.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                        draw_cell(&g_font_cells[11], g_fixed_font, 64.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                     }
                 } else {
                     if (D_0092F35A == 3) {
                         if (p->wins) {
-                            func_001788C0(&D_003660C0[12], D_009BD538, 496.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                            draw_cell(&g_font_cells[12], g_fixed_font, 496.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             sprintf(buf, "%02d", p->wins);
                             for (i = 0; i < 2; i++) {
-                                func_001788C0(&D_003660C0[buf[i] - 28], D_009BD538, i * 14 + 552, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                                draw_cell(&g_font_cells[buf[i] - 28], g_fixed_font, i * 14 + 552, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             }
                         } else {
-                            func_001788C0(&D_003660C0[11], D_009BD538, 488.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                            draw_cell(&g_font_cells[11], g_fixed_font, 488.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                         }
                     } else {
-                        func_001788C0(&D_003660C0[11], D_009BD538, 488.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                        draw_cell(&g_font_cells[11], g_fixed_font, 488.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                     }
                 }
-            } else if (p->b10 == 1) {
-                if ((D_009BDB10 & 3) == 3) {
-                    if (D_009E9780 != 13) {
+            } else if (p->played_by == 1) {
+                if ((sides_in_play_as2 & 3) == 3) {
+                    if (game_mode != 13) {
                         switch (side) {
                         case 0:
                             if (p->wins) {
-                                if (func_00192D60()) {
+                                if (mode_counts_wins()) {
                                     n = -1;
-                                    func_001788C0(&D_003660C0[13], D_009BD538, 64.0f, 11.0f, 0, 1, 15.5f, 512.0f, n, 0);
+                                    draw_cell(&g_font_cells[13], g_fixed_font, 64.0f, 11.0f, 0, 1, 15.5f, 512.0f, n, 0);
                                 } else {
                                     n = -1;
-                                    func_001788C0(&D_003660C0[12], D_009BD538, 64.0f, 11.0f, 0, 1, 15.5f, 512.0f, n, 0);
+                                    draw_cell(&g_font_cells[12], g_fixed_font, 64.0f, 11.0f, 0, 1, 15.5f, 512.0f, n, 0);
                                 }
                                 sprintf(buf, "%02d", p->wins);
                                 for (i = 0; i < 2; i++) {
-                                    func_001788C0(&D_003660C0[buf[i] - 28], D_009BD538, i * 14 + 120, 11.0f, 0, 1, 15.5f, 512.0f, n, 0);
+                                    draw_cell(&g_font_cells[buf[i] - 28], g_fixed_font, i * 14 + 120, 11.0f, 0, 1, 15.5f, 512.0f, n, 0);
                                 }
                             } else {
-                                func_001788C0(&D_003660C0[11], D_009BD538, 64.0f, 11.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                                draw_cell(&g_font_cells[11], g_fixed_font, 64.0f, 11.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             }
                             break;
                         case 1:
                             if (p->wins) {
-                                if (func_00192D60()) {
+                                if (mode_counts_wins()) {
                                     n = -1;
-                                    func_001788C0(&D_003660C0[13], D_009BD538, 496.0f, 11.0f, 0, 1, 15.5f, 512.0f, n, 0);
+                                    draw_cell(&g_font_cells[13], g_fixed_font, 496.0f, 11.0f, 0, 1, 15.5f, 512.0f, n, 0);
                                 } else {
                                     n = -1;
-                                    func_001788C0(&D_003660C0[12], D_009BD538, 496.0f, 11.0f, 0, 1, 15.5f, 512.0f, n, 0);
+                                    draw_cell(&g_font_cells[12], g_fixed_font, 496.0f, 11.0f, 0, 1, 15.5f, 512.0f, n, 0);
                                 }
                                 sprintf(buf, "%02d", p->wins);
                                 for (i = 0; i < 2; i++) {
-                                    func_001788C0(&D_003660C0[buf[i] - 28], D_009BD538, i * 14 + 552, 11.0f, 0, 1, 15.5f, 512.0f, n, 0);
+                                    draw_cell(&g_font_cells[buf[i] - 28], g_fixed_font, i * 14 + 552, 11.0f, 0, 1, 15.5f, 512.0f, n, 0);
                                 }
                             } else {
-                                func_001788C0(&D_003660C0[11], D_009BD538, 488.0f, 11.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                                draw_cell(&g_font_cells[11], g_fixed_font, 488.0f, 11.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             }
                             break;
                         }
@@ -1880,32 +1880,32 @@ void func_00192DA0(TASK *t)
                 } else {
                     switch (side) {
                     case 0:
-                        if (D_009E9780 == 6 || D_009E9780 == 14) {
-                            func_001788C0(&D_003660C0[12], D_009BD538, 64.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                        if (game_mode == 6 || game_mode == 14) {
+                            draw_cell(&g_font_cells[12], g_fixed_font, 64.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             sprintf(buf, "%03d", D_009BDA10);
                             for (i = 0; i < 3; i++) {
-                                func_001788C0(&D_003660C0[buf[i] - 28], D_009BD538, i * 14 + 120, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                                draw_cell(&g_font_cells[buf[i] - 28], g_fixed_font, i * 14 + 120, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             }
                         } else {
-                            func_001788C0(&D_003660C0[14], D_009BD538, 64.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                            draw_cell(&g_font_cells[14], g_fixed_font, 64.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             sprintf(buf, "%08d", p->score);
                             for (i = 0; i < 8; i++) {
-                                func_001788C0(&D_003660C0[buf[i] - 28], D_009BD538, i * 14 + 112, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                                draw_cell(&g_font_cells[buf[i] - 28], g_fixed_font, i * 14 + 112, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             }
                         }
                         break;
                     case 1:
-                        if (D_009E9780 == 6 || D_009E9780 == 14) {
-                            func_001788C0(&D_003660C0[12], D_009BD538, 496.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                        if (game_mode == 6 || game_mode == 14) {
+                            draw_cell(&g_font_cells[12], g_fixed_font, 496.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             sprintf(buf, "%03d", D_009BDA10);
                             for (i = 0; i < 3; i++) {
-                                func_001788C0(&D_003660C0[buf[i] - 28], D_009BD538, i * 14 + 552, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                                draw_cell(&g_font_cells[buf[i] - 28], g_fixed_font, i * 14 + 552, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             }
                         } else {
-                            func_001788C0(&D_003660C0[14], D_009BD538, 420.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                            draw_cell(&g_font_cells[14], g_fixed_font, 420.0f, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             sprintf(buf, "%08d", p->score);
                             for (i = 0; i < 8; i++) {
-                                func_001788C0(&D_003660C0[buf[i] - 28], D_009BD538, i * 14 + 472, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
+                                draw_cell(&g_font_cells[buf[i] - 28], g_fixed_font, i * 14 + 472, 13.0f, 0, 1, 15.5f, 512.0f, -1, 0);
                             }
                         }
                         break;
@@ -1914,19 +1914,19 @@ void func_00192DA0(TASK *t)
             }
         }
     }
-    if (D_0092F35A == 1 && D_009BC8A0[0].z > 1.0f) {
+    if (D_0092F35A == 1 && g_timer_places[0].z > 1.0f) {
         if (side) {
-            func_001788C0(&D_00364C70[p->b44], D_00364290, 552.0f, 51.0f + D_009BC8A0[4].y, 0, 1, 15.5f, 512.0f, -1, 0);
+            draw_cell(&D_00364C70[p->b44], D_00364290, 552.0f, 51.0f + g_timer_places[4].y, 0, 1, 15.5f, 512.0f, -1, 0);
         } else {
-            func_001788C0(&D_00364C70[p->b44], D_00364290, 62.0f, 51.0f + D_009BC8A0[4].y, 0, 1, 15.5f, 512.0f, -1, 0);
+            draw_cell(&D_00364C70[p->b44], D_00364290, 62.0f, 51.0f + g_timer_places[4].y, 0, 1, 15.5f, 512.0f, -1, 0);
         }
     }
 }
 
 /* clip 79 */
-void func_00193970(void)
+void sign_79(void)
 {
-    func_00323890(79, 1, 2);
+    clip_play(79, 1, 2);
 }
 
 extern NJS_TEXLIST g_8C12B598;

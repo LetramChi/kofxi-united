@@ -3,30 +3,30 @@
 
 #include "game/types.h"
 
-extern s16 D_01DFBE92;
-extern u16 D_01DFBE90;
+extern s16 g_task_count2;
+extern u16 g_task_count;
 
 extern s32 func_00225EF8(s32);
-extern s32 func_003430A0(void);
-extern void func_001A47C0(s32);
-extern void func_001A48C0(s32);
-extern void func_00209830();
-extern void func_00209840();
-extern void func_002099E0(s32, s32);
-extern void func_00209E80(void);
-extern void func_00209F00();
+extern s32 network_cable_connected(void);
+extern void network_picture_load(s32);
+extern void network_message_picture_load(s32);
+extern void network_message_draw();
+extern void network_message_draw_wait();
+extern void network_draw_task_set(s32, s32);
+extern void network_error_message(void);
+extern void network_error_message_wait();
 extern void task_set_next(s8 *);
 
 /* 0x209E80 */
-void func_00209E80(void) {
+void network_error_message(void) {
     func_00225EF8(0);
-    if (func_003430A0() == 0) {
-        func_001A48C0(0x3B);
-        func_002099E0((s32)func_00209830, 1);
+    if (network_cable_connected() == 0) {
+        network_message_picture_load(0x3B);
+        network_draw_task_set((s32)network_message_draw, 1);
     } else {
-        func_001A47C0((s32)D_01DFBE90);
-        func_002099E0((s32)func_00209840, 1);
+        network_picture_load((s32)g_task_count);
+        network_draw_task_set((s32)network_message_draw_wait, 1);
     }
-    D_01DFBE92 = 0x1E;
-    task_set_next((s8 *)func_00209F00);
+    g_task_count2 = 0x1E;
+    task_set_next((s8 *)network_error_message_wait);
 }

@@ -4,32 +4,32 @@
 #include "game/types.h"
 
 extern u16 scene;
-extern u8 D_0092F360;
-extern u8 D_009BDAE0;
+extern u8 g_board_area;
+extern u8 g_credits_hidden;
 
-extern void func_001755E0(u8 *, void *);
-extern void func_001756A0(void *);
-extern void func_001756B0(void *);
+extern void credits_draw_for_scene(u8 *, void *);
+extern void draw_shared_credits(void *);
+extern void draw_each_credits(void *);
 
 /* 0x1755E0 */
-void func_001755E0(u8 *a, void *b) {
-    if (D_009BDAE0 & 1) {
+void credits_draw_for_scene(u8 *a, void *b) {
+    if (g_credits_hidden & 1) {
         return;
     }
     if (scene & 0xFF00) {
         if (a[0] == 0) {
             if (a[1] == 0) {
-                func_001756A0(b);
+                draw_shared_credits(b);
             } else {
-                func_001756B0(b);
+                draw_each_credits(b);
             }
         }
-    } else if (scene == 8 && D_0092F360 != 1) {
+    } else if (scene == 8 && g_board_area != 1) {
         if (a[0] == 0) {
             if (a[1] == 0) {
-                func_001756A0(b);
+                draw_shared_credits(b);
             } else {
-                func_001756B0(b);
+                draw_each_credits(b);
             }
         }
     }

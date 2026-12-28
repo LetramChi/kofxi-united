@@ -186,7 +186,7 @@ typedef struct {
     short w12;
     short w14;
 } STAGEFLAGS;
-extern STAGEFLAGS D_0092F348;
+extern STAGEFLAGS g_stage_flags;
 
 /* what this file reads of a fighter */
 typedef struct {
@@ -201,29 +201,29 @@ extern unsigned char *D_0092EF88;   /* the stage's data */
 extern int D_01DC0388;
 extern int (*D_00361D60[])(short *p, COLOR *c, unsigned char n);
 extern int (*D_00361DD0[])(short *p, void *c, unsigned char n);
-extern int (*D_00361DE0[])(short *p, TURN *t, unsigned char n);
-void func_0014E3F0(unsigned int v, SOBJ *o);
-int func_00161010(int a, int b);
-extern int (*D_00361DA0_2[12])(short *p, SOBJ *o, unsigned char n);
+extern int (*g_part_commands[])(short *p, TURN *t, unsigned char n);
+void sound_play(unsigned int v, SOBJ *o);
+int fixed_mul(int a, int b);
+extern int (*g_movement_commands_as2[12])(short *p, SOBJ *o, unsigned char n);
 extern unsigned short *D_0092EF78;  /* the stage's event scripts */
-extern int (*D_003D1720[])(unsigned short *p, SOBJ *o, TASK *t);
-unsigned short func_00153420(short n);
-void func_001A0560();
-void func_00155CA0(TASK *t);
-void func_0032A7C0(SOBJ *o);
-TASK *func_00155B50(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
-void func_00321C20(SOBJ *w);
-void func_0032A010(SCR *s);
-void func_0032A750(SOBJ *o);
-void func_001521D0(SMOT *m);
-void func_00152810(QUAD *q);
-void func_0032A880(TASK *t);
-int func_0032A0A0(SCR *s);
-int func_0032A110(SOBJ *o);
-int func_0032A250(SOBJ *o);
+extern int (*g_object_commands[])(unsigned short *p, SOBJ *o, TASK *t);
+unsigned short stage_motion_entry(short n);
+void halt();
+void task_end(TASK *t);
+void object_event_clear(SOBJ *o);
+TASK *task_start(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
+void object_movement_clear(SOBJ *w);
+void object_script_clear(SCR *s);
+void object_reset(SOBJ *o);
+void object_motion_clear(SMOT *m);
+void quad_reset(QUAD *q);
+void object_event_frame(TASK *t);
+int object_script_start(SCR *s);
+int object_script_frame(SOBJ *o);
+int object_script_next(SOBJ *o);
 
 /* stop */
-int func_00321650(short *p, SOBJ *w, unsigned char n)
+int object_move_cmd_stop(short *p, SOBJ *w, unsigned char n)
 {
     switch (n) {
     case 1:
@@ -247,7 +247,7 @@ int func_00321650(short *p, SOBJ *w, unsigned char n)
 }
 
 /* move by so much */
-int func_003216B0(short *p, SOBJ *w, unsigned char n)
+int object_move_cmd_step(short *p, SOBJ *w, unsigned char n)
 {
     short v;
 
@@ -274,7 +274,7 @@ int func_003216B0(short *p, SOBJ *w, unsigned char n)
 }
 
 /* move at a speed */
-int func_00321730(short *p, SOBJ *w, unsigned char n)
+int object_move_cmd_speed(short *p, SOBJ *w, unsigned char n)
 {
     int v;
 
@@ -301,7 +301,7 @@ int func_00321730(short *p, SOBJ *w, unsigned char n)
 }
 
 /* move at a speed, with an acceleration */
-int func_003217A0(short *p, SOBJ *w, unsigned char n)
+int object_move_cmd_speed_accel(short *p, SOBJ *w, unsigned char n)
 {
     int v;
     int a;
@@ -330,7 +330,7 @@ int func_003217A0(short *p, SOBJ *w, unsigned char n)
 }
 
 /* an acceleration */
-int func_00321820(short *p, SOBJ *w, unsigned char n)
+int object_move_cmd_accel(short *p, SOBJ *w, unsigned char n)
 {
     int a;
 
@@ -355,7 +355,7 @@ int func_00321820(short *p, SOBJ *w, unsigned char n)
 }
 
 /* move at a speed, slowing by a factor */
-int func_00321890(short *p, SOBJ *w, unsigned char n)
+int object_move_cmd_speed_to(short *p, SOBJ *w, unsigned char n)
 {
     int v;
 
@@ -368,7 +368,7 @@ int func_00321890(short *p, SOBJ *w, unsigned char n)
         w->l48 = 0;
         w->l36 = (unsigned short)*p << 1;
         w->b32 = 2;
-        w->l16 = func_00161010(w->l16, w->l36);
+        w->l16 = fixed_mul(w->l16, w->l36);
         break;
     case 2:
         w->l12 = 0;
@@ -377,13 +377,13 @@ int func_00321890(short *p, SOBJ *w, unsigned char n)
         w->l52 = 0;
         w->l40 = (unsigned short)*p << 1;
         w->b33 = 2;
-        w->l20 = func_00161010(w->l20, w->l40);
+        w->l20 = fixed_mul(w->l20, w->l40);
         break;
     }
     return 4;
 }
 
-int func_00321940(short *p, SOBJ *w, unsigned char n)
+int object_move_cmd_kind4(short *p, SOBJ *w, unsigned char n)
 {
     short v;
 
@@ -409,7 +409,7 @@ int func_00321940(short *p, SOBJ *w, unsigned char n)
     return 2;
 }
 
-int func_003219C0(short *p, SOBJ *w, unsigned char n)
+int object_move_cmd_kind8(short *p, SOBJ *w, unsigned char n)
 {
     short v;
 
@@ -435,7 +435,7 @@ int func_003219C0(short *p, SOBJ *w, unsigned char n)
     return 2;
 }
 
-int func_00321A40(short *p, SOBJ *w, unsigned char n)
+int object_move_cmd_small_step(short *p, SOBJ *w, unsigned char n)
 {
     short v;
 
@@ -461,7 +461,7 @@ int func_00321A40(short *p, SOBJ *w, unsigned char n)
     return 2;
 }
 
-int func_00321AC0(short *p, SOBJ *w, unsigned char n)
+int object_move_cmd_speed_for(short *p, SOBJ *w, unsigned char n)
 {
     int v;
     int d;
@@ -493,7 +493,7 @@ int func_00321AC0(short *p, SOBJ *w, unsigned char n)
     return 4;
 }
 
-int func_00321B50(short *p, SOBJ *w, unsigned char n)
+int object_move_cmd_speed_accel_for(short *p, SOBJ *w, unsigned char n)
 {
     short v;
     short a;
@@ -528,7 +528,7 @@ int func_00321B50(short *p, SOBJ *w, unsigned char n)
 }
 
 /* clear an object's movement */
-void func_00321C20(SOBJ *w)
+void object_movement_clear(SOBJ *w)
 {
     w->pt.x = 0;
     w->pt.y = 0;
@@ -553,7 +553,7 @@ void func_00321C20(SOBJ *w)
 }
 
 /* move an object by its speeds */
-void func_00321C80(SOBJ *w, SCR *s, unsigned char f)
+void object_move(SOBJ *w, SCR *s, unsigned char f)
 {
     int pos;
     unsigned char d;
@@ -575,7 +575,7 @@ void func_00321C80(SOBJ *w, SCR *s, unsigned char f)
             pos -= w->l16 * 2;
         }
         if (w->b32 & 2) {
-            w->l16 = func_00161010(w->l16, w->l36);
+            w->l16 = fixed_mul(w->l16, w->l36);
         } else if (w->b32 & 1) {
             w->l16 += w->l24;
         }
@@ -595,7 +595,7 @@ void func_00321C80(SOBJ *w, SCR *s, unsigned char f)
             pos -= w->l20 * 2;
         }
         if (w->b33 & 2) {
-            w->l20 = func_00161010(w->l20, w->l40);
+            w->l20 = fixed_mul(w->l20, w->l40);
         } else if (w->b33 & 1) {
             w->l20 += w->l28;
         }

@@ -8,7 +8,7 @@ typedef float V[4];
 typedef float M[4][4];
 
 /* sceVu0ApplyMatrix */
-void func_00103398(V o, M m, V v)
+void sceVu0ApplyMatrix(V o, M m, V v)
 {
     float r[4];
     int i;
@@ -18,7 +18,7 @@ void func_00103398(V o, M m, V v)
 }
 
 /* sceVu0MulMatrix */
-void func_00103418(M o, M a, M b)
+void sceVu0MulMatrix(M o, M a, M b)
 {
     M m, r;
     int i;
@@ -33,7 +33,7 @@ void func_00103418(M o, M a, M b)
 }
 
 /* sceVu0InverseMatrix: of a turn and a move */
-void func_00103690(M o, M a)
+void sceVu0InversMatrix(M o, M a)
 {
     M r;
     int i, k;
@@ -47,14 +47,14 @@ void func_00103690(M o, M a)
     memcpy(o, r, 64);
 }
 
-void func_00103740(V o, V a, float q) { int i; q = 1 / q; for (i = 0; i < 4; i++) o[i] = a[i] * q; }          /* DivVector */
-void func_001038A8(V o, V a, V b) { int i; for (i = 0; i < 4; i++) o[i] = a[i] + b[i]; }                       /* AddVector */
-void func_001039E0(V o, V a, float q) { int i; for (i = 0; i < 4; i++) o[i] = a[i] * q; }                      /* ScaleVector */
-void func_00103AC8(V o, V a) { memmove(o, a, 16); }                                                            /* CopyVector */
-void func_00103B18(M o, M a) { memmove(o, a, 64); }                                                            /* CopyMatrix */
+void sceVu0DivVector(V o, V a, float q) { int i; q = 1 / q; for (i = 0; i < 4; i++) o[i] = a[i] * q; }          /* DivVector */
+void sceVu0AddVector(V o, V a, V b) { int i; for (i = 0; i < 4; i++) o[i] = a[i] + b[i]; }                       /* AddVector */
+void sceVu0ScaleVector(V o, V a, float q) { int i; for (i = 0; i < 4; i++) o[i] = a[i] * q; }                      /* ScaleVector */
+void sceVu0CopyVector(V o, V a) { memmove(o, a, 16); }                                                            /* CopyVector */
+void sceVu0CopyMatrix(M o, M a) { memmove(o, a, 64); }                                                            /* CopyMatrix */
 
 /* sceVu0TransMatrix */
-void func_00103A48(M o, M a, V v)
+void sceVu0TransMatrix(M o, M a, V v)
 {
     float x = a[3][0] + v[0], y = a[3][1] + v[1], z = a[3][2] + v[2];
 
@@ -63,7 +63,7 @@ void func_00103A48(M o, M a, V v)
 }
 
 /* sceVu0UnitMatrix */
-void func_00103CC0(M o)
+void sceVu0UnitMatrix(M o)
 {
     int i;
 
@@ -75,14 +75,14 @@ static void turn(M o, M a, int x, int y, float r)
 {
     M t;
 
-    func_00103CC0(t);
+    sceVu0UnitMatrix(t);
     t[x][x] = cosf(r), t[x][y] = sinf(r), t[y][x] = -sinf(r), t[y][y] = cosf(r);
-    func_00103418(o, t, a);
+    sceVu0MulMatrix(o, t, a);
 }
 
-void func_00103D90(M o, M a, float r) { turn(o, a, 0, 1, r); }      /* RotMatrixZ */
-void func_00103E80(M o, M a, float r) { turn(o, a, 1, 2, r); }      /* RotMatrixX */
-void func_00103F78(M o, M a, float r) { turn(o, a, 2, 0, r); }      /* RotMatrixY */
+void sceVu0RotMatrixZ(M o, M a, float r) { turn(o, a, 0, 1, r); }      /* RotMatrixZ */
+void sceVu0RotMatrixX(M o, M a, float r) { turn(o, a, 1, 2, r); }      /* RotMatrixX */
+void sceVu0RotMatrixY(M o, M a, float r) { turn(o, a, 2, 0, r); }      /* RotMatrixY */
 
 static void outer(V o, V a, V b)
 {
@@ -98,22 +98,22 @@ static void unit(V o, V a)
 }
 
 /* sceVu0CameraMatrix */
-void func_00104148(M o, V p, V zd, V yd)
+void sceVu0CameraMatrix(M o, V p, V zd, V yd)
 {
     M m;
     V x;
 
-    func_00103CC0(m);
+    sceVu0UnitMatrix(m);
     outer(x, yd, zd);
     unit(m[0], x);
     unit(m[2], zd);
     outer(m[1], m[2], m[0]);
-    func_00103A48(m, m, p);
-    func_00103690(o, m);
+    sceVu0TransMatrix(m, m, p);
+    sceVu0InversMatrix(o, m);
 }
 
 /* sceVu0ViewScreenMatrix */
-void func_00104320(M o, float scrz, float ax, float ay, float cx, float cy, float zmin, float zmax, float nearz, float farz)
+void sceVu0ViewScreenMatrix(M o, float scrz, float ax, float ay, float cx, float cy, float zmin, float zmax, float nearz, float farz)
 {
     float cz = (-zmax * nearz + zmin * farz) / (-nearz + farz);
 
@@ -127,7 +127,7 @@ void func_00104320(M o, float scrz, float ax, float ay, float cx, float cy, floa
 /* ---- SNK's own ---- */
 
 /* a matrix's rows by a vector's x, y and z */
-void func_00309740(M m, V v)
+void scene3d_matrix_scale(M m, V v)
 {
     int i, k;
 
@@ -141,13 +141,13 @@ static int fixed4(float v)
 }
 
 /* n points times a matrix, seen in perspective, as the GS takes them; those out of the screen are a mark */
-void func_00309CA0(int (*o)[4], M m, V *p, int n)
+void scene3d_points_to_screen(int (*o)[4], M m, V *p, int n)
 {
     for (; n; n--, o++, p++) {
         V v;
         float q;
 
-        func_00103398(v, m, *p);
+        sceVu0ApplyMatrix(v, m, *p);
         q = 1 / v[3];
         v[0] *= q, v[1] *= q, v[2] *= q;
         /* what the vector unit keeps a sign of: x and y under 0, or over 4096 */
@@ -157,34 +157,34 @@ void func_00309CA0(int (*o)[4], M m, V *p, int n)
 }
 
 /* the same, as floats */
-void func_00309D70(V *o, M m, V *p, int n)
+void scene3d_points_to_screen_float(V *o, M m, V *p, int n)
 {
     for (; n; n--, o++, p++) {
         V v;
         float q;
 
-        func_00103398(v, m, *p);
+        sceVu0ApplyMatrix(v, m, *p);
         q = 1 / v[3];
         (*o)[0] = v[0] * q, (*o)[1] = v[1] * q, (*o)[2] = v[2] * q, (*o)[3] = v[3];
     }
 }
 
 /* n triangles' points, by number (their place in bytes), to the packet: every 48 bytes, and every 32 */
-void func_00309DC0(u8 *o, u8 *from, u16 *at, int n)
+void scene3d_points_to_packet_48(u8 *o, u8 *from, u16 *at, int n)
 {
     for (; n; n--, o += 0x90, at += 3) memcpy(o + 0x20, from + at[0], 16), memcpy(o + 0x50, from + at[1], 16), memcpy(o + 0x80, from + at[2], 16);
 }
 
-void func_00309E20(u8 *o, u8 *from, u16 *at, int n)
+void scene3d_points_to_packet_32(u8 *o, u8 *from, u16 *at, int n)
 {
     for (; n; n--, o += 0x60, at += 3) memcpy(o + 0x10, from + at[0], 16), memcpy(o + 0x30, from + at[1], 16), memcpy(o + 0x50, from + at[2], 16);
 }
 
 /* n triangles' points that must not be drawn, unless the first says so already */
-void func_00309E80(u8 *o, int n)
+void scene3d_points_not_drawn(u8 *o, int n)
 {
     if (*(int *)(o + 0x2C) < 0) return;
     for (; n; n--, o += 0x90) memcpy(o + 0x20, (void *)0x3C0720, 16), memcpy(o + 0x50, (void *)0x3C0720, 16), memcpy(o + 0x80, (void *)0x3C0720, 16);
 }
 
-void func_0030BA50(void *o, void *a) { memmove(o, a, 16); }
+void scene3d_vector_copy(void *o, void *a) { memmove(o, a, 16); }

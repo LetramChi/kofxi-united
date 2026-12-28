@@ -20,8 +20,8 @@ typedef struct {
     N_1A4B80 *p;
 } H_1A4B80;
 
-extern F_1A4370 D_00366DE0[];
-extern N_1A4B80 *D_009EB8F0;
+extern F_1A4370 g_disc_files[];
+extern N_1A4B80 *g_heap_first;
 extern s32 D_009EB7C8;
 extern s32 D_009EB7D0;
 extern s32 D_009EB7E8;
@@ -30,21 +30,21 @@ extern s32 D_01C09BF0;
 extern s8 D_003E6860[];
 extern s8 D_003E69A0[];
 
-extern N_1A4B80 *func_001A49D0(void);
-extern s32 func_001A3F30(s32, s32, s32);
-extern s32 func_001A4370(s8 *);
+extern N_1A4B80 *heap_node_new(void);
+extern s32 disc_file_read_unpack(s32, s32, s32);
+extern s32 disc_file_place(s8 *);
 extern s32 sprintf(s8 *, s8 *, ...);
 extern s32 strcmp(s8 *, s8 *);
 extern s32 syMalloc(u32);
-extern void func_001A4950(void);
+extern void character_setting_files_load(void);
 
 /* 0x1A4370 */
-s32 func_001A4370(s8 *n) {
+s32 disc_file_place(s8 *n) {
     s8 b[256];
     s32 i;
     F_1A4370 *f;
     sprintf(b, D_003E6860, n);
-    for (i = 0, f = D_00366DE0; i < 0x398; i++, f++) {
+    for (i = 0, f = g_disc_files; i < 0x398; i++, f++) {
         if (strcmp(b, (*f).name) == 0) {
             return (*f).at << 11;
         }
@@ -53,8 +53,8 @@ s32 func_001A4370(s8 *n) {
 }
 
 /* 0x1A4950 */
-void func_001A4950(void) {
-    func_001A3F30((s32)D_003E69A0, D_009EB7F0, 0x300000);
+void character_setting_files_load(void) {
+    disc_file_read_unpack((s32)D_003E69A0, D_009EB7F0, 0x300000);
     D_009EB7E8 = D_009EB7F0 + FIELD(D_009EB7F0, s32, 4);
     D_009EB7D0 = D_009EB7F0 + FIELD(D_009EB7F0, s32, 8);
     D_01C09BF0 = D_009EB7F0 + FIELD(D_009EB7F0, s32, 0xC);
@@ -65,7 +65,7 @@ void func_001A4950(void) {
 s32 syMalloc(u32 n) {
     N_1A4B80 *r = 0;
     N_1A4B80 *q;
-    N_1A4B80 *p = D_009EB8F0;
+    N_1A4B80 *p = g_heap_first;
     if (n & 0x3F) {
         n = (n + 0x40) & ~0x3F;
     }
@@ -81,7 +81,7 @@ s32 syMalloc(u32 n) {
     }
     r->st = 2;
     if (n < r->size) {
-        q = func_001A49D0();
+        q = heap_node_new();
         q->st = 1;
         q->size = r->size - n;
         q->ptr = r->ptr + n;

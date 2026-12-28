@@ -40,7 +40,7 @@ def frames(s):
 
 
 def arcade_frame(cols, rows, cells):
-    """the smallest of the arcade's records that can say it (f_8C08E75E of kofxi-atomiswave reads them)"""
+    """the smallest of the arcade's records that can say it (fighter_draw of kofxi-atomiswave reads them)"""
     if rows > 32:                   # taller than a mask: kind 2, a word for every cell
         return struct.pack('<4B', 0, 2, cols, rows) + b''.join(
             struct.pack('<I', cells.get((c, r), 0)) for c in range(cols) for r in range(rows))

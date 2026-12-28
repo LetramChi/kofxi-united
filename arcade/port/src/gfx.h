@@ -15,7 +15,11 @@ typedef struct TEX {
     int kept;                           /* how many points have it (point.c) */
     int back;                           /* it is one of those of the point that comes back */
     int text;                           /* 1 and which of hd.h's pictures it is; 0: none. Known once pix is made */
-    int fresh;                          /* pix is not the same the card has */
+    int face;                           /* and which of portraits.c's */
+    int seen;                           /* it was looked at before it is drawn */
+    int fresh;                          /* pix is not the same the card has, */
+    int rows;                           /* in this many rows; 0: in all */
+    int sent;                           /* and it has the first ones of what is new already (gfx_soon) */
     void *card;                         /* what gpu_sdl.c or gpu_gl.c keeps of it */
 } TEX;
 
@@ -28,7 +32,7 @@ typedef struct {
 /* a strip of triangles, as the game gave it */
 typedef struct {
     TEX *tex;
-    int first, n, trans, src, dst, filter, clamp, bank;
+    int first, n, trans, src, dst, filter, clamp, bank, joined;
     float z;
 } STRIP;
 
@@ -58,6 +62,12 @@ extern VTX *gfx_vtx;
 extern int gfx_vtx_n;
 extern unsigned long gfx_colours[1024]; /* and the palette in ARGB 8888 */
 void gfx_hd(int times);                 /* the signs, from hd.c, if they are ready: before drawing it that much larger */
+TEX *tex_all(void);                     /* those loaded, one after another by next */
 void gfx_forget(TEX *t);                /* it is about to be freed */
+/* The large pictures go to the card some rows in each frame, before they are drawn: the life bars came in with 40 MB at once, and the fight stopped there for 2 or 3 frames.
+ * One of hd.c is not drawn until all of it is there; meanwhile there is the game's own */
+extern int gfx_parts;                   /* the card takes them so */
+#define GFX_LARGE (512 << 10)           /* dots * 4: from here on */
+TEX *gfx_soon(int *hurry);              /* the next one, after gfx_hd, or 0. hurry: this frame would have it already */
 
 #endif

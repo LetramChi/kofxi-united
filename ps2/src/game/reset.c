@@ -3,53 +3,53 @@
 
 extern char D_009BD9A8;
 extern char D_009BD3A8;            /* the loader's step */
-extern int D_003663C0;
-extern int D_003663C8;
+extern int g_texture_queue_at;
+extern int g_texture_request;
 
 void njSetBackColor(unsigned int c1, unsigned int c2, unsigned int c3);
 void nuLoadTextureReqStop(void);
-void func_00155A10(void);
-void func_00303640(void);
-void func_003036C0(void);
-void func_003036E0(void);
-void func_00303750(void);
-void func_0014D1F0(void);
-void func_0014CC60(void);
-void func_00197F80(void);
-void func_0012F670(void);
+void tasks_clear(void);
+void texture_queue_mark(void);
+void texture_queue_clear(void);
+void texture_reads_clear(void);
+void texture_users_clear(void);
+void sounds_cut_all(void);
+void music_stop(void);
+void file_slots_close(void);
+void palette_uploads_clear(void);
 
 /* between two screens of the same mode */
-void func_001558C0(void)
+void screen_reset(void)
 {
     njSetBackColor(0, 0, 0);
-    func_00155A10();
-    func_0014CC60();
-    func_0014D1F0();
-    func_00197F80();
+    tasks_clear();
+    music_stop();
+    sounds_cut_all();
+    file_slots_close();
     nuLoadTextureReqStop();
     D_009BD9A8 = 0;
     D_009BD3A8 = 0;
-    D_003663C0 = -1;
-    D_003663C8 = -1;
-    func_00303640();
+    g_texture_queue_at = -1;
+    g_texture_request = -1;
+    texture_queue_mark();
 }
 
 /* and leaving the mode: the characters' and the stage's memory too */
-void func_00155940(void)
+void mode_reset(void)
 {
     njSetBackColor(0, 0, 0);
-    func_00155A10();
-    func_0014CC60();
-    func_0014D1F0();
-    func_00197F80();
+    tasks_clear();
+    music_stop();
+    sounds_cut_all();
+    file_slots_close();
     nuLoadTextureReqStop();
     D_009BD9A8 = 0;
     D_009BD3A8 = 0;
-    D_003663C0 = -1;
-    D_003663C8 = -1;
-    func_00303640();
-    func_003036C0();
-    func_003036E0();
-    func_0012F670();
-    func_00303750();
+    g_texture_queue_at = -1;
+    g_texture_request = -1;
+    texture_queue_mark();
+    texture_queue_clear();
+    texture_reads_clear();
+    palette_uploads_clear();
+    texture_users_clear();
 }

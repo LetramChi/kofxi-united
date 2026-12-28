@@ -6,6 +6,7 @@
 #include <strings.h>
 #include "port.h"
 #include "options.h"
+#include "practice.h"
 #include "window.h"
 
 #define FILE_NAME "kofxi.ini"
@@ -25,7 +26,7 @@ static const char *const presents[] = { "ON", "ON, LESS LAG", "OFF", 0 };
 static const char *const filters[] = { "OFF", "PIXEL", "SHARP", "SMOOTH", "SCANLINES", "CRT", 0 };
 static const char *const confirms[] = { "CIRCLE", "CROSS", 0 };
 static const char *const opposites[] = { "NEUTRAL", "UP WINS", "LAST ONE WINS", 0 };
-static const char *const layouts[] = { "TYPE A", "TYPE B", 0 };
+static const char *const layouts[] = { "TYPE A", "TYPE B", "CUSTOM", 0 };
 static const char *const zones[] = { "20%", "30%", "40%", "50%", "60%", 0 };
 static const char *const speeds_of_all[] = { "100%", "75%", "50%", "25%", 0 };
 static const char *const recovers[] = { "NORMAL", "RECOVERS", "RECOVERS FOR 1P", "RECOVERS FOR 2P", 0 };
@@ -35,6 +36,7 @@ static const char *const dummy_guards[] = { "OFF", "GUARD", "ALL GUARD", "RANDOM
 static const char *const escapes[] = { "OFF", "ALWAYS", "RANDOM", 0 };
 static const char *const delays[] = { "FIRST MOVE", "IN 1 SECOND", "IN 2 SECONDS", "IN 3 SECONDS", 0 };
 static const char *const amounts[] = { "100%", "75%", "50%", "25%", "ONE HIT", 0 };
+static const char *const recoveries[] = { "NORMAL", "FAST", "INSTANT", 0 };
 static const char *const ukemis[] = { "OFF", "BACK", "FORWARD", "RANDOM", 0 };
 static const char *const playbacks[] = { "ONCE", "REPEATS", "RANDOM", 0 };
 static const char *const meters[] = { "OFF", "BELOW", "ABOVE", 0 };
@@ -65,8 +67,8 @@ static const char *const sections[PAGES] = { "training", "dummy", "practice", "p
     BUTTON_(p, page, "light_punch", "A", DO_A, PAD_X), BUTTON_(p, page, "light_kick", "B", DO_B, PAD_A), BUTTON_(p, page, "strong_punch", "C", DO_C, PAD_Y), \
     BUTTON_(p, page, "strong_kick", "D", DO_D, PAD_B), BUTTON_(p, page, "special_attack", "E", DO_E, PAD_RB), BUTTON_(p, page, "start", "START", DO_START, PAD_START), \
     BUTTON_(p, page, "select", "SELECT", DO_SELECT, PAD_BACK), BUTTON_(p, page, "l1", "L1", DO_L1, PAD_LB), BUTTON_(p, page, "l2", "L2", DO_L2, PAD_LT), BUTTON_(p, page, "r2", "R2", DO_R2, PAD_RT), \
-    { page, "training_point", "TRAINING POINT", &options.pad[p][DO_POINT], 0, 0, PAD_L3, 0, 'P', "WITH ANY TRAINING OR DUMMY OPTION ON. HOLD: KEEP. TOUCH: GO BACK", p ? "TRAINING BUTTONS OF 2P" : "TRAINING BUTTONS OF 1P" }, \
-    { page, "dummy_recording", "DUMMY RECORDING", &options.pad[p][DO_TAPE], 0, 0, PAD_R3, 0, 'P', "WITH THE DUMMY. HOLD: RECORD. TOUCH: PLAY, OR END" }, \
+    { page, "training_point", "TRAINING POINT", &options.pad[p][DO_POINT], 0, 0, PAD_L3, 0, 'P', "IN PRACTICE, OR WITH HITBOXES ON. HOLD: KEEP. TOUCH: GO BACK", p ? "TRAINING BUTTONS OF 2P" : "TRAINING BUTTONS OF 1P" }, \
+    { page, "dummy_recording", "DUMMY RECORDING", &options.pad[p][DO_TAPE], 0, 0, PAD_R3, 0, 'P', "IN PRACTICE. HOLD: RECORD. TOUCH: PLAY, OR END" }, \
     { page, "start_positions", "START POSITIONS", &options.pad[p][DO_PLACE], 0, 0, 0, 0, 'P', "OR THE BACKSPACE KEY. HOLDING LEFT OR RIGHT: THAT CORNER" }
 
 const OPTION option_table[] = {
@@ -79,12 +81,13 @@ const OPTION option_table[] = {
     { DUMMY, "dummy_guard", "GUARD", &options.dummy_guard, 0, 5, 0, dummy_guards, 0, "ALL: HIGH AND LOW, AS NEEDED. THE OTHERS, ONLY AS IT STANDS" },
     { DUMMY, "dummy_throw_escape", "THROW ESCAPE", &options.throws, 0, 2, 0, escapes, 0, "OF THE THROWS THAT CAN BE ESCAPED" },
     { DUMMY, "dummy_ukemi", "UKEMI", &options.ukemi, 0, 3, 0, ukemis, 0, "HOW IT ROLLS AS IT FALLS. RANDOM: BACK, FORWARD OR NONE" },
+    { DUMMY, "dummy_stun_recovery", "STUN RECOVERY", &options.stun_recovery, 0, 2, 0, recoveries, 0, "NORMAL: 5 SECONDS. FAST: AS WHO PRESSES 15 TIMES A SECOND" },
     { DUMMY, "dummy_counter", "COUNTER HIT", &options.dummy_counter, 0, 1, 0, off_on, 0, "THE FIRST HIT OF EACH COMBO ENTERS AS A COUNTER!" },
     { DUMMY, "dummy_recording", "SLOT", &options.tape, 1, 4, 1, 0, 0, "F6: YOU MOVE THE DUMMY AND IT LEARNS. F6 AGAIN: END", "RECORDING" },
     { DUMMY, "recording_begins", 0, &options.record_delay, 0, 3, 0, delays, 0, "AFTER F6: WITH WHAT YOU PRESS FIRST, OR AFTER A COUNT" },
     { DUMMY, "dummy_playback", "PLAYBACK", &options.plays, 0, 2, 0, playbacks, 0, "F9 PLAYS THE SLOT. RANDOM: ANY OF THE FOUR EACH TIME" },
     { DUMMY, "dummy_reversal", "REVERSAL", &options.dummy_reversal, 0, 4, 0, reversals, 0, "PLAYS THE SLOT IN THE FIRST FRAME IT CAN" },
-    { DUMMY, "swap_controls", "SWAP CONTROLS", &options.swap, 0, 1, 0, off_on, 0, "1P'S CONTROLS MOVE 2P, AND 2P'S MOVE 1P. NOT SAVED", "WHO PLAYS" },
+    { TRAINING, "swap_controls", "SWAP CONTROLS", &options.swap, 0, 1, 0, off_on, 0, "1P'S CONTROLS MOVE 2P, AND 2P'S MOVE 1P. NOT SAVED", "WHO PLAYS" },
     { PRACTICE, "life", "LIFE", &options.life, 0, 3, 0, recovers, 0, "RECOVERS: HITS TAKE IT, NOBODY IS BEATEN, AND IT COMES BACK" },
     { PRACTICE, "life_of_1p", "LIFE OF 1P", &options.life_of[0], 0, 4, 0, amounts, 0, "OF THE WHOLE TEAM, FROM NOW AND IN EACH FIGHT" },
     { PRACTICE, "life_of_2p", "LIFE OF 2P", &options.life_of[1], 0, 4, 0, amounts, 0, "OF THE WHOLE TEAM, FROM NOW AND IN EACH FIGHT" },
@@ -97,7 +100,7 @@ const OPTION option_table[] = {
     { GAME, "language", "LANGUAGE", &options.language, 0, 2, 1, languages, 0, "WHAT THEY SAY WHEN THEY WIN, AND THE STORY. AFTER THE FIGHT" },
     { GAME, "how_to_play", "HOW TO PLAY", &options.how_to_play, 0, 1, 1, off_on, 0, "THE ARCADE'S DEMONSTRATION, BEFORE THE CHARACTER SELECT" },
     { GAME, "story_scenes", "STORY SCENES", &options.scenes, 0, 1, 1, off_on, 0, "IN ARCADE PLAY. THE GALLERY HAS THEM ALWAYS" },
-    { GAME, "confirm_button", "CONFIRM BUTTON", &options.confirm, 0, 1, 0, confirms, 0, "IN MENUS AND THE PAUSE. CHOOSING THE TEAM AND FIGHTS STAY AS THEY ARE" },
+    { GAME, "confirm_button", "CONFIRM BUTTON", &options.confirm, 0, 1, 1, confirms, 0, "IN MENUS AND THE PAUSE. CHOOSING THE TEAM AND FIGHTS STAY AS THEY ARE" },
     { GAME, "hidden_characters", "HIDDEN CHARACTERS", &options.hidden, 0, 1, 1, release, 0, "ALL BUT SHION AND MAGAKI. YOUR SAVE KEEPS WHAT YOU EARN", "CHARACTERS" },
     { GAME, "boss_characters", "BOSS CHARACTERS", &options.bosses, 0, 1, 1, locks, 0, "SHION AND MAGAKI" },
     { GAME, "same_characters", "SAME CHARACTERS", &options.same, 0, 1, 0, off_on, 0, "A TEAM MAY REPEAT A CHARACTER" },
@@ -105,8 +108,8 @@ const OPTION option_table[] = {
     { GAME, "unlock_challenges", "CHALLENGES CLEARED", &options.challenges, 0, 1, 1, off_on, 0, "ALL SHOWN AS CLEARED. YOUR SAVE STAYS AS IT IS" },
     { GAME, "stage", "STAGE", &options.stage, 0, 17, 0, stages, 0, "FROM THE NEXT FIGHT ON. PRACTICE HAS ITS OWN, AND CHALLENGES", "MATCH" },
     { GAME, "select_time", "SELECT TIME", &options.select_time, 0, 1, 0, limitless, 0, "TO CHOOSE CHARACTERS, LEADER AND ORDER" },
-    { CONTROLS, "button_layout_1p", 0, &options.layout[0], 0, 1, 0, layouts, 0, 0 },
-    { CONTROLS, "button_layout_2p", 0, &options.layout[1], 0, 1, 0, layouts, 0, 0 },
+    { CONTROLS, "layout_of_1p", 0, &options.layout[0], 0, 2, 2, layouts, 0, 0 },
+    { CONTROLS, "layout_of_2p", 0, &options.layout[1], 0, 2, 2, layouts, 0, 0 },
     { CONTROLS, "opposite_directions", "OPPOSITE DIRECTIONS", &options.socd, 0, 2, 0, opposites, 0, "BOTH HELD AT ONCE. UP WINS: UP + DOWN IS UP; LEFT + RIGHT, NEITHER", "BOTH PLAYERS" },
     { CONTROLS, "stick_dead_zone", "STICK DEAD ZONE", &options.dead_zone, 0, 4, 3, zones, 0, "HOW FAR AN ANALOG STICK HAS TO GO TO COUNT AS A DIRECTION" },
     { CONTROLS, "gamepads", 0, &options.only_xinput, 0, 1, 0, readers, 0, "XINPUT ONLY: IF DS4WINDOWS OR STEAM SHOW ONE TWICE" },
@@ -122,7 +125,6 @@ const OPTION option_table[] = {
     { VIDEO, "window_maximized", 0, &options.maximized, 0, 1, 0, off_on, 0, 0 },
     { VIDEO, "resolution", "RESOLUTION", &options.resolution, 0, 6, 0, resolutions, 0, "WHAT THE CARD DRAWS AT. AUTO: AS THE WINDOW ASKS", "PICTURE" },
     { VIDEO, "filter", "FILTER", &options.filter, 0, 5, 2, filters, 0, "OFF: NO SMOOTHING AT ALL. PIXEL: ONLY THE GAME'S OWN" },
-    { VIDEO, "hd_text", "HD TEXT", &options.hd_text, 0, 1, 1, off_on, 0, "SHARP TEXTS AND MENU. FROM 1280 X 960 ON" },
     { VIDEO, "renderer", "RENDERER", &options.renderer, 0, 4, 0, renderers, 0, 0 },
     { VIDEO, "graphics_card", 0, &options.card, 0, 2, 0, cards, 0, "FOR LAPTOPS WITH TWO. WITH OPENGL, WINDOWS DECIDES" },
     { VIDEO, "present", "V-SYNC", &options.present, 0, 2, 0, presents, 0, "LESS LAG: SHOWS EACH PICTURE SOONER. OFF: SOONEST, BUT IT MAY TEAR" },
@@ -137,6 +139,9 @@ const OPTION option_table[] = {
 };
 const int options_count = sizeof option_table / sizeof option_table[0];
 #define COUNT options_count
+
+/* the dummy, life and gauges are of the console's PRACTICE, that has pages for them (practice.c) and keeps them: they are not in this menu nor in its part of the file */
+static int of_practice(const OPTION *o) { return o->page == DUMMY || o->page == PRACTICE; }
 
 /* of the options of GAME, those that are of both versions: in a section of their own, that each one reads and writes */
 #define SHARED "both_games"
@@ -209,7 +214,7 @@ void options_once(int *value, int v)
 void options_load(void)
 {
     char line[1200], *s, *v, *e;
-    int page = -1, i, skip = 0, both = 0;       /* skip: it is the arcade version's; both: of the two, and it goes before what is in another section */
+    int page = -1, i, skip = 0, both = 0, old[2] = { 0, 0 };       /* skip: it is the arcade version's; both: of the two, and it goes before what is in another section */
     char said[COUNT];
     FILE *f;
 
@@ -231,13 +236,20 @@ void options_load(void)
             for (v++; *v == ' ' || *v == '\t'; v++) {}
             if (!strcasecmp(s, "data")) { if (*v) snprintf(options.data, sizeof options.data, "%s", v); }
             else if (!strcasecmp(s, "disc")) snprintf(options.disc, sizeof options.disc, "%s", v);
+            else if (!strncasecmp(s, "button_type_", 12) && (s[12] == '1' || s[12] == '2')) old[s[12] - '1'] = !strcasecmp(v, "TYPE B");
             else if (!strcasecmp(s, "gpu")) options_read(&options.card, v);         /* as it was called before */
             /* but for the controls a name is of only one option: it may be under another title, or none */
             else for (i = 0; i < COUNT; i++)
-                if ((option_table[i].page == page || (page < KEYS1 && option_table[i].page < KEYS1)) && !strcasecmp(s, option_table[i].name) && (both || !said[i])) said[i] = both, read_value(&option_table[i], v);
+                if (!of_practice(&option_table[i]) && (option_table[i].page == page || (page < KEYS1 && option_table[i].page < KEYS1)) && !strcasecmp(s, option_table[i].name) && (both || !said[i])) said[i] = both, read_value(&option_table[i], v);
         }
     }
     fclose(f);
+    for (i = 0; i < 2; i++) if (old[i]) {       /* one test version kept TYPE B as B and C changed for one another, in the menus too */
+        int key = options.key[i][DO_B], pad = options.pad[i][DO_B];
+        options.key[i][DO_B] = options.key[i][DO_C], options.key[i][DO_C] = key;
+        options.pad[i][DO_B] = options.pad[i][DO_C], options.pad[i][DO_C] = pad;
+        options.layout[i] = 1;
+    }
     for (i = 0; i < once_n; i++) once[i].was = *once[i].value, *once[i].value = once[i].is;      /* the command line's, again */
     options.speed = options.swap = 0;       /* these are not kept */
 }
@@ -250,18 +262,20 @@ void options_save(void)
     FILE *f = fopen(FILE_NAME ".new", "w");
 
     if (!f) return;
+    practice_away(1);
     if (strcmp(options.data, DATA)) fprintf(f, "[ps2_files]\ndata = %s\n", options.data);
     for (n = 0; n < 2; n++) for (i = 0; i < COUNT; i++) {
         const OPTION *o = &option_table[i];
         const char *section = shared(o) ? SHARED : sections[o->page];
         int v = *o->value;
-        if (shared(o) == n) continue;           /* those of both first */
+        if (shared(o) == n || of_practice(o)) continue;         /* those of both first */
         for (k = 0; k < once_n; k++) if (once[k].value == o->value && once[k].is == v) *o->value = once[k].was;      /* the command line's */
         if (strcmp(section, now)) fprintf(f, "\n[%s]\n", now = section);
         options_say(o, s, sizeof s);
         *o->value = v;
         fprintf(f, "%s = %s\n", o->name, s);
     }
+    practice_away(0);
     fclose(f);
     ini_save(FILE_NAME ".new");
 }

@@ -9,70 +9,70 @@ typedef struct {
     s8 n[0x20];
 } H_34A7D0;
 
-extern H_34A7D0 *D_003D4098;
-extern s32 D_01DE4378;
-extern s8 D_009BECE0[][34];
-extern s8 D_009BEF90[][34];
+extern H_34A7D0 *g_search_results;
+extern s32 g_network_cursor;
+extern s8 g_refused_list[][34];
+extern s8 g_friends_list[][34];
 extern s8 D_009E9510[];
-extern u16 D_01DFBE96;
+extern u16 g_task_wait;
 extern volatile u16 D_01DFBE94;
 
-extern s32 func_003429B0(s8 *, s8 *);
-extern s32 func_0034A7D0(s64);
-extern s32 func_0034A8A0(void *, s8 *);
+extern s32 glyphs_differ(s8 *, s8 *);
+extern s32 player_search_name_new(s64);
+extern s32 name_slot_find(void *, s8 *);
 extern void *memset(void *, s32, u32);
-extern void func_001A48C0(s32);
-extern void func_002099E0(void (*)(void), s32);
-extern void func_00343FF0(void);
-extern void func_00344000(void);
-extern void func_0034ACB0(void);
-extern void func_0034AEC0(void);
-extern void func_0034B030(void);
+extern void network_message_picture_load(s32);
+extern void network_draw_task_set(void (*)(void), s32);
+extern void network_message_ask(void);
+extern void network_question_ask(void);
+extern void player_search_add_ask(void);
+extern void player_search_add_answer(void);
+extern void player_search_error_button(void);
 extern void task_set_next(void (*)(void));
 
 /* 0x34A7D0 */
-s32 func_0034A7D0(s64 n) {
+s32 player_search_name_new(s64 n) {
     s32 i;
     for (i = 0; i < n; i++) {
-        if (func_003429B0(D_003D4098[n].n, D_003D4098[i].n) == 0) {
+        if (glyphs_differ(g_search_results[n].n, g_search_results[i].n) == 0) {
             return 0;
         }
     }
-    return func_003429B0(D_009E9510, D_003D4098[n].n) != 0;
+    return glyphs_differ(D_009E9510, g_search_results[n].n) != 0;
 }
 
 /* 0x34ACB0 */
-void func_0034ACB0(void) {
+void player_search_add_ask(void) {
     s32 p, k;
-    k = D_01DE4378;
-    D_01DFBE96 = 0;
+    k = g_network_cursor;
+    g_task_wait = 0;
     p = (k + 20) / 20;
     k = k % 20;
     if (p == 2) {
-        D_01DFBE94 = func_0034A8A0(D_009BECE0, D_003D4098[k].n);
+        D_01DFBE94 = name_slot_find(g_refused_list, g_search_results[k].n);
     } else {
-        D_01DFBE94 = func_0034A8A0(D_009BEF90, D_003D4098[k].n);
+        D_01DFBE94 = name_slot_find(g_friends_list, g_search_results[k].n);
     }
     if (D_01DFBE94 == 0xFF) {
         if (p == 2) {
-            func_001A48C0(0x43);
+            network_message_picture_load(0x43);
         } else {
-            func_001A48C0(0x42);
+            network_message_picture_load(0x42);
         }
-        func_002099E0(func_00343FF0, 1);
-        task_set_next(func_0034B030);
-    } else if (p & D_003D4098[k].fl) {
-        D_003D4098[k].fl ^= p;
-        memset(p == 2 ? D_009BECE0[D_01DFBE94] : D_009BEF90[D_01DFBE94], 0xFF, 0x20);
+        network_draw_task_set(network_message_ask, 1);
+        task_set_next(player_search_error_button);
+    } else if (p & g_search_results[k].fl) {
+        g_search_results[k].fl ^= p;
+        memset(p == 2 ? g_refused_list[D_01DFBE94] : g_friends_list[D_01DFBE94], 0xFF, 0x20);
     } else {
         if (p == 2) {
-            func_001A48C0(0x41);
+            network_message_picture_load(0x41);
         } else {
-            func_001A48C0(0x40);
+            network_message_picture_load(0x40);
         }
-        D_01DFBE96 = D_01DE4378;
-        D_01DE4378 = 1;
-        func_002099E0(func_00344000, 1);
-        task_set_next(func_0034AEC0);
+        g_task_wait = g_network_cursor;
+        g_network_cursor = 1;
+        network_draw_task_set(network_question_ask, 1);
+        task_set_next(player_search_add_answer);
     }
 }

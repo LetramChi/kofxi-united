@@ -48,18 +48,18 @@ typedef struct {
 typedef struct ftr {
     short x;                    /* 0 */
     short y;                    /* 2 */
-    float f4;                   /* 4 */
+    float z;                    /* 4 */
     char b8;                    /* 8 */
     char unk9;
-    short w10;                  /* 10 */
-    short w12;                  /* 12 */
-    short w14;                  /* 14 */
-    char unk16[2];
-    short w18;                  /* 18 */
+    short last_x;               /* 10 */
+    short last_y;               /* 12 */
+    short motion_x;             /* 14 */
+    char motion_y[2];
+    short cam_x;                /* 18 */
     short w20;                  /* 20 */
     char unk22[2];
-    int l24;                   /* 24 */
-    int l28;                   /* 28 */
+    int vx;                    /* 24 */
+    int vy;                    /* 28 */
     int l32;                   /* 32 */
     char unk36[4];
     int l40;                   /* 40: where it holds who it carries */
@@ -67,21 +67,21 @@ typedef struct ftr {
     unsigned char b48;          /* 48 */
     unsigned char b49;          /* 49 */
     char unk50[10];
-    short w60;                  /* 60 */
-    short w62;                  /* 62 */
-    int l64;                   /* 64 */
-    int l68;                   /* 68 */
-    int l72;                   /* 72 */
-    int l76;                   /* 76 */
+    short base_x;               /* 60 */
+    short base_y;               /* 62 */
+    int push_x;                /* 64 */
+    int push_y;                /* 68 */
+    int frac_x;                /* 72 */
+    int frac_y;                /* 76 */
     union {
         int l;
         short w;
     } push;                     /* 80: how far it pushes */
     char unk84[56];
-    unsigned char b140;         /* 140 */
+    unsigned char flips;        /* 140 */
     char unk141[3];
-    float f144;                 /* 144 */
-    float f148;                 /* 148 */
+    float scale_x;              /* 144 */
+    float scale_y;              /* 148 */
     char unk152[4];
     int l156;                  /* 156 */
     int l160;                  /* 160 */
@@ -96,23 +96,23 @@ typedef struct ftr {
     char b216;                  /* 216 */
     char b217;                  /* 217 */
     char unk218[2];
-    unsigned int l220;         /* 220: its id */
+    unsigned int id;           /* 220: its id */
     char unk224[4];
     unsigned int l228;         /* 228 */
     char unk232[2];
-    unsigned short w234;        /* 234: its character */
-    unsigned short w236;        /* 236 */
-    unsigned short w238;        /* 238 */
-    short w240;                 /* 240: its action */
-    unsigned short w242;        /* 242: the action asked for */
-    char unk244[2];
-    unsigned char b246;         /* 246: a state asked for, 255 none */
-    unsigned char b247;         /* 247 */
-    int l248;                  /* 248 */
+    unsigned short chr;         /* 234: its character */
+    unsigned short action;      /* 236 */
+    unsigned short last_action; /* 238 */
+    short new_action;           /* 240: its action */
+    unsigned short queued_action; /* 242: the action asked for */
+    char queued_action2[2];
+    unsigned char asked_state;  /* 246: a state asked for, 255 none */
+    unsigned char form;         /* 247 */
+    int effects;               /* 248 */
     char unk252[224];
     short w476;                 /* 476 */
     char unk478[38];
-    unsigned char b516;         /* 516 */
+    unsigned char doing;        /* 516 */
     char unk517[97];
     short w614;                 /* 614 */
     MOT m;                      /* 616: the motion being played */
@@ -139,15 +139,15 @@ typedef struct ftr {
     char unk862;
     unsigned char b863;         /* 863 */
     int l864;                  /* 864 */
-    struct ftr *p868;           /* 868: who it throws */
-    unsigned char b872;         /* 872: the throw's row */
+    struct ftr *throws_who;     /* 868: who it throws */
+    unsigned char throw_row;    /* 872: the throw's row */
     char unk873[3];
-    unsigned char b876;         /* 876: 2 while it is thrown */
+    unsigned char is_thrown;    /* 876: 2 while it is thrown */
     unsigned char b877;         /* 877 */
     unsigned char b878;         /* 878 */
-    unsigned char b879;         /* 879 */
+    unsigned char attack_row;   /* 879 */
     int l880;                  /* 880 */
-    struct ftr *p884;           /* 884: who throws it */
+    struct ftr *thrown_by;      /* 884: who throws it */
     unsigned char b888;         /* 888: its kind */
     char unk889[3];
     short w892;                 /* 892 */
@@ -189,7 +189,7 @@ typedef struct ftr {
     unsigned char b1258;        /* 1258 */
     unsigned char b1259;        /* 1259 */
     char unk1260[4];
-    unsigned char b1264;        /* 1264: 128 out of the round */
+    unsigned char round_flags;  /* 1264: 128 out of the round */
     char b1265;                 /* 1265 */
     char b1266;                 /* 1266 */
     char b1267;                 /* 1267 */
@@ -201,10 +201,10 @@ typedef struct ftr {
     unsigned short *pc;         /* 1296: the script's next word */
     char b1300;                 /* 1300 */
     char unk1301[3];
-    struct ftr *p1304;          /* 1304: who hit it */
-    struct ftr *p1308;          /* 1308 */
+    struct ftr *hit_by;         /* 1304: who hit it */
+    struct ftr *opponent;       /* 1308 */
     HIT h;                      /* 1312: the hit it takes */
-    unsigned int l1328;        /* 1328 */
+    unsigned int throw_flags;  /* 1328 */
     unsigned short w1332;       /* 1332 */
     char unk1334[2];
     unsigned int l1336;        /* 1336 */
@@ -230,15 +230,15 @@ typedef struct ftr {
     char unk1437[7];
     unsigned int l1444;        /* 1444 */
     char unk1448[52];
-    TASK *p1500;                /* 1500: its own task */
-    unsigned short w1504;       /* 1504 */
+    TASK *own_task;             /* 1500: its own task */
+    unsigned short end_flags;   /* 1504 */
     unsigned short w1506;       /* 1506 */
-    unsigned char b1508;        /* 1508 */
+    unsigned char slot;         /* 1508 */
     char unk1509[7];
-    short w1516;                /* 1516 */
-    short w1518;                /* 1518 */
+    short offset_x;             /* 1516 */
+    short offset_y;             /* 1518 */
     char b1520;                 /* 1520 */
-    char b1521;                 /* 1521 */
+    char helper_slot;           /* 1521 */
     char unk1522[2];
     struct ftr *p1524;          /* 1524 */
     char x1528[4];              /* 1528 */
@@ -268,40 +268,40 @@ typedef struct {
     unsigned char b3;            /* 3: the member in play */
     char unk4[1];
     unsigned char members;       /* 5 */
-    unsigned char b6;            /* 6 */
-    unsigned char b7;            /* 7 */
+    unsigned char won;           /* 6 */
+    unsigned char hits;          /* 7 */
     char unk8[2];
-    unsigned char b10;           /* 10: 1 played by hand, 2 by the CPU */
+    unsigned char played_by;     /* 10: 1 played by hand, 2 by the CPU */
     char unkB[1];
     unsigned int flags;          /* 12 */
     char unk10[2];
-    unsigned short w18;          /* 18 */
+    unsigned short script_flags; /* 18 */
     char unk14[20];
     unsigned char order[3];      /* 40 */
     char unk2B[57];
-    TASK *t84;                   /* 84 */ /* +0x64 here */
-    TASK *t88;                   /* 88 */ /* +0x68 here */
-    TASK *t92[3];                /* 92 */ /* +0x6C here */
+    TASK *floor_task;            /* 84 */ /* +0x64 here */
+    TASK *side_task;             /* 88 */ /* +0x68 here */
+    TASK *controls[3];           /* 92 */ /* +0x6C here */
     TASK *tasks[3];              /* 104 */ /* +0x78 here */
     char unk84[36];
-    TASK *t152[6];               /* 152 */ /* +0xA8 here */
+    TASK *helpers[6];            /* 152 */ /* +0xA8 here */
     TASK *t176[8];               /* 176: the partners' tasks */ /* +0xC0 here */
     char unkE0[32];
     TASK *t208[8];               /* 208 */ /* +0x100 here */
     char unk120[32];
-    TASK *t240[3];               /* 240: the members' afterimage tasks */ /* +0x140 here */
+    TASK *afterimages[3];        /* 240: the members' afterimage tasks */ /* +0x140 here */
     MEMBER team[3];              /* 252 */ /* +0x14C here */
     char unk1AC[156];
 } PLAYER;                       /* 0x248 bytes; a field's name carries its place on the arcade */
 extern PLAYER teams[4];
 
-void func_0015EF60(short mot, MOT *m);
-void func_0015EF80(FTR *c, TASK *t);
-void func_00173920(FTR *c);
-unsigned short func_00171B30(int p, int n);
-TASK *func_00155B50(int func, const char *name, int prio, int size, TASK *parent);
-extern unsigned int D_009BA208[];
-void func_001760D0(void);
+void motion_set(short mot, MOT *m);
+void motion_frame(FTR *c, TASK *t);
+void draw_list_add(FTR *c);
+unsigned short pad_read(int p, int n);
+TASK *task_start(int func, const char *name, int prio, int size, TASK *parent);
+extern unsigned int g_debug_bits[];
+void hit_logs_clear(void);
 
 /* one hit as the hit log keeps it (14 bytes) */
 typedef struct {
@@ -335,61 +335,61 @@ typedef struct {
 
 /* the file's variables, in the order they have in RAM (8C35AB44-8C35B158) */
 int D_009BA200[2];
-HITLOG D_009B9E60[4];
-unsigned char D_009BBCC0[128];
-unsigned char D_009BBC40[128];
+HITLOG g_hit_logs[4];
+unsigned char g_character_slot[128];
+unsigned char g_character_load_slot[128];
 
-void func_00175EB0(void)
+void debug_init(void)
 {
     int i;
 
     for (i = 0; i < 3; i++) {
-        D_009BA208[i] = 0;
+        g_debug_bits[i] = 0;
     }
     for (i = 0; i < 2; i++) {
         D_009BA200[i] = 0;
     }
-    func_001760D0();
+    hit_logs_clear();
 }
 
-void f_8C0B94DC(void);
-void func_00194560_2(void);
-void func_00194950_2(void);
-void func_00197290_2(void);
+void debug_watch_start(void);
+void attack_boxes_frame_as2(void);
+void body_boxes_frame_as2(void);
+void pushes_frame_as2(void);
 
-void func_001940F0(void)
+void debug_frame(void)
 {
-    func_00194560_2();
-    func_00194950_2();
-    func_00197290_2();
+    attack_boxes_frame_as2();
+    body_boxes_frame_as2();
+    pushes_frame_as2();
 }
 
 void njSetBackColor(unsigned int c1, unsigned int c2, unsigned int c3);
 void njPrintColor(unsigned int c);
 void njPrint(int loc, const char *fmt, ...);
-unsigned short func_00171CB0(int port, int which);
-extern char D_0092F338_2;                 /* the stage chosen */
+unsigned short pad_read_board(int port, int which);
+extern char g_stage_chosen_as2;                 /* the stage chosen */
 
 /* the stage select */
-void func_00175EE0(void)
+void debug_stage_select(void)
 {
     int port = 0;
     unsigned int btn;
 
     njSetBackColor(0, 0xFFFF00, 0);
     njPrint(0x30002, "STAGE SELECT");
-    btn = func_00171CB0(port, 2);
+    btn = pad_read_board(port, 2);
     if (btn & 4) {
-        if (--D_0092F338_2 < 0) {
-            D_0092F338_2 = 8;
+        if (--g_stage_chosen_as2 < 0) {
+            g_stage_chosen_as2 = 8;
         }
     }
     if (btn & 8) {
-        if (++D_0092F338_2 > 8) {
-            D_0092F338_2 = 0;
+        if (++g_stage_chosen_as2 > 8) {
+            g_stage_chosen_as2 = 0;
         }
     }
-    switch (D_0092F338_2) {
+    switch (g_stage_chosen_as2) {
     case 0:
         njPrint(0x50004, "00_CAMBODIA");
         break;
@@ -420,7 +420,7 @@ void func_00175EE0(void)
     }
 }
 
-void f_8C0B9AF0(TASK *t);
+void debug_watch_task(TASK *t);
 
 /* a value shown next to a fighter */
 typedef struct {
@@ -442,9 +442,9 @@ typedef struct {
     char unk0[4];
     unsigned char x4[4];        /* 4: each member's controller */
 } PADW;
-PADW *func_00189EF0(int side);
+PADW *side_work(int side);
 
-void func_00155CA0(TASK *t);               /* end a task */
+void task_end(TASK *t);               /* end a task */
 
 /* one setting of the sequence tool: its value and its bounds */
 typedef struct {
@@ -453,9 +453,9 @@ typedef struct {
     short max;
 } SEQSET;
 
-extern unsigned char D_00415C50;
-extern unsigned char D_00415C58;
-extern unsigned short D_00415C60;
+extern unsigned char g_cpu_level_setting;
+extern unsigned char g_cpu_stage_setting;
+extern unsigned short g_cpu_time;
 extern int g_8C131E30;
 extern short g_8C131E34;
 extern int g_8C131E38;
@@ -463,33 +463,33 @@ extern int g_8C131E40;
 extern unsigned char sides_in_play;
 
 /* clears the four hit logs */
-void func_001760D0(void)
+void hit_logs_clear(void)
 {
     int j;
     int i;
 
     for (i = 0; i < 4; i++) {
-        D_009B9E60[i].n = 0;
-        D_009B9E60[i].max = 0;
-        D_009B9E60[i].sum = 0;
+        g_hit_logs[i].n = 0;
+        g_hit_logs[i].max = 0;
+        g_hit_logs[i].sum = 0;
         for (j = 0; j < 16; j++) {
-            D_009B9E60[i].rec[j].w0 = 0;
-            D_009B9E60[i].rec[j].w2 = 0;
-            D_009B9E60[i].rec[j].b6 = 0;
-            D_009B9E60[i].rec[j].b7 = 0;
-            D_009B9E60[i].rec[j].w4 = 0;
+            g_hit_logs[i].rec[j].w0 = 0;
+            g_hit_logs[i].rec[j].w2 = 0;
+            g_hit_logs[i].rec[j].b6 = 0;
+            g_hit_logs[i].rec[j].b7 = 0;
+            g_hit_logs[i].rec[j].w4 = 0;
         }
     }
 }
 
 /* adds a hit to side i's log, dropping the oldest when it is full */
-void func_001761C0(int i, HITREC *h)
+void hit_log_add(int i, HITREC *h)
 {
     int j;
     int n;
     HITLOG *p;
 
-    p = &D_009B9E60[i];
+    p = &g_hit_logs[i];
     n = p->n;
     if (n >= 16) {
         n = 15;
@@ -524,10 +524,10 @@ void func_001761C0(int i, HITREC *h)
     }
 }
 
-unsigned short *func_0018D700(void);
-unsigned char func_00164B90(int ch, unsigned char a, unsigned short b);
-void func_0019B800(unsigned int col);
-void func_0019B8C0(int x, ...);
+unsigned short *motions_table(void);
+unsigned char motion_state_flags(int ch, unsigned char a, unsigned short b);
+void fixed_font_color(unsigned int col);
+void fixed_font_print_scaled(int x, ...);
 
 /* a command as read from the character data */
 typedef struct {
@@ -540,7 +540,7 @@ typedef struct {
     unsigned char b33;          /* 33: 1 hidden */
     char unk34[10];
 } CMD;
-int func_00165F70(int ch, int idx, CMD *c);
+int command_read(int ch, int idx, CMD *c);
 
 /* a sound tool slot (152 bytes) */
 typedef struct {
@@ -557,29 +557,29 @@ typedef struct {
     unsigned char b148;         /* 148 */
     char unk149[3];
 } SNDSLOT;
-extern SNDSLOT D_009BBD50[19];
-extern char D_009BBD40;
-void func_0018D4F0(SNDSLOT *p);
+extern SNDSLOT g_characters[19];
+extern char g_character_slot_next;
+void character_slot_clear(SNDSLOT *p);
 
-void func_0018D430(void)
+void character_slots_clear(void)
 {
     int i;
     int unused;
     SNDSLOT *p;
 
     for (i = 0; i < 128; i++) {
-        D_009BBCC0[i] = 255;
-        D_009BBC40[i] = 255;
+        g_character_slot[i] = 255;
+        g_character_load_slot[i] = 255;
     }
     for (i = 0; i < 19; i++) {
-        p = &D_009BBD50[i];
-        func_0018D4F0(p);
+        p = &g_characters[i];
+        character_slot_clear(p);
     }
-    D_009BBD40 = 0;
+    g_character_slot_next = 0;
     return;
 }
 
-void func_0018D4F0(SNDSLOT *p)
+void character_slot_clear(SNDSLOT *p)
 {
     int i;
 
@@ -623,7 +623,7 @@ void func_0018D4F0(SNDSLOT *p)
     return;
 }
 
-extern int D_009BBC30;
+extern int g_sound_tables;
 extern int D_009BBC34;
 extern int D_009BBC38;
 extern int D_009BBC3C;
@@ -631,16 +631,16 @@ extern int D_009BBC20;
 extern int D_009BBC24;
 extern int D_009BBC28;
 extern int D_009BBC2C;
-extern int D_009BBC10;
-extern int D_009BBC14;
-extern int D_009BBC18;
-extern int D_009BBC1C;
+extern int g_demo_sounds1;
+extern int g_demo_sounds2;
+extern int g_demo_sounds3;
+extern int g_demo_sounds4;
 
-void func_0018D5A0(int k)
+void sound_tables_clear(int k)
 {
     switch (k) {
     case 0:
-        D_009BBC30 = 0;
+        g_sound_tables = 0;
         D_009BBC34 = 0;
         D_009BBC38 = 0;
         D_009BBC3C = 0;
@@ -652,10 +652,10 @@ void func_0018D5A0(int k)
         D_009BBC2C = 0;
         break;
     case 2:
-        D_009BBC10 = 0;
-        D_009BBC14 = 0;
-        D_009BBC18 = 0;
-        D_009BBC1C = 0;
+        g_demo_sounds1 = 0;
+        g_demo_sounds2 = 0;
+        g_demo_sounds3 = 0;
+        g_demo_sounds4 = 0;
         break;
     }
 }

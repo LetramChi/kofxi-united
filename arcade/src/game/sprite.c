@@ -5,7 +5,7 @@
 #include <mathf.h>
 
 /* the four corners' u, v of a w x h piece at x, y of a tw x th texture */
-void f_8C0617DC(TEXTUREH_VTX *vtx, short x, short y, short w, short h, short tw, short th, unsigned long col)
+void quad_uv(TEXTUREH_VTX *vtx, short x, short y, short w, short h, short tw, short th, unsigned long col)
 {
     float u0;
     float v0;
@@ -41,14 +41,14 @@ void f_8C0617DC(TEXTUREH_VTX *vtx, short x, short y, short w, short h, short tw,
 }
 
 
-short f_8C08651C(long obj, long axis);
-void f_8C0D130C(POINT3 *center, POINT3 *in, long *ang, POINT3 *out);
+short layer_offset(long obj, long axis);
+void point_turn(POINT3 *center, POINT3 *in, long *ang, POINT3 *out);
 
 
 /* a w x h sprite at x, y (its centre) and depth z into four vertices: flipped by flags bit 0
  * (x) and 1 (y), moved by mode (1: the camera, 2: an object's offset) and, with rot, turned
  * around its centre by rot / 100 (a Ninja angle) */
-void f_8C0618EE(TEXTUREH_VTX *vtx, short x, short y, float z, short w, short h,
+void quad_place(TEXTUREH_VTX *vtx, short x, short y, float z, short w, short h,
                 unsigned short flags, unsigned short mode, long obj, unsigned short rot)
 {
     short sx[4];
@@ -73,12 +73,12 @@ void f_8C0618EE(TEXTUREH_VTX *vtx, short x, short y, float z, short w, short h,
     case 0:
         break;
     case 1:
-        px += g_8C27CAB8;
-        py += g_8C27CAB4;
+        px += g_view_left;
+        py += g_view_top;
         break;
     case 2:
-        px += f_8C08651C(obj, 0);
-        py += f_8C08651C(obj, 1);
+        px += layer_offset(obj, 0);
+        py += layer_offset(obj, 1);
         break;
     }
     cx = w / 2 + px;
@@ -133,7 +133,7 @@ void f_8C0618EE(TEXTUREH_VTX *vtx, short x, short y, float z, short w, short h,
             ang[0] = 0;
             ang[1] = 0;
             ang[2] = rot / 100.0f;
-            f_8C0D130C(&c, &in, ang, &out);
+            point_turn(&c, &in, ang, &out);
             p->x = out.x;
             p->y = out.y;
             p->z = z;
@@ -160,7 +160,7 @@ void f_8C0618EE(TEXTUREH_VTX *vtx, short x, short y, float z, short w, short h,
 }
 
 /* the same without turning, and with the size drawn (dw x dh) apart from the size centred */
-void f_8C061DAE(TEXTUREH_VTX *vtx, short x, short y, float z, short w, short h, short dw, short dh,
+void quad_place_cut(TEXTUREH_VTX *vtx, short x, short y, float z, short w, short h, short dw, short dh,
                 unsigned short flags, unsigned short mode, long obj)
 {
     short sx[4];
@@ -177,12 +177,12 @@ void f_8C061DAE(TEXTUREH_VTX *vtx, short x, short y, float z, short w, short h, 
     case 0:
         break;
     case 1:
-        px += g_8C27CAB8;
-        py += g_8C27CAB4;
+        px += g_view_left;
+        py += g_view_top;
         break;
     case 2:
-        px += f_8C08651C(obj, 0);
-        py += f_8C08651C(obj, 1);
+        px += layer_offset(obj, 0);
+        py += layer_offset(obj, 1);
         break;
     }
     if (flags & 1) {
@@ -226,7 +226,7 @@ void f_8C061DAE(TEXTUREH_VTX *vtx, short x, short y, float z, short w, short h, 
 }
 
 /* the four vertices' alpha */
-void f_8C061FBA(TEXTUREH_VTX *vtx, unsigned char alpha)
+void quad_alpha(TEXTUREH_VTX *vtx, unsigned char alpha)
 {
     TEXTUREH_VTX *p;
     unsigned long col;
@@ -244,22 +244,22 @@ void f_8C061FBA(TEXTUREH_VTX *vtx, unsigned char alpha)
 }
 
 /* the 12 quads the sprite task can copy its corners into */
-extern QUAD g_8C3599E0[];
+extern QUAD g_life_bar_places[];
 extern QUAD g_8C359A14[];
 extern QUAD g_8C359A48[];
 extern QUAD g_8C359A7C[];
 extern QUAD g_8C359AB0[];
 extern QUAD g_8C359AE4[];
-extern QUAD g_8C359C50[];
+extern QUAD g_gauge_places[];
 extern QUAD g_8C359CB8[];
 extern QUAD g_8C359C84[];
 extern QUAD g_8C359CEC[];
-extern QUAD g_8C359DF0[];
+extern QUAD g_stun_places[];
 extern QUAD g_8C359E28[];
 
 
 /* a sprite task, each frame: the quad of its animation frame at its place plus the camera's */
-void f_8C062010(SPRITE_TASK *w)
+void clip_sprite_draw(SPRITE_TASK *w)
 {
     DRAW *p;
     FRAME *rec;
@@ -274,8 +274,8 @@ void f_8C062010(SPRITE_TASK *w)
     TEXSIZE *tex;
     DIR_CTRL *e;
 
-    e = f_8C060AD8(w->anim.line, w->slot);
-    f = f_8C060B10(w->anim.line, w->slot);
+    e = clip_ctrl(w->anim.line, w->slot);
+    f = clip_entry(w->anim.line, w->slot);
     if (e->hidden) {
         return;
     }
@@ -290,23 +290,23 @@ void f_8C062010(SPRITE_TASK *w)
     tex = f->texlist + k;
     flags = w->anim.flags;
     if (flags & 1) {
-        p->v[2].x = w->sx + g_8C27CAB8;
+        p->v[2].x = w->sx + g_view_left;
         p->v[3].x = p->v[2].x;
         p->v[0].x = p->v[2].x + w->w;
         p->v[1].x = p->v[0].x;
     } else {
-        p->v[0].x = w->sx + g_8C27CAB8;
+        p->v[0].x = w->sx + g_view_left;
         p->v[1].x = p->v[0].x;
         p->v[2].x = p->v[0].x + w->w;
         p->v[3].x = p->v[2].x;
     }
     if (flags & 2) {
-        p->v[1].y = w->sy + g_8C27CAB4;
+        p->v[1].y = w->sy + g_view_top;
         p->v[0].y = p->v[0].y + w->h;
         p->v[2].y = p->v[0].y;
         p->v[3].y = p->v[1].y;
     } else {
-        p->v[0].y = w->sy + g_8C27CAB4;
+        p->v[0].y = w->sy + g_view_top;
         p->v[1].y = p->v[0].y + w->h;
         p->v[2].y = p->v[0].y;
         p->v[3].y = p->v[1].y;
@@ -351,11 +351,11 @@ void f_8C062010(SPRITE_TASK *w)
         switch (w->quad) {
         case 1:
             for (i = 0; i < 4; i++) {
-                g_8C3599E0[0].v[i].x = p->v[i].x;
-                g_8C3599E0[0].v[i].y = p->v[i].y;
-                g_8C3599E0[0].v[i].z = p->v[i].z;
+                g_life_bar_places[0].v[i].x = p->v[i].x;
+                g_life_bar_places[0].v[i].y = p->v[i].y;
+                g_life_bar_places[0].v[i].z = p->v[i].z;
             }
-            g_8C3599E0[0].alpha = w->alpha;
+            g_life_bar_places[0].alpha = w->alpha;
             break;
         case 2:
             for (i = 0; i < 4; i++) {
@@ -399,11 +399,11 @@ void f_8C062010(SPRITE_TASK *w)
             break;
         case 7:
             for (i = 0; i < 4; i++) {
-                g_8C359C50[0].v[i].x = p->v[i].x;
-                g_8C359C50[0].v[i].y = p->v[i].y;
-                g_8C359C50[0].v[i].z = p->v[i].z;
+                g_gauge_places[0].v[i].x = p->v[i].x;
+                g_gauge_places[0].v[i].y = p->v[i].y;
+                g_gauge_places[0].v[i].z = p->v[i].z;
             }
-            g_8C359C50[0].alpha = w->alpha;
+            g_gauge_places[0].alpha = w->alpha;
             break;
         case 8:
             for (i = 0; i < 4; i++) {
@@ -431,11 +431,11 @@ void f_8C062010(SPRITE_TASK *w)
             break;
         case 11:
             for (i = 0; i < 4; i++) {
-                g_8C359DF0[0].v[i].x = p->v[i].x;
-                g_8C359DF0[0].v[i].y = p->v[i].y;
-                g_8C359DF0[0].v[i].z = p->v[i].z;
+                g_stun_places[0].v[i].x = p->v[i].x;
+                g_stun_places[0].v[i].y = p->v[i].y;
+                g_stun_places[0].v[i].z = p->v[i].z;
             }
-            g_8C359DF0[0].alpha = w->alpha;
+            g_stun_places[0].alpha = w->alpha;
             break;
         case 12:
             for (i = 0; i < 4; i++) {
@@ -460,17 +460,17 @@ void f_8C062010(SPRITE_TASK *w)
         break;
     }
     if (draw) {
-        f_8C092CFC(p, 1);
+        texture_user_add(p, 1);
     }
 }
 
-unsigned short f_8C060ABC(long slot);
+unsigned short movie_first_clip(long slot);
 float njRoundUp(float n);
 #define njAbs(n) ((float)fabsf((float)(n)))
 
-/* a stretched sprite task, each frame: like f_8C062010, with its top-left corner pulled in by
+/* a stretched sprite task, each frame: like clip_sprite_draw, with its top-left corner pulled in by
  * corner[0] scaled from tw x th to w x h, and a colour per corner */
-void f_8C062B0C(SPRITE_TASK *w)
+void clip_sprite_draw_stretched(SPRITE_TASK *w)
 {
     DRAW *p;
     FRAME *rec;
@@ -487,10 +487,10 @@ void f_8C062B0C(SPRITE_TASK *w)
     unsigned short base;
     DIR_CTRL *e;
 
-    base = f_8C060ABC(w->slot);
+    base = movie_first_clip(w->slot);
     line = base + w->anim.line;
-    e = f_8C060AD8(w->anim.line, w->slot);
-    f = f_8C060B10(w->anim.line, w->slot);
+    e = clip_ctrl(w->anim.line, w->slot);
+    f = clip_entry(w->anim.line, w->slot);
     if (e->hidden) {
         return;
     }
@@ -505,11 +505,11 @@ void f_8C062B0C(SPRITE_TASK *w)
     tex = f->texlist + k;
     rx = w->w / w->tw;
     ry = w->h / w->th;
-    p->v[0].x = (float)(w->sx + g_8C27CAB8) - njAbs(njRoundUp(w->corner[0].dx * rx));
+    p->v[0].x = (float)(w->sx + g_view_left) - njAbs(njRoundUp(w->corner[0].dx * rx));
     p->v[1].x = p->v[0].x;
     p->v[2].x = p->v[0].x + w->w;
     p->v[3].x = p->v[2].x;
-    p->v[0].y = (float)(w->sy + g_8C27CAB4) - njAbs(njRoundUp(w->corner[0].dy * ry));
+    p->v[0].y = (float)(w->sy + g_view_top) - njAbs(njRoundUp(w->corner[0].dy * ry));
     p->v[1].y = p->v[0].y + w->h;
     p->v[2].y = p->v[0].y;
     p->v[3].y = p->v[1].y;
@@ -543,7 +543,7 @@ void f_8C062B0C(SPRITE_TASK *w)
     p->b138 = 0;
     p->b140 = 0;
     p->kind = 1;
-    f_8C092CFC(p, 1);
+    texture_user_add(p, 1);
 }
 
 /* KOF XI's player state, as far as the director's values read it */
@@ -586,27 +586,27 @@ typedef struct {
     unsigned short value;       /* 10 */
 } RECORD2;
 
-extern PLAYER g_8C27CBA4[];
-extern PLAYER g_8C27CD9C[];
-extern short g_8C27CB78[3];
-extern unsigned char g_8C3689B6[3];
-extern unsigned char g_8C369E14;
+extern PLAYER g_teams[];
+extern PLAYER g_second_team[];
+extern short g_round_timer[3];
+extern unsigned char g_victory_members[3];
+extern unsigned char g_language;
 extern long g_8C36899C;
 extern long g_8C3689A0;
 extern long g_8C3689A4;
 extern long g_8C3689A8;
-extern long g_8C3689AC;
+extern long g_victory_total;
 extern long g_8C3689B0;
-extern RECORD g_8C189140[10];
-extern RECORD2 g_8C1891E0[10];
-extern long g_8C3695F8;
-extern short g_8C18EF28[];
-extern short g_8C18EF2C[];
-long f_8C060A6C(long n, long pos);
+extern RECORD g_score_table[10];
+extern RECORD2 g_wins_table[10];
+extern long g_continue_count;
+extern short g_select_time_full[];
+extern short g_order_time_full[];
+long digit_of(long n, long pos);
 
 /* the frame a director sprite shows for value id (5-287): a digit of a counter, a record's
  * date, a player's team member...; def for anything else */
-short f_8C062E20(short id, short def)
+short clip_value_frame(short id, short def)
 {
     unsigned short res;
     unsigned char c;
@@ -615,52 +615,52 @@ short f_8C062E20(short id, short def)
     res = def;
     switch (id) {
     case 5:
-        res = g_8C27CBA4[0].b9 % 10 + 37;
+        res = g_teams[0].b9 % 10 + 37;
         break;
     case 6:
-        res = g_8C27CBA4[0].b9 / 10 % 10 + 37;
+        res = g_teams[0].b9 / 10 % 10 + 37;
         break;
     case 7:
-        res = g_8C27CD9C[0].b9 % 10 + 37;
+        res = g_second_team[0].b9 % 10 + 37;
         break;
     case 8:
-        res = g_8C27CD9C[0].b9 / 10 % 10 + 37;
+        res = g_second_team[0].b9 / 10 % 10 + 37;
         break;
     case 9:
-        res = g_8C27CB78[0] % 10 + 21;
+        res = g_round_timer[0] % 10 + 21;
         break;
     case 10:
-        res = g_8C27CB78[0] / 10 % 10 + 21;
+        res = g_round_timer[0] / 10 % 10 + 21;
         break;
     case 11:
-        res = g_8C27CBA4[0].team[g_8C27CBA4[0].sel[0]].b1 + 80;
+        res = g_teams[0].team[g_teams[0].sel[0]].b1 + 80;
         PORT_ONLY(res = port_face(res, 80);)
         break;
     case 12:
-        res = g_8C27CBA4[0].team[g_8C27CBA4[0].sel[1]].b1 + 121;
+        res = g_teams[0].team[g_teams[0].sel[1]].b1 + 121;
         PORT_ONLY(res = port_face(res, 121);)
         break;
     case 13:
-        res = g_8C27CBA4[0].team[g_8C27CBA4[0].sel[2]].b1 + 121;
+        res = g_teams[0].team[g_teams[0].sel[2]].b1 + 121;
         PORT_ONLY(res = port_face(res, 121);)
         break;
     case 14:
-        res = g_8C27CD9C[0].team[g_8C27CD9C[0].sel[0]].b1 + 80;
+        res = g_second_team[0].team[g_second_team[0].sel[0]].b1 + 80;
         PORT_ONLY(res = port_face(res, 80);)
         break;
     case 15:
-        res = g_8C27CD9C[0].team[g_8C27CD9C[0].sel[1]].b1 + 121;
+        res = g_second_team[0].team[g_second_team[0].sel[1]].b1 + 121;
         PORT_ONLY(res = port_face(res, 121);)
         break;
     case 16:
-        res = g_8C27CD9C[0].team[g_8C27CD9C[0].sel[2]].b1 + 121;
+        res = g_second_team[0].team[g_second_team[0].sel[2]].b1 + 121;
         PORT_ONLY(res = port_face(res, 121);)
         break;
     case 17:
-        c = g_8C3689B6[2];
+        c = g_victory_members[2];
         PORT_ONLY(if (port_name(2)) { res = port_name(2); break; })
         if (c == 14) {
-            switch (g_8C369E14) {
+            switch (g_language) {
             case 0:
                 res = c + 67;
                 break;
@@ -675,10 +675,10 @@ short f_8C062E20(short id, short def)
         }
         break;
     case 18:
-        c = g_8C3689B6[1];
+        c = g_victory_members[1];
         PORT_ONLY(if (port_name(1)) { res = port_name(1); break; })
         if (c == 14) {
-            switch (g_8C369E14) {
+            switch (g_language) {
             case 0:
                 res = c + 67;
                 break;
@@ -693,10 +693,10 @@ short f_8C062E20(short id, short def)
         }
         break;
     case 19:
-        c = g_8C3689B6[0];
+        c = g_victory_members[0];
         PORT_ONLY(if (port_name(0)) { res = port_name(0); break; })
         if (c == 14) {
-            switch (g_8C369E14) {
+            switch (g_language) {
             case 0:
                 res = c + 67;
                 break;
@@ -711,783 +711,783 @@ short f_8C062E20(short id, short def)
         }
         break;
     case 20:
-        res = f_8C060A6C(g_8C36899C, 0) + 15;
+        res = digit_of(g_8C36899C, 0) + 15;
         break;
     case 21:
-        res = f_8C060A6C(g_8C36899C, 1) + 15;
+        res = digit_of(g_8C36899C, 1) + 15;
         break;
     case 22:
-        res = f_8C060A6C(g_8C36899C, 2) + 15;
+        res = digit_of(g_8C36899C, 2) + 15;
         break;
     case 23:
-        res = f_8C060A6C(g_8C36899C, 3) + 15;
+        res = digit_of(g_8C36899C, 3) + 15;
         break;
     case 24:
-        res = f_8C060A6C(g_8C36899C, 4) + 15;
+        res = digit_of(g_8C36899C, 4) + 15;
         break;
     case 25:
-        res = f_8C060A6C(g_8C36899C, 5) + 15;
+        res = digit_of(g_8C36899C, 5) + 15;
         break;
     case 26:
-        res = f_8C060A6C(g_8C3689A0, 0) + 15;
+        res = digit_of(g_8C3689A0, 0) + 15;
         break;
     case 27:
-        res = f_8C060A6C(g_8C3689A0, 1) + 15;
+        res = digit_of(g_8C3689A0, 1) + 15;
         break;
     case 28:
-        res = f_8C060A6C(g_8C3689A0, 2) + 15;
+        res = digit_of(g_8C3689A0, 2) + 15;
         break;
     case 29:
-        res = f_8C060A6C(g_8C3689A0, 3) + 15;
+        res = digit_of(g_8C3689A0, 3) + 15;
         break;
     case 30:
-        res = f_8C060A6C(g_8C3689A0, 4) + 15;
+        res = digit_of(g_8C3689A0, 4) + 15;
         break;
     case 31:
-        res = f_8C060A6C(g_8C3689A0, 5) + 15;
+        res = digit_of(g_8C3689A0, 5) + 15;
         break;
     case 32:
-        res = f_8C060A6C(g_8C3689A4, 0) + 15;
+        res = digit_of(g_8C3689A4, 0) + 15;
         break;
     case 33:
-        res = f_8C060A6C(g_8C3689A4, 1) + 15;
+        res = digit_of(g_8C3689A4, 1) + 15;
         break;
     case 34:
-        res = f_8C060A6C(g_8C3689A4, 2) + 15;
+        res = digit_of(g_8C3689A4, 2) + 15;
         break;
     case 35:
-        res = f_8C060A6C(g_8C3689A4, 3) + 15;
+        res = digit_of(g_8C3689A4, 3) + 15;
         break;
     case 36:
-        res = f_8C060A6C(g_8C3689A4, 4) + 15;
+        res = digit_of(g_8C3689A4, 4) + 15;
         break;
     case 37:
-        res = f_8C060A6C(g_8C3689A4, 5) + 15;
+        res = digit_of(g_8C3689A4, 5) + 15;
         break;
     case 38:
-        res = f_8C060A6C(g_8C3689A8, 0) + 15;
+        res = digit_of(g_8C3689A8, 0) + 15;
         break;
     case 39:
-        res = f_8C060A6C(g_8C3689A8, 1) + 15;
+        res = digit_of(g_8C3689A8, 1) + 15;
         break;
     case 40:
-        res = f_8C060A6C(g_8C3689A8, 2) + 15;
+        res = digit_of(g_8C3689A8, 2) + 15;
         break;
     case 41:
-        res = f_8C060A6C(g_8C3689A8, 3) + 15;
+        res = digit_of(g_8C3689A8, 3) + 15;
         break;
     case 42:
-        res = f_8C060A6C(g_8C3689A8, 4) + 15;
+        res = digit_of(g_8C3689A8, 4) + 15;
         break;
     case 43:
-        res = f_8C060A6C(g_8C3689A8, 5) + 15;
+        res = digit_of(g_8C3689A8, 5) + 15;
         break;
     case 44:
-        res = f_8C060A6C(g_8C3689AC, 0) + 15;
+        res = digit_of(g_victory_total, 0) + 15;
         break;
     case 45:
-        res = f_8C060A6C(g_8C3689AC, 1) + 15;
+        res = digit_of(g_victory_total, 1) + 15;
         break;
     case 46:
-        res = f_8C060A6C(g_8C3689AC, 2) + 15;
+        res = digit_of(g_victory_total, 2) + 15;
         break;
     case 47:
-        res = f_8C060A6C(g_8C3689AC, 3) + 15;
+        res = digit_of(g_victory_total, 3) + 15;
         break;
     case 48:
-        res = f_8C060A6C(g_8C3689AC, 4) + 15;
+        res = digit_of(g_victory_total, 4) + 15;
         break;
     case 49:
-        res = f_8C060A6C(g_8C3689AC, 5) + 15;
+        res = digit_of(g_victory_total, 5) + 15;
         break;
     case 50:
-        res = f_8C060A6C(g_8C3689AC, 6) + 15;
+        res = digit_of(g_victory_total, 6) + 15;
         break;
     case 51:
-        res = f_8C060A6C(g_8C3689AC, 7) + 15;
+        res = digit_of(g_victory_total, 7) + 15;
         break;
     case 52:
-        res = f_8C060A6C(g_8C3689B0, 0) + 25;
+        res = digit_of(g_8C3689B0, 0) + 25;
         break;
     case 53:
-        res = f_8C060A6C(g_8C3689B0, 1) + 25;
+        res = digit_of(g_8C3689B0, 1) + 25;
         break;
     case 54:
-        res = g_8C189140[0].year + 1;
+        res = g_score_table[0].year + 1;
         break;
     case 55:
-        res = g_8C189140[0].month + 1;
+        res = g_score_table[0].month + 1;
         break;
     case 56:
-        res = g_8C189140[0].day + 1;
+        res = g_score_table[0].day + 1;
         break;
     case 57:
-        res = g_8C189140[1].year + 1;
+        res = g_score_table[1].year + 1;
         break;
     case 58:
-        res = g_8C189140[1].month + 1;
+        res = g_score_table[1].month + 1;
         break;
     case 59:
-        res = g_8C189140[1].day + 1;
+        res = g_score_table[1].day + 1;
         break;
     case 60:
-        res = g_8C189140[2].year + 1;
+        res = g_score_table[2].year + 1;
         break;
     case 61:
-        res = g_8C189140[2].month + 1;
+        res = g_score_table[2].month + 1;
         break;
     case 62:
-        res = g_8C189140[2].day + 1;
+        res = g_score_table[2].day + 1;
         break;
     case 63:
-        res = g_8C189140[3].year + 1;
+        res = g_score_table[3].year + 1;
         break;
     case 64:
-        res = g_8C189140[3].month + 1;
+        res = g_score_table[3].month + 1;
         break;
     case 65:
-        res = g_8C189140[3].day + 1;
+        res = g_score_table[3].day + 1;
         break;
     case 66:
-        res = g_8C189140[4].year + 1;
+        res = g_score_table[4].year + 1;
         break;
     case 67:
-        res = g_8C189140[4].month + 1;
+        res = g_score_table[4].month + 1;
         break;
     case 68:
-        res = g_8C189140[4].day + 1;
+        res = g_score_table[4].day + 1;
         break;
     case 69:
-        res = g_8C189140[5].year + 1;
+        res = g_score_table[5].year + 1;
         break;
     case 70:
-        res = g_8C189140[5].month + 1;
+        res = g_score_table[5].month + 1;
         break;
     case 71:
-        res = g_8C189140[5].day + 1;
+        res = g_score_table[5].day + 1;
         break;
     case 72:
-        res = g_8C189140[6].year + 1;
+        res = g_score_table[6].year + 1;
         break;
     case 73:
-        res = g_8C189140[6].month + 1;
+        res = g_score_table[6].month + 1;
         break;
     case 74:
-        res = g_8C189140[6].day + 1;
+        res = g_score_table[6].day + 1;
         break;
     case 75:
-        res = g_8C189140[7].year + 1;
+        res = g_score_table[7].year + 1;
         break;
     case 76:
-        res = g_8C189140[7].month + 1;
+        res = g_score_table[7].month + 1;
         break;
     case 77:
-        res = g_8C189140[7].day + 1;
+        res = g_score_table[7].day + 1;
         break;
     case 78:
-        res = g_8C189140[8].year + 1;
+        res = g_score_table[8].year + 1;
         break;
     case 79:
-        res = g_8C189140[8].month + 1;
+        res = g_score_table[8].month + 1;
         break;
     case 80:
-        res = g_8C189140[8].day + 1;
+        res = g_score_table[8].day + 1;
         break;
     case 81:
-        res = g_8C189140[9].year + 1;
+        res = g_score_table[9].year + 1;
         break;
     case 82:
-        res = g_8C189140[9].month + 1;
+        res = g_score_table[9].month + 1;
         break;
     case 83:
-        res = g_8C189140[9].day + 1;
+        res = g_score_table[9].day + 1;
         break;
     case 84:
-        res = g_8C189140[0].hour + 41;
+        res = g_score_table[0].hour + 41;
         break;
     case 85:
-        res = g_8C189140[0].min + 41;
+        res = g_score_table[0].min + 41;
         break;
     case 86:
-        res = g_8C189140[0].sec + 41;
+        res = g_score_table[0].sec + 41;
         break;
     case 87:
-        res = g_8C189140[1].hour + 41;
+        res = g_score_table[1].hour + 41;
         break;
     case 88:
-        res = g_8C189140[1].min + 41;
+        res = g_score_table[1].min + 41;
         break;
     case 89:
-        res = g_8C189140[1].sec + 41;
+        res = g_score_table[1].sec + 41;
         break;
     case 90:
-        res = g_8C189140[2].hour + 41;
+        res = g_score_table[2].hour + 41;
         break;
     case 91:
-        res = g_8C189140[2].min + 41;
+        res = g_score_table[2].min + 41;
         break;
     case 92:
-        res = g_8C189140[2].sec + 41;
+        res = g_score_table[2].sec + 41;
         break;
     case 93:
-        res = g_8C189140[3].hour + 41;
+        res = g_score_table[3].hour + 41;
         break;
     case 94:
-        res = g_8C189140[3].min + 41;
+        res = g_score_table[3].min + 41;
         break;
     case 95:
-        res = g_8C189140[3].sec + 41;
+        res = g_score_table[3].sec + 41;
         break;
     case 96:
-        res = g_8C189140[4].hour + 41;
+        res = g_score_table[4].hour + 41;
         break;
     case 97:
-        res = g_8C189140[4].min + 41;
+        res = g_score_table[4].min + 41;
         break;
     case 98:
-        res = g_8C189140[4].sec + 41;
+        res = g_score_table[4].sec + 41;
         break;
     case 99:
-        res = g_8C189140[5].hour + 41;
+        res = g_score_table[5].hour + 41;
         break;
     case 100:
-        res = g_8C189140[5].min + 41;
+        res = g_score_table[5].min + 41;
         break;
     case 101:
-        res = g_8C189140[5].sec + 41;
+        res = g_score_table[5].sec + 41;
         break;
     case 102:
-        res = g_8C189140[6].hour + 41;
+        res = g_score_table[6].hour + 41;
         break;
     case 103:
-        res = g_8C189140[6].min + 41;
+        res = g_score_table[6].min + 41;
         break;
     case 104:
-        res = g_8C189140[6].sec + 41;
+        res = g_score_table[6].sec + 41;
         break;
     case 105:
-        res = g_8C189140[7].hour + 41;
+        res = g_score_table[7].hour + 41;
         break;
     case 106:
-        res = g_8C189140[7].min + 41;
+        res = g_score_table[7].min + 41;
         break;
     case 107:
-        res = g_8C189140[7].sec + 41;
+        res = g_score_table[7].sec + 41;
         break;
     case 108:
-        res = g_8C189140[8].hour + 41;
+        res = g_score_table[8].hour + 41;
         break;
     case 109:
-        res = g_8C189140[8].min + 41;
+        res = g_score_table[8].min + 41;
         break;
     case 110:
-        res = g_8C189140[8].sec + 41;
+        res = g_score_table[8].sec + 41;
         break;
     case 111:
-        res = g_8C189140[9].hour + 41;
+        res = g_score_table[9].hour + 41;
         break;
     case 112:
-        res = g_8C189140[9].min + 41;
+        res = g_score_table[9].min + 41;
         break;
     case 113:
-        res = g_8C189140[9].sec + 41;
+        res = g_score_table[9].sec + 41;
         break;
     case 114:
-        res = f_8C060A6C(g_8C189140[0].score, 0) + 89;
+        res = digit_of(g_score_table[0].score, 0) + 89;
         break;
     case 115:
-        res = f_8C060A6C(g_8C189140[0].score, 1) + 89;
+        res = digit_of(g_score_table[0].score, 1) + 89;
         break;
     case 116:
-        res = f_8C060A6C(g_8C189140[0].score, 2) + 89;
+        res = digit_of(g_score_table[0].score, 2) + 89;
         break;
     case 117:
-        res = f_8C060A6C(g_8C189140[0].score, 3) + 89;
+        res = digit_of(g_score_table[0].score, 3) + 89;
         break;
     case 118:
-        res = f_8C060A6C(g_8C189140[0].score, 4) + 89;
+        res = digit_of(g_score_table[0].score, 4) + 89;
         break;
     case 119:
-        res = f_8C060A6C(g_8C189140[0].score, 5) + 89;
+        res = digit_of(g_score_table[0].score, 5) + 89;
         break;
     case 120:
-        res = f_8C060A6C(g_8C189140[0].score, 6) + 89;
+        res = digit_of(g_score_table[0].score, 6) + 89;
         break;
     case 121:
-        res = f_8C060A6C(g_8C189140[0].score, 7) + 89;
+        res = digit_of(g_score_table[0].score, 7) + 89;
         break;
     case 122:
-        res = f_8C060A6C(g_8C189140[1].score, 0) + 89;
+        res = digit_of(g_score_table[1].score, 0) + 89;
         break;
     case 123:
-        res = f_8C060A6C(g_8C189140[1].score, 1) + 89;
+        res = digit_of(g_score_table[1].score, 1) + 89;
         break;
     case 124:
-        res = f_8C060A6C(g_8C189140[1].score, 2) + 89;
+        res = digit_of(g_score_table[1].score, 2) + 89;
         break;
     case 125:
-        res = f_8C060A6C(g_8C189140[1].score, 3) + 89;
+        res = digit_of(g_score_table[1].score, 3) + 89;
         break;
     case 126:
-        res = f_8C060A6C(g_8C189140[1].score, 4) + 89;
+        res = digit_of(g_score_table[1].score, 4) + 89;
         break;
     case 127:
-        res = f_8C060A6C(g_8C189140[1].score, 5) + 89;
+        res = digit_of(g_score_table[1].score, 5) + 89;
         break;
     case 128:
-        res = f_8C060A6C(g_8C189140[1].score, 6) + 89;
+        res = digit_of(g_score_table[1].score, 6) + 89;
         break;
     case 129:
-        res = f_8C060A6C(g_8C189140[1].score, 7) + 89;
+        res = digit_of(g_score_table[1].score, 7) + 89;
         break;
     case 130:
-        res = f_8C060A6C(g_8C189140[2].score, 0) + 89;
+        res = digit_of(g_score_table[2].score, 0) + 89;
         break;
     case 131:
-        res = f_8C060A6C(g_8C189140[2].score, 1) + 89;
+        res = digit_of(g_score_table[2].score, 1) + 89;
         break;
     case 132:
-        res = f_8C060A6C(g_8C189140[2].score, 2) + 89;
+        res = digit_of(g_score_table[2].score, 2) + 89;
         break;
     case 133:
-        res = f_8C060A6C(g_8C189140[2].score, 3) + 89;
+        res = digit_of(g_score_table[2].score, 3) + 89;
         break;
     case 134:
-        res = f_8C060A6C(g_8C189140[2].score, 4) + 89;
+        res = digit_of(g_score_table[2].score, 4) + 89;
         break;
     case 135:
-        res = f_8C060A6C(g_8C189140[2].score, 5) + 89;
+        res = digit_of(g_score_table[2].score, 5) + 89;
         break;
     case 136:
-        res = f_8C060A6C(g_8C189140[2].score, 6) + 89;
+        res = digit_of(g_score_table[2].score, 6) + 89;
         break;
     case 137:
-        res = f_8C060A6C(g_8C189140[2].score, 7) + 89;
+        res = digit_of(g_score_table[2].score, 7) + 89;
         break;
     case 138:
-        res = f_8C060A6C(g_8C189140[3].score, 0) + 89;
+        res = digit_of(g_score_table[3].score, 0) + 89;
         break;
     case 139:
-        res = f_8C060A6C(g_8C189140[3].score, 1) + 89;
+        res = digit_of(g_score_table[3].score, 1) + 89;
         break;
     case 140:
-        res = f_8C060A6C(g_8C189140[3].score, 2) + 89;
+        res = digit_of(g_score_table[3].score, 2) + 89;
         break;
     case 141:
-        res = f_8C060A6C(g_8C189140[3].score, 3) + 89;
+        res = digit_of(g_score_table[3].score, 3) + 89;
         break;
     case 142:
-        res = f_8C060A6C(g_8C189140[3].score, 4) + 89;
+        res = digit_of(g_score_table[3].score, 4) + 89;
         break;
     case 143:
-        res = f_8C060A6C(g_8C189140[3].score, 5) + 89;
+        res = digit_of(g_score_table[3].score, 5) + 89;
         break;
     case 144:
-        res = f_8C060A6C(g_8C189140[3].score, 6) + 89;
+        res = digit_of(g_score_table[3].score, 6) + 89;
         break;
     case 145:
-        res = f_8C060A6C(g_8C189140[3].score, 7) + 89;
+        res = digit_of(g_score_table[3].score, 7) + 89;
         break;
     case 146:
-        res = f_8C060A6C(g_8C189140[4].score, 0) + 89;
+        res = digit_of(g_score_table[4].score, 0) + 89;
         break;
     case 147:
-        res = f_8C060A6C(g_8C189140[4].score, 1) + 89;
+        res = digit_of(g_score_table[4].score, 1) + 89;
         break;
     case 148:
-        res = f_8C060A6C(g_8C189140[4].score, 2) + 89;
+        res = digit_of(g_score_table[4].score, 2) + 89;
         break;
     case 149:
-        res = f_8C060A6C(g_8C189140[4].score, 3) + 89;
+        res = digit_of(g_score_table[4].score, 3) + 89;
         break;
     case 150:
-        res = f_8C060A6C(g_8C189140[4].score, 4) + 89;
+        res = digit_of(g_score_table[4].score, 4) + 89;
         break;
     case 151:
-        res = f_8C060A6C(g_8C189140[4].score, 5) + 89;
+        res = digit_of(g_score_table[4].score, 5) + 89;
         break;
     case 152:
-        res = f_8C060A6C(g_8C189140[4].score, 6) + 89;
+        res = digit_of(g_score_table[4].score, 6) + 89;
         break;
     case 153:
-        res = f_8C060A6C(g_8C189140[4].score, 7) + 89;
+        res = digit_of(g_score_table[4].score, 7) + 89;
         break;
     case 154:
-        res = f_8C060A6C(g_8C189140[5].score, 0) + 89;
+        res = digit_of(g_score_table[5].score, 0) + 89;
         break;
     case 155:
-        res = f_8C060A6C(g_8C189140[5].score, 1) + 89;
+        res = digit_of(g_score_table[5].score, 1) + 89;
         break;
     case 156:
-        res = f_8C060A6C(g_8C189140[5].score, 2) + 89;
+        res = digit_of(g_score_table[5].score, 2) + 89;
         break;
     case 157:
-        res = f_8C060A6C(g_8C189140[5].score, 3) + 89;
+        res = digit_of(g_score_table[5].score, 3) + 89;
         break;
     case 158:
-        res = f_8C060A6C(g_8C189140[5].score, 4) + 89;
+        res = digit_of(g_score_table[5].score, 4) + 89;
         break;
     case 159:
-        res = f_8C060A6C(g_8C189140[5].score, 5) + 89;
+        res = digit_of(g_score_table[5].score, 5) + 89;
         break;
     case 160:
-        res = f_8C060A6C(g_8C189140[5].score, 6) + 89;
+        res = digit_of(g_score_table[5].score, 6) + 89;
         break;
     case 161:
-        res = f_8C060A6C(g_8C189140[5].score, 7) + 89;
+        res = digit_of(g_score_table[5].score, 7) + 89;
         break;
     case 162:
-        res = f_8C060A6C(g_8C189140[6].score, 0) + 89;
+        res = digit_of(g_score_table[6].score, 0) + 89;
         break;
     case 163:
-        res = f_8C060A6C(g_8C189140[6].score, 1) + 89;
+        res = digit_of(g_score_table[6].score, 1) + 89;
         break;
     case 164:
-        res = f_8C060A6C(g_8C189140[6].score, 2) + 89;
+        res = digit_of(g_score_table[6].score, 2) + 89;
         break;
     case 165:
-        res = f_8C060A6C(g_8C189140[6].score, 3) + 89;
+        res = digit_of(g_score_table[6].score, 3) + 89;
         break;
     case 166:
-        res = f_8C060A6C(g_8C189140[6].score, 4) + 89;
+        res = digit_of(g_score_table[6].score, 4) + 89;
         break;
     case 167:
-        res = f_8C060A6C(g_8C189140[6].score, 5) + 89;
+        res = digit_of(g_score_table[6].score, 5) + 89;
         break;
     case 168:
-        res = f_8C060A6C(g_8C189140[6].score, 6) + 89;
+        res = digit_of(g_score_table[6].score, 6) + 89;
         break;
     case 169:
-        res = f_8C060A6C(g_8C189140[6].score, 7) + 89;
+        res = digit_of(g_score_table[6].score, 7) + 89;
         break;
     case 170:
-        res = f_8C060A6C(g_8C189140[7].score, 0) + 89;
+        res = digit_of(g_score_table[7].score, 0) + 89;
         break;
     case 171:
-        res = f_8C060A6C(g_8C189140[7].score, 1) + 89;
+        res = digit_of(g_score_table[7].score, 1) + 89;
         break;
     case 172:
-        res = f_8C060A6C(g_8C189140[7].score, 2) + 89;
+        res = digit_of(g_score_table[7].score, 2) + 89;
         break;
     case 173:
-        res = f_8C060A6C(g_8C189140[7].score, 3) + 89;
+        res = digit_of(g_score_table[7].score, 3) + 89;
         break;
     case 174:
-        res = f_8C060A6C(g_8C189140[7].score, 4) + 89;
+        res = digit_of(g_score_table[7].score, 4) + 89;
         break;
     case 175:
-        res = f_8C060A6C(g_8C189140[7].score, 5) + 89;
+        res = digit_of(g_score_table[7].score, 5) + 89;
         break;
     case 176:
-        res = f_8C060A6C(g_8C189140[7].score, 6) + 89;
+        res = digit_of(g_score_table[7].score, 6) + 89;
         break;
     case 177:
-        res = f_8C060A6C(g_8C189140[7].score, 7) + 89;
+        res = digit_of(g_score_table[7].score, 7) + 89;
         break;
     case 178:
-        res = f_8C060A6C(g_8C189140[8].score, 0) + 89;
+        res = digit_of(g_score_table[8].score, 0) + 89;
         break;
     case 179:
-        res = f_8C060A6C(g_8C189140[8].score, 1) + 89;
+        res = digit_of(g_score_table[8].score, 1) + 89;
         break;
     case 180:
-        res = f_8C060A6C(g_8C189140[8].score, 2) + 89;
+        res = digit_of(g_score_table[8].score, 2) + 89;
         break;
     case 181:
-        res = f_8C060A6C(g_8C189140[8].score, 3) + 89;
+        res = digit_of(g_score_table[8].score, 3) + 89;
         break;
     case 182:
-        res = f_8C060A6C(g_8C189140[8].score, 4) + 89;
+        res = digit_of(g_score_table[8].score, 4) + 89;
         break;
     case 183:
-        res = f_8C060A6C(g_8C189140[8].score, 5) + 89;
+        res = digit_of(g_score_table[8].score, 5) + 89;
         break;
     case 184:
-        res = f_8C060A6C(g_8C189140[8].score, 6) + 89;
+        res = digit_of(g_score_table[8].score, 6) + 89;
         break;
     case 185:
-        res = f_8C060A6C(g_8C189140[8].score, 7) + 89;
+        res = digit_of(g_score_table[8].score, 7) + 89;
         break;
     case 186:
-        res = f_8C060A6C(g_8C189140[9].score, 0) + 89;
+        res = digit_of(g_score_table[9].score, 0) + 89;
         break;
     case 187:
-        res = f_8C060A6C(g_8C189140[9].score, 1) + 89;
+        res = digit_of(g_score_table[9].score, 1) + 89;
         break;
     case 188:
-        res = f_8C060A6C(g_8C189140[9].score, 2) + 89;
+        res = digit_of(g_score_table[9].score, 2) + 89;
         break;
     case 189:
-        res = f_8C060A6C(g_8C189140[9].score, 3) + 89;
+        res = digit_of(g_score_table[9].score, 3) + 89;
         break;
     case 190:
-        res = f_8C060A6C(g_8C189140[9].score, 4) + 89;
+        res = digit_of(g_score_table[9].score, 4) + 89;
         break;
     case 191:
-        res = f_8C060A6C(g_8C189140[9].score, 5) + 89;
+        res = digit_of(g_score_table[9].score, 5) + 89;
         break;
     case 192:
-        res = f_8C060A6C(g_8C189140[9].score, 6) + 89;
+        res = digit_of(g_score_table[9].score, 6) + 89;
         break;
     case 193:
-        res = f_8C060A6C(g_8C189140[9].score, 7) + 89;
+        res = digit_of(g_score_table[9].score, 7) + 89;
         break;
     case 194:
-        res = g_8C1891E0[0].year + 1;
+        res = g_wins_table[0].year + 1;
         break;
     case 195:
-        res = g_8C1891E0[0].month + 1;
+        res = g_wins_table[0].month + 1;
         break;
     case 196:
-        res = g_8C1891E0[0].day + 1;
+        res = g_wins_table[0].day + 1;
         break;
     case 197:
-        res = g_8C1891E0[1].year + 1;
+        res = g_wins_table[1].year + 1;
         break;
     case 198:
-        res = g_8C1891E0[1].month + 1;
+        res = g_wins_table[1].month + 1;
         break;
     case 199:
-        res = g_8C1891E0[1].day + 1;
+        res = g_wins_table[1].day + 1;
         break;
     case 200:
-        res = g_8C1891E0[2].year + 1;
+        res = g_wins_table[2].year + 1;
         break;
     case 201:
-        res = g_8C1891E0[2].month + 1;
+        res = g_wins_table[2].month + 1;
         break;
     case 202:
-        res = g_8C1891E0[2].day + 1;
+        res = g_wins_table[2].day + 1;
         break;
     case 203:
-        res = g_8C1891E0[3].year + 1;
+        res = g_wins_table[3].year + 1;
         break;
     case 204:
-        res = g_8C1891E0[3].month + 1;
+        res = g_wins_table[3].month + 1;
         break;
     case 205:
-        res = g_8C1891E0[3].day + 1;
+        res = g_wins_table[3].day + 1;
         break;
     case 206:
-        res = g_8C1891E0[4].year + 1;
+        res = g_wins_table[4].year + 1;
         break;
     case 207:
-        res = g_8C1891E0[4].month + 1;
+        res = g_wins_table[4].month + 1;
         break;
     case 208:
-        res = g_8C1891E0[4].day + 1;
+        res = g_wins_table[4].day + 1;
         break;
     case 209:
-        res = g_8C1891E0[5].year + 1;
+        res = g_wins_table[5].year + 1;
         break;
     case 210:
-        res = g_8C1891E0[5].month + 1;
+        res = g_wins_table[5].month + 1;
         break;
     case 211:
-        res = g_8C1891E0[5].day + 1;
+        res = g_wins_table[5].day + 1;
         break;
     case 212:
-        res = g_8C1891E0[6].year + 1;
+        res = g_wins_table[6].year + 1;
         break;
     case 213:
-        res = g_8C1891E0[6].month + 1;
+        res = g_wins_table[6].month + 1;
         break;
     case 214:
-        res = g_8C1891E0[6].day + 1;
+        res = g_wins_table[6].day + 1;
         break;
     case 215:
-        res = g_8C1891E0[7].year + 1;
+        res = g_wins_table[7].year + 1;
         break;
     case 216:
-        res = g_8C1891E0[7].month + 1;
+        res = g_wins_table[7].month + 1;
         break;
     case 217:
-        res = g_8C1891E0[7].day + 1;
+        res = g_wins_table[7].day + 1;
         break;
     case 218:
-        res = g_8C1891E0[8].year + 1;
+        res = g_wins_table[8].year + 1;
         break;
     case 219:
-        res = g_8C1891E0[8].month + 1;
+        res = g_wins_table[8].month + 1;
         break;
     case 220:
-        res = g_8C1891E0[8].day + 1;
+        res = g_wins_table[8].day + 1;
         break;
     case 221:
-        res = g_8C1891E0[9].year + 1;
+        res = g_wins_table[9].year + 1;
         break;
     case 222:
-        res = g_8C1891E0[9].month + 1;
+        res = g_wins_table[9].month + 1;
         break;
     case 223:
-        res = g_8C1891E0[9].day + 1;
+        res = g_wins_table[9].day + 1;
         break;
     case 224:
-        res = g_8C1891E0[0].hour + 41;
+        res = g_wins_table[0].hour + 41;
         break;
     case 225:
-        res = g_8C1891E0[0].min + 41;
+        res = g_wins_table[0].min + 41;
         break;
     case 226:
-        res = g_8C1891E0[0].sec + 41;
+        res = g_wins_table[0].sec + 41;
         break;
     case 227:
-        res = g_8C1891E0[1].hour + 41;
+        res = g_wins_table[1].hour + 41;
         break;
     case 228:
-        res = g_8C1891E0[1].min + 41;
+        res = g_wins_table[1].min + 41;
         break;
     case 229:
-        res = g_8C1891E0[1].sec + 41;
+        res = g_wins_table[1].sec + 41;
         break;
     case 230:
-        res = g_8C1891E0[2].hour + 41;
+        res = g_wins_table[2].hour + 41;
         break;
     case 231:
-        res = g_8C1891E0[2].min + 41;
+        res = g_wins_table[2].min + 41;
         break;
     case 232:
-        res = g_8C1891E0[2].sec + 41;
+        res = g_wins_table[2].sec + 41;
         break;
     case 233:
-        res = g_8C1891E0[3].hour + 41;
+        res = g_wins_table[3].hour + 41;
         break;
     case 234:
-        res = g_8C1891E0[3].min + 41;
+        res = g_wins_table[3].min + 41;
         break;
     case 235:
-        res = g_8C1891E0[3].sec + 41;
+        res = g_wins_table[3].sec + 41;
         break;
     case 236:
-        res = g_8C1891E0[4].hour + 41;
+        res = g_wins_table[4].hour + 41;
         break;
     case 237:
-        res = g_8C1891E0[4].min + 41;
+        res = g_wins_table[4].min + 41;
         break;
     case 238:
-        res = g_8C1891E0[4].sec + 41;
+        res = g_wins_table[4].sec + 41;
         break;
     case 239:
-        res = g_8C1891E0[5].hour + 41;
+        res = g_wins_table[5].hour + 41;
         break;
     case 240:
-        res = g_8C1891E0[5].min + 41;
+        res = g_wins_table[5].min + 41;
         break;
     case 241:
-        res = g_8C1891E0[5].sec + 41;
+        res = g_wins_table[5].sec + 41;
         break;
     case 242:
-        res = g_8C1891E0[6].hour + 41;
+        res = g_wins_table[6].hour + 41;
         break;
     case 243:
-        res = g_8C1891E0[6].min + 41;
+        res = g_wins_table[6].min + 41;
         break;
     case 244:
-        res = g_8C1891E0[6].sec + 41;
+        res = g_wins_table[6].sec + 41;
         break;
     case 245:
-        res = g_8C1891E0[7].hour + 41;
+        res = g_wins_table[7].hour + 41;
         break;
     case 246:
-        res = g_8C1891E0[7].min + 41;
+        res = g_wins_table[7].min + 41;
         break;
     case 247:
-        res = g_8C1891E0[7].sec + 41;
+        res = g_wins_table[7].sec + 41;
         break;
     case 248:
-        res = g_8C1891E0[8].hour + 41;
+        res = g_wins_table[8].hour + 41;
         break;
     case 249:
-        res = g_8C1891E0[8].min + 41;
+        res = g_wins_table[8].min + 41;
         break;
     case 250:
-        res = g_8C1891E0[8].sec + 41;
+        res = g_wins_table[8].sec + 41;
         break;
     case 251:
-        res = g_8C1891E0[9].hour + 41;
+        res = g_wins_table[9].hour + 41;
         break;
     case 252:
-        res = g_8C1891E0[9].min + 41;
+        res = g_wins_table[9].min + 41;
         break;
     case 253:
-        res = g_8C1891E0[9].sec + 41;
+        res = g_wins_table[9].sec + 41;
         break;
     case 254:
-        res = f_8C060A6C(g_8C1891E0[0].value, 0) + 89;
+        res = digit_of(g_wins_table[0].value, 0) + 89;
         break;
     case 255:
-        res = f_8C060A6C(g_8C1891E0[0].value, 1) + 89;
+        res = digit_of(g_wins_table[0].value, 1) + 89;
         break;
     case 256:
-        res = f_8C060A6C(g_8C1891E0[1].value, 0) + 89;
+        res = digit_of(g_wins_table[1].value, 0) + 89;
         break;
     case 257:
-        res = f_8C060A6C(g_8C1891E0[1].value, 1) + 89;
+        res = digit_of(g_wins_table[1].value, 1) + 89;
         break;
     case 258:
-        res = f_8C060A6C(g_8C1891E0[2].value, 0) + 89;
+        res = digit_of(g_wins_table[2].value, 0) + 89;
         break;
     case 259:
-        res = f_8C060A6C(g_8C1891E0[2].value, 1) + 89;
+        res = digit_of(g_wins_table[2].value, 1) + 89;
         break;
     case 260:
-        res = f_8C060A6C(g_8C1891E0[3].value, 0) + 89;
+        res = digit_of(g_wins_table[3].value, 0) + 89;
         break;
     case 261:
-        res = f_8C060A6C(g_8C1891E0[3].value, 1) + 89;
+        res = digit_of(g_wins_table[3].value, 1) + 89;
         break;
     case 262:
-        res = f_8C060A6C(g_8C1891E0[4].value, 0) + 89;
+        res = digit_of(g_wins_table[4].value, 0) + 89;
         break;
     case 263:
-        res = f_8C060A6C(g_8C1891E0[4].value, 1) + 89;
+        res = digit_of(g_wins_table[4].value, 1) + 89;
         break;
     case 264:
-        res = f_8C060A6C(g_8C1891E0[5].value, 0) + 89;
+        res = digit_of(g_wins_table[5].value, 0) + 89;
         break;
     case 265:
-        res = f_8C060A6C(g_8C1891E0[5].value, 1) + 89;
+        res = digit_of(g_wins_table[5].value, 1) + 89;
         break;
     case 266:
-        res = f_8C060A6C(g_8C1891E0[6].value, 0) + 89;
+        res = digit_of(g_wins_table[6].value, 0) + 89;
         break;
     case 267:
-        res = f_8C060A6C(g_8C1891E0[6].value, 1) + 89;
+        res = digit_of(g_wins_table[6].value, 1) + 89;
         break;
     case 268:
-        res = f_8C060A6C(g_8C1891E0[7].value, 0) + 89;
+        res = digit_of(g_wins_table[7].value, 0) + 89;
         break;
     case 269:
-        res = f_8C060A6C(g_8C1891E0[7].value, 1) + 89;
+        res = digit_of(g_wins_table[7].value, 1) + 89;
         break;
     case 270:
-        res = f_8C060A6C(g_8C1891E0[8].value, 0) + 89;
+        res = digit_of(g_wins_table[8].value, 0) + 89;
         break;
     case 271:
-        res = f_8C060A6C(g_8C1891E0[8].value, 1) + 89;
+        res = digit_of(g_wins_table[8].value, 1) + 89;
         break;
     case 272:
-        res = f_8C060A6C(g_8C1891E0[9].value, 0) + 89;
+        res = digit_of(g_wins_table[9].value, 0) + 89;
         break;
     case 273:
-        res = f_8C060A6C(g_8C1891E0[9].value, 1) + 89;
+        res = digit_of(g_wins_table[9].value, 1) + 89;
         break;
     case 274:
-        res = f_8C060A6C(g_8C3695F8, 0) + 4;
+        res = digit_of(g_continue_count, 0) + 4;
         break;
     case 275:
-        res = f_8C060A6C(g_8C3695F8, 1) + 4;
+        res = digit_of(g_continue_count, 1) + 4;
         break;
     case 276:
-        t = g_8C27CBA4[0].l56 / 112;
+        t = g_teams[0].l56 / 112;
         res = t + 31;
         break;
     case 277:
-        t = g_8C27CD9C[0].l56 / 112;
+        t = g_second_team[0].l56 / 112;
         res = t + 31;
         break;
     case 278:
-        switch (g_8C27CBA4[0].l60 / 112) {
+        switch (g_teams[0].l60 / 112) {
         case 1:
         case 2:
             res = 12;
@@ -1498,7 +1498,7 @@ short f_8C062E20(short id, short def)
         }
         break;
     case 279:
-        switch (g_8C27CD9C[0].l60 / 112) {
+        switch (g_second_team[0].l60 / 112) {
         case 1:
         case 2:
             res = 12;
@@ -1514,7 +1514,7 @@ short f_8C062E20(short id, short def)
     case 281:
         break;
     case 282:
-        switch (g_8C27CBA4[0].l60 / 112) {
+        switch (g_teams[0].l60 / 112) {
         case 2:
             res = 13;
             break;
@@ -1524,7 +1524,7 @@ short f_8C062E20(short id, short def)
         }
         break;
     case 283:
-        switch (g_8C27CD9C[0].l60 / 112) {
+        switch (g_second_team[0].l60 / 112) {
         case 2:
             res = 13;
             break;
@@ -1534,13 +1534,13 @@ short f_8C062E20(short id, short def)
         }
         break;
     case 284:
-        res = g_8C18EF28[0] + 10;
+        res = g_select_time_full[0] + 10;
         break;
     case 285:
-        res = f_8C060A6C(g_8C18EF2C[0], 0) + 57;
+        res = digit_of(g_order_time_full[0], 0) + 57;
         break;
     case 286:
-        t = f_8C060A6C(g_8C18EF2C[0], 1);
+        t = digit_of(g_order_time_full[0], 1);
         if (t) {
             res = t + 57;
         } else {
@@ -1548,7 +1548,7 @@ short f_8C062E20(short id, short def)
         }
         break;
     case 287:
-        res = f_8C060A6C(g_8C3695F8, 0) + 17;
+        res = digit_of(g_continue_count, 0) + 17;
         break;
     }
     PORT_ONLY(res = port_rank(id, res);)

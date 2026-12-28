@@ -32,6 +32,6 @@ bytes); here is where each part lives in memory.
 
 Both functions stop the program (`*(int *)1 = 1`) if the records would run past the buffer.
 
-`func_002FD0B0` / `func_002FD160` (`src/game/mcard.c`) copy and compare a shorter set of the same records against
+`card_snapshot_take` / `card_snapshot_differs` (`src/game/mcard.c`) copy and compare a shorter set of the same records against
 another buffer (0x115F080): `0x9CB288`, `0x9BF240`, `0x9CB280`, `0x9CB270`, `0x9CB268`, the KEY SETTING; and
-`func_002FD260` / `func_002FD280` keep a copy of the KEY SETTING (0x9E7EC0) to tell whether it changed.
+`key_setting_snapshot_take` / `key_setting_changed` keep a copy of the KEY SETTING (0x9E7EC0) to tell whether it changed.

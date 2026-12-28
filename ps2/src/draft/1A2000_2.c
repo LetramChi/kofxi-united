@@ -26,7 +26,7 @@ typedef struct {
     u8 p0[3];
     u8 b3;
     s8 p4[6];
-    u8 bA;
+    u8 played_by;
     s8 pB[0x142];
     E32_1A28B0 e[7];
     s8 p22D[0x1B];
@@ -56,75 +56,75 @@ typedef struct {
 
 extern K160_1A28B0 D_009BE8C0[];
 extern K_1A2570 pads[];
-extern RP_1A28B0 D_009E8AF0[];
-extern TM_1A28B0 D_009BDB50[];
+extern RP_1A28B0 g_command_plays[];
+extern TM_1A28B0 teams[];
 extern s32 D_009BD590;
-extern s32 D_009E9478;
-extern s32 D_01D4D918;
+extern s32 g_network_state;
+extern s32 g_round_flags;
 extern s8 D_009CB290[][0xE612];
-extern s8 D_009E8B10[][0x4B4];
+extern s8 g_command_records[][0x4B4];
 extern u16 D_003663D0[];
 extern u16 D_003663F0[];
-extern u8 D_009BD9D0;
+extern u8 g_scene_ending;
 extern u8 D_009BEA00[][4];
 extern u8 D_009BEA08[][4];
-extern u8 D_009CB240;
-extern u8 D_009CB250[][9];
+extern u8 g_practice_control;
+extern u8 key_setting_1p[][9];
 extern u8 D_009CB258[][9];
-extern u8 D_009E95C0;
-extern u8 D_009E9600[][4][32];
-extern u8 D_009E9730;
-extern u8 D_009E9780;
+extern u8 g_command_play_mode;
+extern u8 g_pad_data[][4][32];
+extern u8 g_pause_side;
+extern u8 game_mode_as2;
 extern u8 game_mode;
 
-extern s32 func_0011D378(s32, s32, void *);
-extern s32 func_001A2570(u8, u8);
-extern u16 func_001A28B0(u8, u16);
-extern u16 func_001A3420(s32, s32, u16);
-extern void func_0011DA08(s32, s32, void *);
-extern void func_001A2F50(P_1A2F50 *);
+extern s32 scePadRead(s32, s32, void *);
+extern s32 pad_read_buttons(u8, u8);
+extern u16 pad_buttons_by_key_setting(u8, u16);
+extern u16 pads_pressed(s32, s32, u16);
+extern void scePadSetActDirect(s32, s32, void *);
+extern void vibration_frame(P_1A2F50 *);
 
 /* 0x1A2570 */
-s32 func_001A2570(u8 p, u8 q) {
+s32 pad_read_buttons(u8 p, u8 q) {
     u16 lo = 0;
     s32 ok = 1;
     u16 hi = 0;
     K_1A2570 *k = &pads[p];
-    u8 *b = D_009E9600[p][q];
+    u8 *b = g_pad_data[p][q];
     u16 m;
-    if (func_0011D378(p, q, b) == 0) {
+    if (scePadRead(p, q, b) == 0) {
         ok = 0;
     } else if (b[0] == 0) {
         if (D_009BEA08[p][q] == 7) {
-            if (D_009E9600[p][q][7] < 0x30) {
+            if (g_pad_data[p][q][7] < 0x30) {
                 m = 0x10;
-            } else if (D_009E9600[p][q][7] > 0xC0) {
+            } else if (g_pad_data[p][q][7] > 0xC0) {
                 m = 0x40;
             } else {
                 m = 0;
             }
-            if (D_009E9600[p][q][6] < 0x30) {
+            if (g_pad_data[p][q][6] < 0x30) {
                 m |= 0x80;
-            } else if (D_009E9600[p][q][6] > 0xC0) {
+            } else if (g_pad_data[p][q][6] > 0xC0) {
                 m |= 0x20;
             }
-            lo = D_009E9600[p][q][2];
+            lo = g_pad_data[p][q][2];
             if (lo == 0xFF) {
                 lo = m ^ 0xFF;
             }
         } else {
-            lo = D_009E9600[p][q][2];
+            lo = g_pad_data[p][q][2];
         }
-        hi = D_009E9600[p][q][3] << 8;
+        hi = g_pad_data[p][q][3] << 8;
     }
-    if (D_009BEA08[p][q] != D_009E9600[p][q][1] >> 4) {
+    if (D_009BEA08[p][q] != g_pad_data[p][q][1] >> 4) {
         ok = 0;
     }
     k->o = k->a;
     k->a = lo | hi;
     k->a ^= 0xFFFF;
     k->b = (k->o ^ 0xFFFF) & k->a;
-    if (game_mode == 8 && D_009E95C0 == 9) {
+    if (game_mode == 8 && g_command_play_mode == 9) {
         if (k->o ^ k->a) {
             k->e = 0;
             k->d = 0;
@@ -162,7 +162,7 @@ s32 func_001A2570(u8 p, u8 q) {
 }
 
 /* 0x1A28B0 */
-u16 func_001A28B0(u8 pl, u16 pad) {
+u16 pad_buttons_by_key_setting(u8 pl, u16 pad) {
     u16 bits;
     u16 trg;
     u16 i;
@@ -174,7 +174,7 @@ u16 func_001A28B0(u8 pl, u16 pad) {
     }
     for (i = 0; i < 8; i++) {
         if (pad & D_003663F0[i]) {
-            switch (D_009CB250[pl][i]) {
+            switch (key_setting_1p[pl][i]) {
             case 1:
             case 2:
             case 3:
@@ -186,7 +186,7 @@ u16 func_001A28B0(u8 pl, u16 pad) {
             case 9:
             case 10:
             case 11:
-                bits |= D_003663D0[D_009CB250[pl][i]];
+                bits |= D_003663D0[key_setting_1p[pl][i]];
                 break;
             case 0:
             case 12:
@@ -194,46 +194,46 @@ u16 func_001A28B0(u8 pl, u16 pad) {
             }
         }
     }
-    for (trg = func_001A3420(pl, 0, 0), i = 0; i < 8; i++) {
+    for (trg = pads_pressed(pl, 0, 0), i = 0; i < 8; i++) {
         if (trg & D_003663F0[i]) {
-            switch (D_009CB250[pl][i]) {
+            switch (key_setting_1p[pl][i]) {
             case 12:
-                if (D_009E9478 & 0xFF000000) {
+                if (g_network_state & 0xFF000000) {
                     break;
                 }
                 if (D_009BD590) {
                     break;
                 }
-                if (D_009E9780 == 14) {
+                if (game_mode_as2 == 14) {
                     break;
                 }
-                if (D_009BD9D0 == 0xFF) {
+                if (g_scene_ending == 0xFF) {
                     break;
                 }
-                if (!(D_01D4D918 & 4)) {
+                if (!(g_round_flags & 4)) {
                     break;
                 }
-                if (D_01D4D918 & 0x20100) {
+                if (g_round_flags & 0x20100) {
                     break;
                 }
-                n = D_009BDB50[pl].e[D_009BDB50[pl].b3].x;
+                n = teams[pl].e[teams[pl].b3].x;
                 f = 0;
-                if (D_009BDB50[pl].bA == 1) {
+                if (teams[pl].played_by == 1) {
                     f = 1;
-                } else if ((D_009E9780 == 8) && (D_009CB240 == 1)) {
+                } else if ((game_mode_as2 == 8) && (g_practice_control == 1)) {
                     f = 1;
                 }
-                if ((D_009E9780 == 8) && (D_009E95C0 == 9)) {
-                    if (pl == D_009E9730) {
-                        D_009E8AF0[pl].b0 = 3;
-                        D_009E8AF0[pl].h2 = 0;
-                        D_009E8AF0[D_009E9730].w8 = (s32)D_009E8B10[pl];
+                if ((game_mode_as2 == 8) && (g_command_play_mode == 9)) {
+                    if (pl == g_pause_side) {
+                        g_command_plays[pl].b0 = 3;
+                        g_command_plays[pl].h2 = 0;
+                        g_command_plays[g_pause_side].w8 = (s32)g_command_records[pl];
                     }
                 } else {
                     if (f) {
-                        D_009E8AF0[pl].b0 = 3;
-                        D_009E8AF0[pl].h2 = 0;
-                        D_009E8AF0[pl].w4 = (s32)(D_009CB290[pl] + (n * 0x4B2));
+                        g_command_plays[pl].b0 = 3;
+                        g_command_plays[pl].h2 = 0;
+                        g_command_plays[pl].w4 = (s32)(D_009CB290[pl] + (n * 0x4B2));
                     }
                     pad = 0;
                 }
@@ -258,7 +258,7 @@ u16 func_001A28B0(u8 pl, u16 pad) {
 }
 
 /* 0x1A2F50 */
-void func_001A2F50(P_1A2F50 *p) {
+void vibration_frame(P_1A2F50 *p) {
     s32 a;
     if (D_009BEA00[p->n][0] == 0) {
         return;
@@ -310,5 +310,5 @@ void func_001A2F50(P_1A2F50 *p) {
             p->bC = 0;
         }
     }
-    func_0011DA08(p->n, 0, &p->bB);
+    scePadSetActDirect(p->n, 0, &p->bB);
 }

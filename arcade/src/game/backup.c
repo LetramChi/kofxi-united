@@ -6,13 +6,13 @@
 extern SCORE16 g_8C126CD0[10];      /* the defaults, in D */
 extern SCORE12 g_8C126D70[10];
 
-void f_8C05B7E8(void);
+void buttons_default(void);
 
 /* the file's variables, in the order they have in RAM (8C189128-8C18925C) */
-BACKUP g_8C189128;
+BACKUP g_backup;
 unsigned char g_8C189258[4];            /* nothing refers to it */
 
-long f_8C05B4D8(long n)
+long backup_load(long n)
 {
     long unused[2];
     long ret;
@@ -23,27 +23,27 @@ long f_8C05B4D8(long n)
         ret = 0;
         break;
     case 1:
-        ret = sxSramUtlLoad(1, &g_8C189128.set, 12);
+        ret = sxSramUtlLoad(1, &g_backup.set, 12);
         break;
     case 2:
-        ret = sxSramUtlLoad(2, g_8C189128.btn, 10);
+        ret = sxSramUtlLoad(2, g_backup.btn, 10);
         for (i = 0; i < 5; i++) {
-            if (g_8C189128.btn[i] >= 5) {
-                f_8C05B7E8();
+            if (g_backup.btn[i] >= 5) {
+                buttons_default();
             }
         }
         break;
     case 3:
-        ret = sxSramUtlLoad(3, g_8C189128.score16, 160);
+        ret = sxSramUtlLoad(3, g_backup.score16, 160);
         break;
     case 4:
-        ret = sxSramUtlLoad(4, g_8C189128.score12, 120);
+        ret = sxSramUtlLoad(4, g_backup.score12, 120);
         break;
     }
     return ret;
 }
 
-long f_8C05B5A4(long n)
+long backup_save(long n)
 {
     long ret;
     long i;
@@ -52,95 +52,95 @@ long f_8C05B5A4(long n)
     case 0:
         break;
     case 1:
-        ret = sxSramUtlSave(1, &g_8C189128.set, 12);
+        ret = sxSramUtlSave(1, &g_backup.set, 12);
         break;
     case 2:
         for (i = 0; i < 5; i++) {
-            if (g_8C189128.btn[i] >= 5) {
-                f_8C05B7E8();
+            if (g_backup.btn[i] >= 5) {
+                buttons_default();
             }
         }
-        ret = sxSramUtlSave(2, g_8C189128.btn, 10);
+        ret = sxSramUtlSave(2, g_backup.btn, 10);
         break;
     case 3:
-        ret = sxSramUtlSave(3, g_8C189128.score16, 160);
+        ret = sxSramUtlSave(3, g_backup.score16, 160);
         break;
     case 4:
-        ret = sxSramUtlSave(4, g_8C189128.score12, 120);
+        ret = sxSramUtlSave(4, g_backup.score12, 120);
         break;
     }
     return ret;
 }
 
-void f_8C05B6A8(void);
-void f_8C05B6E6(void);
+void scores_default(void);
+void wins_default(void);
 
 /* the operator menu's "clear high scores" */
-void f_8C05B668(void)
+void high_scores_clear(void)
 {
     long ret;
 
-    f_8C05B6A8();
-    f_8C05B6E6();
-    ret = f_8C05B5A4(3);
-    ret = f_8C05B5A4(4);
+    scores_default();
+    wins_default();
+    ret = backup_save(3);
+    ret = backup_save(4);
 }
 
-void f_8C05B68C(void)
+void high_scores_save(void)
 {
     long ret;
 
-    ret = f_8C05B5A4(3);
-    ret = f_8C05B5A4(4);
+    ret = backup_save(3);
+    ret = backup_save(4);
 }
 
-void f_8C05B6A8(void)
+void scores_default(void)
 {
     long i;
 
     for (i = 0; i < 10; i++) {
-        g_8C189128.score16[i] = g_8C126CD0[i];
+        g_backup.score16[i] = g_8C126CD0[i];
     }
 }
 
-void f_8C05B6E6(void)
+void wins_default(void)
 {
     long i;
 
     for (i = 0; i < 10; i++) {
-        g_8C189128.score12[i] = g_8C126D70[i];
+        g_backup.score12[i] = g_8C126D70[i];
     }
 }
 
-void f_8C05B748(void)
+void settings_default(void)
 {
     SX_SYSTEM_CONFIG config;
 
     sxConfigGet(&config);
-    g_8C189128.set.s0 = 0;
-    g_8C189128.set.s1 = 2;
-    g_8C189128.set.s2 = 1;
-    g_8C189128.set.s3 = 3;
-    g_8C189128.set.s4 = 0;
-    g_8C189128.set.s5 = 1;
-    g_8C189128.set.s6 = 1;
-    g_8C189128.set.s7 = 1;
+    g_backup.set.s0 = 0;
+    g_backup.set.s1 = 2;
+    g_backup.set.s2 = 1;
+    g_backup.set.s3 = 3;
+    g_backup.set.s4 = 0;
+    g_backup.set.s5 = 1;
+    g_backup.set.s6 = 1;
+    g_backup.set.s7 = 1;
     if (config.area == 1) {
-        g_8C189128.set.s7 = 0;
+        g_backup.set.s7 = 0;
     }
-    g_8C189128.set.s8 = 1;
-    g_8C189128.set.s9 = 0;
-    g_8C189128.set.s10 = 3;
-    g_8C189128.set.s11 = 3;
+    g_backup.set.s8 = 1;
+    g_backup.set.s9 = 0;
+    g_backup.set.s10 = 3;
+    g_backup.set.s11 = 3;
 }
 
-void f_8C05B7E8(void)
+void buttons_default(void)
 {
-    g_8C189128.btn[0] = 0;
-    g_8C189128.btn[1] = 3;
-    g_8C189128.btn[2] = 1;
-    g_8C189128.btn[3] = 4;
-    g_8C189128.btn[4] = 2;
+    g_backup.btn[0] = 0;
+    g_backup.btn[1] = 3;
+    g_backup.btn[2] = 1;
+    g_backup.btn[3] = 4;
+    g_backup.btn[4] = 2;
 }
 
 /* the data */

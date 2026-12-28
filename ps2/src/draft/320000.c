@@ -17,96 +17,96 @@ typedef struct {
     s8 r[0x1C];
 } T_13B460;
 
-extern M_13B460 *D_01DC03C0[];
+extern M_13B460 *g_loading_members[];
 extern T_13B460 teams[];
 extern s16 D_01DCF370;
-extern s32 D_01D4D918;
+extern s32 g_round_flags;
 extern s32 D_01DC0388;
-extern s32 D_01DC03A0[];
+extern s32 g_loading_tasks[];
 extern s8 D_003D0C60[];
-extern s8 D_0092F340;
-extern s8 D_01DC03E0;
-extern u8 D_009BCED0;
-extern u8 D_009BD9A0;
+extern s8 g_stage_loaded;
+extern s8 g_round_files_step;
+extern u8 g_hud_load_step;
+extern u8 g_character_effects_step;
 extern u8 D_01DC03E8[];
 
-extern s32 func_00320D60(void);
-extern s32 func_0032C8E0(s32);
+extern s32 round_files_load_now(void);
+extern s32 file_slot_free(s32);
 extern s32 njReleaseTexture(s8 *);
-extern void func_0012EDD0(void);
-extern void func_0014B190(void);
-extern void func_0014B510(s8);
-extern void func_0014D1F0(void);
-extern void func_00150940(void);
-extern void func_00153830(void);
-extern void func_0015C2F0(void);
-extern void func_0017DBA0(void);
-extern void func_0017E850(void);
-extern void func_0018D430(void);
-extern void func_0018D640(void);
-extern void func_0018D6C0(void);
-extern void func_0018F790(void);
-extern void func_00197FF0(void);
-extern void func_001A0C00(void);
-extern void func_001A58D0(void);
-extern void func_00311250(s32);
-extern void func_003206C0(void);
-extern void func_003208A0(void);
-extern void func_003208D0(void);
-extern void func_003211F0(void *);
-extern void func_00322030(void);
-extern void func_00322B60(void);
-extern void func_0032D170(void);
+extern void attribute_palette_load(void);
+extern void team_voices_load(void);
+extern void stage_voice_load(s8);
+extern void sounds_cut_all(void);
+extern void stage_of_round(void);
+extern void stage_load(void);
+extern void stage_effects_clear(void);
+extern void round_pose_reset(void);
+extern void links_clear(void);
+extern void character_slots_clear(void);
+extern void common_data_load(void);
+extern void motions_load(void);
+extern void hud_files_load_now(void);
+extern void file_slots_clear(void);
+extern void join_forbidden_by_mode(void);
+extern void heap_stat_print(void);
+extern void character_size(s32);
+extern void next_stage_picture_reset(void);
+extern void effect_textures_free(void);
+extern void round_files_reset(void);
+extern void fighters_files_load_now(void *);
+extern void movies_clear(void);
+extern void clips_reset(void);
+extern void palettes_file_load(void);
 
 /* 0x3208A0 */
-void func_003208A0(void) {
-    func_0032C8E0(3);
+void effect_textures_free(void) {
+    file_slot_free(3);
     njReleaseTexture(D_003D0C60);
 }
 
 /* 0x3208D0 */
-void func_003208D0(void) {
-    D_01DC03E0 = 0;
-    D_01D4D918 &= ~4;
+void round_files_reset(void) {
+    g_round_files_step = 0;
+    g_round_flags &= ~4;
 }
 
 /* 0x320D60 */
-s32 func_00320D60(void) {
+s32 round_files_load_now(void) {
     s32 i, j, k;
-    func_00322030();
-    func_00322B60();
-    func_0017E850();
-    func_0017DBA0();
-    func_0015C2F0();
-    func_00197FF0();
-    func_0018D430();
-    func_00150940();
-    func_003206C0();
+    movies_clear();
+    clips_reset();
+    links_clear();
+    round_pose_reset();
+    stage_effects_clear();
+    file_slots_clear();
+    character_slots_clear();
+    stage_of_round();
+    next_stage_picture_reset();
     D_01DCF370 = 0;
-    D_009BCED0 = 0;
+    g_hud_load_step = 0;
     D_01DC03E8[0] = 0;
-    D_009BD9A0 = 0;
+    g_character_effects_step = 0;
     D_01DC0388 = 1;
-    func_0014D1F0();
+    sounds_cut_all();
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 3; j++) {
             k = j + i * 3;
-            D_01DC03A0[k] = k;
-            D_01DC03C0[k] = &teams[i].m[j];
-            func_00311250(teams[i].m[j].chr);
+            g_loading_tasks[k] = k;
+            g_loading_members[k] = &teams[i].m[j];
+            character_size(teams[i].m[j].chr);
         }
     }
-    func_001A0C00();
-    func_00153830();
-    func_0014B510(D_0092F340);
-    func_0014B190();
-    func_0032D170();
-    func_0018F790();
-    func_0018D6C0();
-    func_0012EDD0();
-    func_0018D640();
-    func_003211F0(D_01DC03E8);
+    join_forbidden_by_mode();
+    stage_load();
+    stage_voice_load(g_stage_loaded);
+    team_voices_load();
+    palettes_file_load();
+    hud_files_load_now();
+    motions_load();
+    attribute_palette_load();
+    common_data_load();
+    fighters_files_load_now(D_01DC03E8);
     D_01DC0388 = 0;
-    func_001A58D0();
+    heap_stat_print();
     return 1;
 }

@@ -2,15 +2,15 @@
  * the coin, test and service switches, OFF in white and ON in green. @base 8C05B820 */
 #include "kofxi.h"
 
-static void f_8C05B8EC(void);
-static void f_8C05B97E(void);
-static void f_8C05BA1C(SX_INPUT_SYSTEM *sys);
-static void f_8C05BAE2(const SX_MENU_TEXT *lines, long n);
+static void iotest_player1(void);
+static void iotest_player2(void);
+static void iotest_coins(SX_INPUT_SYSTEM *sys);
+static void iotest_print_lines(const SX_MENU_TEXT *lines, long n);
 
 const SX_MENU_TEXT g_8C10EF78[] = {
     { 16, GREEN, LOC(2, 7), "I/O TEST" },
 };
-const long g_8C10EF88 = 1;
+const long g_iotest_line_count = 1;
 
 const SX_MENU_TEXT g_8C10EF8C[11] = {
     { 8, GREEN, LOC(7, 9), "PLAYER 1" },
@@ -93,7 +93,7 @@ const unsigned long g_8C10F2D0[12] = {
 /* the file's variables, in the order they have in RAM (8C18925C-8C189260) */
 long g_8C18925C;
 
-long f_8C05B820(void)
+long iotest_screen(void)
 {
     SX_INPUT_SYSTEM *sys;
     unsigned char key;
@@ -101,12 +101,12 @@ long f_8C05B820(void)
     g_8C18925C = 1;
     sxMenuClearKeys();
     njSetBackColor(0, 0, 0);
-    f_8C05BAE2(sxMenuExitText, sxMenuExitTextCount);
+    iotest_print_lines(sxMenuExitText, sxMenuExitTextCount);
     sys = sxInputGetSystem();
-    f_8C05BAE2(g_8C10EF78, g_8C10EF88);
-    f_8C05B8EC();
-    f_8C05B97E();
-    f_8C05BA1C(sys);
+    iotest_print_lines(g_8C10EF78, g_iotest_line_count);
+    iotest_player1();
+    iotest_player2();
+    iotest_coins(sys);
     switch (key = sxMenuInput()) {
     case 1:
         break;
@@ -123,63 +123,63 @@ long f_8C05B820(void)
     return g_8C18925C;
 }
 
-static void f_8C05B8EC(void)
+static void iotest_player1(void)
 {
     unsigned char i;
     SX_BUTTONS *p;
 
     p = sxInputGetPlayer(0);
-    f_8C05BAE2(&g_8C10EF8C[0], g_8C10EF88);
+    iotest_print_lines(&g_8C10EF8C[0], g_iotest_line_count);
     for (i = 1; i < 11; i++) {
         if (p->on & g_8C10F2D0[i - 1]) {
-            f_8C05BAE2(&g_8C10F0EC[i], g_8C10EF88);
+            iotest_print_lines(&g_8C10F0EC[i], g_iotest_line_count);
         } else {
-            f_8C05BAE2(&g_8C10EF8C[i], g_8C10EF88);
+            iotest_print_lines(&g_8C10EF8C[i], g_iotest_line_count);
         }
     }
 }
 
-static void f_8C05B97E(void)
+static void iotest_player2(void)
 {
     unsigned char i;
     SX_BUTTONS *p;
 
     p = sxInputGetPlayer(1);
-    f_8C05BAE2(&g_8C10F03C[0], g_8C10EF88);
+    iotest_print_lines(&g_8C10F03C[0], g_iotest_line_count);
     for (i = 1; i < 11; i++) {
         if (p->on & g_8C10F2D0[i - 1]) {
-            f_8C05BAE2(&g_8C10F19C[i], g_8C10EF88);
+            iotest_print_lines(&g_8C10F19C[i], g_iotest_line_count);
         } else {
-            f_8C05BAE2(&g_8C10F03C[i], g_8C10EF88);
+            iotest_print_lines(&g_8C10F03C[i], g_iotest_line_count);
         }
     }
 }
 
-static void f_8C05BA1C(SX_INPUT_SYSTEM *sys)
+static void iotest_coins(SX_INPUT_SYSTEM *sys)
 {
     if (sxCoinGetSwitch(1)) {
-        f_8C05BAE2(&g_8C10F28C[0], g_8C10EF88);
+        iotest_print_lines(&g_8C10F28C[0], g_iotest_line_count);
     } else {
-        f_8C05BAE2(&g_8C10F24C[0], g_8C10EF88);
+        iotest_print_lines(&g_8C10F24C[0], g_iotest_line_count);
     }
     if (sys->on & 0x4000) {
-        f_8C05BAE2(&g_8C10F28C[1], g_8C10EF88);
+        iotest_print_lines(&g_8C10F28C[1], g_iotest_line_count);
     } else {
-        f_8C05BAE2(&g_8C10F24C[1], g_8C10EF88);
+        iotest_print_lines(&g_8C10F24C[1], g_iotest_line_count);
     }
     if (sxCoinGetSwitch(2)) {
-        f_8C05BAE2(&g_8C10F28C[2], g_8C10EF88);
+        iotest_print_lines(&g_8C10F28C[2], g_iotest_line_count);
     } else {
-        f_8C05BAE2(&g_8C10F24C[2], g_8C10EF88);
+        iotest_print_lines(&g_8C10F24C[2], g_iotest_line_count);
     }
     if (sys->on & 0x2000) {
-        f_8C05BAE2(&g_8C10F28C[3], g_8C10EF88);
+        iotest_print_lines(&g_8C10F28C[3], g_iotest_line_count);
     } else {
-        f_8C05BAE2(&g_8C10F24C[3], g_8C10EF88);
+        iotest_print_lines(&g_8C10F24C[3], g_iotest_line_count);
     }
 }
 
-static void f_8C05BAE2(const SX_MENU_TEXT *lines, long n)
+static void iotest_print_lines(const SX_MENU_TEXT *lines, long n)
 {
     long i;
 

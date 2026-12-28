@@ -1,7 +1,7 @@
 /* settings.c - KOF XI's GAME SETTINGS pages in the board's operator menu (registered with
  * sxConfigMenuSetGameSetting): play time, difficulty, continue, blood (page 0), flash, versus
  * mode, volumes, factory settings (page 1), the buttons (page 2), the time release (page 3).
- * Page and cursor stay in the backup block (g_8C189128.set.s0) and in g_8C18926C. @base 8C05BB70 */
+ * Page and cursor stay in the backup block (g_backup.set.s0) and in g_settings_cursor. @base 8C05BB70 */
 #include "kofxi.h"
 
 const SX_MENU_TEXT g_8C10F474[] = {
@@ -243,25 +243,25 @@ extern long g_8C126DF4;             /* the pages were opened before */
 extern unsigned char g_8C126DE8[];  /* the row of each cursor position */
 extern RELEASE_TYPE g_8C1294B8[];
 
-long f_8C05B5A4(long n);
-void f_8C05B748(void);
-void f_8C05B7E8(void);
+long backup_save(long n);
+void settings_default(void);
+void buttons_default(void);
 
-static void f_8C05C4BC(const SX_MENU_TEXT *lines, long n);
-static void f_8C05C548(const SX_MENU_TEXT *lines, long i);
-static long f_8C05C5B8(long x, long y);
-static void f_8C05C6B6(unsigned char *p, unsigned char n);
-static void f_8C05C6E8(unsigned short *p, unsigned short n);
-static unsigned short f_8C05C710(unsigned short *p, SX_BUTTONS *btn);
-static void f_8C05C798(unsigned short from, unsigned short to, unsigned short skip);
+static void settings_print_lines(const SX_MENU_TEXT *lines, long n);
+static void settings_print_line(const SX_MENU_TEXT *lines, long i);
+static long settings_cursor(long x, long y);
+static void setting_next(unsigned char *p, unsigned char n);
+static void setting_next_short(unsigned short *p, unsigned short n);
+static unsigned short shot_from_button(unsigned short *p, SX_BUTTONS *btn);
+static void shot_swap(unsigned short from, unsigned short to, unsigned short skip);
 
 /* the file's variables, in the order they have in RAM (8C189260-8C189270) */
 short g_8C189260;                       /* the release type on page 3 */
 unsigned char g_8C189262[6];            /* nothing refers to it */
 long g_8C189268;                        /* 1 while the pages are open */
-unsigned char g_8C18926C;               /* the cursor */
+unsigned char g_settings_cursor;               /* the cursor */
 
-long f_8C05BB70(void)
+long settings_screen(void)
 {
     SX_BUTTONS *player;
     SX_INPUT_SYSTEM *sys;
@@ -283,62 +283,62 @@ long f_8C05BB70(void)
     sys = sxInputGetSystem();
     player = sxInputGetPlayer(0);
     if (g_8C126DF4 == 0) {
-        g_8C18926C = 0;
+        g_settings_cursor = 0;
         g_8C126DF4 = 1;
-        g_8C189128.set.s0 = 0;
+        g_backup.set.s0 = 0;
     }
     sxConfigGet(&config);
     if (config.area == 1) {
-        g_8C189128.set.s7 = 0;
+        g_backup.set.s7 = 0;
     }
     /* the page */
-    switch (g_8C189128.set.s0) {
+    switch (g_backup.set.s0) {
     case 0:
-        f_8C05C4BC(g_8C10F474, g_8C10F514);
-        f_8C05C548(g_8C10F518, g_8C189128.set.s1);
-        f_8C05C548(g_8C10F56C, g_8C189128.set.s2);
-        f_8C05C548(g_8C10F590, g_8C189128.set.s3);
-        f_8C05C548(g_8C10F614, g_8C189128.set.s4);
-        f_8C05C548(g_8C10F658, g_8C189128.set.s5);
-        f_8C05C548(g_8C10F67C, g_8C189128.set.s6);
-        f_8C05C548(g_8C10F6A0, g_8C189128.set.s7);
+        settings_print_lines(g_8C10F474, g_8C10F514);
+        settings_print_line(g_8C10F518, g_backup.set.s1);
+        settings_print_line(g_8C10F56C, g_backup.set.s2);
+        settings_print_line(g_8C10F590, g_backup.set.s3);
+        settings_print_line(g_8C10F614, g_backup.set.s4);
+        settings_print_line(g_8C10F658, g_backup.set.s5);
+        settings_print_line(g_8C10F67C, g_backup.set.s6);
+        settings_print_line(g_8C10F6A0, g_backup.set.s7);
         break;
     case 1:
-        f_8C05C4BC(g_8C10F6C4, g_8C10F754);
-        f_8C05C548(g_8C10F758, g_8C189128.set.s8);
-        f_8C05C548(g_8C10F77C, g_8C189128.set.s9);
-        f_8C05C548(g_8C10F7A0, g_8C189128.set.s10);
-        f_8C05C548(g_8C10F7E4, g_8C189128.set.s11);
+        settings_print_lines(g_8C10F6C4, g_8C10F754);
+        settings_print_line(g_8C10F758, g_backup.set.s8);
+        settings_print_line(g_8C10F77C, g_backup.set.s9);
+        settings_print_line(g_8C10F7A0, g_backup.set.s10);
+        settings_print_line(g_8C10F7E4, g_backup.set.s11);
         break;
     case 2:
-        f_8C05C4BC(g_8C10F828, g_8C10F898);
-        f_8C05C548(g_8C10F89C, g_8C189128.btn[0]);
-        f_8C05C548(g_8C10F8F0, g_8C189128.btn[1]);
-        f_8C05C548(g_8C10F944, g_8C189128.btn[2]);
-        f_8C05C548(g_8C10F998, g_8C189128.btn[3]);
-        f_8C05C548(g_8C10F9EC, g_8C189128.btn[4]);
+        settings_print_lines(g_8C10F828, g_8C10F898);
+        settings_print_line(g_8C10F89C, g_backup.btn[0]);
+        settings_print_line(g_8C10F8F0, g_backup.btn[1]);
+        settings_print_line(g_8C10F944, g_backup.btn[2]);
+        settings_print_line(g_8C10F998, g_backup.btn[3]);
+        settings_print_line(g_8C10F9EC, g_backup.btn[4]);
         break;
     case 3:
-        f_8C05C4BC(g_8C10FA40, g_8C10FA80);
-        f_8C05C548(g_8C10FA84, g_8C189260);
+        settings_print_lines(g_8C10FA40, g_8C10FA80);
+        settings_print_line(g_8C10FA84, g_8C189260);
         switch (g_8C189260) {
         case 0:
-            f_8C05C4BC(g_8C10FAE8, g_8C10FB08);
+            settings_print_lines(g_8C10FAE8, g_8C10FB08);
             break;
         case 1:
-            f_8C05C4BC(g_8C10FB0C, g_8C10FB2C);
+            settings_print_lines(g_8C10FB0C, g_8C10FB2C);
             break;
         case 2:
-            f_8C05C4BC(g_8C10FB30, g_8C10FB60);
+            settings_print_lines(g_8C10FB30, g_8C10FB60);
             break;
         case 3:
-            f_8C05C4BC(g_8C10FB64, g_8C10FBA4);
+            settings_print_lines(g_8C10FB64, g_8C10FBA4);
             break;
         case 4:
-            f_8C05C4BC(g_8C10FBA8, g_8C10FBF8);
+            settings_print_lines(g_8C10FBA8, g_8C10FBF8);
             break;
         case 5:
-            f_8C05C4BC(g_8C10FBFC, g_8C10FC5C);
+            settings_print_lines(g_8C10FBFC, g_8C10FC5C);
             break;
         }
         break;
@@ -346,58 +346,58 @@ long f_8C05BB70(void)
         break;
     }
     /* the input: 1 moves the cursor down, 2 takes the line */
-    switch (g_8C189128.set.s0) {
+    switch (g_backup.set.s0) {
     case 0:
-        sel = f_8C05C5B8(7, g_8C126DE8[g_8C18926C]);
+        sel = settings_cursor(7, g_8C126DE8[g_settings_cursor]);
         switch (sel) {
         case 1:
-            g_8C18926C++;
-            if (g_8C18926C >= max[g_8C189128.set.s0]) {
-                g_8C18926C = 0;
+            g_settings_cursor++;
+            if (g_settings_cursor >= max[g_backup.set.s0]) {
+                g_settings_cursor = 0;
             }
             break;
         case 2:
-            switch (g_8C18926C) {
+            switch (g_settings_cursor) {
             case 0:
-                g_8C189128.set.s0 = 1;
-                g_8C18926C = 0;
+                g_backup.set.s0 = 1;
+                g_settings_cursor = 0;
                 break;
             case 1:
-                f_8C05C6B6(&g_8C189128.set.s1, g_8C10F568);
+                setting_next(&g_backup.set.s1, g_8C10F568);
                 break;
             case 2:
-                f_8C05C6B6(&g_8C189128.set.s2, g_8C10F58C);
+                setting_next(&g_backup.set.s2, g_8C10F58C);
                 break;
             case 3:
-                f_8C05C6B6(&g_8C189128.set.s3, g_8C10F610);
+                setting_next(&g_backup.set.s3, g_8C10F610);
                 break;
             case 4:
-                f_8C05C6B6(&g_8C189128.set.s4, g_8C10F654);
+                setting_next(&g_backup.set.s4, g_8C10F654);
                 break;
             case 5:
-                f_8C05C6B6(&g_8C189128.set.s5, g_8C10F678);
+                setting_next(&g_backup.set.s5, g_8C10F678);
                 break;
             case 6:
-                f_8C05C6B6(&g_8C189128.set.s6, g_8C10F69C);
+                setting_next(&g_backup.set.s6, g_8C10F69C);
                 break;
             case 7:
                 if (config.area == 1) {
-                    g_8C189128.set.s7 = 0;
+                    g_backup.set.s7 = 0;
                 } else {
-                    f_8C05C6B6(&g_8C189128.set.s7, g_8C10F6C0);
+                    setting_next(&g_backup.set.s7, g_8C10F6C0);
                 }
                 break;
             case 8:
-                if ((ok = f_8C05B5A4(1)) != 0) {
-                    f_8C05B748();
+                if ((ok = backup_save(1)) != 0) {
+                    settings_default();
                 }
-                if (g_8C189128.set.s5 == 1) {
+                if (g_backup.set.s5 == 1) {
                     sxCoinSettingSetNoContinue(0);
                 } else {
                     sxCoinSettingSetNoContinue(1);
                 }
-                if ((ok = f_8C05B5A4(2)) != 0) {
-                    f_8C05B7E8();
+                if ((ok = backup_save(2)) != 0) {
+                    buttons_default();
                 }
                 g_8C126DF4 = 0;
                 g_8C189268 = 0;
@@ -409,60 +409,60 @@ long f_8C05BB70(void)
         }
         break;
     case 1:
-        sel = f_8C05C5B8(7, g_8C126DE8[g_8C18926C]);
+        sel = settings_cursor(7, g_8C126DE8[g_settings_cursor]);
         switch (sel) {
         case 1:
-            g_8C18926C++;
-            if (g_8C18926C >= max[g_8C189128.set.s0]) {
-                g_8C18926C = 0;
+            g_settings_cursor++;
+            if (g_settings_cursor >= max[g_backup.set.s0]) {
+                g_settings_cursor = 0;
             }
             break;
         case 2:
-            switch (g_8C18926C) {
+            switch (g_settings_cursor) {
             case 0:
-                g_8C189128.set.s0 = 0;
-                g_8C18926C = 0;
+                g_backup.set.s0 = 0;
+                g_settings_cursor = 0;
                 break;
             case 1:
-                f_8C05C6B6(&g_8C189128.set.s8, g_8C10F778);
+                setting_next(&g_backup.set.s8, g_8C10F778);
                 break;
             case 2:
-                f_8C05C6B6(&g_8C189128.set.s9, g_8C10F79C);
+                setting_next(&g_backup.set.s9, g_8C10F79C);
                 break;
             case 3:
-                f_8C05C6B6(&g_8C189128.set.s10, g_8C10F7E0);
+                setting_next(&g_backup.set.s10, g_8C10F7E0);
                 break;
             case 4:
-                f_8C05C6B6(&g_8C189128.set.s11, g_8C10F824);
+                setting_next(&g_backup.set.s11, g_8C10F824);
                 break;
             case 5:
-                g_8C189128.set.s0 = 2;
-                g_8C18926C = 0;
+                g_backup.set.s0 = 2;
+                g_settings_cursor = 0;
                 break;
             case 6:
-                f_8C05B748();
-                f_8C05B7E8();
-                g_8C18926C = 1;
+                settings_default();
+                buttons_default();
+                g_settings_cursor = 1;
                 break;
             case 7:
-                if ((ok = f_8C05B5A4(1)) != 0) {
-                    f_8C05B748();
+                if ((ok = backup_save(1)) != 0) {
+                    settings_default();
                 }
-                if (g_8C189128.set.s5 == 1) {
+                if (g_backup.set.s5 == 1) {
                     sxCoinSettingSetNoContinue(0);
                 } else {
                     sxCoinSettingSetNoContinue(1);
                 }
-                if ((ok = f_8C05B5A4(2)) != 0) {
-                    f_8C05B7E8();
+                if ((ok = backup_save(2)) != 0) {
+                    buttons_default();
                 }
                 g_8C126DF4 = 0;
                 g_8C189268 = 0;
                 break;
             case 8:
                 g_8C189260 = 0;
-                g_8C189128.set.s0 = 3;
-                g_8C18926C = 0;
+                g_backup.set.s0 = 3;
+                g_settings_cursor = 0;
                 break;
             default:
                 break;
@@ -471,42 +471,42 @@ long f_8C05BB70(void)
         }
         break;
     case 2:
-        sel = f_8C05C5B8(7, g_8C126DE8[g_8C18926C]);
+        sel = settings_cursor(7, g_8C126DE8[g_settings_cursor]);
         switch (sel) {
         case 1:
-            g_8C18926C++;
-            if (g_8C18926C >= max[g_8C189128.set.s0]) {
-                g_8C18926C = 0;
+            g_settings_cursor++;
+            if (g_settings_cursor >= max[g_backup.set.s0]) {
+                g_settings_cursor = 0;
             }
             break;
         case 2:
-            switch (g_8C18926C) {
+            switch (g_settings_cursor) {
             case 0:
-                old = f_8C05C710(&g_8C189128.btn[0], player);
-                f_8C05C798(g_8C189128.btn[0], old, 0);
+                old = shot_from_button(&g_backup.btn[0], player);
+                shot_swap(g_backup.btn[0], old, 0);
                 break;
             case 1:
-                old = f_8C05C710(&g_8C189128.btn[1], player);
-                f_8C05C798(g_8C189128.btn[1], old, 1);
+                old = shot_from_button(&g_backup.btn[1], player);
+                shot_swap(g_backup.btn[1], old, 1);
                 break;
             case 2:
-                old = f_8C05C710(&g_8C189128.btn[2], player);
-                f_8C05C798(g_8C189128.btn[2], old, 2);
+                old = shot_from_button(&g_backup.btn[2], player);
+                shot_swap(g_backup.btn[2], old, 2);
                 break;
             case 3:
-                old = f_8C05C710(&g_8C189128.btn[3], player);
-                f_8C05C798(g_8C189128.btn[3], old, 3);
+                old = shot_from_button(&g_backup.btn[3], player);
+                shot_swap(g_backup.btn[3], old, 3);
                 break;
             case 4:
-                old = f_8C05C710(&g_8C189128.btn[4], player);
-                f_8C05C798(g_8C189128.btn[4], old, 4);
+                old = shot_from_button(&g_backup.btn[4], player);
+                shot_swap(g_backup.btn[4], old, 4);
                 break;
             case 5:
-                if ((ok = f_8C05B5A4(2)) != 0) {
-                    f_8C05B7E8();
+                if ((ok = backup_save(2)) != 0) {
+                    buttons_default();
                 }
-                g_8C189128.set.s0 = 1;
-                g_8C18926C = 5;
+                g_backup.set.s0 = 1;
+                g_settings_cursor = 5;
                 break;
             default:
                 break;
@@ -517,29 +517,29 @@ long f_8C05BB70(void)
         }
         break;
     case 3:
-        sel = f_8C05C5B8(7, g_8C126DE8[g_8C18926C]);
+        sel = settings_cursor(7, g_8C126DE8[g_settings_cursor]);
         switch (sel) {
         case 1:
-            g_8C18926C++;
-            if (g_8C18926C >= max[g_8C189128.set.s0]) {
-                g_8C18926C = 0;
+            g_settings_cursor++;
+            if (g_settings_cursor >= max[g_backup.set.s0]) {
+                g_settings_cursor = 0;
             }
             break;
         case 2:
-            switch (g_8C18926C) {
+            switch (g_settings_cursor) {
             case 0:
-                f_8C05C6E8((unsigned short *)&g_8C189260, 6);
+                setting_next_short((unsigned short *)&g_8C189260, 6);
                 break;
             case 1:
-                g_8C189128.set.s0 = 1;
-                g_8C18926C = 8;
+                g_backup.set.s0 = 1;
+                g_settings_cursor = 8;
                 break;
             case 2:
                 tm = sxSysGetTime();
                 tm[0] = g_8C1294B8[g_8C189260].a;
                 tm[1] = g_8C1294B8[g_8C189260].b;
-                g_8C189128.set.s0 = 1;
-                g_8C18926C = 8;
+                g_backup.set.s0 = 1;
+                g_settings_cursor = 8;
                 break;
             default:
                 break;
@@ -556,7 +556,7 @@ long f_8C05BB70(void)
 }
 
 /* sxMenuDraw, as SNK copied it */
-static void f_8C05C4BC(const SX_MENU_TEXT *lines, long n)
+static void settings_print_lines(const SX_MENU_TEXT *lines, long n)
 {
     long i;
 
@@ -568,7 +568,7 @@ static void f_8C05C4BC(const SX_MENU_TEXT *lines, long n)
 }
 
 /* one line of a list: the value of a setting */
-static void f_8C05C548(const SX_MENU_TEXT *lines, long i)
+static void settings_print_line(const SX_MENU_TEXT *lines, long i)
 {
     njPrintSize(lines[i].size * sxSysGetScreenType());
     njPrintColor(lines[i].color);
@@ -576,7 +576,7 @@ static void f_8C05C548(const SX_MENU_TEXT *lines, long i)
 }
 
 /* the cursor, a red triangle at column x, row y; then the menu's input */
-static long f_8C05C5B8(long x, long y)
+static long settings_cursor(long x, long y)
 {
     NJS_POLYGON_VTX v[3];
     long i;
@@ -600,7 +600,7 @@ static long f_8C05C5B8(long x, long y)
 }
 
 /* the next value of a setting, back to 0 after the last */
-static void f_8C05C6B6(unsigned char *p, unsigned char n)
+static void setting_next(unsigned char *p, unsigned char n)
 {
     (*p)++;
     if (*p >= n) {
@@ -608,7 +608,7 @@ static void f_8C05C6B6(unsigned char *p, unsigned char n)
     }
 }
 
-static void f_8C05C6E8(unsigned short *p, unsigned short n)
+static void setting_next_short(unsigned short *p, unsigned short n)
 {
     (*p)++;
     if (*p >= n) {
@@ -617,7 +617,7 @@ static void f_8C05C6E8(unsigned short *p, unsigned short n)
 }
 
 /* a button pressed while the line is selected: the shot it now does; returns the one before */
-static unsigned short f_8C05C710(unsigned short *p, SX_BUTTONS *btn)
+static unsigned short shot_from_button(unsigned short *p, SX_BUTTONS *btn)
 {
     unsigned short old = 0xFFFF;
 
@@ -645,14 +645,14 @@ static unsigned short f_8C05C710(unsigned short *p, SX_BUTTONS *btn)
 }
 
 /* the button that had that shot gets the old one: two buttons never share a shot */
-static void f_8C05C798(unsigned short from, unsigned short to, unsigned short skip)
+static void shot_swap(unsigned short from, unsigned short to, unsigned short skip)
 {
     long i;
 
     for (i = 0; i < 5; i++) {
         if (i != skip) {
-            if (g_8C189128.btn[i] == from) {
-                g_8C189128.btn[i] = to;
+            if (g_backup.btn[i] == from) {
+                g_backup.btn[i] = to;
                 break;
             }
         }

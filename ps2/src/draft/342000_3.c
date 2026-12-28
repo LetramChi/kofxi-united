@@ -10,10 +10,10 @@ typedef struct {
 
 extern S_342940 save_gallery;
 
-extern s32 func_00342940(void);
+extern s32 gallery_complete(void);
 
 /* 0x342940 */
-s32 func_00342940(void) {
+s32 gallery_complete(void) {
     s32 i;
     for (i = 0; i < 40; i++) {
         if (save_gallery.a[i] != 0xFF) {

@@ -5,14 +5,14 @@
 
 extern s8 D_00415BF0;
 
-extern s32 func_00137130(s32, s32);
-extern s32 func_0013B290();
-extern s32 func_0013B360();
-extern void func_0013B420(s32);
+extern s32 team_debug_set(s32, s32);
+extern s32 cpu_character_deck_shuffle();
+extern s32 cpu_character_deck_next();
+extern void cpu_character_deck_start(s32);
 
 /* 0x13B420 */
-void func_0013B420(s32 arg0) {
+void cpu_character_deck_start(s32 arg0) {
     D_00415BF0 = 0;
-    func_0013B290();
-    func_00137130(arg0, func_0013B360() & 0xFF);
+    cpu_character_deck_shuffle();
+    team_debug_set(arg0, cpu_character_deck_next() & 0xFF);
 }

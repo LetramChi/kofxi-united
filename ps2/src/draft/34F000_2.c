@@ -27,49 +27,49 @@ typedef struct {
     I_34F3D0 it[1];
 } J_34F3D0;
 
-extern J_34F3D0 D_01DEDDC0;
-extern Z_34F3D0 *D_003D4088;
-extern s32 D_003D40B0;
-extern s32 D_01DE4368;
-extern s32 D_01DE4370;
+extern J_34F3D0 g_lobby_packet;
+extern Z_34F3D0 *g_room_list;
+extern s32 g_room;
+extern s32 g_network_pages;
+extern s32 g_network_page;
 
-extern u8 func_0034A4E0(void *);
-extern void func_0020D6C0(void *, void *);
-extern void func_00343080(void);
-extern void func_0034F360(void);
-extern void func_0034F3D0(void);
-extern void func_0034F560(void);
-extern void func_0034F5E0(void);
+extern u8 name_in_lists(void *);
+extern void glyphs_from_sjis(void *, void *);
+extern void network_lists_clear(void);
+extern void room_search_ask(void);
+extern void room_search_received(void);
+extern void room_none_message(void);
+extern void room_gone_message(void);
 extern void task_set_next(void (*)(void));
 
 /* 0x34F3D0 */
-void func_0034F3D0(void) {
+void room_search_received(void) {
     s32 i;
-    J_34F3D0 *j = (J_34F3D0 *)(s32)&D_01DEDDC0;
+    J_34F3D0 *j = (J_34F3D0 *)(s32)&g_lobby_packet;
     u32 w;
     s32 v;
-    func_00343080();
-    D_01DE4368 = j->pg / 20;
+    network_lists_clear();
+    g_network_pages = j->pg / 20;
     if (j->n) {
         for (i = 0; i < j->n; i++) {
-            func_0020D6C0(&D_003D4088[i], j->it[i].n);
+            glyphs_from_sjis(&g_room_list[i], j->it[i].n);
             v = j->it[i].v;
             w = j->it[i].w;
-            D_003D4088[i].a = v;
-            D_003D4088[i].d = w >> 16;
-            D_003D4088[i].e = w;
-            D_003D4088[i].id = j->it[i].id;
-            D_003D4088[i].c = func_0034A4E0(&D_003D4088[i]);
-            if (D_003D40B0 == D_003D4088[i].id) {
-                task_set_next(func_0034F560);
+            g_room_list[i].a = v;
+            g_room_list[i].d = w >> 16;
+            g_room_list[i].e = w;
+            g_room_list[i].id = j->it[i].id;
+            g_room_list[i].c = name_in_lists(&g_room_list[i]);
+            if (g_room == g_room_list[i].id) {
+                task_set_next(room_none_message);
                 return;
             }
         }
     }
-    if (D_01DE4370 == D_01DE4368) {
-        task_set_next(func_0034F5E0);
+    if (g_network_page == g_network_pages) {
+        task_set_next(room_gone_message);
     } else {
-        D_01DE4370++;
-        task_set_next(func_0034F360);
+        g_network_page++;
+        task_set_next(room_search_ask);
     }
 }

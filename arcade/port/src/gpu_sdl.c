@@ -203,6 +203,18 @@ static SDL_GPUGraphicsPipeline *mix_of(const STRIP *s)
     return *p = SDL_CreateGPUGraphicsPipeline(dev, &i);
 }
 
+/* those that the fights have: the card's driver makes each one the first time, and that can take longer than a frame */
+static void mixes_early(void)
+{
+    static const signed char used[][3] = { { 0, 0, 0 }, { 1, 8, 6 }, { 1, 8, 10 }, { 1, 10, 10 } };
+    unsigned i;
+    for (i = 0; i < sizeof used / sizeof *used; i++) {
+        STRIP s = { 0 };
+        s.trans = used[i][0]; s.src = used[i][1]; s.dst = used[i][2];
+        mix_of(&s);
+    }
+}
+
 static void let_go(CARD_TEX *c)
 {
     if (c->t) SDL_ReleaseGPUTexture(dev, c->t);
@@ -229,7 +241,7 @@ static CARD_TEX *card_of(TEX *t)
     if ((c->next = textures)) c->next->self = &c->next;
     textures = c;
     t->card = c;
-    t->fresh = 1;
+    t->fresh = 1; t->sent = 0;
     return c;
 }
 
@@ -239,6 +251,8 @@ static Uint32 round_up(Uint32 n) { return (n + 511) & ~511; }
 static int draw_game(SDL_GPUCommandBuffer *c, int times)
 {
     Uint32 n = 0, need, at, size;
+    TEX *soon;
+    int hurry, some_rows = 0;
     SDL_GPUCopyPass *copy;
     SDL_GPURenderPass *pass;
     SDL_GPUColorTargetInfo colour;
@@ -264,7 +278,12 @@ static int draw_game(SDL_GPUCommandBuffer *c, int times)
         TEX *t = gfx_sorted[i]->tex;
         if (!t || !gfx_sorted[i]->n) continue;
         if (!card_of(t) || !((CARD_TEX *)t->card)->t) return 0;
-        if (t->fresh == 1) { need += round_up(t->w * t->h * (indexed(t) ? 1 : 4)); t->fresh = 2; }
+        if (t->fresh == 1) { need += round_up(t->w * ((t->rows ? t->rows : t->h) - t->sent) * (indexed(t) ? 1 : 4)); t->fresh = 2; }
+    }
+    if ((soon = gfx_soon(&hurry)) && soon->fresh != 2 && card_of(soon) && ((CARD_TEX *)soon->card)->t) {       /* and some rows of one that comes later: 2 MB, or 6 */
+        some_rows = ((hurry ? 6 : 2) << 20) / (soon->w * 4);
+        if (some_rows > (int)soon->h - soon->sent) some_rows = soon->h - soon->sent;
+        need += round_up(soon->w * some_rows * 4);
     }
     if (need > load_size || (load_size > 24 << 20 && need < load_size / 8)) {     /* a big texture may have come once */
         SDL_GPUTransferBufferCreateInfo b;
@@ -322,17 +341,32 @@ static int draw_game(SDL_GPUCommandBuffer *c, int times)
         TEX *t = gfx_sorted[i]->tex;
         if (!t || !gfx_sorted[i]->n || t->fresh != 2) continue;
         t->fresh = 0;
-        size = t->w * t->h;
+        to.y = t->sent;
+        to.h = (t->rows ? t->rows : t->h) - t->sent;
+        size = t->w * to.h;
         if (indexed(t)) {
             for (k = 0; k < (int)size; k++) p[at + k] = t->pix[k];
         } else {
-            memcpy(p + at, t->pix, size *= 4);
+            memcpy(p + at, t->pix + t->w * t->sent, size *= 4);
         }
         from.offset = at;
         to.texture = ((CARD_TEX *)t->card)->t;
-        to.w = t->w; to.h = t->h;
-        SDL_UploadToGPUTexture(copy, &from, &to, true);
+        to.w = t->w;
+        SDL_UploadToGPUTexture(copy, &from, &to, !t->sent);     /* true: it may be another one inside, with nothing of what this had */
+        t->sent = 0;
         at += round_up(size);
+    }
+    if (some_rows) {
+        to.y = soon->sent;
+        to.h = some_rows;
+        to.w = soon->w;
+        size = soon->w * some_rows * 4;
+        memcpy(p + at, soon->pix + soon->w * soon->sent, size);
+        from.offset = at;
+        to.texture = ((CARD_TEX *)soon->card)->t;
+        SDL_UploadToGPUTexture(copy, &from, &to, !soon->sent);
+        soon->sent += some_rows;
+        if (soon->sent == (int)soon->h) soon->fresh = soon->sent = 0;
     }
     SDL_EndGPUCopyPass(copy);
     SDL_UnmapGPUTransferBuffer(dev, load);
@@ -512,6 +546,7 @@ static void sdl_close(void)
     scene_times = 0;
     scene = zbuffer = palette = blank = 0; game_vs = game_fs = 0; corners = 0; load = 0; corners_size = load_size = 0;
     memset(mixes, 0, sizeof mixes);
+    gfx_parts = 0;
     dev = 0; win = 0; pipe = 0; picture = 0; way = 0; samplers[0] = samplers[1] = 0;
 }
 
@@ -543,12 +578,13 @@ static int start(void *window, const char *driver, int any)
         win = SDL_CreateWindowWithProperties(p);
         SDL_DestroyProperties(p);
     }
-    if (dev && win) gpu_took = 1;
+    if (dev && win) gpu_took = gfx_parts = 1;
     if (!dev || (window && (!win || !SDL_ClaimWindowForGPUDevice(dev, win))) || !make()) {
         fprintf(stderr, "%s: %s\n", driver, SDL_GetError());
         sdl_close();
         return 0;
     }
+    mixes_early();
     SDL_SetGPUAllowedFramesInFlight(dev, 1);    /* the newest picture, not one that was waiting */
     sdl_present();
     card = SDL_GetStringProperty(SDL_GetGPUDeviceProperties(dev), SDL_PROP_GPU_DEVICE_NAME_STRING, "");

@@ -32,40 +32,40 @@ typedef struct {
 } T_310630;
 
 extern T_310630 teams[];
-extern s16 D_009BDA60;
+extern s16 g_round_timer;
 extern u16 scene;
 extern u8 game_mode;
 
-extern void func_00310510(T_310510 *, s32);
-extern void func_00310630(s32);
-extern void func_00357F30(s32);
+extern void victory_bonus_count(T_310510 *, s32);
+extern void challenge_characters_unlock(s32);
+extern void unlock_by_character(s32);
 
 /* 0x310510 */
-void func_00310510(T_310510 *t, s32 k) {
+void victory_bonus_count(T_310510 *t, s32 k) {
     M_310510 *m = ((u8 *)(((s8 *)t) + 0x154)) + (t->who << 5);
     t->a = (((m->hp * 100) / 112) * 300) + t->a;
     if (m->hp == 0x70) {
         t->c += 300000;
     }
     t->b += 100000;
-    if (D_009BDA60 >= 90) {
+    if (g_round_timer >= 90) {
         k = 1000;
-    } else if (D_009BDA60 >= 80) {
+    } else if (g_round_timer >= 80) {
         k = 600;
-    } else if (D_009BDA60 >= 60) {
+    } else if (g_round_timer >= 60) {
         k = 400;
-    } else if (D_009BDA60 >= 40) {
+    } else if (g_round_timer >= 40) {
         k = 300;
-    } else if (D_009BDA60 >= 20) {
+    } else if (g_round_timer >= 20) {
         k = 2000;
-    } else if (D_009BDA60 >= 0) {
+    } else if (g_round_timer >= 0) {
         k = 100;
     }
-    t->d += D_009BDA60 * k;
+    t->d += g_round_timer * k;
 }
 
 /* 0x310630 */
-void func_00310630(s32 side) {
+void challenge_characters_unlock(s32 side) {
     s32 i;
     if (scene == 0x102) {
         return;
@@ -74,6 +74,6 @@ void func_00310630(s32 side) {
         return;
     }
     for (i = 0; i < teams[side].n; i++) {
-        func_00357F30(teams[side].m[i].chr);
+        unlock_by_character(teams[side].m[i].chr);
     }
 }

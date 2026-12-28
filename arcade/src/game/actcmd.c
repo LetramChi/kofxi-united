@@ -53,23 +53,23 @@ typedef struct FTR {
     float z;                 /* 4 */
     unsigned char b8;        /* 8 */
     char unk9[1];
-    short w10;               /* 10 */
+    short last_x;            /* 10 */
     char unk12[60];
-    long l72;                /* 72 */
-    long l76;                /* 76 */
+    long frac_x;             /* 72 */
+    long frac_y;             /* 76 */
     char unk80[60];
-    unsigned char b140;      /* 140 */
+    unsigned char flips;     /* 140 */
     char unk141[15];
     char x156[4];            /* 156 */
     char unk160[60];
-    unsigned long l220;      /* 220 */
+    unsigned long id;        /* 220 */
     char unk224[10];
-    unsigned short w234;     /* 234 */
-    unsigned short w236;     /* 236 */
+    unsigned short chr;      /* 234 */
+    unsigned short action;   /* 236 */
     char unk238[4];
-    unsigned short w242;     /* 242 */
+    unsigned short queued_action; /* 242 */
     char unk244[3];
-    unsigned char b247;      /* 247 */
+    unsigned char form;      /* 247 */
     char unk248[366];
     short w614;              /* 614 */
     MOTST mot;               /* 616 */
@@ -82,16 +82,16 @@ typedef struct FTR {
     char unk665[123];
     HB10 hb[4];              /* 788 */
     char unk828[340];
-    unsigned long l1168;     /* 1168 */
-    unsigned long l1172;     /* 1172 */
+    unsigned long flags1;    /* 1168 */
+    unsigned long flags2;    /* 1172 */
     unsigned long fl2[3];    /* 1176 */
     char unk1188[76];
-    unsigned char b1264;     /* 1264 */
+    unsigned char round_flags; /* 1264 */
     char unk1265[5];
-    short w1270;             /* 1270 */
-    short w1272;             /* 1272 */
+    short voice_timer;       /* 1270 */
+    short voice;             /* 1272 */
     char unk1274[30];
-    struct FTR * l1304;      /* 1304 */
+    struct FTR * hit_by;     /* 1304 */
     char unk1308[128];
     unsigned char b1436;     /* 1436 */
     char unk1437[3];
@@ -101,11 +101,11 @@ typedef struct FTR {
     char unk1449[3];
     CMDQ q1452[4];           /* 1452 */
     struct HOLD * hold;      /* 1500 */
-    unsigned short w1504;    /* 1504 */
+    unsigned short end_flags; /* 1504 */
     char unk1506[6];
     unsigned char * script;  /* 1512 */
-    short w1516;             /* 1516 */
-    short w1518;             /* 1518 */
+    short offset_x;          /* 1516 */
+    short offset_y;          /* 1518 */
     char unk1520[8];
     char x1528[4];           /* 1528 */
     char unk1532[14];
@@ -142,53 +142,53 @@ typedef struct {
     struct HOLD *hold;          /* 32 */
 } FLASH;
 
-extern TASK *g_8C27CC0C[][126];     /* in the player slots: each member's task */
-extern unsigned char g_8C27D388;
-extern float g_8C27D38C;
+extern TASK *g_team_member_tasks[][126];     /* in the player slots: each member's task */
+extern unsigned char g_fade_flags;
+extern float g_fade_level;
 typedef unsigned char (*SCRFN)(unsigned char *p, FTR *o);
-extern SCRFN g_8C12CA1C[];
+extern SCRFN g_effect_commands[];
 typedef TASK *(*ACTFN)(unsigned char k, TASK *t, unsigned char *p);
-extern ACTFN g_8C12CA70[];
-extern ACTFN g_8C12CAE8[];
+extern ACTFN g_action_codes[];
+extern ACTFN g_effect_codes[];
 extern ACTFN *g_8C12EC94[];
 
-void f_8C082712(FTR *o, TASK *t);
-void f_8C082616(FTR *o, TASK *t);
-void f_8C0844FC(FTR *o, MOTST *st, char fl);
-void f_8C084A34(char *x);
-void f_8C0824B8(FTR *o);
-void f_8C08258C(FTR *o);
-void f_8C08D898(FTR *o);
-void f_8C076808(FTR *o);
-void f_8C0B1804(FTR *o);
-void f_8C078F80(FTR *o);
-void f_8C0825E4(long n, MOTST *st);
-short f_8C083904(MOTST *st);
-short f_8C08392A(MOTST *st);
+void motion_hold_flags(FTR *o, TASK *t);
+void motion_frame(FTR *o, TASK *t);
+void movement_frame(FTR *o, MOTST *st, char fl);
+void shake_frame(char *x);
+void queued_effects_start(FTR *o);
+void queued_sounds_play(FTR *o);
+void draw_list_add(FTR *o);
+void fighter_systems_frame(FTR *o);
+void box_list_add(FTR *o);
+void fighter_voice_frame(FTR *o);
+void motion_set(long n, MOTST *st);
+short motion_is_over(MOTST *st);
+short motion_has_stepped(MOTST *st);
 void njSetBackColor(unsigned long a, unsigned long b, unsigned long c);
-void f_8C086F54(long on);
-unsigned short f_8C0A4324(unsigned long id);
-void f_8C0A4354(unsigned long id, unsigned short v);
-unsigned short f_8C0A42C8(unsigned long id);
-void f_8C0A42F0(unsigned long id, unsigned short v);
-void f_8C079A54(TASK *t);
-TASK *f_8C079918(long func, const char *name, long prio, long size, TASK *parent);
+void stage_hold(long on);
+unsigned short rival_flags_of(unsigned long id);
+void rival_flags_set(unsigned long id, unsigned short v);
+unsigned short side_flags_of(unsigned long id);
+void side_flags_set(unsigned long id, unsigned short v);
+void task_end(TASK *t);
+TASK *task_start(long func, const char *name, long prio, long size, TASK *parent);
 void njPushMatrixEx(void);
 void njPopMatrixEx(void);
 void njTranslate(float *m, float x, float y, float z);
 void njDrawPolygon3DExStart(long trans);
 void njDrawPolygon3DExSetData(void *p, long n);
 void njDrawPolygon3DExEnd(void);
-TASK *f_8C0B16D4(TASK *parent, unsigned long fl, void (*fn)(TASK *t), short a, short b, FTR *o);
-void f_8C0C6056(TASK *t);
+TASK *effect_start(TASK *parent, unsigned long fl, void (*fn)(TASK *t), short a, short b, FTR *o);
+void effect_script_frame(TASK *t);
 int rand(void);
 extern unsigned char g_8C12CA18[];
-unsigned char f_8C0A3614(long pl);
-void f_8C07BBE0(long a, long b);
-struct FTR *f_8C0A3866(long pl);
-void f_8C0B1370(struct FTR *o, struct FTR *h);
-void f_8C07BBA4(long pl, long b);
-extern short g_8C27CB78[5];
+unsigned char other_side(long pl);
+void pad_unlock(long a, long b);
+struct FTR *side_fighter(long pl);
+void partner_follow(struct FTR *o, struct FTR *h);
+void pad_lock(long pl, long b);
+extern short g_round_timer[5];
 extern unsigned char g_8C27CBCC[][504];
 /* the player slots, from the byte this file reads */
 typedef struct {
@@ -196,19 +196,19 @@ typedef struct {
     char unk1[503];
 } PS504;
 extern PS504 g_8C27CBAB[4];
-TASK *f_8C0C6338(unsigned short code, TASK *t, ...);
-long f_8C0A377A(unsigned long id);
-struct FTR *f_8C0A3836(unsigned long id);
+TASK *effect_code_start(unsigned short code, TASK *t, ...);
+long member_task_of(unsigned long id);
+struct FTR *rival_of(unsigned long id);
 extern unsigned char g_8C12CA64[];
 extern unsigned char g_8C12CA66[];
 extern unsigned char g_8C12CA68[];
 extern unsigned char g_8C12CA6C[];
-extern unsigned char g_8C369E19;
-void f_8C0C613C(TASK *t);
-struct FTR *f_8C0A3806(unsigned long id);
-void f_8C0B1788(TASK *t);
-void f_8C0B162C(TASK *t);
-void f_8C0C62D6(TASK *n, short x, short y);
+extern unsigned char g_setting_switches;
+void effect_script_frame_plain(TASK *t);
+struct FTR *fighter_of(unsigned long id);
+void effect_end(TASK *t);
+void bullet_end(TASK *t);
+void effect_attach(TASK *n, short x, short y);
 extern unsigned char g_8C12CA90[];
 extern unsigned char g_8C12CA92[];
 extern unsigned char g_8C12CA94[];
@@ -243,11 +243,11 @@ extern unsigned char g_8C12CC7C[];
 extern unsigned char g_8C12CC81[];
 extern unsigned char g_8C12CC85[];
 extern unsigned char g_8C12CC91[];
-void f_8C0CF610(void *a, long b, long c);
-extern unsigned char g_8C12A91D;
+void palette_request(void *a, long b, long c);
+extern unsigned char g_debug_stage_flags;
 extern char g_8C27CAD6;
-extern short g_8C21797C;
-extern short g_8C21797E;
+extern short g_shake_x;
+extern short g_shake_y;
 /* the members of the player slots */
 typedef struct {
     char unk0[24];
@@ -258,23 +258,23 @@ typedef struct {
     MEMB m[3];
     char unk96[408];
 } PSLOT;
-extern PSLOT g_8C27CCA0[4];
-long f_8C0A37B8(unsigned long id);
-void f_8C086FE0(long n);
-void f_8C0A2060(long n, struct FTR *o);
+extern PSLOT g_team_camera[4];
+long rival_task_of(unsigned long id);
+void stage_shake_start(long n);
+void sound_play(long n, struct FTR *o);
 typedef struct {
     short x0;
     short y0;
 } CAMERA;
-extern CAMERA g_8C27CAA8;
-extern char g_8C12AFEC[];
+extern CAMERA g_camera;
+extern char g_common_textures[];
 extern unsigned char g_8C12CC6E[];
 extern unsigned char g_8C12CC72[];
-void *f_8C0BCA62(unsigned short ch);
-void f_8C0939B0(void *a, void *b, void *c);
-float f_8C08D170(unsigned long fl, unsigned char row);
-extern short g_8C27CAB8;
-extern short g_8C27CABA;
+void *character_data(unsigned short ch);
+void sprite_source_set(void *a, void *b, void *c);
+float depth_next(unsigned long fl, unsigned char row);
+extern short g_view_left;
+extern short g_view_right;
 extern short g_8C27CAC8;
 
 /* the work of a task that changes a player's input flags */
@@ -284,23 +284,23 @@ typedef struct {
 } PADW;
 
 /* the file's variables, in the order they have in RAM (8C35BD60-8C35BE7C) */
-unsigned char g_8C35BD60;
-FTR *g_8C35BD64[32];
-char g_8C35BDE4[4];
-unsigned char g_8C35BDE8;
-FLASH g_8C35BDEC[4];
+unsigned char g_followers_count;
+FTR *g_followers[32];
+char g_dark_counts[4];
+unsigned char g_dark_screen_on;
+FLASH g_dark_sides[4];
 
-long f_8C0BF2B8(FTR *o, short *x, short *y)
+long to_fighter_place(FTR *o, short *x, short *y)
 {
     if (!o) {
         return 0;
     }
-    if (o->b140 & 2) {
+    if (o->flips & 2) {
         *x = o->x + *x;
     } else {
         *x = o->x - *x;
     }
-    if (o->b140 & 1) {
+    if (o->flips & 1) {
         *y = o->y + *y;
     } else {
         *y = o->y - *y;
@@ -308,7 +308,7 @@ long f_8C0BF2B8(FTR *o, short *x, short *y)
     return 1;
 }
 
-void f_8C0BF336(unsigned char mode)
+void fighters_unfreeze(unsigned char mode)
 {
     short u20;
     long i;
@@ -321,7 +321,7 @@ void f_8C0BF336(unsigned char mode)
     case 1:
         for (i = 0; i < 2; i++) {
             for (j = 0; j < 3; j++) {
-                t = g_8C27CC0C[i][j];
+                t = g_team_member_tasks[i][j];
                 if (t) {
                     f = t->work;
                     f->fl2[0] &= ~256;
@@ -332,7 +332,7 @@ void f_8C0BF336(unsigned char mode)
     default:
         for (i = 0; i < 2; i++) {
             for (j = 0; j < 3; j++) {
-                t = g_8C27CC0C[i][j];
+                t = g_team_member_tasks[i][j];
                 if (t) {
                     f = t->work;
                     f->fl2[0] |= 256;
@@ -343,27 +343,27 @@ void f_8C0BF336(unsigned char mode)
     }
 }
 
-long f_8C0BF42C(unsigned char *p, FTR *o, TASK *t)
+long effect_move_frame(unsigned char *p, FTR *o, TASK *t)
 {
-    f_8C082712(o, t);
-    f_8C082616(o, t);
-    f_8C0844FC(o, &o->mot, o->b140);
-    f_8C084A34(&o->x1528[0]);
-    f_8C0824B8(o);
-    f_8C08258C(o);
+    motion_hold_flags(o, t);
+    motion_frame(o, t);
+    movement_frame(o, &o->mot, o->flips);
+    shake_frame(&o->x1528[0]);
+    queued_effects_start(o);
+    queued_sounds_play(o);
     return 128;
 }
 
-long f_8C0BF4AC(unsigned char *p, FTR *o)
+long effect_draw_frame(unsigned char *p, FTR *o)
 {
-    f_8C08D898(o);
-    f_8C076808(o);
-    f_8C0B1804(o);
-    f_8C078F80(o);
+    draw_list_add(o);
+    fighter_systems_frame(o);
+    box_list_add(o);
+    fighter_voice_frame(o);
     return 128;
 }
 
-long f_8C0BF4F8(unsigned char *p, FTR *o)
+long effect_cmd_frozen(unsigned char *p, FTR *o)
 {
     if (o->mot.l8 & 0x49200) {
         return 128;
@@ -371,16 +371,16 @@ long f_8C0BF4F8(unsigned char *p, FTR *o)
     return 129;
 }
 
-long f_8C0BF52C(unsigned char *p, FTR *o)
+long effect_cmd_motion(unsigned char *p, FTR *o)
 {
     MOTST *m;
 
     m = &o->mot;
-    f_8C0825E4(*p, m);
+    motion_set(*p, m);
     return 2;
 }
 
-long f_8C0BF564(unsigned char *p, FTR *o)
+long effect_cmd_wait_motion(unsigned char *p, FTR *o)
 {
     MOTST *m;
     long u0[2];
@@ -389,13 +389,13 @@ long f_8C0BF564(unsigned char *p, FTR *o)
         return 128;
     }
     m = &o->mot;
-    if (f_8C083904(m)) {
+    if (motion_is_over(m)) {
         return 1;
     }
     return 128;
 }
 
-long f_8C0BF5C4(unsigned char *p, FTR *o)
+long effect_cmd_wait_owner_hit(unsigned char *p, FTR *o)
 {
     TASK *t;
     FTR *f;
@@ -408,20 +408,20 @@ long f_8C0BF5C4(unsigned char *p, FTR *o)
     return 128;
 }
 
-long f_8C0BF600(unsigned char *p, FTR *o)
+long effect_cmd_wait_owner_step(unsigned char *p, FTR *o)
 {
     TASK *t;
     FTR *f;
 
     t = o->hold->task;
     f = t->work;
-    if (f_8C08392A(&f->mot)) {
+    if (motion_has_stepped(&f->mot)) {
         return 1;
     }
     return 128;
 }
 
-long f_8C0BF650(unsigned char *p, FTR *o)
+long effect_cmd_dark_off(unsigned char *p, FTR *o)
 {
     long i;
     char ok;
@@ -431,43 +431,43 @@ long f_8C0BF650(unsigned char *p, FTR *o)
     c = *p;
     switch (c) {
     case 1:
-        g_8C35BDE4[(o->l220 & 12) >> 2]--;
+        g_dark_counts[(o->id & 12) >> 2]--;
         break;
     default:
-        g_8C35BDE4[(o->l220 & 12) >> 2] = 0;
+        g_dark_counts[(o->id & 12) >> 2] = 0;
         break;
     }
-    if (g_8C35BDEC[(o->l220 & 12) >> 2].b8 != 0) {
+    if (g_dark_sides[(o->id & 12) >> 2].b8 != 0) {
         njSetBackColor(0xFF000000, 0xFF000000, 0xFF000000);
-        g_8C35BDEC[(o->l220 & 12) >> 2].b8 = 0;
+        g_dark_sides[(o->id & 12) >> 2].b8 = 0;
     }
     for (i = 0; i < 4; i++) {
-        if (g_8C35BDE4[i] > 0) {
+        if (g_dark_counts[i] > 0) {
             ok = 0;
             break;
         }
     }
     if (ok) {
         njSetBackColor(0xFF000000, 0xFF000000, 0xFF000000);
-        f_8C086F54(1);
-        f_8C0BF336(1);
+        stage_hold(1);
+        fighters_unfreeze(1);
         for (i = 0; i < 4; i++) {
-            g_8C35BDE4[i] = 0;
-            g_8C35BDEC[i].b0 = 0;
-            g_8C35BDEC[i].f4 = 0.0f;
-            g_8C35BDEC[i].b8 = 0;
+            g_dark_counts[i] = 0;
+            g_dark_sides[i].b0 = 0;
+            g_dark_sides[i].f4 = 0.0f;
+            g_dark_sides[i].b8 = 0;
         }
     }
-    g_8C27D388 = 0;
+    g_fade_flags = 0;
     for (i = 0; i < 4; i++) {
-        if ((g_8C27D388 |= g_8C35BDEC[i].b0) == 0) {
-            g_8C27D38C = 0.0f;
+        if ((g_fade_flags |= g_dark_sides[i].b0) == 0) {
+            g_fade_level = 0.0f;
         }
     }
     return 2;
 }
 
-void f_8C0BF808(unsigned char mode)
+void screen_flash(unsigned char mode)
 {
     switch (mode) {
     case 2:
@@ -480,15 +480,15 @@ void f_8C0BF808(unsigned char mode)
         njSetBackColor(0xFF000000, 0xFF000000, 0xFF000000);
         break;
     }
-    f_8C086F54(0);
+    stage_hold(0);
 }
 
-long f_8C0BF874(unsigned char *p, FTR *o)
+long effect_cmd_dark_on(unsigned char *p, FTR *o)
 {
     unsigned char v;
 
     v = *p;
-    g_8C35BDEC[(o->l220 & 12) >> 2].b8 = v;
+    g_dark_sides[(o->id & 12) >> 2].b8 = v;
     switch (v) {
     case 2:
         njSetBackColor(0xFFFF0000, 0xFFFF0000, 0xFFFF0000);
@@ -498,17 +498,17 @@ long f_8C0BF874(unsigned char *p, FTR *o)
         o->w614 = 4;
         break;
     default:
-        g_8C35BDEC[(o->l220 & 12) >> 2].b8 = 0;
+        g_dark_sides[(o->id & 12) >> 2].b8 = 0;
         njSetBackColor(0xFF000000, 0xFF000000, 0xFF000000);
         break;
     }
-    f_8C086F54(0);
-    f_8C0BF336(0);
-    g_8C35BDE4[(o->l220 & 12) >> 2]++;
+    stage_hold(0);
+    fighters_unfreeze(0);
+    g_dark_counts[(o->id & 12) >> 2]++;
     return 2;
 }
 
-void f_8C0BF94E(TASK *t)
+void pause_sides_task(TASK *t)
 {
     short v;
     PADW *w;
@@ -516,134 +516,134 @@ void f_8C0BF94E(TASK *t)
     w = t->work;
     switch (w->b4) {
     case 0:
-        v = f_8C0A4324(w->id);
+        v = rival_flags_of(w->id);
         v |= 8;
-        f_8C0A4354(w->id, v);
-        v = f_8C0A42C8(w->id);
+        rival_flags_set(w->id, v);
+        v = side_flags_of(w->id);
         v |= 4;
-        f_8C0A42F0(w->id, v);
+        side_flags_set(w->id, v);
         w->b4 = 4;
         break;
     case 1:
-        v = f_8C0A4324(w->id);
+        v = rival_flags_of(w->id);
         v |= 16;
-        f_8C0A4354(w->id, v);
-        v = f_8C0A42C8(w->id);
+        rival_flags_set(w->id, v);
+        v = side_flags_of(w->id);
         v &= 0xFFFB;
-        f_8C0A42F0(w->id, v);
+        side_flags_set(w->id, v);
         w->b4 = 4;
         break;
     case 2:
-        v = f_8C0A4324(w->id);
+        v = rival_flags_of(w->id);
         v |= 128;
-        f_8C0A4354(w->id, v);
-        v = f_8C0A42C8(w->id);
+        rival_flags_set(w->id, v);
+        v = side_flags_of(w->id);
         v |= 128;
-        f_8C0A42F0(w->id, v);
+        side_flags_set(w->id, v);
         w->b4 = 5;
         break;
     case 3:
-        v = f_8C0A4324(w->id);
+        v = rival_flags_of(w->id);
         v |= 256;
-        f_8C0A4354(w->id, v);
-        v = f_8C0A42C8(w->id);
+        rival_flags_set(w->id, v);
+        v = side_flags_of(w->id);
         v |= 256;
-        f_8C0A42F0(w->id, v);
+        side_flags_set(w->id, v);
         w->b4 = 5;
         break;
     case 4:
-        v = f_8C0A4324(w->id);
+        v = rival_flags_of(w->id);
         v &= 0xFFE7;
-        f_8C0A4354(w->id, v);
-        f_8C079A54(t);
+        rival_flags_set(w->id, v);
+        task_end(t);
         break;
     case 5:
-        v = f_8C0A4324(w->id);
+        v = rival_flags_of(w->id);
         v &= 0xFE7F;
-        f_8C0A4354(w->id, v);
-        f_8C079A54(t);
+        rival_flags_set(w->id, v);
+        task_end(t);
         break;
     default:
-        f_8C079A54(t);
+        task_end(t);
         break;
     }
 }
 
-void f_8C0BFB58(unsigned long id, char mode)
+void pause_sides(unsigned long id, char mode)
 {
     short v;
 
     switch (mode) {
     case 0:
-        v = f_8C0A4324(id);
+        v = rival_flags_of(id);
         v |= 8;
-        f_8C0A4354(id, v);
-        v = f_8C0A42C8(id);
+        rival_flags_set(id, v);
+        v = side_flags_of(id);
         v |= 4;
-        f_8C0A42F0(id, v);
+        side_flags_set(id, v);
         break;
     case 1:
-        v = f_8C0A4324(id);
+        v = rival_flags_of(id);
         v |= 16;
-        f_8C0A4354(id, v);
-        v = f_8C0A42C8(id);
+        rival_flags_set(id, v);
+        v = side_flags_of(id);
         v &= 0xFFFB;
-        f_8C0A42F0(id, v);
+        side_flags_set(id, v);
         break;
     case 2:
-        v = f_8C0A4324(id);
+        v = rival_flags_of(id);
         v |= 128;
-        f_8C0A4354(id, v);
-        v = f_8C0A42C8(id);
+        rival_flags_set(id, v);
+        v = side_flags_of(id);
         v |= 128;
-        f_8C0A42F0(id, v);
+        side_flags_set(id, v);
         break;
     case 3:
-        v = f_8C0A4324(id);
+        v = rival_flags_of(id);
         v |= 256;
-        f_8C0A4354(id, v);
-        v = f_8C0A42C8(id);
+        rival_flags_set(id, v);
+        v = side_flags_of(id);
         v |= 256;
-        f_8C0A42F0(id, v);
+        side_flags_set(id, v);
         break;
     default:
         break;
     }
 }
 
-long f_8C0BFCA8(unsigned char *p, FTR *o)
+long effect_cmd_pause(unsigned char *p, FTR *o)
 {
     long u8;
     char pl;
     char tm;
     long u0;
 
-    pl = (o->l220 & 12) >> 2;
-    tm = (o->l220 & 48) >> 4;
-    f_8C0BFB58(o->l220, *p);
+    pl = (o->id & 12) >> 2;
+    tm = (o->id & 48) >> 4;
+    pause_sides(o->id, *p);
     return 2;
 }
 
-long f_8C0BFCEC(unsigned char *p, FTR *o)
+long effect_cmd_resume(unsigned char *p, FTR *o)
 {
     long u8;
     char pl;
     char tm;
     long u0;
 
-    pl = (o->l220 & 12) >> 2;
-    tm = (o->l220 & 48) >> 4;
-    f_8C0BFB58(o->l220, *p);
+    pl = (o->id & 12) >> 2;
+    tm = (o->id & 48) >> 4;
+    pause_sides(o->id, *p);
     return 2;
 }
 
-long f_8C0BFD30(unsigned char *p, FTR *o)
+long effect_cmd_count_set(unsigned char *p, FTR *o)
 {
     o->w614 = *p;
     return 2;
 }
 
-long f_8C0BFD52(unsigned char *p, FTR *o)
+long effect_cmd_wait_dark(unsigned char *p, FTR *o)
 {
     unsigned char c;
 
@@ -655,7 +655,7 @@ long f_8C0BFD52(unsigned char *p, FTR *o)
         if (o->mot.l8 & 0x49200) {
             return 128;
         }
-        if (g_8C35BDE4[(o->l220 & 12) >> 2] == 0) {
+        if (g_dark_counts[(o->id & 12) >> 2] == 0) {
             return 2;
         }
         break;
@@ -678,7 +678,7 @@ long f_8C0BFD52(unsigned char *p, FTR *o)
     return 128;
 }
 
-long f_8C0BFE20(unsigned char *p, FTR *o)
+long effect_cmd_count_down(unsigned char *p, FTR *o)
 {
     long u0[3];
 
@@ -689,7 +689,7 @@ long f_8C0BFE20(unsigned char *p, FTR *o)
     return 128;
 }
 
-long f_8C0BFE54(unsigned char *p, FTR *o)
+long effect_cmd_owner_changed(unsigned char *p, FTR *o)
 {
     unsigned char c;
     TASK *t;
@@ -699,37 +699,37 @@ long f_8C0BFE54(unsigned char *p, FTR *o)
 
     t = o->hold->task;
     h = t->work;
-    if (o->hold != g_8C35BDEC[(h->l220 & 12) >> 2].hold) {
-        o->w1504 |= 0x8000;
+    if (o->hold != g_dark_sides[(h->id & 12) >> 2].hold) {
+        o->end_flags |= 0x8000;
         return 1;
-    } else if (o->b247 != h->w658 - 1) {
-        g_8C35BDEC[(h->l220 & 12) >> 2].hold = 0;
+    } else if (o->form != h->w658 - 1) {
+        g_dark_sides[(h->id & 12) >> 2].hold = 0;
         return 1;
     } else if (o->mot.l8 & 0x49200) {
         return 128;
     }
     o->w614--;
     if (o->w614 == 0) {
-        n = f_8C0B16D4(0, 0, f_8C0C6056, 0, 0, 0);
+        n = effect_start(0, 0, effect_script_frame, 0, 0, 0);
         if (n) {
             w = n->work;
             c = o->mot.w12;
-            f_8C0825E4(c, &w->mot);
-            w->l220 = h->l220 & 63;
-            w->l220 |= 0x10000;
+            motion_set(c, &w->mot);
+            w->id = h->id & 63;
+            w->id |= 0x10000;
             w->script = g_8C12CA18;
             w->b664 = o->b664;
             w->x = h->x + (unsigned char)(rand() * 0.00244140625f) - 40;
             w->y = h->y - (unsigned char)(rand() * 0.0018310546875f) - 40;
-            w->w242 = 0xFFFF;
-            w->w1504 = 0;
+            w->queued_action = 0xFFFF;
+            w->end_flags = 0;
             o->w614 = (short)(rand() * 0.00048828125f) + 1;
         }
     }
     return 128;
 }
 
-long f_8C0C004E(unsigned char *p, FTR *o)
+long effect_cmd_count_or(unsigned char *p, FTR *o)
 {
     float *f;
     unsigned char v;
@@ -759,24 +759,24 @@ long f_8C0C004E(unsigned char *p, FTR *o)
         }
     }
     v = *p;
-    f = &g_8C35BDEC[(o->l220 & 12) >> 2].f4;
+    f = &g_dark_sides[(o->id & 12) >> 2].f4;
     if (v) {
         *f += v / 100.0f;
         if (!(*f < 1.0f)) {
             *f = 1.0f;
-            if (g_8C27D38C < *f) {
-                g_8C27D38C = *f;
+            if (g_fade_level < *f) {
+                g_fade_level = *f;
             }
             return 3;
         }
     }
-    if (g_8C27D38C < *f) {
-        g_8C27D38C = *f;
+    if (g_fade_level < *f) {
+        g_fade_level = *f;
     }
     return 128;
 }
 
-long f_8C0C018C(unsigned char *p, FTR *o)
+long effect_cmd_owner_bits(unsigned char *p, FTR *o)
 {
     long i;
     unsigned short w;
@@ -790,19 +790,19 @@ long f_8C0C018C(unsigned char *p, FTR *o)
     w = p[1] << 8;
     w |= p[0];
     if (w & 4096) {
-        f_8C07BBE0(f_8C0A3614((h->l220 & 12) >> 2), 6);
+        pad_unlock(other_side((h->id & 12) >> 2), 6);
     }
     for (i = 0; i < 16; i++) {
         if (w & (1 << i)) {
             switch (i) {
             case 0:
-                if (f_8C083904(&o->mot)) {
+                if (motion_is_over(&o->mot)) {
                     return 3;
                 }
                 break;
             case 1:
-                if (f_8C083904(&o->mot)) {
-                    g_8C35BDEC[(h->l220 & 12) >> 2].l24 = 0;
+                if (motion_is_over(&o->mot)) {
+                    g_dark_sides[(h->id & 12) >> 2].l24 = 0;
                     return 3;
                 }
                 break;
@@ -822,8 +822,8 @@ long f_8C0C018C(unsigned char *p, FTR *o)
                 }
                 break;
             case 5:
-                x = f_8C0A3866((h->l220 & 12) >> 2);
-                if (x->l1172 & 1) {
+                x = side_fighter((h->id & 12) >> 2);
+                if (x->flags2 & 1) {
                     return 3;
                 }
                 break;
@@ -833,10 +833,10 @@ long f_8C0C018C(unsigned char *p, FTR *o)
                 }
                 break;
             case 7:
-                if (!g_8C27CB78[0]) {
+                if (!g_round_timer[0]) {
                     return 3;
                 }
-                if (h->b1264 & 128) {
+                if (h->round_flags & 128) {
                     return 3;
                 }
                 break;
@@ -850,28 +850,28 @@ long f_8C0C018C(unsigned char *p, FTR *o)
                 }
                 break;
             case 9:
-                f_8C0B1370(o, h);
+                partner_follow(o, h);
                 break;
             case 10:
-                x = o->l1304;
-                f_8C0B1370(o, x);
-                if (x->w236 == 87) {
+                x = o->hit_by;
+                partner_follow(o, x);
+                if (x->action == 87) {
                     o->mot.l8 |= 4;
                 } else {
                     o->mot.l8 &= ~4;
                 }
-                if ((x->b1264 & 128) && (w & 128)) {
+                if ((x->round_flags & 128) && (w & 128)) {
                     return 3;
                 }
                 break;
             case 11:
-                o->x = g_8C27CAA8.x0 + o->w1516;
-                o->y = g_8C27CAA8.y0 + o->w1518;
+                o->x = g_camera.x0 + o->offset_x;
+                o->y = g_camera.y0 + o->offset_y;
                 break;
             case 12:
-                x = o->l1304;
-                if (g_8C27CBCC[(x->l220 & 12) >> 2][0] == (x->l220 & 48) >> 4) {
-                    f_8C07BBA4((x->l220 & 12) >> 2, 6);
+                x = o->hit_by;
+                if (g_8C27CBCC[(x->id & 12) >> 2][0] == (x->id & 48) >> 4) {
+                    pad_lock((x->id & 12) >> 2, 6);
                 }
                 break;
             }
@@ -880,7 +880,7 @@ long f_8C0C018C(unsigned char *p, FTR *o)
     return 128;
 }
 
-long f_8C0C04E4(unsigned char *p, FTR *o)
+long effect_cmd_center(unsigned char *p, FTR *o)
 {
     TASK *t;
     FTR *f;
@@ -890,50 +890,50 @@ long f_8C0C04E4(unsigned char *p, FTR *o)
 
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            t = g_8C27CC0C[i][j];
+            t = g_team_member_tasks[i][j];
             if (t) {
                 f = t->work;
                 f->x -= g_8C27CAC8;
-                f->w10 = f->x;
+                f->last_x = f->x;
             }
         }
     }
-    if (njAbs(o->w1516) >= 8.0f) {
-        d = o->w1516 / njAbs(o->w1516) * 8.0f;
+    if (njAbs(o->offset_x) >= 8.0f) {
+        d = o->offset_x / njAbs(o->offset_x) * 8.0f;
         for (i = 0; i < 4; i++) {
             for (j = 0; j < 3; j++) {
-                t = g_8C27CC0C[i][j];
+                t = g_team_member_tasks[i][j];
                 if (t) {
                     f = t->work;
                     f->x -= d;
-                    f->w10 = f->x;
+                    f->last_x = f->x;
                 }
             }
         }
-        g_8C27CAB8 = -400;
-        g_8C27CABA = 400;
-        o->w1516 -= d;
+        g_view_left = -400;
+        g_view_right = 400;
+        o->offset_x -= d;
     } else {
         for (i = 0; i < 4; i++) {
             for (j = 0; j < 3; j++) {
-                t = g_8C27CC0C[i][j];
+                t = g_team_member_tasks[i][j];
                 if (t) {
                     f = t->work;
-                    f->x -= o->w1516;
-                    f->w10 = f->x;
+                    f->x -= o->offset_x;
+                    f->last_x = f->x;
                 }
             }
         }
         g_8C27CAC8 = 0;
-        g_8C27CAB8 = -400;
-        g_8C27CABA = 400;
-        o->w1516 = 0;
+        g_view_left = -400;
+        g_view_right = 400;
+        o->offset_x = 0;
         return 1;
     }
     return 128;
 }
 
-long f_8C0C06D6(unsigned char *p, FTR *o)
+long effect_cmd_fall_top(unsigned char *p, FTR *o)
 {
     TASK *t;
     FTR *h;
@@ -946,29 +946,29 @@ long f_8C0C06D6(unsigned char *p, FTR *o)
     if ((h->fl2[0] & 32) || (unsigned short)o->w614-- == 0) {
         return 1;
     }
-    if (o->y < g_8C27CAA8.y0 - 256) {
-        n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    if (o->y < g_camera.y0 - 256) {
+        n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
         if (n) {
             w = n->work;
-            w->w234 = 49;
-            f_8C0939B0(w->x156, g_8C12AFEC, f_8C0BCA62(49));
-            f_8C0825E4(o->mot.w12, &w->mot);
-            w->l220 = h->l220 & 63;
-            w->l220 |= 0x10000;
+            w->chr = 49;
+            sprite_source_set(w->x156, g_common_textures, character_data(49));
+            motion_set(o->mot.w12, &w->mot);
+            w->id = h->id & 63;
+            w->id |= 0x10000;
             w->script = g_8C12CC6E;
-            w->b140 = h->b140;
-            if (w->b140 & 2) {
+            w->flips = h->flips;
+            if (w->flips & 2) {
                 w->x = o->x - 336;
             } else {
                 w->x = o->x + 336;
             }
             w->y = o->y + 1024;
-            w->l72 = o->l72;
-            w->l76 = o->l76;
-            w->w242 = 0xFFFF;
-            w->w1504 = 0;
+            w->frac_x = o->frac_x;
+            w->frac_y = o->frac_y;
+            w->queued_action = 0xFFFF;
+            w->end_flags = 0;
             w->b8 = 10;
-            w->z = f_8C08D170(w->l220, w->b8);
+            w->z = depth_next(w->id, w->b8);
             w->mot.l8 |= 1024;
             w->w614 = o->w614 + 1;
         }
@@ -977,7 +977,7 @@ long f_8C0C06D6(unsigned char *p, FTR *o)
     return 128;
 }
 
-long f_8C0C08DA(unsigned char *p, FTR *o)
+long effect_cmd_fall_bottom(unsigned char *p, FTR *o)
 {
     TASK *t;
     FTR *h;
@@ -987,29 +987,29 @@ long f_8C0C08DA(unsigned char *p, FTR *o)
     t = o->hold->task;
     h = t->work;
     o->mot.l8 &= ~1024;
-    if (!(h->l1168 & 8192) || (unsigned short)o->w614-- == 0) {
-        f_8C086F54(1);
+    if (!(h->flags1 & 8192) || (unsigned short)o->w614-- == 0) {
+        stage_hold(1);
         return 1;
     }
-    if (o->y > g_8C27CAA8.y0 + 736) {
-        n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    if (o->y > g_camera.y0 + 736) {
+        n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
         if (n) {
             w = n->work;
-            w->w234 = 49;
-            f_8C0939B0(w->x156, g_8C12AFEC, f_8C0BCA62(49));
-            f_8C0825E4(o->mot.w12, &w->mot);
-            w->l220 = h->l220 & 63;
-            w->l220 |= 0x10000;
+            w->chr = 49;
+            sprite_source_set(w->x156, g_common_textures, character_data(49));
+            motion_set(o->mot.w12, &w->mot);
+            w->id = h->id & 63;
+            w->id |= 0x10000;
             w->script = g_8C12CC72;
-            w->b140 = h->b140;
+            w->flips = h->flips;
             w->x = o->x;
             w->y = o->y - 1024;
-            w->l72 = o->l72;
-            w->l76 = o->l76;
-            w->w242 = 0xFFFF;
-            w->w1504 = 0;
+            w->frac_x = o->frac_x;
+            w->frac_y = o->frac_y;
+            w->queued_action = 0xFFFF;
+            w->end_flags = 0;
             w->b8 = 10;
-            w->z = f_8C08D170(w->l220, w->b8);
+            w->z = depth_next(w->id, w->b8);
             w->mot.l8 |= 1024;
             w->w614 = o->w614 + 1;
         }
@@ -1018,12 +1018,12 @@ long f_8C0C08DA(unsigned char *p, FTR *o)
     return 128;
 }
 
-long f_8C0C0ACC(char a, long b, long c)
+long effect_code_none(char a, long b, long c)
 {
     return 0;
 }
 
-TASK *f_8C0C0AE6(char mode, TASK *t, unsigned char *p)
+TASK *action_code_0(char mode, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -1042,17 +1042,17 @@ TASK *f_8C0C0AE6(char mode, TASK *t, unsigned char *p)
     o2 = 0;
     if (t) {
         f = t->work;
-        o2 = f_8C0A3836(f->l220);
-        pl = (f->l220 & 12) >> 2;
+        o2 = rival_of(f->id);
+        pl = (f->id & 12) >> 2;
         f->l1440 = -1;
         if (f->b1436 & 1) {
             for (i = 0; i < f->b1448; i++) {
-                f_8C0C6338(f->q1452[i].code, (void *)f->q1452[i].a, f->q1452[i].b, f->q1452[i].c);
+                effect_code_start(f->q1452[i].code, (void *)f->q1452[i].a, f->q1452[i].b, f->q1452[i].c);
             }
         }
-        f_8C0C6338(261, (void *)f_8C0A377A(f->l220), 0);
+        effect_code_start(261, (void *)member_task_of(f->id), 0);
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
         x0 = GET16(p);
@@ -1060,20 +1060,20 @@ TASK *f_8C0C0AE6(char mode, TASK *t, unsigned char *p)
         b15 = GET8(p);
         b13 = GET8(p);
         b14 = GET8(p);
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
-        switch (g_8C27CBAB[(f->l220 & 12) >> 2].b0 % 4) {
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
+        switch (g_8C27CBAB[(f->id & 12) >> 2].b0 % 4) {
         case 1:
             break;
         case 2:
-            w->b140 ^= 2;
-            w->b140 ^= 1;
+            w->flips ^= 2;
+            w->flips ^= 1;
             break;
         case 3:
-            w->b140 ^= 1;
+            w->flips ^= 1;
             break;
         case 0:
-            w->b140 ^= 2;
+            w->flips ^= 2;
             break;
         default:
             break;
@@ -1083,29 +1083,29 @@ TASK *f_8C0C0AE6(char mode, TASK *t, unsigned char *p)
         case 2:
         case 3:
             if ((b15 & 3) == 3) {
-                f_8C0825E4(2, &w->mot);
+                motion_set(2, &w->mot);
             } else {
-                f_8C0825E4((b15 & 3), &w->mot);
+                motion_set((b15 & 3), &w->mot);
             }
             x = 269;
-            g_8C35BDEC[(f->l220 & 12) >> 2].l16 = 274;
-            f_8C0C6338(262, t, (unsigned short)x >> 16, (unsigned short)x);
+            g_dark_sides[(f->id & 12) >> 2].l16 = 274;
+            effect_code_start(262, t, (unsigned short)x >> 16, (unsigned short)x);
             break;
         case 4:
-            f_8C0825E4(8, &w->mot);
+            motion_set(8, &w->mot);
             x = 270;
-            g_8C35BDEC[(f->l220 & 12) >> 2].l16 = 271;
-            f_8C0C6338(262, t, (unsigned short)x >> 16, (unsigned short)x);
+            g_dark_sides[(f->id & 12) >> 2].l16 = 271;
+            effect_code_start(262, t, (unsigned short)x >> 16, (unsigned short)x);
             break;
         default:
             switch (b13) {
             case 1:
             if ((b15 & 3) == 3) {
-                f_8C0825E4(6, &w->mot);
+                motion_set(6, &w->mot);
             } else {
-                f_8C0825E4((b15 & 3) + 4, &w->mot);
+                motion_set((b15 & 3) + 4, &w->mot);
             }
-            f_8C0C6338(259, t, x0, y0, b15);
+            effect_code_start(259, t, x0, y0, b15);
             switch (b15 % 4) {
             case 0:
                 x = 266;
@@ -1120,14 +1120,14 @@ TASK *f_8C0C0AE6(char mode, TASK *t, unsigned char *p)
                 x = 267;
                 break;
             }
-            g_8C35BDEC[(f->l220 & 12) >> 2].l16 = 271;
-            f_8C0C6338(262, t, (unsigned short)x >> 16, (unsigned short)x);
+            g_dark_sides[(f->id & 12) >> 2].l16 = 271;
+            effect_code_start(262, t, (unsigned short)x >> 16, (unsigned short)x);
             break;
             case 3:
             if ((b15 & 3) == 3) {
-                f_8C0825E4(2, &w->mot);
+                motion_set(2, &w->mot);
             } else {
-                f_8C0825E4((b15 & 3), &w->mot);
+                motion_set((b15 & 3), &w->mot);
             }
             switch (b15 % 4) {
             case 0:
@@ -1143,16 +1143,16 @@ TASK *f_8C0C0AE6(char mode, TASK *t, unsigned char *p)
                 x = 301;
                 break;
             }
-            g_8C35BDEC[(f->l220 & 12) >> 2].l16 = 271;
-            f_8C0C6338(262, t, (unsigned short)x >> 16, (unsigned short)x);
+            g_dark_sides[(f->id & 12) >> 2].l16 = 271;
+            effect_code_start(262, t, (unsigned short)x >> 16, (unsigned short)x);
             break;
             case 0:
             case 2:
             case 4:
             if ((b15 & 3) == 3) {
-                f_8C0825E4(2, &w->mot);
+                motion_set(2, &w->mot);
             } else {
-                f_8C0825E4((b15 & 3), &w->mot);
+                motion_set((b15 & 3), &w->mot);
             }
             switch (b15) {
             case 0:
@@ -1183,24 +1183,24 @@ TASK *f_8C0C0AE6(char mode, TASK *t, unsigned char *p)
                 x = 257;
                 break;
             }
-            g_8C35BDEC[(f->l220 & 12) >> 2].l16 = 271;
-            f_8C0C6338(262, t, (unsigned short)x >> 16, (unsigned short)x);
+            g_dark_sides[(f->id & 12) >> 2].l16 = 271;
+            effect_code_start(262, t, (unsigned short)x >> 16, (unsigned short)x);
             break;
             }
             break;
         }
         w->x = x0;
         w->y = y0;
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x40000;
+        w->id = f->id & 63;
+        w->id |= 0x40000;
         w->script = g_8C12CA64;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
     return n;
 }
 
-TASK *f_8C0C1214(char mode, TASK *t, unsigned char *p)
+TASK *action_code_1(char mode, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -1212,7 +1212,7 @@ TASK *f_8C0C1214(char mode, TASK *t, unsigned char *p)
     unsigned char b2;
 
     f = t->work;
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
         x0 = GET16(p);
@@ -1221,70 +1221,70 @@ TASK *f_8C0C1214(char mode, TASK *t, unsigned char *p)
         b2 = GET8(p);
         switch (b2) {
         case 1:
-            f_8C0825E4(72, &w->mot);
-            f_8C0A2060(309, 0);
-            if (g_8C35BDEC[(f->l220 & 12) >> 2].task) {
-                h = g_8C35BDEC[(f->l220 & 12) >> 2].task->work;
+            motion_set(72, &w->mot);
+            sound_play(309, 0);
+            if (g_dark_sides[(f->id & 12) >> 2].task) {
+                h = g_dark_sides[(f->id & 12) >> 2].task->work;
                 if (h->w1546 & 256) {
                     if ((h->w1546 & 255) == 1) {
-                        h->w1504 |= 0x8000;
+                        h->end_flags |= 0x8000;
                     }
                 }
-                g_8C35BDEC[(f->l220 & 12) >> 2].task = 0;
+                g_dark_sides[(f->id & 12) >> 2].task = 0;
             }
             break;
         default:
             if ((b3 & 3) == 3) {
-                f_8C0825E4(17, &w->mot);
+                motion_set(17, &w->mot);
             } else {
-                f_8C0825E4((b3 & 3) + 15, &w->mot);
+                motion_set((b3 & 3) + 15, &w->mot);
             }
-            if (f->w234 == 28) {
-                f_8C0A2060(769, f);
+            if (f->chr == 28) {
+                sound_play(769, f);
             } else {
                 switch (b3) {
                 case 0:
-                    f_8C0A2060(286, 0);
+                    sound_play(286, 0);
                     break;
                 case 1:
-                    f_8C0A2060(286, 0);
+                    sound_play(286, 0);
                     break;
                 case 2:
-                    f_8C0A2060(287, 0);
+                    sound_play(287, 0);
                     break;
                 case 3:
-                    f_8C0A2060(287, 0);
+                    sound_play(287, 0);
                     break;
                 case 4:
-                    f_8C0A2060(286, 0);
+                    sound_play(286, 0);
                     break;
                 case 5:
-                    f_8C0A2060(286, 0);
+                    sound_play(286, 0);
                     break;
                 case 6:
-                    f_8C0A2060(287, 0);
+                    sound_play(287, 0);
                     break;
                 case 7:
-                    f_8C0A2060(287, 0);
+                    sound_play(287, 0);
                     break;
                 }
             }
         }
         w->x = x0;
         w->y = y0;
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x40000;
+        w->id = f->id & 63;
+        w->id |= 0x40000;
         w->script = g_8C12CA66;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
-    g_8C35BDEC[(f->l220 & 12) >> 2].task = n;
+    g_dark_sides[(f->id & 12) >> 2].task = n;
     return n;
 }
 
-TASK *f_8C0C1578(char mode, TASK *t, unsigned char *p)
+TASK *action_code_2(char mode, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -1300,20 +1300,20 @@ TASK *f_8C0C1578(char mode, TASK *t, unsigned char *p)
     if (c == 3) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C613C, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame_plain, 0, 0, 0);
     if (n) {
-        if (g_8C35BDEC[(f->l220 & 12) >> 2].hold) {
-            h = g_8C35BDEC[(f->l220 & 12) >> 2].hold->work;
+        if (g_dark_sides[(f->id & 12) >> 2].hold) {
+            h = g_dark_sides[(f->id & 12) >> 2].hold->work;
             if (h->w1546 & 256) {
                 if ((h->w1546 & 255) == 2) {
-                    h->w1504 |= 0x8000;
+                    h->end_flags |= 0x8000;
                 }
             }
-            g_8C35BDEC[(f->l220 & 12) >> 2].hold = 0;
+            g_dark_sides[(f->id & 12) >> 2].hold = 0;
         }
         w = n->work;
         w->w614 = (short)(rand() * 0.0001220703125f) + 1;
-        w->b247 = c;
+        w->form = c;
         switch (c) {
         case 1:
             w->mot.w12 = 41;
@@ -1328,19 +1328,19 @@ TASK *f_8C0C1578(char mode, TASK *t, unsigned char *p)
             w->mot.w12 = 44;
             break;
         }
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CA68;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
-    g_8C35BDEC[(f->l220 & 12) >> 2].hold = (struct HOLD *)n;
+    g_dark_sides[(f->id & 12) >> 2].hold = (struct HOLD *)n;
     return n;
 }
 
-TASK *f_8C0C17C8(char mode, TASK *t, unsigned char *p)
+TASK *action_code_3(char mode, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -1350,12 +1350,12 @@ TASK *f_8C0C17C8(char mode, TASK *t, unsigned char *p)
     short y0;
     unsigned char b3;
 
-    if (g_8C369E19 & 1) {
+    if (g_setting_switches & 1) {
         f = t->work;
         x0 = GET16(p);
         y0 = GET16(p);
         b3 = GET8(p);
-        n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+        n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
         if (n) {
             w = n->work;
             switch (b3 & 3) {
@@ -1368,23 +1368,23 @@ TASK *f_8C0C17C8(char mode, TASK *t, unsigned char *p)
                 v = 26;
                 break;
             }
-            f_8C0825E4(v, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x40000;
+            motion_set(v, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x40000;
         w->script = g_8C12CA6C;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
             w->x = x0;
             w->y = y0;
-            w->w242 = 0xFFFF;
-            w->w1504 = 0;
+            w->queued_action = 0xFFFF;
+            w->end_flags = 0;
         }
         return n;
     }
     return 0;
 }
 
-long f_8C0C1980(char mode, TASK *t, unsigned char *p)
+long action_code_4(char mode, TASK *t, unsigned char *p)
 {
     FTR *f;
     short hi;
@@ -1399,20 +1399,20 @@ long f_8C0C1980(char mode, TASK *t, unsigned char *p)
     return 0;
 }
 
-void f_8C0C1A12(TASK *t)
+void action_code_5_task(TASK *t)
 {
     FTR *o;
     FTR *f;
 
     f = t->work;
-    o = f_8C0A3806(f->l220);
+    o = fighter_of(f->id);
     if (o->mot.l8 & 16) {
         o->b1436 &= ~24;
-        f_8C0B1788(t);
+        effect_end(t);
     }
 }
 
-TASK *f_8C0C1A60(char mode, TASK *t, unsigned char *p)
+TASK *action_code_5(char mode, TASK *t, unsigned char *p)
 {
     FTR *f;
     FTR *w;
@@ -1420,11 +1420,11 @@ TASK *f_8C0C1A60(char mode, TASK *t, unsigned char *p)
 
     f = t->work;
     if (!(f->b1436 & 16)) {
-        n = f_8C0B16D4(t, 0, f_8C0C1A12, 0, 0, 0);
+        n = effect_start(t, 0, action_code_5_task, 0, 0, 0);
         if (n) {
             w = n->work;
-            w->l220 = f->l220 & 63;
-            w->l220 |= 0x10000;
+            w->id = f->id & 63;
+            w->id |= 0x10000;
             f->b1436 |= 24;
         }
         return n;
@@ -1432,32 +1432,32 @@ TASK *f_8C0C1A60(char mode, TASK *t, unsigned char *p)
     return 0;
 }
 
-void f_8C0C1AFA(TASK *t)
+void action_code_6_task(TASK *t)
 {
     FTR *o;
     FTR *f;
 
     f = t->work;
-    o = f_8C0A3836(f->l220);
-    if (o->b1264 & 128) {
-        f_8C0A2060(g_8C35BDEC[(f->l220 & 12) >> 2].l16, o);
-        switch ((unsigned char)g_8C35BDEC[(f->l220 & 12) >> 2].l16) {
+    o = rival_of(f->id);
+    if (o->round_flags & 128) {
+        sound_play(g_dark_sides[(f->id & 12) >> 2].l16, o);
+        switch ((unsigned char)g_dark_sides[(f->id & 12) >> 2].l16) {
         case 15:
-            f_8C0A2060(272, o);
+            sound_play(272, o);
             break;
         case 18:
-            f_8C0A2060(275, o);
+            sound_play(275, o);
             break;
         }
     } else if (f->l1440 == -1) {
-        f_8C0A2060(g_8C35BDEC[(f->l220 & 12) >> 2].l12, o);
+        sound_play(g_dark_sides[(f->id & 12) >> 2].l12, o);
     } else {
-        f_8C0A2060(f->l1440, f_8C0A3806(f->l220));
+        sound_play(f->l1440, fighter_of(f->id));
     }
-    f_8C0B1788(t);
+    effect_end(t);
 }
 
-TASK *f_8C0C1C04(char mode, TASK *t, unsigned char *p)
+TASK *action_code_6(char mode, TASK *t, unsigned char *p)
 {
     FTR *f;
     FTR *w;
@@ -1470,18 +1470,18 @@ TASK *f_8C0C1C04(char mode, TASK *t, unsigned char *p)
     hi = GET16(p);
     lo = GET16(p);
     v = (hi << 16) + lo;
-    n = f_8C0B16D4(t, 0, f_8C0C1AFA, 0, 0, 0);
+    n = effect_start(t, 0, action_code_6_task, 0, 0, 0);
     if (n) {
         w = n->work;
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
-        g_8C35BDEC[(w->l220 & 12) >> 2].l12 = v;
+        w->id = f->id & 63;
+        w->id |= 0x10000;
+        g_dark_sides[(w->id & 12) >> 2].l12 = v;
         w->l1440 = f->l1440;
     }
     return n;
 }
 
-long f_8C0C1D14(char mode, TASK *t, unsigned char *p)
+long action_code_7_sound(char mode, TASK *t, unsigned char *p)
 {
     FTR *f;
     short hi;
@@ -1492,11 +1492,11 @@ long f_8C0C1D14(char mode, TASK *t, unsigned char *p)
     hi = GET16(p);
     lo = GET16(p);
     v = (hi << 16) + lo;
-    f_8C0A2060(v, f);
+    sound_play(v, f);
     return 0;
 }
 
-TASK *f_8C0C1DB0(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_00(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -1510,61 +1510,61 @@ TASK *f_8C0C1DB0(unsigned char k, TASK *t, unsigned char *p)
     long x;
 
     f = t->work;
-    o2 = f_8C0A3836(f->l220);
+    o2 = rival_of(f->id);
     x0 = GET16(p);
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
         sel = (f->mot.b22 & 112) >> 4;
         switch (sel) {
         case 0:
-            f_8C0825E4(k % 3, &w->mot);
+            motion_set(k % 3, &w->mot);
             if (k == 3) {
-                f_8C0825E4(2, &w->mot);
+                motion_set(2, &w->mot);
             } else {
-                f_8C0825E4(k % 3, &w->mot);
+                motion_set(k % 3, &w->mot);
             }
             break;
         case 1:
-            f_8C0825E4(k % 3, &w->mot);
+            motion_set(k % 3, &w->mot);
             if (k == 3) {
-                f_8C0825E4(6, &w->mot);
+                motion_set(6, &w->mot);
             } else {
-                f_8C0825E4(k % 3 + 4, &w->mot);
+                motion_set(k % 3 + 4, &w->mot);
             }
             break;
         case 2:
-            f_8C0825E4(k % 3, &w->mot);
+            motion_set(k % 3, &w->mot);
             if (k == 3) {
-                f_8C0825E4(2, &w->mot);
+                motion_set(2, &w->mot);
             } else {
-                f_8C0825E4(k % 3, &w->mot);
+                motion_set(k % 3, &w->mot);
             }
             break;
         case 3:
-            f_8C0825E4(k % 3, &w->mot);
+            motion_set(k % 3, &w->mot);
             if (k == 3) {
-                f_8C0825E4(2, &w->mot);
+                motion_set(2, &w->mot);
             } else {
-                f_8C0825E4(k % 3, &w->mot);
+                motion_set(k % 3, &w->mot);
             }
             break;
         }
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CA90;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
         w->x = x0;
         w->y = y0;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         if (!(f->b1436 & 4)) {
             f->l1440 = -1;
             switch (k) {
@@ -1575,13 +1575,13 @@ TASK *f_8C0C1DB0(unsigned char k, TASK *t, unsigned char *p)
                 case 2:
                 case 3:
                     x = 257;
-                    g_8C35BDEC[(f->l220 & 12) >> 2].l16 = 271;
-                    f_8C0C6338(262, t, (unsigned short)x >> 16, (unsigned short)x);
+                    g_dark_sides[(f->id & 12) >> 2].l16 = 271;
+                    effect_code_start(262, t, (unsigned short)x >> 16, (unsigned short)x);
                     break;
                 case 1:
                     x = 266;
-                    g_8C35BDEC[(f->l220 & 12) >> 2].l16 = 271;
-                    f_8C0C6338(262, t, (unsigned short)x >> 16, (unsigned short)x);
+                    g_dark_sides[(f->id & 12) >> 2].l16 = 271;
+                    effect_code_start(262, t, (unsigned short)x >> 16, (unsigned short)x);
                     break;
                 }
                 break;
@@ -1592,13 +1592,13 @@ TASK *f_8C0C1DB0(unsigned char k, TASK *t, unsigned char *p)
                 case 2:
                 case 3:
                     x = 259;
-                    g_8C35BDEC[(f->l220 & 12) >> 2].l16 = 271;
-                    f_8C0C6338(262, t, (unsigned short)x >> 16, (unsigned short)x);
+                    g_dark_sides[(f->id & 12) >> 2].l16 = 271;
+                    effect_code_start(262, t, (unsigned short)x >> 16, (unsigned short)x);
                     break;
                 case 1:
                     x = 267;
-                    g_8C35BDEC[(f->l220 & 12) >> 2].l16 = 271;
-                    f_8C0C6338(262, t, (unsigned short)x >> 16, (unsigned short)x);
+                    g_dark_sides[(f->id & 12) >> 2].l16 = 271;
+                    effect_code_start(262, t, (unsigned short)x >> 16, (unsigned short)x);
                     break;
                 }
                 break;
@@ -1609,13 +1609,13 @@ TASK *f_8C0C1DB0(unsigned char k, TASK *t, unsigned char *p)
                 case 2:
                 case 3:
                     x = 265;
-                    g_8C35BDEC[(f->l220 & 12) >> 2].l16 = 271;
-                    f_8C0C6338(262, t, (unsigned short)x >> 16, (unsigned short)x);
+                    g_dark_sides[(f->id & 12) >> 2].l16 = 271;
+                    effect_code_start(262, t, (unsigned short)x >> 16, (unsigned short)x);
                     break;
                 case 1:
                     x = 267;
-                    g_8C35BDEC[(f->l220 & 12) >> 2].l16 = 271;
-                    f_8C0C6338(262, t, (unsigned short)x >> 16, (unsigned short)x);
+                    g_dark_sides[(f->id & 12) >> 2].l16 = 271;
+                    effect_code_start(262, t, (unsigned short)x >> 16, (unsigned short)x);
                     break;
                 }
                 break;
@@ -1624,14 +1624,14 @@ TASK *f_8C0C1DB0(unsigned char k, TASK *t, unsigned char *p)
             }
         }
         if (k > 5) {
-            f_8C0C6338(50, t, 0, 0);
+            effect_code_start(50, t, 0, 0);
         }
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C2354(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_12(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -1646,28 +1646,28 @@ TASK *f_8C0C2354(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
-        f_8C0825E4(10, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        motion_set(10, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CA92;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
         w->x = x0;
         w->y = y0;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-long f_8C0C24CC(unsigned char k, TASK *t, unsigned char *p)
+long effect_code_13_boxes(unsigned char k, TASK *t, unsigned char *p)
 {
     long i;
     FTR *f;
@@ -1681,7 +1681,7 @@ long f_8C0C24CC(unsigned char k, TASK *t, unsigned char *p)
     return 0;
 }
 
-long f_8C0C2524(unsigned char k, TASK *t, unsigned char *p)
+long effect_code_88_boxes(unsigned char k, TASK *t, unsigned char *p)
 {
     long i;
     FTR *f;
@@ -1691,12 +1691,12 @@ long f_8C0C2524(unsigned char k, TASK *t, unsigned char *p)
         for (i = 0; i < 4; i++) {
             f->hb[i].b5 |= 16;
         }
-        g_8C35BDEC[f_8C0A3614((f->l220 & 12) >> 2)].task = 0;
+        g_dark_sides[other_side((f->id & 12) >> 2)].task = 0;
     }
     return 0;
 }
 
-TASK *f_8C0C25B4(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_14(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -1711,31 +1711,31 @@ TASK *f_8C0C25B4(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
-        f_8C0825E4(k + 0xFFFE, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        motion_set(k + 0xFFFE, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CA94;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
         if (!(f->b1436 & 4)) {
-            f_8C0A2060((k + 11) | 256, 0);
+            sound_play((k + 11) | 256, 0);
         }
         w->x = x0;
         w->y = y0;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C2758(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_16(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -1750,28 +1750,28 @@ TASK *f_8C0C2758(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
-        f_8C0825E4((k - 16) % 3 + 15, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        motion_set((k - 16) % 3 + 15, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CA96;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
         if (!(f->b1436 & 4)) {
             switch (k) {
             case 19:
-                f_8C0A2060(286, 0);
+                sound_play(286, 0);
                 break;
             case 20:
-                f_8C0A2060(287, 0);
+                sound_play(287, 0);
                 break;
             case 21:
-                f_8C0A2060(287, 0);
+                sound_play(287, 0);
                 break;
             default:
                 break;
@@ -1779,25 +1779,25 @@ TASK *f_8C0C2758(unsigned char k, TASK *t, unsigned char *p)
         }
         w->x = x0;
         w->y = y0;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-long f_8C0C2954(unsigned char k, TASK *t, unsigned char *p)
+long effect_code_22_shake(unsigned char k, TASK *t, unsigned char *p)
 {
     FTR *f;
 
     f = t->work;
-    f_8C086FE0(k - 22);
+    stage_shake_start(k - 22);
     if (!(f->b1436 & 4)) {
     }
     return 0;
 }
 
-TASK *f_8C0C299C(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_25(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -1813,29 +1813,29 @@ TASK *f_8C0C299C(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
         v = k + 250;
-        f_8C0825E4(v, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        motion_set(v, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CA9A;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
         w->x = x0;
         w->y = y0;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C2B24(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_27(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     TASK *n2;
@@ -1853,69 +1853,69 @@ TASK *f_8C0C2B24(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CA9C;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
         switch (k) {
         case 28:
             if (!(f->b1436 & 4)) {
-                f_8C0A2060(1288, f);
+                sound_play(1288, f);
             }
         case 27:
             v = 22;
             break;
         case 30:
             if (!(f->b1436 & 4)) {
-                f_8C0A2060(1288, f);
+                sound_play(1288, f);
             }
         case 29:
             v = 23;
             break;
         }
     }
-    f_8C0825E4(v, &w->mot);
+    motion_set(v, &w->mot);
     w->x = x0;
     w->y = y0;
     w->b8 = 10;
-    w->z = f_8C08D170(w->l220, w->b8);
-    w->w242 = 0xFFFF;
-    w->w1504 = 0;
+    w->z = depth_next(w->id, w->b8);
+    w->queued_action = 0xFFFF;
+    w->end_flags = 0;
     if (k >= 29) {
-        n2 = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+        n2 = effect_start(t, 0, effect_script_frame, 0, 0, 0);
         if (n2) {
             w = n2->work;
             v = 24;
-            f_8C0825E4(v, &w->mot);
-            w->l220 = f->l220 & 63;
-            w->l220 |= 0x10000;
+            motion_set(v, &w->mot);
+            w->id = f->id & 63;
+            w->id |= 0x10000;
             w->script = g_8C12CA9C;
-            w->b140 &= ~2;
-            w->b140 |= f->b140 & 2;
+            w->flips &= ~2;
+            w->flips |= f->flips & 2;
             w->x = x0;
             w->y = y0;
             w->b8 = 9;
-            w->z = f_8C08D170(w->l220, w->b8);
-            w->w242 = 0xFFFF;
-            w->w1504 = 0;
+            w->z = depth_next(w->id, w->b8);
+            w->queued_action = 0xFFFF;
+            w->end_flags = 0;
         } else {
-            f_8C0B1788(n);
+            effect_end(n);
             n = 0;
         }
     }
-    f_8C0C62D6(n, sx, sy);
-    f_8C0C62D6(n2, sx, sy);
+    effect_attach(n, sx, sy);
+    effect_attach(n2, sx, sy);
     return n;
 }
 
-TASK *f_8C0C2E58(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_31(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -1926,16 +1926,16 @@ TASK *f_8C0C2E58(unsigned char k, TASK *t, unsigned char *p)
     short sx;
     short sy;
 
-    if (g_8C369E19 & 1) {
+    if (g_setting_switches & 1) {
         f = t->work;
         x0 = GET16(p);
         y0 = GET16(p);
         sx = x0;
         sy = y0;
-        if (!f_8C0BF2B8(f, &x0, &y0)) {
+        if (!to_fighter_place(f, &x0, &y0)) {
             return 0;
         }
-        n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+        n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
         if (n) {
             w = n->work;
             switch (k) {
@@ -1953,24 +1953,24 @@ TASK *f_8C0C2E58(unsigned char k, TASK *t, unsigned char *p)
             case 38:
                 v = k + 4;
             }
-            f_8C0825E4(v, &w->mot);
-            w->l220 = f->l220 & 63;
-            w->l220 |= 0x10000;
+            motion_set(v, &w->mot);
+            w->id = f->id & 63;
+            w->id |= 0x10000;
             w->script = g_8C12CA9E;
-            w->b140 &= ~2;
-            w->b140 |= f->b140 & 2;
+            w->flips &= ~2;
+            w->flips |= f->flips & 2;
             w->x = x0;
             w->y = y0;
-            w->w242 = 0xFFFF;
-            w->w1504 = 0;
+            w->queued_action = 0xFFFF;
+            w->end_flags = 0;
         }
-        f_8C0C62D6(n, sx, sy);
+        effect_attach(n, sx, sy);
         return n;
     }
     return 0;
 }
 
-TASK *f_8C0C3044(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_39(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -1986,29 +1986,29 @@ TASK *f_8C0C3044(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
         v = k + 249;
-        f_8C0825E4(v, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        motion_set(v, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CAA0;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
         w->x = x0;
         w->y = y0;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C31CC(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_41(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2024,10 +2024,10 @@ TASK *f_8C0C31CC(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
         switch (k) {
@@ -2048,25 +2048,25 @@ TASK *f_8C0C31CC(unsigned char k, TASK *t, unsigned char *p)
             v = 39;
             break;
         }
-        f_8C0825E4(v, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        motion_set(v, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CAA2;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
         if (!(f->b1436 & 4)) {
-            f_8C0A2060(276, 0);
+            sound_play(276, 0);
         }
         w->x = x0;
         w->y = y0;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C33D4(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_45(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2082,10 +2082,10 @@ TASK *f_8C0C33D4(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
         if (k < 82) {
@@ -2094,22 +2094,22 @@ TASK *f_8C0C33D4(unsigned char k, TASK *t, unsigned char *p)
             w->b664 += 3;
             v = k + 215;
         }
-        f_8C0825E4(v, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        motion_set(v, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CAA4;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
         w->x = x0;
         w->y = y0;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C3584(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_49(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2125,45 +2125,45 @@ TASK *f_8C0C3584(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
         v = k + 253;
-        f_8C0825E4(v, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        motion_set(v, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CAA6;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
         w->x = x0;
         w->y = y0;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C3710(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_50(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
     FTR *w;
 
-    if (g_8C369E19 & 2) {
+    if (g_setting_switches & 2) {
         f = t->work;
-        n = f_8C0B16D4(t, 0, f_8C0C613C, 0, 0, 0);
+        n = effect_start(t, 0, effect_script_frame_plain, 0, 0, 0);
         if (n) {
             w = n->work;
-            w->l220 = f->l220 & 63;
-            w->l220 |= 0x10000;
+            w->id = f->id & 63;
+            w->id |= 0x10000;
             w->script = g_8C12CAA8;
-            w->w242 = 0xFFFF;
-            w->w1504 = 0;
-            f_8C0BF808(1);
+            w->queued_action = 0xFFFF;
+            w->end_flags = 0;
+            screen_flash(1);
             w->w614 = 4;
         }
         return n;
@@ -2171,7 +2171,7 @@ TASK *f_8C0C3710(unsigned char k, TASK *t, unsigned char *p)
     return 0;
 }
 
-TASK *f_8C0C37DC(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_51(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2181,15 +2181,15 @@ TASK *f_8C0C37DC(unsigned char k, TASK *t, unsigned char *p)
     f = t->work;
     c = GET16(p);
     c /= 2;
-    n = f_8C0B16D4(t, 0, f_8C0C613C, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame_plain, 0, 0, 0);
     if (n) {
         w = n->work;
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         switch (k) {
         case 51:
             w->script = g_8C12CAAF;
-            f_8C0BF808(0);
+            screen_flash(0);
             break;
         case 52:
             w->script = g_8C12CAB6;
@@ -2200,7 +2200,7 @@ TASK *f_8C0C37DC(unsigned char k, TASK *t, unsigned char *p)
         case 54:
             f = t->work;
             w->script = g_8C12CAB9;
-            f_8C0C6338(53, (void *)f_8C0A37B8(f->l220), c, 0);
+            effect_code_start(53, (void *)rival_task_of(f->id), c, 0);
             break;
         case 55:
             w->script = g_8C12CAC0;
@@ -2209,14 +2209,14 @@ TASK *f_8C0C37DC(unsigned char k, TASK *t, unsigned char *p)
             w->script = g_8C12CAB6;
             break;
         }
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->w614 = c;
     }
     return n;
 }
 
-TASK *f_8C0C3960(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_56(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2232,32 +2232,32 @@ TASK *f_8C0C3960(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
-        f_8C0825E4((k + 0xFFC8) * 2 + 63, &w->mot);
+        motion_set((k + 0xFFC8) * 2 + 63, &w->mot);
         w->script = g_8C12CAC3;
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->id = f->id & 63;
+        w->id |= 0x10000;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->x = x0;
         w->y = y0;
         w->b8 = 9;
-        w->z = f_8C08D170(w->l220, w->b8);
+        w->z = depth_next(w->id, w->b8);
     } else {
         return 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C3B34(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_58(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n1;
     TASK *n2;
@@ -2275,68 +2275,68 @@ TASK *f_8C0C3B34(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n1 = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n1 = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n1) {
         w = n1->work;
         if (k == 74) {
-            f_8C0825E4(67, &w->mot);
+            motion_set(67, &w->mot);
         } else {
-            w->w234 = 49;
-            f_8C0939B0(w->x156, g_8C12AFEC, f_8C0BCA62(49));
-            f_8C0825E4((k + 0xFFC6) * 3, &w->mot);
+            w->chr = 49;
+            sprite_source_set(w->x156, g_common_textures, character_data(49));
+            motion_set((k + 0xFFC6) * 3, &w->mot);
         }
         w->script = g_8C12CAC5;
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->id = f->id & 63;
+        w->id |= 0x10000;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->x = x0;
         w->y = y0;
         w->b8 = 10;
-        w->z = f_8C08D170(w->l220, w->b8);
+        w->z = depth_next(w->id, w->b8);
     } else {
         return 0;
     }
-    n2 = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n2 = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n2) {
         w = n2->work;
         if (k == 74) {
-            f_8C0825E4(68, &w->mot);
+            motion_set(68, &w->mot);
         } else {
-            w->w234 = 49;
-            f_8C0939B0(w->x156, g_8C12AFEC, f_8C0BCA62(49));
-            f_8C0825E4((k + 0xFFC6) * 3 + 1, &w->mot);
+            w->chr = 49;
+            sprite_source_set(w->x156, g_common_textures, character_data(49));
+            motion_set((k + 0xFFC6) * 3 + 1, &w->mot);
         }
         w->script = g_8C12CAC5;
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->id = f->id & 63;
+        w->id |= 0x10000;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->x = x0;
         w->y = y0;
         w->b8 = 9;
-        w->z = f_8C08D170(w->l220, w->b8);
-        f_8C0BF808(0);
+        w->z = depth_next(w->id, w->b8);
+        screen_flash(0);
     } else {
-        f_8C0B1788(n1);
+        effect_end(n1);
         return 0;
     }
     if (!(f->b1436 & 4)) {
-        f_8C0A2060((k - 23) | 256, 0);
+        sound_play((k - 23) | 256, 0);
     }
-    f_8C0C62D6(n1, sx, sy);
-    f_8C0C62D6(n2, sx, sy);
+    effect_attach(n1, sx, sy);
+    effect_attach(n2, sx, sy);
     return n1;
 }
 
-TASK *f_8C0C3F04(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_60(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2352,18 +2352,18 @@ TASK *f_8C0C3F04(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
         v = k + 250;
-        f_8C0825E4(v, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
+        motion_set(v, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
         switch (k) {
         case 60:
             w->script = g_8C12CACF;
@@ -2375,14 +2375,14 @@ TASK *f_8C0C3F04(unsigned char k, TASK *t, unsigned char *p)
         w->x = x0;
         w->y = 672;
         w->b8 = 10;
-        w->z = f_8C08D170(w->l220, w->b8);
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->z = depth_next(w->id, w->b8);
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
     return n;
 }
 
-TASK *f_8C0C40D0(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_63(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2402,56 +2402,56 @@ TASK *f_8C0C40D0(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
         v = k + 252;
-        if (f->l220 & 512) {
+        if (f->id & 512) {
             v += 2;
-        } else if ((f->l220 & 12) >> 2) {
+        } else if ((f->id & 12) >> 2) {
             v += 1;
         }
-        f_8C0825E4(v, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        motion_set(v, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CAD4;
         w->x = x0;
         w->y = y0;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-void f_8C0C4278(unsigned char k, TASK *t, unsigned char *p)
+void effect_nothing(unsigned char k, TASK *t, unsigned char *p)
 {
 }
 
-long f_8C0C428A(unsigned char k, TASK *t, unsigned char *p)
+long effect_code_64_count(unsigned char k, TASK *t, unsigned char *p)
 {
     FTR *f;
 
     f = t->work;
-    g_8C27CBAB[(f->l220 & 12) >> 2].b0++;
+    g_8C27CBAB[(f->id & 12) >> 2].b0++;
     return 0;
 }
 
-TASK *f_8C0C42CC(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_65(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
     FTR *w;
 
     f = t->work;
-    n = f_8C0B16D4(t, 0, f_8C0C613C, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame_plain, 0, 0, 0);
     if (n) {
         w = n->work;
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CAD9;
         switch (k - 65) {
         case 0:
@@ -2461,17 +2461,17 @@ TASK *f_8C0C42CC(unsigned char k, TASK *t, unsigned char *p)
             w->w614 = 600;
             break;
         }
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
     return n;
 }
 
-void f_8C0C43C0(unsigned char k, TASK *t, unsigned char *p)
+void effect_code_67_none(unsigned char k, TASK *t, unsigned char *p)
 {
 }
 
-TASK *f_8C0C43D2(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_75(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2491,29 +2491,29 @@ TASK *f_8C0C43D2(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
         v = (k + 181) * 2 + 70;
-        f_8C0825E4(v, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        motion_set(v, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CAE1;
-        w->b140 &= ~2;
-        w->b140 |= f->b140 & 2;
+        w->flips &= ~2;
+        w->flips |= f->flips & 2;
         w->x = x0;
         w->y = y0;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-long f_8C0C4576(unsigned char k, TASK *t, unsigned char *p)
+long effect_code_85_boxes(unsigned char k, TASK *t, unsigned char *p)
 {
     long i;
     FTR *f;
@@ -2527,7 +2527,7 @@ long f_8C0C4576(unsigned char k, TASK *t, unsigned char *p)
     return 0;
 }
 
-TASK *f_8C0C45D0(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_86_rival_color(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *a;
@@ -2541,15 +2541,15 @@ TASK *f_8C0C45D0(unsigned char k, TASK *t, unsigned char *p)
         return 0;
     }
     b = t->work;
-    a = f_8C0A3836(b->l220);
+    a = rival_of(b->id);
     x = GET16(p);
     y = GET16(p);
-    f_8C0CF610(a->x652, 1, y + 2);
-    f_8C0C6338(258, (void *)f_8C0A377A(a->l220), y);
+    palette_request(a->x652, 1, y + 2);
+    effect_code_start(258, (void *)member_task_of(a->id), y);
     return n;
 }
 
-long f_8C0C46C0(unsigned char k, TASK *t, unsigned char *p)
+long effect_code_87_rival_voice(unsigned char k, TASK *t, unsigned char *p)
 {
     long u12;
     FTR *a;
@@ -2561,35 +2561,35 @@ long f_8C0C46C0(unsigned char k, TASK *t, unsigned char *p)
         return 0;
     }
     b = t->work;
-    a = f_8C0A3836(b->l220);
+    a = rival_of(b->id);
     v = GET16(p);
     v = v + 1;
-    b->w1272 = v;
-    b->w1270 = 8;
+    b->voice = v;
+    b->voice_timer = 8;
     return 0;
 }
 
-long f_8C0C4756(unsigned char k, TASK *t, unsigned char *p)
+long effect_code_68_debug_camera(unsigned char k, TASK *t, unsigned char *p)
 {
     FTR *f;
 
     f = t->work;
-    g_8C12A91D = GET8W(p);
-    g_8C12A91D >>= 1;
-    g_8C12A91D &= 3;
-    if (f->b140 & 2) {
-        g_8C12A91D = 4 - g_8C12A91D;
-        g_8C12A91D &= 3;
+    g_debug_stage_flags = GET8W(p);
+    g_debug_stage_flags >>= 1;
+    g_debug_stage_flags &= 3;
+    if (f->flips & 2) {
+        g_debug_stage_flags = 4 - g_debug_stage_flags;
+        g_debug_stage_flags &= 3;
     }
     g_8C27CAD6 = GET8W(p);
     g_8C27CAD6 /= 2;
     g_8C27CAD6 &= 3;
-    g_8C27CCA0[(f->l220 & 12) >> 2].m[(f->l220 & 48) >> 4].b24 = 5;
-    f_8C0C6338(51, t, 60, 0);
+    g_team_camera[(f->id & 12) >> 2].m[(f->id & 48) >> 4].b24 = 5;
+    effect_code_start(51, t, 60, 0);
     return 0;
 }
 
-long f_8C0C4884(unsigned char k, TASK *t, unsigned char *p)
+long effect_code_89_center(unsigned char k, TASK *t, unsigned char *p)
 {
     FTR *f;
     short v;
@@ -2598,28 +2598,28 @@ long f_8C0C4884(unsigned char k, TASK *t, unsigned char *p)
     v = GET16(p) / 2;
     switch (v) {
     case 0:
-        g_8C21797C = -f->x + 768;
+        g_shake_x = -f->x + 768;
         break;
     case 1:
-        if (f->b140 & 2) {
-            g_8C21797C = -f->x + 1504;
+        if (f->flips & 2) {
+            g_shake_x = -f->x + 1504;
         } else {
-            g_8C21797C = -f->x + 32;
+            g_shake_x = -f->x + 32;
         }
         break;
     case 2:
-        if (f->b140 & 2) {
-            g_8C21797C = -f->x + 32;
+        if (f->flips & 2) {
+            g_shake_x = -f->x + 32;
         } else {
-            g_8C21797C = -f->x + 1504;
+            g_shake_x = -f->x + 1504;
         }
         break;
     }
-    g_8C21797E = 0;
+    g_shake_y = 0;
     return 0;
 }
 
-TASK *f_8C0C496E(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_224_of_1(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2634,24 +2634,24 @@ TASK *f_8C0C496E(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if ((n = f_8C0B16D4(t, 0, f_8C0C6056, x0, y0, f)) != 0) {
+    if ((n = effect_start(t, 0, effect_script_frame, x0, y0, f)) != 0) {
         w = n->work;
-        f_8C0825E4(240, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 4096;
+        motion_set(240, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 4096;
         w->script = g_8C12CC68;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->b8 = 9;
-        w->z = f_8C08D170(w->l220, w->b8);
+        w->z = depth_next(w->id, w->b8);
     } else {
         return 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C4ACE(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_224_of_12(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2666,24 +2666,24 @@ TASK *f_8C0C4ACE(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if ((n = f_8C0B16D4(t, 0, f_8C0C6056, x0, y0, f)) != 0) {
+    if ((n = effect_start(t, 0, effect_script_frame, x0, y0, f)) != 0) {
         w = n->work;
-        f_8C0825E4(257, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 4096;
+        motion_set(257, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 4096;
         w->script = g_8C12CC6A;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->b8 = 9;
-        w->z = f_8C08D170(w->l220, w->b8);
+        w->z = depth_next(w->id, w->b8);
     } else {
         return 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C4C32(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_225_of_12(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2698,24 +2698,24 @@ TASK *f_8C0C4C32(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if ((n = f_8C0B16D4(t, 0, f_8C0C6056, x0, y0, f)) != 0) {
+    if ((n = effect_start(t, 0, effect_script_frame, x0, y0, f)) != 0) {
         w = n->work;
-        f_8C0825E4(256, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 4096;
+        motion_set(256, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 4096;
         w->script = g_8C12CC6C;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->b8 = 9;
-        w->z = f_8C08D170(w->l220, w->b8);
+        w->z = depth_next(w->id, w->b8);
     } else {
         return 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C4D9C(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_224_of_14(unsigned char k, TASK *t, unsigned char *p)
 {
     long i;
     long j;
@@ -2726,34 +2726,34 @@ TASK *f_8C0C4D9C(unsigned char k, TASK *t, unsigned char *p)
     short y;
 
     f = t->work;
-    x = g_8C27CAA8.x0 + 320;
-    y = g_8C27CAA8.y0 + 230;
+    x = g_camera.x0 + 320;
+    y = g_camera.y0 + 230;
     for (i = 0; i < 4; i++) {
-        n[i] = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+        n[i] = effect_start(t, 0, effect_script_frame, 0, 0, 0);
         if (n[i]) {
             w = n[i]->work;
-            w->w234 = 49;
-            f_8C0939B0(w->x156, g_8C12AFEC, f_8C0BCA62(49));
-            f_8C0825E4(k + 6, &w->mot);
-            w->l220 = f->l220 & 63;
-            w->l220 |= 0x10000;
+            w->chr = 49;
+            sprite_source_set(w->x156, g_common_textures, character_data(49));
+            motion_set(k + 6, &w->mot);
+            w->id = f->id & 63;
+            w->id |= 0x10000;
             w->script = g_8C12CC6E;
-            w->b140 = f->b140;
+            w->flips = f->flips;
             w->x = x;
             w->y = y;
-            w->w242 = 0xFFFF;
-            w->w1504 = 0;
+            w->queued_action = 0xFFFF;
+            w->end_flags = 0;
             w->b8 = 10;
-            w->z = f_8C08D170(w->l220, w->b8);
-            f_8C0BF808(0);
+            w->z = depth_next(w->id, w->b8);
+            screen_flash(0);
             w->w614 = 60;
         } else {
             for (j = i; j > 0; j--) {
-                f_8C0B1788(n[j]);
+                effect_end(n[j]);
             }
             return 0;
         }
-        if (w->b140 & 2) {
+        if (w->flips & 2) {
             x -= 84;
         } else {
             x += 84;
@@ -2763,7 +2763,7 @@ TASK *f_8C0C4D9C(unsigned char k, TASK *t, unsigned char *p)
     return n[0];
 }
 
-TASK *f_8C0C4F9C(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_226_of_14(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     TASK *n2;
@@ -2773,53 +2773,53 @@ TASK *f_8C0C4F9C(unsigned char k, TASK *t, unsigned char *p)
     short y;
 
     f = t->work;
-    x = g_8C27CAA8.x0 + 320;
-    y = g_8C27CAA8.y0 + 230;
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    x = g_camera.x0 + 320;
+    y = g_camera.y0 + 230;
+    n = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n) {
         w = n->work;
-        w->w234 = 49;
-        f_8C0939B0(w->x156, g_8C12AFEC, f_8C0BCA62(49));
-        f_8C0825E4(k + 8, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        w->chr = 49;
+        sprite_source_set(w->x156, g_common_textures, character_data(49));
+        motion_set(k + 8, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CC72;
-        w->b140 = f->b140;
+        w->flips = f->flips;
         w->x = x;
         w->y = y;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->b8 = 10;
-        w->z = f_8C08D170(w->l220, w->b8);
+        w->z = depth_next(w->id, w->b8);
         w->w614 = 300;
     } else {
         return 0;
     }
-    n2 = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, 0);
+    n2 = effect_start(t, 0, effect_script_frame, 0, 0, 0);
     if (n2) {
         w = n2->work;
-        w->w234 = 49;
-        f_8C0939B0(w->x156, g_8C12AFEC, f_8C0BCA62(49));
-        f_8C0825E4(k + 8, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        w->chr = 49;
+        sprite_source_set(w->x156, g_common_textures, character_data(49));
+        motion_set(k + 8, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CC72;
-        w->b140 = f->b140;
+        w->flips = f->flips;
         w->x = x;
         w->y = y - 512;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->b8 = 10;
-        w->z = f_8C08D170(w->l220, w->b8);
+        w->z = depth_next(w->id, w->b8);
         w->w614 = 300;
     } else {
-        f_8C0B1788(n);
+        effect_end(n);
         return 0;
     }
     return n;
 }
 
-TASK *f_8C0C5238(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_228_of_14(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2834,28 +2834,28 @@ TASK *f_8C0C5238(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    n = f_8C0B16D4(t, 0, f_8C0C6056, x0, y0, 0);
+    n = effect_start(t, 0, effect_script_frame, x0, y0, 0);
     if (n) {
         w = n->work;
-        w->w234 = 49;
-        f_8C0939B0(w->x156, g_8C12AFEC, f_8C0BCA62(49));
-        f_8C0825E4(k + 4, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        w->chr = 49;
+        sprite_source_set(w->x156, g_common_textures, character_data(49));
+        motion_set(k + 4, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CC74;
-        w->b140 = f->b140;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->flips = f->flips;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->b8 = 10;
-        w->z = f_8C08D170(w->l220, w->b8);
+        w->z = depth_next(w->id, w->b8);
     } else {
         return 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C53E0(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_230_of_14(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2870,28 +2870,28 @@ TASK *f_8C0C53E0(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    n = f_8C0B16D4(t, 0, f_8C0C6056, x0, y0, 0);
+    n = effect_start(t, 0, effect_script_frame, x0, y0, 0);
     if (n) {
         w = n->work;
-        w->w234 = 49;
-        f_8C0939B0(w->x156, g_8C12AFEC, f_8C0BCA62(49));
-        f_8C0825E4(k + 6, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x10000;
+        w->chr = 49;
+        sprite_source_set(w->x156, g_common_textures, character_data(49));
+        motion_set(k + 6, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x10000;
         w->script = g_8C12CC76;
-        w->b140 = f->b140;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->flips = f->flips;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->b8 = 10;
-        w->z = f_8C08D170(w->l220, w->b8);
+        w->z = depth_next(w->id, w->b8);
     } else {
         return 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C5588(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_224_of_20(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2906,24 +2906,24 @@ TASK *f_8C0C5588(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if ((n = f_8C0B16D4(t, 0, f_8C0C6056, x0, y0, f)) != 0) {
+    if ((n = effect_start(t, 0, effect_script_frame, x0, y0, f)) != 0) {
         w = n->work;
-        f_8C0825E4(k + 146, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 4096;
+        motion_set(k + 146, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 4096;
         w->script = g_8C12CC78;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->b8 = 9;
-        w->z = f_8C08D170(w->l220, w->b8);
+        w->z = depth_next(w->id, w->b8);
     } else {
         return 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C56F4(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_224_of_21(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2938,24 +2938,24 @@ TASK *f_8C0C56F4(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if ((n = f_8C0B16D4(t, 0, f_8C0C6056, x0, y0, f)) != 0) {
+    if ((n = effect_start(t, 0, effect_script_frame, x0, y0, f)) != 0) {
         w = n->work;
-        f_8C0825E4(208, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 4096;
+        motion_set(208, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 4096;
         w->script = g_8C12CC7A;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->b8 = 9;
-        w->z = f_8C08D170(w->l220, w->b8);
+        w->z = depth_next(w->id, w->b8);
     } else {
         return 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C5854(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_224_of_24(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -2971,15 +2971,15 @@ TASK *f_8C0C5854(unsigned char k, TASK *t, unsigned char *p)
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if (!f_8C0BF2B8(f, &x0, &y0)) {
+    if (!to_fighter_place(f, &x0, &y0)) {
         return 0;
     }
-    if ((n = f_8C0B16D4(t, 0, f_8C0C6056, sx, sy, f)) != 0) {
+    if ((n = effect_start(t, 0, effect_script_frame, sx, sy, f)) != 0) {
         w = n->work;
         m = k + 202;
-        f_8C0825E4(m, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 4096;
+        motion_set(m, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 4096;
         switch (k) {
         case 1:
             w->script = g_8C12CC81;
@@ -2992,14 +2992,14 @@ TASK *f_8C0C5854(unsigned char k, TASK *t, unsigned char *p)
         }
         w->x = x0;
         w->y = y0;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-TASK *f_8C0C59E0(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_224_of_28(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -3008,51 +3008,51 @@ TASK *f_8C0C59E0(unsigned char k, TASK *t, unsigned char *p)
     short y;
 
     f = t->work;
-    x = g_8C27CAA8.x0 + 320;
-    y = g_8C27CAA8.y0 + 424;
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, f);
+    x = g_camera.x0 + 320;
+    y = g_camera.y0 + 424;
+    n = effect_start(t, 0, effect_script_frame, 0, 0, f);
     if (n) {
         w = n->work;
-        f_8C0825E4(170, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 4096;
+        motion_set(170, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 4096;
         w->script = g_8C12CC85;
         w->x = x;
         w->y = y;
-        if (w->b140 & 2) {
-            w->w1516 = 310;
+        if (w->flips & 2) {
+            w->offset_x = 310;
         } else {
-            w->w1516 = 330;
+            w->offset_x = 330;
         }
-        w->w1518 = 424;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->offset_y = 424;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->b8 = 10;
-        w->z = f_8C08D170(w->l220, w->b8);
+        w->z = depth_next(w->id, w->b8);
     }
-    g_8C35BDEC[(f->l220 & 12) >> 2].t28 = n;
+    g_dark_sides[(f->id & 12) >> 2].t28 = n;
     return n;
 }
 
-long f_8C0C5B42(unsigned char k, TASK *t, unsigned char *p)
+long effect_code_225_of_28(unsigned char k, TASK *t, unsigned char *p)
 {
     FTR *f;
     FTR *h;
 
     f = t->work;
-    if (g_8C35BDEC[(f->l220 & 12) >> 2].t28) {
-        h = g_8C35BDEC[(f->l220 & 12) >> 2].t28->work;
-        h->w1504 |= 0x8000;
-        f_8C086F54(1);
-        g_8C35BDE4[(f->l220 & 12) >> 2] = 0;
-        g_8C35BDEC[(f->l220 & 12) >> 2].b0 = 0;
-        g_8C35BDEC[(f->l220 & 12) >> 2].f4 = 0.0f;
-        g_8C35BDEC[(f->l220 & 12) >> 2].t28 = 0;
+    if (g_dark_sides[(f->id & 12) >> 2].t28) {
+        h = g_dark_sides[(f->id & 12) >> 2].t28->work;
+        h->end_flags |= 0x8000;
+        stage_hold(1);
+        g_dark_counts[(f->id & 12) >> 2] = 0;
+        g_dark_sides[(f->id & 12) >> 2].b0 = 0;
+        g_dark_sides[(f->id & 12) >> 2].f4 = 0.0f;
+        g_dark_sides[(f->id & 12) >> 2].t28 = 0;
     }
     return 0;
 }
 
-TASK *f_8C0C5C38(unsigned char k, TASK *t, unsigned char *p)
+TASK *effect_code_224_of_38(unsigned char k, TASK *t, unsigned char *p)
 {
     TASK *n;
     FTR *f;
@@ -3063,84 +3063,84 @@ TASK *f_8C0C5C38(unsigned char k, TASK *t, unsigned char *p)
     short sy;
 
     f = t->work;
-    f->b247 = 0;
+    f->form = 0;
     x0 = GET16(p);
     y0 = GET16(p);
     sx = x0;
     sy = y0;
-    if ((n = f_8C0B16D4(t, 0, f_8C0C6056, x0, y0, f)) != 0) {
+    if ((n = effect_start(t, 0, effect_script_frame, x0, y0, f)) != 0) {
         w = n->work;
-        f_8C0825E4(205, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 4096;
+        motion_set(205, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 4096;
         w->script = g_8C12CC91;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->b8 = 9;
-        w->z = f_8C08D170(w->l220, w->b8);
+        w->z = depth_next(w->id, w->b8);
     } else {
         return 0;
     }
-    f_8C0C62D6(n, sx, sy);
+    effect_attach(n, sx, sy);
     return n;
 }
 
-void f_8C0C5DA4(void)
+void stage_effects_clear(void)
 {
     long i;
 
-    g_8C27D388 = 0;
-    g_8C27D38C = 0.0f;
-    g_8C35BD60 = 0;
+    g_fade_flags = 0;
+    g_fade_level = 0.0f;
+    g_followers_count = 0;
     for (i = 0; i < 32; i++) {
-        g_8C35BD64[i] = 0;
+        g_followers[i] = 0;
     }
-    g_8C35BDE8 = 0;
+    g_dark_screen_on = 0;
     for (i = 0; i < 4; i++) {
-        g_8C35BDE4[i] = 0;
-        g_8C35BDEC[i].b0 = 0;
-        g_8C35BDEC[i].f4 = 0.0f;
-        g_8C35BDEC[i].b8 = 0;
-        g_8C35BDEC[i].task = 0;
-        g_8C35BDEC[i].l24 = 0;
-        g_8C35BDEC[i].t28 = 0;
-        g_8C35BDEC[i].hold = 0;
+        g_dark_counts[i] = 0;
+        g_dark_sides[i].b0 = 0;
+        g_dark_sides[i].f4 = 0.0f;
+        g_dark_sides[i].b8 = 0;
+        g_dark_sides[i].task = 0;
+        g_dark_sides[i].l24 = 0;
+        g_dark_sides[i].t28 = 0;
+        g_dark_sides[i].hold = 0;
     }
 }
 
-void f_8C0C5EB8(void)
+void stage_effects_reset(void)
 {
     long i;
 
-    g_8C27D388 = 0;
-    g_8C27D38C = 0.0f;
-    g_8C35BD60 = 0;
+    g_fade_flags = 0;
+    g_fade_level = 0.0f;
+    g_followers_count = 0;
     for (i = 0; i < 32; i++) {
-        g_8C35BD64[i] = 0;
+        g_followers[i] = 0;
     }
-    g_8C35BDE8 = 0;
+    g_dark_screen_on = 0;
     for (i = 0; i < 4; i++) {
-        g_8C35BDE4[i] = 0;
-        g_8C35BDEC[i].b0 = 0;
-        g_8C35BDEC[i].f4 = 0.0f;
-        g_8C35BDEC[i].b8 = 0;
-        g_8C35BDEC[i].task = 0;
-        g_8C35BDEC[i].l24 = 0;
-        g_8C35BDEC[i].t28 = 0;
-        g_8C35BDEC[i].hold = 0;
+        g_dark_counts[i] = 0;
+        g_dark_sides[i].b0 = 0;
+        g_dark_sides[i].f4 = 0.0f;
+        g_dark_sides[i].b8 = 0;
+        g_dark_sides[i].task = 0;
+        g_dark_sides[i].l24 = 0;
+        g_dark_sides[i].t28 = 0;
+        g_dark_sides[i].hold = 0;
     }
 }
 
-void f_8C0C5FE0(FTR *f);
+void fighter_codes_clear(FTR *f);
 
-void f_8C0C5FCC(FTR *f)
+void fighter_codes_reset(FTR *f)
 {
     long u;
 
-    f_8C0C5FE0(f);
+    fighter_codes_clear(f);
 }
 
-void f_8C0C5FE0(FTR *f)
+void fighter_codes_clear(FTR *f)
 {
     long i;
 
@@ -3154,7 +3154,7 @@ void f_8C0C5FE0(FTR *f)
     f->l1444 = 0;
 }
 
-void f_8C0C6056(TASK *t)
+void effect_script_frame(TASK *t)
 {
     unsigned char *p;
     FTR *w;
@@ -3163,29 +3163,29 @@ void f_8C0C6056(TASK *t)
 
     w = t->work;
     p = w->script;
-    f_8C0BF42C(p, w, t);
+    effect_move_frame(p, w, t);
     while (1) {
         c = *p;
-        if (c == 255 || (w->w1504 & 0x8000)) {
-            if (w->l220 & 0x73000) {
-                f_8C0B1788(t);
+        if (c == 255 || (w->end_flags & 0x8000)) {
+            if (w->id & 0x73000) {
+                effect_end(t);
             } else {
-                f_8C0B162C(t);
+                bullet_end(t);
             }
             return;
         }
-        r = g_8C12CA1C[c](p + 1, w);
+        r = g_effect_commands[c](p + 1, w);
         p += r & ~128;
         if (r & 128) {
             break;
         }
     }
-    f_8C0BF4AC(p, w);
+    effect_draw_frame(p, w);
     w->script = p;
     return;
 }
 
-void f_8C0C613C(TASK *t)
+void effect_script_frame_plain(TASK *t)
 {
     unsigned char *p;
     FTR *w;
@@ -3194,18 +3194,18 @@ void f_8C0C613C(TASK *t)
 
     w = t->work;
     p = w->script;
-    f_8C082712(w, t);
+    motion_hold_flags(w, t);
     while (1) {
         c = *p;
         if (c == 255) {
-            if (w->l220 & 0x73000) {
-                f_8C0B1788(t);
+            if (w->id & 0x73000) {
+                effect_end(t);
             } else {
-                f_8C0B162C(t);
+                bullet_end(t);
             }
             return;
         }
-        r = g_8C12CA1C[c](p + 1, w);
+        r = g_effect_commands[c](p + 1, w);
         p += r & ~128;
         if (r & 128) {
             break;
@@ -3215,7 +3215,7 @@ void f_8C0C613C(TASK *t)
     return;
 }
 
-void f_8C0C6200(short code, TASK *t, short b, short c)
+void effect_code_keep(short code, TASK *t, short b, short c)
 {
     unsigned char pl;
     unsigned char i;
@@ -3224,7 +3224,7 @@ void f_8C0C6200(short code, TASK *t, short b, short c)
     if (t) {
         w = t->work;
         if (w->b1448 < 3) {
-            pl = (w->l220 & 12) >> 2;
+            pl = (w->id & 12) >> 2;
             i = w->b1448;
             w->b1436 |= 1;
             w->q1452[i].code = code;
@@ -3236,22 +3236,22 @@ void f_8C0C6200(short code, TASK *t, short b, short c)
     }
 }
 
-void f_8C0C62D6(TASK *n, short x, short y)
+void effect_attach(TASK *n, short x, short y)
 {
     FTR *w;
 
     if (n) {
         w = n->work;
-        if (g_8C35BD60 < 32) {
-            g_8C35BD64[g_8C35BD60] = w;
-            g_8C35BD60++;
+        if (g_followers_count < 32) {
+            g_followers[g_followers_count] = w;
+            g_followers_count++;
         }
-        w->w1516 = x;
-        w->w1518 = y;
+        w->offset_x = x;
+        w->offset_y = y;
     }
 }
 
-TASK *f_8C0C6338(unsigned short code, TASK *t, ...)
+TASK *effect_code_start(unsigned short code, TASK *t, ...)
 {
     long u;                     /* never used; the ROM's frame has it */
     TASK *r;
@@ -3272,11 +3272,11 @@ TASK *f_8C0C6338(unsigned short code, TASK *t, ...)
         a = va_arg(ap, short);
         b = va_arg(ap, short);
         code &= 0xEFFF;
-        f_8C0C6200(code, t, a, b);
+        effect_code_keep(code, t, a, b);
     } else {
         switch (hi & 256) {
         case 256:
-            r = g_8C12CA70[k](k, t, (unsigned char *)ap);
+            r = g_action_codes[k](k, t, (unsigned char *)ap);
             break;
         default:
             f = t->work;
@@ -3285,12 +3285,12 @@ TASK *f_8C0C6338(unsigned short code, TASK *t, ...)
                     f->b1436 |= 4;
                 }
                 if (k < 96) {
-                    r = g_8C12CAE8[k](k, t, (unsigned char *)ap);
+                    r = g_effect_codes[k](k, t, (unsigned char *)ap);
                 }
                 f->b1436 &= ~4;
             } else {
                 k -= 224;
-                r = g_8C12EC94[f->w234][k](k, t, (unsigned char *)ap);
+                r = g_8C12EC94[f->chr][k](k, t, (unsigned char *)ap);
             }
             break;
         }
@@ -3310,7 +3310,7 @@ typedef struct {
     long w;
 } V4;
 
-V4 f_8C0C64FE(float x, float y, float z, long w)
+V4 vec4(float x, float y, float z, long w)
 {
     V4 v;
 
@@ -3321,7 +3321,7 @@ V4 f_8C0C64FE(float x, float y, float z, long w)
     return v;
 }
 
-void f_8C0C6550(unsigned char k, unsigned char *o, V4 *v)
+void polygon_sides(unsigned char k, unsigned char *o, V4 *v)
 {
     long i;
     unsigned char flip;
@@ -3382,7 +3382,7 @@ void f_8C0C6550(unsigned char k, unsigned char *o, V4 *v)
     }
 }
 
-unsigned char f_8C0C66A8(V4 *v, char a, unsigned char k, long bits)
+unsigned char polygon_fade(V4 *v, char a, unsigned char k, long bits)
 {
     long j;
     long i;
@@ -3395,7 +3395,7 @@ unsigned char f_8C0C66A8(V4 *v, char a, unsigned char k, long bits)
     for (i = 0; i < 4; i++) {
         b[i] = bits >> (i * 8);
     }
-    f_8C0C6550(k, o, v);
+    polygon_sides(k, o, v);
     for (j = 0; j < 4; j++) {
         if (o[j]) {
             for (i = 0; i < 4; i++) {
@@ -3427,7 +3427,7 @@ unsigned char f_8C0C66A8(V4 *v, char a, unsigned char k, long bits)
     return res;
 }
 
-void f_8C0C6894(V4 *d, V4 *s, unsigned char k)
+void polygon_order(V4 *d, V4 *s, unsigned char k)
 {
     long i;
     long n0 = 0;
@@ -3439,7 +3439,7 @@ void f_8C0C6894(V4 *d, V4 *s, unsigned char k)
 
     switch (k) {
     case 1:
-        f_8C0C6550(1, o, s);
+        polygon_sides(1, o, s);
         for (i = 0; i < 4; i++) {
             if (o[i]) {
                 fb[n1] = s[i].y;
@@ -3487,15 +3487,15 @@ typedef struct {
     char c74;
 } TBACK;
 
-void f_8C0C6C14(float f, char dir);
+void dark_band_start(float f, char dir);
 
-void f_8C0C6A8A(TASK *t)
+void dark_band_task(TASK *t)
 {
     long i;
     TBACK *w;
     unsigned char r;
 
-    if (g_8C35BDE8) {
+    if (g_dark_screen_on) {
         w = t->work;
         for (i = 0; i < 4; i++) {
             if (w->b72) {
@@ -3505,37 +3505,37 @@ void f_8C0C6A8A(TASK *t)
             }
         }
         if (w->b72) {
-            r = f_8C0C66A8(w->v, w->c74, 3, 0x20000000);
+            r = polygon_fade(w->v, w->c74, 3, 0x20000000);
         } else {
-            r = f_8C0C66A8(w->v, w->c74, 2, 0x20000000);
+            r = polygon_fade(w->v, w->c74, 2, 0x20000000);
         }
         if (r) {
             w->c74 *= -1;
         }
         njPushMatrixEx();
-        njTranslate(0, (g_8C27CABA + g_8C27CAB8) / 2, 0.0f, 0.0f);
+        njTranslate(0, (g_view_right + g_view_left) / 2, 0.0f, 0.0f);
         njDrawPolygon3DExStart(1);
         njDrawPolygon3DExSetData(w->v, 4);
         njDrawPolygon3DExEnd();
         njPopMatrixEx();
         if (w->c73-- < 0) {
-            f_8C079A54(t);
+            task_end(t);
         }
         if (w->c73 == 5) {
-            f_8C0C6C14(w->f68, w->b72);
+            dark_band_start(w->f68, w->b72);
         }
     } else {
-        g_8C35BDE8 = 0;
-        f_8C079A54(t);
+        g_dark_screen_on = 0;
+        task_end(t);
     }
 }
 
-void f_8C0C6C14(float f, char dir)
+void dark_band_start(float f, char dir)
 {
     TASK *n;
     TBACK *w;
 
-    n = f_8C079918((long)f_8C0C6A8A, "TOOL_BACK", 57, 76, 0);
+    n = task_start((long)dark_band_task, "TOOL_BACK", 57, 76, 0);
     if (n) {
         w = n->work;
         w->f68 = f;
@@ -3545,22 +3545,22 @@ void f_8C0C6C14(float f, char dir)
         w->b72 = dir;
         switch (dir) {
         case 0:
-            w->v[0] = f_8C0C64FE(-(w->c64 * w->c73 / 2) - 256, f + -544.0f, 2.9000001f, 255);
-            w->v[1] = f_8C0C64FE(-(w->c64 * w->c73 / 2), f + -544.0f, 2.9000001f, 0x800000FF);
-            w->v[2] = f_8C0C64FE(-(w->c64 * w->c73 / 2) - 384, f + -536.0f, 2.9000001f, 255);
-            w->v[3] = f_8C0C64FE(-(w->c64 * w->c73 / 2) - 128, f + -536.0f, 2.9000001f, 0x800000FF);
+            w->v[0] = vec4(-(w->c64 * w->c73 / 2) - 256, f + -544.0f, 2.9000001f, 255);
+            w->v[1] = vec4(-(w->c64 * w->c73 / 2), f + -544.0f, 2.9000001f, 0x800000FF);
+            w->v[2] = vec4(-(w->c64 * w->c73 / 2) - 384, f + -536.0f, 2.9000001f, 255);
+            w->v[3] = vec4(-(w->c64 * w->c73 / 2) - 128, f + -536.0f, 2.9000001f, 0x800000FF);
             break;
         case 1:
-            w->v[0] = f_8C0C64FE(w->c64 * w->c73 / 2 + 256, f + -544.0f, 2.9000001f, 255);
-            w->v[1] = f_8C0C64FE(w->c64 * w->c73 / 2, f + -544.0f, 2.9000001f, 0x800000FF);
-            w->v[2] = f_8C0C64FE(w->c64 * w->c73 / 2 + 384, f + -536.0f, 2.9000001f, 255);
-            w->v[3] = f_8C0C64FE(w->c64 * w->c73 / 2 + 128, f + -536.0f, 2.9000001f, 0x800000FF);
+            w->v[0] = vec4(w->c64 * w->c73 / 2 + 256, f + -544.0f, 2.9000001f, 255);
+            w->v[1] = vec4(w->c64 * w->c73 / 2, f + -544.0f, 2.9000001f, 0x800000FF);
+            w->v[2] = vec4(w->c64 * w->c73 / 2 + 384, f + -536.0f, 2.9000001f, 255);
+            w->v[3] = vec4(w->c64 * w->c73 / 2 + 128, f + -536.0f, 2.9000001f, 0x800000FF);
             break;
         }
     }
 }
 
-void f_8C0C6EE6(TASK *t)
+void dark_screen_task(TASK *t)
 {
     V4 a[4];
     V4 b[4];
@@ -3570,17 +3570,17 @@ void f_8C0C6EE6(TASK *t)
     unsigned char r;
     long u;                     /* never used; the ROM's frame has it */
 
-    if (g_8C35BDE8) {
+    if (g_dark_screen_on) {
         w = t->work;
-        r = f_8C0C66A8(w->v, w->c64, 1, 16);
-        r = f_8C0C66A8(w->v, -w->c64, 0, 16);
+        r = polygon_fade(w->v, w->c64, 1, 16);
+        r = polygon_fade(w->v, -w->c64, 0, 16);
         if (r) {
             w->c64 *= -1;
         }
-        f_8C0C6894(a, w->v, 0);
-        f_8C0C6894(b, w->v, 1);
+        polygon_order(a, w->v, 0);
+        polygon_order(b, w->v, 1);
         njPushMatrixEx();
-        njTranslate(0, (g_8C27CABA + g_8C27CAB8) / 2, 0.0f, 0.0f);
+        njTranslate(0, (g_view_right + g_view_left) / 2, 0.0f, 0.0f);
         njDrawPolygon3DExStart(0);
         njDrawPolygon3DExSetData(a, 4);
         njDrawPolygon3DExSetData(b, 4);
@@ -3591,53 +3591,53 @@ void f_8C0C6EE6(TASK *t)
             switch (w->c74) {
             case 0:
                 w->c74++;
-                f_8C0C6C14(tab[3], w->b72);
+                dark_band_start(tab[3], w->b72);
                 break;
             case 1:
                 w->c74++;
-                f_8C0C6C14(tab[2], w->b72);
-                f_8C0C6C14(tab[4], w->b72);
+                dark_band_start(tab[2], w->b72);
+                dark_band_start(tab[4], w->b72);
                 break;
             case 2:
                 w->c74++;
-                f_8C0C6C14(tab[1], w->b72);
-                f_8C0C6C14(tab[5], w->b72);
+                dark_band_start(tab[1], w->b72);
+                dark_band_start(tab[5], w->b72);
                 break;
             case 3:
                 w->c74++;
-                f_8C0C6C14(tab[0], w->b72);
-                f_8C0C6C14(tab[6], w->b72);
+                dark_band_start(tab[0], w->b72);
+                dark_band_start(tab[6], w->b72);
                 break;
             default:
                 break;
             }
         }
     } else {
-        g_8C35BDE8 = 0;
-        f_8C079A54(t);
+        g_dark_screen_on = 0;
+        task_end(t);
     }
 }
 
-void f_8C0C70F0(FTR *f)
+void dark_screen_start(FTR *f)
 {
     TASK *n;
     TBACK *w;
 
-    if (g_8C35BDE8 == 0) {
-        n = f_8C079918((long)f_8C0C6EE6, "TOOL_BACK", 57, 76, 0);
+    if (g_dark_screen_on == 0) {
+        n = task_start((long)dark_screen_task, "TOOL_BACK", 57, 76, 0);
         if (n) {
-            f_8C0C6338(51, (void *)f_8C0A377A(f->l220), 0, 0);
-            g_8C35BDE4[(f->l220 & 12) >> 2] += 4;
-            g_8C35BDE8 = 1;
+            effect_code_start(51, (void *)member_task_of(f->id), 0, 0);
+            g_dark_counts[(f->id & 12) >> 2] += 4;
+            g_dark_screen_on = 1;
             w = n->work;
-            w->v[0] = f_8C0C64FE(-400.0f, -564.0f, 3.0f, 0xFF000000);
-            w->v[1] = f_8C0C64FE(400.0f, -564.0f, 3.0f, 0xFF000000);
-            w->v[2] = f_8C0C64FE(-400.0f, -264.0f, 3.0f, 0xFF0000FF);
-            w->v[3] = f_8C0C64FE(400.0f, -264.0f, 3.0f, 0xFF0000FF);
+            w->v[0] = vec4(-400.0f, -564.0f, 3.0f, 0xFF000000);
+            w->v[1] = vec4(400.0f, -564.0f, 3.0f, 0xFF000000);
+            w->v[2] = vec4(-400.0f, -264.0f, 3.0f, 0xFF0000FF);
+            w->v[3] = vec4(400.0f, -264.0f, 3.0f, 0xFF0000FF);
             w->c64 = 1;
             w->c73 = 4;
             w->c74 = 0;
-            if (f->b140 & 2) {
+            if (f->flips & 2) {
                 w->b72 = 1;
             } else {
                 w->b72 = 0;
@@ -3646,39 +3646,39 @@ void f_8C0C70F0(FTR *f)
     }
 }
 
-void f_8C0C7258(FTR *f)
+void dark_screen_end(FTR *f)
 {
-    g_8C35BDE4[(f->l220 & 12) >> 2] = 0;
-    g_8C35BDEC[(f->l220 & 12) >> 2].b0 = 0;
-    g_8C35BDEC[(f->l220 & 12) >> 2].f4 = 0.0f;
-    g_8C35BDEC[(f->l220 & 12) >> 2].b8 = 0;
-    f_8C0C6338(52, (void *)f_8C0A377A(f->l220), 0, 0);
-    g_8C35BDE8 = 0;
+    g_dark_counts[(f->id & 12) >> 2] = 0;
+    g_dark_sides[(f->id & 12) >> 2].b0 = 0;
+    g_dark_sides[(f->id & 12) >> 2].f4 = 0.0f;
+    g_dark_sides[(f->id & 12) >> 2].b8 = 0;
+    effect_code_start(52, (void *)member_task_of(f->id), 0, 0);
+    g_dark_screen_on = 0;
 }
 
 /* ---- data (D section, 0x8C12CA18-0x8C12ED94) ---- */
 /* the small action scripts: a command byte, its arguments, 0xFF ends */
 unsigned char g_8C12CA18[4] = {0x02, 0xFF, 0x00, 0x00};
 
-SCRFN g_8C12CA1C[18] = {
-    (SCRFN)f_8C0BF4F8,
-    (SCRFN)f_8C0BF52C,
-    (SCRFN)f_8C0BF564,
-    (SCRFN)f_8C0BF5C4,
-    (SCRFN)f_8C0BF600,
-    (SCRFN)f_8C0BF650,
-    (SCRFN)f_8C0BF874,
-    (SCRFN)f_8C0BFCA8,
-    (SCRFN)f_8C0BFCEC,
-    (SCRFN)f_8C0BFD30,
-    (SCRFN)f_8C0BFD52,
-    (SCRFN)f_8C0BFE20,
-    (SCRFN)f_8C0BFE54,
-    (SCRFN)f_8C0C004E,
-    (SCRFN)f_8C0C018C,
-    (SCRFN)f_8C0C04E4,
-    (SCRFN)f_8C0C06D6,
-    (SCRFN)f_8C0C08DA,
+SCRFN g_effect_commands[18] = {
+    (SCRFN)effect_cmd_frozen,
+    (SCRFN)effect_cmd_motion,
+    (SCRFN)effect_cmd_wait_motion,
+    (SCRFN)effect_cmd_wait_owner_hit,
+    (SCRFN)effect_cmd_wait_owner_step,
+    (SCRFN)effect_cmd_dark_off,
+    (SCRFN)effect_cmd_dark_on,
+    (SCRFN)effect_cmd_pause,
+    (SCRFN)effect_cmd_resume,
+    (SCRFN)effect_cmd_count_set,
+    (SCRFN)effect_cmd_wait_dark,
+    (SCRFN)effect_cmd_count_down,
+    (SCRFN)effect_cmd_owner_changed,
+    (SCRFN)effect_cmd_count_or,
+    (SCRFN)effect_cmd_owner_bits,
+    (SCRFN)effect_cmd_center,
+    (SCRFN)effect_cmd_fall_top,
+    (SCRFN)effect_cmd_fall_bottom,
 };
 
 unsigned char g_8C12CA64[2] = {0x02, 0xFF};
@@ -3686,15 +3686,15 @@ unsigned char g_8C12CA66[2] = {0x02, 0xFF};
 unsigned char g_8C12CA68[4] = {0x00, 0x0C, 0x00, 0xFF};
 unsigned char g_8C12CA6C[4] = {0x02, 0xFF, 0x00, 0x00};
 
-ACTFN g_8C12CA70[8] = {
-    (ACTFN)f_8C0C0AE6,
-    (ACTFN)f_8C0C1214,
-    (ACTFN)f_8C0C1578,
-    (ACTFN)f_8C0C17C8,
-    (ACTFN)f_8C0C1980,
-    (ACTFN)f_8C0C1A60,
-    (ACTFN)f_8C0C1C04,
-    (ACTFN)f_8C0C1D14,
+ACTFN g_action_codes[8] = {
+    (ACTFN)action_code_0,
+    (ACTFN)action_code_1,
+    (ACTFN)action_code_2,
+    (ACTFN)action_code_3,
+    (ACTFN)action_code_4,
+    (ACTFN)action_code_5,
+    (ACTFN)action_code_6,
+    (ACTFN)action_code_7_sound,
 };
 
 unsigned char g_8C12CA90[2] = {0x02, 0xFF};
@@ -3721,103 +3721,103 @@ unsigned char g_8C12CAD4[5] = {0x0E, 0x01, 0x02, 0xFF, 0xFF};
 unsigned char g_8C12CAD9[8] = {0x07, 0x02, 0x0A, 0x00, 0x08, 0x03, 0xFF, 0xFF};
 unsigned char g_8C12CAE1[7] = {0x02, 0xFF, 0x02, 0xFF, 0x00, 0x00, 0x00};
 
-ACTFN g_8C12CAE8[96] = {
-    (ACTFN)f_8C0C1DB0,
-    (ACTFN)f_8C0C1DB0,
-    (ACTFN)f_8C0C1DB0,
-    (ACTFN)f_8C0C1DB0,
-    (ACTFN)f_8C0C1DB0,
-    (ACTFN)f_8C0C1DB0,
-    (ACTFN)f_8C0C1DB0,
-    (ACTFN)f_8C0C1DB0,
-    (ACTFN)f_8C0C1DB0,
-    (ACTFN)f_8C0C1DB0,
-    (ACTFN)f_8C0C1DB0,
-    (ACTFN)f_8C0C1DB0,
-    (ACTFN)f_8C0C2354,
-    (ACTFN)f_8C0C24CC,
-    (ACTFN)f_8C0C25B4,
-    (ACTFN)f_8C0C25B4,
-    (ACTFN)f_8C0C2758,
-    (ACTFN)f_8C0C2758,
-    (ACTFN)f_8C0C2758,
-    (ACTFN)f_8C0C2758,
-    (ACTFN)f_8C0C2758,
-    (ACTFN)f_8C0C2758,
-    (ACTFN)f_8C0C2954,
-    (ACTFN)f_8C0C2954,
-    (ACTFN)f_8C0C2954,
-    (ACTFN)f_8C0C299C,
-    (ACTFN)f_8C0C299C,
-    (ACTFN)f_8C0C2B24,
-    (ACTFN)f_8C0C2B24,
-    (ACTFN)f_8C0C2B24,
-    (ACTFN)f_8C0C2B24,
-    (ACTFN)f_8C0C2E58,
-    (ACTFN)f_8C0C2E58,
-    (ACTFN)f_8C0C2E58,
-    (ACTFN)f_8C0C2E58,
-    (ACTFN)f_8C0C2E58,
-    (ACTFN)f_8C0C2E58,
-    (ACTFN)f_8C0C2E58,
-    (ACTFN)f_8C0C2E58,
-    (ACTFN)f_8C0C3044,
-    (ACTFN)f_8C0C3044,
-    (ACTFN)f_8C0C31CC,
-    (ACTFN)f_8C0C31CC,
-    (ACTFN)f_8C0C31CC,
-    (ACTFN)f_8C0C31CC,
-    (ACTFN)f_8C0C33D4,
-    (ACTFN)f_8C0C33D4,
-    (ACTFN)f_8C0C33D4,
-    (ACTFN)f_8C0C33D4,
-    (ACTFN)f_8C0C3584,
-    (ACTFN)f_8C0C3710,
-    (ACTFN)f_8C0C37DC,
-    (ACTFN)f_8C0C37DC,
-    (ACTFN)f_8C0C37DC,
-    (ACTFN)f_8C0C37DC,
-    (ACTFN)f_8C0C37DC,
-    (ACTFN)f_8C0C3960,
-    (ACTFN)f_8C0C3960,
-    (ACTFN)f_8C0C3B34,
-    (ACTFN)f_8C0C3B34,
-    (ACTFN)f_8C0C3F04,
-    (ACTFN)f_8C0C3F04,
-    (ACTFN)f_8C0C3F04,
-    (ACTFN)f_8C0C40D0,
-    (ACTFN)f_8C0C428A,
-    (ACTFN)f_8C0C42CC,
-    (ACTFN)f_8C0C42CC,
-    (ACTFN)f_8C0C43C0,
-    (ACTFN)f_8C0C4756,
-    (ACTFN)f_8C0C0ACC,
-    (ACTFN)f_8C0C0ACC,
-    (ACTFN)f_8C0C0ACC,
-    (ACTFN)f_8C0C0ACC,
-    (ACTFN)f_8C0C0ACC,
-    (ACTFN)f_8C0C3B34,
-    (ACTFN)f_8C0C43D2,
-    (ACTFN)f_8C0C43D2,
-    (ACTFN)f_8C0C43D2,
-    (ACTFN)f_8C0C31CC,
-    (ACTFN)f_8C0C31CC,
-    (ACTFN)f_8C0C31CC,
-    (ACTFN)f_8C0C31CC,
-    (ACTFN)f_8C0C33D4,
-    (ACTFN)f_8C0C33D4,
-    (ACTFN)f_8C0C33D4,
-    (ACTFN)f_8C0C4576,
-    (ACTFN)f_8C0C45D0,
-    (ACTFN)f_8C0C46C0,
-    (ACTFN)f_8C0C2524,
-    (ACTFN)f_8C0C4884,
-    (ACTFN)f_8C0C0ACC,
-    (ACTFN)f_8C0C0ACC,
-    (ACTFN)f_8C0C0ACC,
-    (ACTFN)f_8C0C0ACC,
-    (ACTFN)f_8C0C0ACC,
-    (ACTFN)f_8C0C0ACC,
+ACTFN g_effect_codes[96] = {
+    (ACTFN)effect_code_00,
+    (ACTFN)effect_code_00,
+    (ACTFN)effect_code_00,
+    (ACTFN)effect_code_00,
+    (ACTFN)effect_code_00,
+    (ACTFN)effect_code_00,
+    (ACTFN)effect_code_00,
+    (ACTFN)effect_code_00,
+    (ACTFN)effect_code_00,
+    (ACTFN)effect_code_00,
+    (ACTFN)effect_code_00,
+    (ACTFN)effect_code_00,
+    (ACTFN)effect_code_12,
+    (ACTFN)effect_code_13_boxes,
+    (ACTFN)effect_code_14,
+    (ACTFN)effect_code_14,
+    (ACTFN)effect_code_16,
+    (ACTFN)effect_code_16,
+    (ACTFN)effect_code_16,
+    (ACTFN)effect_code_16,
+    (ACTFN)effect_code_16,
+    (ACTFN)effect_code_16,
+    (ACTFN)effect_code_22_shake,
+    (ACTFN)effect_code_22_shake,
+    (ACTFN)effect_code_22_shake,
+    (ACTFN)effect_code_25,
+    (ACTFN)effect_code_25,
+    (ACTFN)effect_code_27,
+    (ACTFN)effect_code_27,
+    (ACTFN)effect_code_27,
+    (ACTFN)effect_code_27,
+    (ACTFN)effect_code_31,
+    (ACTFN)effect_code_31,
+    (ACTFN)effect_code_31,
+    (ACTFN)effect_code_31,
+    (ACTFN)effect_code_31,
+    (ACTFN)effect_code_31,
+    (ACTFN)effect_code_31,
+    (ACTFN)effect_code_31,
+    (ACTFN)effect_code_39,
+    (ACTFN)effect_code_39,
+    (ACTFN)effect_code_41,
+    (ACTFN)effect_code_41,
+    (ACTFN)effect_code_41,
+    (ACTFN)effect_code_41,
+    (ACTFN)effect_code_45,
+    (ACTFN)effect_code_45,
+    (ACTFN)effect_code_45,
+    (ACTFN)effect_code_45,
+    (ACTFN)effect_code_49,
+    (ACTFN)effect_code_50,
+    (ACTFN)effect_code_51,
+    (ACTFN)effect_code_51,
+    (ACTFN)effect_code_51,
+    (ACTFN)effect_code_51,
+    (ACTFN)effect_code_51,
+    (ACTFN)effect_code_56,
+    (ACTFN)effect_code_56,
+    (ACTFN)effect_code_58,
+    (ACTFN)effect_code_58,
+    (ACTFN)effect_code_60,
+    (ACTFN)effect_code_60,
+    (ACTFN)effect_code_60,
+    (ACTFN)effect_code_63,
+    (ACTFN)effect_code_64_count,
+    (ACTFN)effect_code_65,
+    (ACTFN)effect_code_65,
+    (ACTFN)effect_code_67_none,
+    (ACTFN)effect_code_68_debug_camera,
+    (ACTFN)effect_code_none,
+    (ACTFN)effect_code_none,
+    (ACTFN)effect_code_none,
+    (ACTFN)effect_code_none,
+    (ACTFN)effect_code_none,
+    (ACTFN)effect_code_58,
+    (ACTFN)effect_code_75,
+    (ACTFN)effect_code_75,
+    (ACTFN)effect_code_75,
+    (ACTFN)effect_code_41,
+    (ACTFN)effect_code_41,
+    (ACTFN)effect_code_41,
+    (ACTFN)effect_code_41,
+    (ACTFN)effect_code_45,
+    (ACTFN)effect_code_45,
+    (ACTFN)effect_code_45,
+    (ACTFN)effect_code_85_boxes,
+    (ACTFN)effect_code_86_rival_color,
+    (ACTFN)effect_code_87_rival_voice,
+    (ACTFN)effect_code_88_boxes,
+    (ACTFN)effect_code_89_center,
+    (ACTFN)effect_code_none,
+    (ACTFN)effect_code_none,
+    (ACTFN)effect_code_none,
+    (ACTFN)effect_code_none,
+    (ACTFN)effect_code_none,
+    (ACTFN)effect_code_none,
 };
 
 unsigned char g_8C12CC68[2] = {0x02, 0xFF};
@@ -3836,8 +3836,8 @@ unsigned char g_8C12CC91[3] = {0x02, 0xFF, 0x00};
 
 #ifdef KOFXI_PORT
 /* the PS2 version's Geese and EX Kyo (kofxi-ps2, src/game/newchars.c) */
-extern short g_8C27CAB4, g_8C27CAB6;
-extern ACTFN g_8C12CC94[64][32];
+extern short g_view_top, g_view_bottom;
+extern ACTFN g_character_codes[64][32];
 static unsigned char port_script40[] = { 0x0E,0x00,0x01,0x01,0xAE,0x09,0x1E,0x0A,0x02,0xFF };
 static unsigned char port_script38[] = { 0x0D,0x00,0x00,0x0A,0x01,0x05,0x00,0xFF };
 static unsigned char port_script30[] = { 0x0D,0x0A,0x01,0x03,0x05,0x00,0xFF };
@@ -3855,37 +3855,37 @@ TASK *port_geese0(unsigned char k, TASK *t, unsigned char *p)
     short x;
 
     f = t->work;
-    y = (g_8C27CAB4 + g_8C27CAB6) / 2;
-    mx = (g_8C27CAB8 + g_8C27CABA) / 2;
+    y = (g_view_top + g_view_bottom) / 2;
+    mx = (g_view_left + g_view_right) / 2;
     x = mx - 480;
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, f);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, f);
     if (n) {
         w = n->work;
-        f_8C0825E4(173, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x1000;
+        motion_set(173, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x1000;
         w->script = port_script20;
         w->x = x;
         w->y = y;
         w->w614 = 15;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->b8 = 10;
-        w->z = f_8C08D170(w->l220, w->b8);
-        w->b140 &= ~2;
-        f_8C084038(1, 3, 0xF000, 0, w);
-        f_8C084038(2, 1, 0, 0, w);
+        w->z = depth_next(w->id, w->b8);
+        w->flips &= ~2;
+        movement_command(1, 3, 0xF000, 0, w);
+        movement_command(2, 1, 0, 0, w);
         w->mot.l8 |= 0x4000;
     }
-    m = f_8C0B16D4(t, 0, f_8C0C613C, 0, 0, f);
+    m = effect_start(t, 0, effect_script_frame_plain, 0, 0, f);
     if (m) {
         w = m->work;
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x1000;
+        w->id = f->id & 63;
+        w->id |= 0x1000;
         w->script = port_script10;
-        f_8C0BF808(1);
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        screen_flash(1);
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->w614 = 80;
     }
     return n;
@@ -3899,18 +3899,18 @@ TASK *port_exkyo0(unsigned char k, TASK *t, unsigned char *p)
     TASK *n;
 
     f = t->work;
-    n = f_8C0B16D4(t, 0, f_8C0C613C, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame_plain, 0, 0, 0);
     if (n) {
         w = n->work;
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x1000;
+        w->id = f->id & 63;
+        w->id |= 0x1000;
         w->script = port_script30;
-        g_8C35BDEC[(w->l220 & 12) >> 2].b0 = 2;
-        g_8C27D388 |= g_8C35BDEC[(w->l220 & 12) >> 2].b0;
-        g_8C35BDEC[(w->l220 & 12) >> 2].f4 = 0.0f;
+        g_dark_sides[(w->id & 12) >> 2].b0 = 2;
+        g_fade_flags |= g_dark_sides[(w->id & 12) >> 2].b0;
+        g_dark_sides[(w->id & 12) >> 2].f4 = 0.0f;
         w->w614 = 0;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
     return n;
 }
@@ -3925,19 +3925,19 @@ TASK *port_exkyo1(unsigned char k, TASK *t, unsigned char *p)
 
     f = t->work;
     life = *(short *)p;
-    n = f_8C0B16D4(t, 0, f_8C0C613C, 0, 0, 0);
+    n = effect_start(t, 0, effect_script_frame_plain, 0, 0, 0);
     if (n) {
         w = n->work;
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x1000;
+        w->id = f->id & 63;
+        w->id |= 0x1000;
         w->script = port_script38;
-        g_8C35BDEC[(w->l220 & 12) >> 2].b0 = 2;
-        g_8C27D388 |= g_8C35BDEC[(w->l220 & 12) >> 2].b0;
-        f_8C086F54(1);
-        g_8C35BDEC[(w->l220 & 12) >> 2].f4 = 1.0f;
+        g_dark_sides[(w->id & 12) >> 2].b0 = 2;
+        g_fade_flags |= g_dark_sides[(w->id & 12) >> 2].b0;
+        stage_hold(1);
+        g_dark_sides[(w->id & 12) >> 2].f4 = 1.0f;
         w->w614 = life;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
     }
     return n;
 }
@@ -3953,26 +3953,26 @@ TASK *port_geese1(unsigned char k, TASK *t, unsigned char *p)
     FTR *w;
 
     f = t->work;
-    y = (g_8C27CAB4 + g_8C27CAB6) / 2;
-    mx = (g_8C27CAB8 + g_8C27CABA) / 2;
+    y = (g_view_top + g_view_bottom) / 2;
+    mx = (g_view_left + g_view_right) / 2;
     x = mx + 480;
-    n = f_8C0B16D4(t, 0, f_8C0C6056, 0, 0, f);
+    n = effect_start(t, 0, effect_script_frame, 0, 0, f);
     if (n) {
         w = n->work;
-        f_8C0825E4(174, &w->mot);
-        w->l220 = f->l220 & 63;
-        w->l220 |= 0x1000;
+        motion_set(174, &w->mot);
+        w->id = f->id & 63;
+        w->id |= 0x1000;
         w->script = port_script40;
         w->x = x;
         w->y = y;
         w->w614 = 15;
-        w->w242 = 0xFFFF;
-        w->w1504 = 0;
+        w->queued_action = 0xFFFF;
+        w->end_flags = 0;
         w->b8 = 10;
-        w->z = f_8C08D170(w->l220, w->b8);
-        w->b140 &= ~2;
-        f_8C084038(1, 3, 0x1000, 0, w);
-        f_8C084038(2, 1, 0, 0, w);
+        w->z = depth_next(w->id, w->b8);
+        w->flips &= ~2;
+        movement_command(1, 3, 0x1000, 0, w);
+        movement_command(2, 1, 0, 0, w);
         w->mot.l8 |= 0x4000;
     }
     return n;
@@ -3981,672 +3981,672 @@ TASK *port_geese1(unsigned char k, TASK *t, unsigned char *p)
 /* before the first fight: the tables below have an empty place for each */
 void port_guest_commands(void)
 {
-    g_8C12CC94[44][0] = (ACTFN)port_geese0;
-    g_8C12CC94[44][1] = (ACTFN)port_geese1;
-    g_8C12CC94[47][0] = (ACTFN)port_exkyo0;
-    g_8C12CC94[47][1] = (ACTFN)port_exkyo1;
+    g_character_codes[44][0] = (ACTFN)port_geese0;
+    g_character_codes[44][1] = (ACTFN)port_geese1;
+    g_character_codes[47][0] = (ACTFN)port_exkyo0;
+    g_character_codes[47][1] = (ACTFN)port_exkyo1;
 }
 #endif
 
 /* each character's own commands (224 and up), 32 to a character */
-ACTFN g_8C12CC94[64][32] = {
+ACTFN g_character_codes[64][32] = {
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C496E, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_224_of_1, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C4ACE, (ACTFN)f_8C0C4C32, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_224_of_12, (ACTFN)effect_code_225_of_12, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C4D9C, (ACTFN)f_8C0C4D9C, (ACTFN)f_8C0C4F9C, (ACTFN)f_8C0C4F9C,
-        (ACTFN)f_8C0C5238, (ACTFN)f_8C0C5238, (ACTFN)f_8C0C53E0, (ACTFN)f_8C0C53E0,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_224_of_14, (ACTFN)effect_code_224_of_14, (ACTFN)effect_code_226_of_14, (ACTFN)effect_code_226_of_14,
+        (ACTFN)effect_code_228_of_14, (ACTFN)effect_code_228_of_14, (ACTFN)effect_code_230_of_14, (ACTFN)effect_code_230_of_14,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C5588, (ACTFN)f_8C0C5588, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_224_of_20, (ACTFN)effect_code_224_of_20, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C56F4, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_224_of_21, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C5854, (ACTFN)f_8C0C5854, (ACTFN)f_8C0C5854, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_224_of_24, (ACTFN)effect_code_224_of_24, (ACTFN)effect_code_224_of_24, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C59E0, (ACTFN)f_8C0C5B42, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_224_of_28, (ACTFN)effect_code_225_of_28, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C5C38, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_224_of_38, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
     {
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
-        (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC, (ACTFN)f_8C0C0ACC,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
+        (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none, (ACTFN)effect_code_none,
     },
 };
 
 ACTFN *g_8C12EC94[64] = {
-    g_8C12CC94[0], g_8C12CC94[1], g_8C12CC94[2], g_8C12CC94[3],
-    g_8C12CC94[4], g_8C12CC94[5], g_8C12CC94[6], g_8C12CC94[7],
-    g_8C12CC94[8], g_8C12CC94[9], g_8C12CC94[10], g_8C12CC94[11],
-    g_8C12CC94[12], g_8C12CC94[13], g_8C12CC94[14], g_8C12CC94[15],
-    g_8C12CC94[16], g_8C12CC94[17], g_8C12CC94[18], g_8C12CC94[19],
-    g_8C12CC94[20], g_8C12CC94[21], g_8C12CC94[22], g_8C12CC94[23],
-    g_8C12CC94[24], g_8C12CC94[25], g_8C12CC94[26], g_8C12CC94[27],
-    g_8C12CC94[28], g_8C12CC94[29], g_8C12CC94[30], g_8C12CC94[31],
-    g_8C12CC94[32], g_8C12CC94[33], g_8C12CC94[34], g_8C12CC94[35],
-    g_8C12CC94[36], g_8C12CC94[37], g_8C12CC94[38], g_8C12CC94[39],
-    g_8C12CC94[40], g_8C12CC94[41], g_8C12CC94[42], g_8C12CC94[43],
-    g_8C12CC94[44], g_8C12CC94[45], g_8C12CC94[46], g_8C12CC94[47],
-    g_8C12CC94[48], g_8C12CC94[49], g_8C12CC94[50], g_8C12CC94[51],
-    g_8C12CC94[52], g_8C12CC94[53], g_8C12CC94[54], g_8C12CC94[55],
-    g_8C12CC94[56], g_8C12CC94[57], g_8C12CC94[58], g_8C12CC94[59],
-    g_8C12CC94[60], g_8C12CC94[61], g_8C12CC94[62], g_8C12CC94[63],
+    g_character_codes[0], g_character_codes[1], g_character_codes[2], g_character_codes[3],
+    g_character_codes[4], g_character_codes[5], g_character_codes[6], g_character_codes[7],
+    g_character_codes[8], g_character_codes[9], g_character_codes[10], g_character_codes[11],
+    g_character_codes[12], g_character_codes[13], g_character_codes[14], g_character_codes[15],
+    g_character_codes[16], g_character_codes[17], g_character_codes[18], g_character_codes[19],
+    g_character_codes[20], g_character_codes[21], g_character_codes[22], g_character_codes[23],
+    g_character_codes[24], g_character_codes[25], g_character_codes[26], g_character_codes[27],
+    g_character_codes[28], g_character_codes[29], g_character_codes[30], g_character_codes[31],
+    g_character_codes[32], g_character_codes[33], g_character_codes[34], g_character_codes[35],
+    g_character_codes[36], g_character_codes[37], g_character_codes[38], g_character_codes[39],
+    g_character_codes[40], g_character_codes[41], g_character_codes[42], g_character_codes[43],
+    g_character_codes[44], g_character_codes[45], g_character_codes[46], g_character_codes[47],
+    g_character_codes[48], g_character_codes[49], g_character_codes[50], g_character_codes[51],
+    g_character_codes[52], g_character_codes[53], g_character_codes[54], g_character_codes[55],
+    g_character_codes[56], g_character_codes[57], g_character_codes[58], g_character_codes[59],
+    g_character_codes[60], g_character_codes[61], g_character_codes[62], g_character_codes[63],
 };

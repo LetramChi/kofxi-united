@@ -9,19 +9,19 @@ typedef struct {
     s32 v;
 } J_34B300;
 
-extern J_34B300 D_01DEDDC0;
+extern J_34B300 g_lobby_packet;
 extern s32 D_003D4520;
 extern s8 D_003D4420[];
 
 extern s8 *strcpy(s8 *, s8 *);
-extern void func_0034DB50(void);
-extern void func_0034DBA0(void);
+extern void rematch_room_server_set(void);
+extern void rematch_connect_room(void);
 extern void task_set_next(void (*)(void));
 
 /* 0x34DB50 */
-void func_0034DB50(void) {
-    J_34B300 *j = (J_34B300 *)(s32)&D_01DEDDC0;
+void rematch_room_server_set(void) {
+    J_34B300 *j = (J_34B300 *)(s32)&g_lobby_packet;
     strcpy(D_003D4420, j->n);
     D_003D4520 = j->v;
-    task_set_next(func_0034DBA0);
+    task_set_next(rematch_connect_room);
 }

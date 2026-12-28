@@ -23,55 +23,55 @@ typedef struct {
     s8 q[0x3C];
 } Y_348830;
 
-extern R_348830 *D_003D4068;
-extern s32 D_01DDEAB8;
+extern R_348830 *g_lobby_areas;
+extern s32 g_lobby_socket;
 extern s32 D_01DE42C0[];
-extern s32 D_01DE4378;
-extern s8 *D_003D4060;
-extern s8 D_01DEDDC0[];
+extern s32 g_network_cursor;
+extern s8 *g_lobby_ids;
+extern s8 g_lobby_packet[];
 
 extern s8 *strcpy(s8 *, s8 *);
 extern void *memset(void *, s32, u32);
-extern void func_002099E0(void (*)(void), s32);
-extern void func_0020D910(s8 *, s8 *);
-extern void func_0020FE58(s32, s32, void *, s32);
-extern void func_00343080(void);
-extern void func_003433F0(void);
-extern void func_00343460(void (*)(void));
-extern void func_00347260(void (*)(void));
-extern void func_003473D0(void);
-extern void func_00348340(void);
-extern void func_00348830(void);
-extern void func_00348960(void);
-extern void func_0034B230(void);
+extern void network_draw_task_set(void (*)(void), s32);
+extern void glyphs_to_sjis(s8 *, s8 *);
+extern void lobby_packet_send(s32, s32, void *, s32);
+extern void network_lists_clear(void);
+extern void network_background_draw(void);
+extern void network_slide_in_then(void (*)(void));
+extern void lobby_reply_wait_then(void (*)(void));
+extern void lobby_ids_ask_again(void);
+extern void lobby_id_register(void);
+extern void lobby_areas_received(void);
+extern void lobby_area_menu(void);
+extern void lobby_area_menu_draw(void);
 
 /* 0x348340 */
-void func_00348340(void) {
+void lobby_id_register(void) {
     B_348250 b;
     memset(&b, 0, 0x24);
-    b.n = D_01DE4378 + 1;
-    func_0020D910(b.name, D_003D4060 + 0x220);
-    func_0020FE58(D_01DDEAB8, 0x4220, &b, 0x24);
-    func_00347260(func_003473D0);
+    b.n = g_network_cursor + 1;
+    glyphs_to_sjis(b.name, g_lobby_ids + 0x220);
+    lobby_packet_send(g_lobby_socket, 0x4220, &b, 0x24);
+    lobby_reply_wait_then(lobby_ids_ask_again);
 }
 
 /* 0x348830 */
-void func_00348830(void) {
+void lobby_areas_received(void) {
     s32 i, n;
-    Y_348830 *y = (Y_348830 *)D_01DEDDC0;
-    func_002099E0(func_003433F0, 0);
-    func_002099E0(func_0034B230, 1);
-    func_00343080();
+    Y_348830 *y = (Y_348830 *)g_lobby_packet;
+    network_draw_task_set(network_background_draw, 0);
+    network_draw_task_set(lobby_area_menu_draw, 1);
+    network_lists_clear();
     for (i = 0; i < 6; i++) {
         D_01DE42C0[i] = -1;
     }
     n = y->p[1];
     for (i = 0; i < n; i++, y++) {
         s32 k = y->name[0] - '1';
-        D_003D4068[k].on = 1;
+        g_lobby_areas[k].on = 1;
         D_01DE42C0[k] = y->v40;
-        D_003D4068[k].b = y->b;
-        strcpy(D_003D4068[k].name, y->name);
+        g_lobby_areas[k].b = y->b;
+        strcpy(g_lobby_areas[k].name, y->name);
     }
-    func_00343460(func_00348960);
+    network_slide_in_then(lobby_area_menu);
 }

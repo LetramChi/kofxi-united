@@ -6,64 +6,64 @@
 typedef int __attribute__((mode(TI))) s128_1A0F90;
 
 extern s32 D_009BE470;
-extern s32 D_009BE688;
-extern s32 D_009E9728;
+extern s32 g_dma_gif;
+extern s32 g_soft_reset_off;
 extern s32 D_01DA2A20[];
 extern s32 D_01DA2A40[];
 extern s32 D_01DA2A80[];
 extern u64 D_01DA2A30[];
-extern u8 D_009BDAE0;
-extern u8 D_009E9738;
+extern u8 g_credits_hidden;
+extern u8 g_paused;
 extern u8 progressive_asked;
 
-extern s32 func_0012EE10();
-extern s32 func_0014C6E0();
-extern s32 func_001522E0();
-extern s32 func_00154AB0();
-extern s32 func_00155DD0();
-extern s32 func_00155FE0();
-extern s32 func_001721E0();
-extern s32 func_001726B0();
-extern s32 func_001739C0();
-extern s32 func_00174750();
-extern s32 func_00303750();
-extern s32 func_00303830();
-extern s32 func_003059F0();
-extern void func_00102810(s32, void *);
-extern void func_0010CEE0(s32);
-extern void func_001503A0(void);
-extern void func_001507A0(void);
-extern void func_00154700(void);
-extern void func_00155A10(void);
-extern void func_00156280(void (*)(void), s32, s32, s32, s32);
-extern void func_00156350(void (*)(void), void (*)(void));
-extern void func_00163C50(void);
-extern void func_001717D0(void);
-extern void func_001738A0(void);
-extern void func_00175EB0(void);
-extern void func_001762F0(void);
-extern void func_0017B6B0(void);
-extern void func_0018D430(void);
-extern void func_00193D60(void);
-extern void func_002FFF00(void);
-extern void func_00300450(void);
-extern void func_003007F0(void);
-extern void func_00303670(void);
-extern void func_0031F0A0(f32);
-extern void func_0031F300(void);
-extern void func_0031F390(void);
-extern void func_003441F0(void);
+extern s32 attribute_colors_turn();
+extern s32 sound_main_frame();
+extern s32 stage_objects_draw();
+extern s32 sides_join_frame();
+extern s32 objects_run();
+extern s32 task_run_current();
+extern s32 pads_frame();
+extern s32 pads_release();
+extern s32 draw_list_draw();
+extern s32 credits_and_start_draw();
+extern s32 texture_users_clear();
+extern s32 draw_frame();
+extern s32 pause_function_run();
+extern void sceDmaSend(s32, void *);
+extern void ps2_FlushCache(s32);
+extern void high_scores_clear(void);
+extern void buttons_default(void);
+extern void game_reset(void);
+extern void tasks_clear(void);
+extern void task_setup_current(void (*)(void), s32, s32, s32, s32);
+extern void task_set_with_next(void (*)(void), void (*)(void));
+extern void jis_font_free(void);
+extern void pads_clear(void);
+extern void draw_list_clear(void);
+extern void debug_init(void);
+extern void message_windows_clear(void);
+extern void coin_demo2_start(void);
+extern void character_slots_clear(void);
+extern void box_list_clear(void);
+extern void boot_card_check_start(void);
+extern void menu_load_start(void);
+extern void progressive_ask_start(void);
+extern void fixed_font_load_ok(void);
+extern void gs_registers_default(f32);
+extern void boot_game_start(void);
+extern void game_frame(void);
+extern void network_mode_start(void);
 extern void game_options_default(void);
 extern void progressive_check(void);
 extern void task_card_check(void);
 extern void task_logos(void);
 #ifdef KOFXI_PORT
 extern int port_to_menu;
-extern void func_0032FAF0(void);
+extern void main_menu_start(void);
 #endif
 
 /* 0x31F0A0 */
-void func_0031F0A0(f32 f) {
+void gs_registers_default(f32 f) {
     *(s128_1A0F90 *)D_01DA2A20 = 0;
     D_01DA2A20[0] = 0x10000005;
     D_01DA2A30[0] = (u64)0x8001 | (u64)0x40234000 << 32;
@@ -86,86 +86,86 @@ void func_0031F0A0(f32 f) {
     D_01DA2A40[15] = 0;
     *(s128_1A0F90 *)D_01DA2A80 = 0;
     D_01DA2A80[0] = 0x70000000;
-    func_0010CEE0(0);
-    func_00102810(D_009BE688, D_01DA2A20);
+    ps2_FlushCache(0);
+    sceDmaSend(g_dma_gif, D_01DA2A20);
     while (*(volatile s32 *)0x1000A000 & 0x100)
         ;
 }
 
 /* 0x31F1F0 */
 void progressive_check(void) {
-    func_001503A0();
-    func_001507A0();
-    func_00303670();
+    high_scores_clear();
+    buttons_default();
+    fixed_font_load_ok();
     game_options_default();
-    func_00154700();
-    func_001762F0();
-    func_00175EB0();
-    func_0018D430();
+    game_reset();
+    message_windows_clear();
+    debug_init();
+    character_slots_clear();
     if (D_009BE470) {
-        D_009BDAE0 |= 2;
-        func_00156350(func_00300450, func_003441F0);
+        g_credits_hidden |= 2;
+        task_set_with_next(menu_load_start, network_mode_start);
     } else {
-        D_009E9728 = 1;
+        g_soft_reset_off = 1;
         if (progressive_asked) {
-            func_00156350(func_003007F0, func_002FFF00);
+            task_set_with_next(progressive_ask_start, boot_card_check_start);
         } else {
 #ifdef KOFXI_PORT       /* back from the arcade version: the main menu, as from the title */
             if (port_to_menu) {
-                D_009BDAE0 |= 2;
-                D_009E9728 = 0;
-                func_00156350(task_card_check, func_0032FAF0);
+                g_credits_hidden |= 2;
+                g_soft_reset_off = 0;
+                task_set_with_next(task_card_check, main_menu_start);
             } else
 #endif
-            func_00156350(task_card_check, task_logos);
+            task_set_with_next(task_card_check, task_logos);
         }
     }
-    func_00155A10();
-    func_00193D60();
-    func_001738A0();
-    func_001717D0();
-    func_00163C50();
+    tasks_clear();
+    box_list_clear();
+    draw_list_clear();
+    pads_clear();
+    jis_font_free();
 }
 
 /* 0x31F300 */
-void func_0031F300(void) {
-    func_001507A0();
-    func_00303670();
-    func_00154700();
-    func_001762F0();
-    func_00175EB0();
-    func_0018D430();
-    func_00156280(func_0017B6B0, 0, 0, 0, 0);
-    func_00155A10();
-    func_00193D60();
-    func_001738A0();
-    func_001717D0();
-    func_00163C50();
+void boot_game_start(void) {
+    buttons_default();
+    fixed_font_load_ok();
+    game_reset();
+    message_windows_clear();
+    debug_init();
+    character_slots_clear();
+    task_setup_current(coin_demo2_start, 0, 0, 0, 0);
+    tasks_clear();
+    box_list_clear();
+    draw_list_clear();
+    pads_clear();
+    jis_font_free();
 }
 
 /* 0x31F390 */
-void func_0031F390(void) {
-    if (D_009E9738 != 0) {
-        func_003059F0();
+void game_frame(void) {
+    if (g_paused != 0) {
+        pause_function_run();
     }
-    if (D_009E9738 == 0) {
-        func_001721E0();
-        func_00154AB0();
+    if (g_paused == 0) {
+        pads_frame();
+        sides_join_frame();
     }
-    if (D_009E9738 == 0) {
-        func_00174750();
+    if (g_paused == 0) {
+        credits_and_start_draw();
     }
-    func_0014C6E0();
-    func_00303750();
-    func_00155FE0();
-    func_00155DD0();
-    if (D_009E9738 == 0) {
-        func_00303830();
-        func_001522E0();
-        func_0012EE10();
-        func_001739C0();
+    sound_main_frame();
+    texture_users_clear();
+    task_run_current();
+    objects_run();
+    if (g_paused == 0) {
+        draw_frame();
+        stage_objects_draw();
+        attribute_colors_turn();
+        draw_list_draw();
     }
-    if (D_009E9738 == 0) {
-        func_001726B0();
+    if (g_paused == 0) {
+        pads_release();
     }
 }

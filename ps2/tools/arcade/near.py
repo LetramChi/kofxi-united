@@ -1,6 +1,7 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
+from root import ROOT
 import sys,pickle,os,collections,random
-sys.path[:0]=['/tmp/x','/home/claude/kofxi-ps2/tools']; os.chdir('/home/claude/kofxi-ps2')
+sys.path[:0]=['/tmp/x',ROOT+'/tools']; os.chdir(ROOT)
 import fmatch as F, rabbitizer, difflib
 M=pickle.load(open('/tmp/x/map.pkl','rb')); res=pickle.load(open('/tmp/x/exact.pkl','rb'))
 out,ps=pickle.load(open('/tmp/x/pair.pkl','rb')); data=open(F.ELF,'rb').read()

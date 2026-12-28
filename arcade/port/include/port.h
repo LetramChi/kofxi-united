@@ -27,6 +27,7 @@ long port_winner(long i, long ch);
 long port_won(long i, long ch);
 long port_name(long i);
 void port_winner_frames(short *frames, long size, short *grids, short *sizes);
+void port_winner_movie(void *movie);
 long port_beaten(long i, long ch);
 void port_speakers(unsigned char *ch, unsigned char *vs);
 long port_lift(const char *phrases, long n);

@@ -3,15 +3,15 @@
 
 #include "game/types.h"
 
-extern f32 func_001A0580(s32);
-extern s32 func_00161D40(u16 *, s8 *, s32);
+extern f32 fixed_8_8_to_float(s32);
+extern s32 movement_value_start(u16 *, s8 *, s32);
 
 /* 0x161D40 */
-s32 func_00161D40(u16 *arg0, s8 *arg1, s32 arg2) {
+s32 movement_value_start(u16 *arg0, s8 *arg1, s32 arg2) {
     f32 temp_f0;
     s32 temp_v1;
 
-    temp_f0 = func_001A0580((s32)*arg0);
+    temp_f0 = fixed_8_8_to_float((s32)*arg0);
     temp_v1 = arg2 & 0xFF;
     switch (temp_v1) {
     case 1:

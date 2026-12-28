@@ -67,44 +67,44 @@ typedef struct AN_307FC0 {
 
 extern AN_307FC0 *D_01D347A8;
 extern AN_307FC0 D_01D35990[];
-extern N_307C60 *D_01D347A0;
-extern N_307C60 D_01D37890[];
+extern N_307C60 *g_scene3d_lists;
+extern N_307C60 g_scene3d_nodes[];
 extern N_307F20 *D_01D347A4;
 extern N_307F20 D_01D36280[];
-extern s16 D_01D11DB0;
-extern s32 D_009BE688;
-extern s8 *D_01D11DC0;
+extern s16 g_full_picture_tiles;
+extern s32 g_dma_gif;
+extern s8 *g_picture_packet_at;
 extern s8 D_004035C8[];
 extern s8 D_009BE690[];
 extern s8 D_700000D0[];
 extern u32 D_01D21E00;
 extern u32 D_01D21E20;
-extern u8 D_009E9730;
+extern u8 g_pause_side;
 extern u8 D_01D11D48;
 extern u8 game_mode;
-extern void *D_01D11DB8;
+extern void *g_full_picture;
 
-extern s32 func_00101058(void *, s32);
-extern s32 func_00101150(s32, s32);
-extern s32 func_003059E0(s32 (*)());
-extern s32 func_00307040(u8);
-extern s32 func_00307170();
-extern s32 func_00312250(s32, s32);
-extern s32 func_00330330();
+extern s32 sceGsSwapDBuffDc(void *, s32);
+extern s32 sceGsSyncPath(s32, s32);
+extern s32 pause_function_set(s32 (*)());
+extern s32 command_list_character(u8);
+extern s32 command_list_run();
+extern s32 command_list_set(s32, s32);
+extern s32 pause_shade_start();
 extern s32 printf(s8 *, ...);
 extern void *syMalloc(s32);
-extern void func_001010B8(s32);
-extern void func_00102AB0(s32, void *, s32);
-extern void func_0010CEE0(s32);
-extern void func_001A1D50(void);
-extern void func_003070A0(void);
-extern void func_00307110(void);
-extern void func_00307610(void);
-extern void func_003076D0(void);
-extern void func_00307800(s32);
-extern void func_00307C60(s32 *);
-extern void func_00307F20(u8 **);
-extern void func_00307FC0(s32 *);
+extern void sceGsSyncV(s32);
+extern void sceDmaSync(s32, void *, s32);
+extern void ps2_FlushCache(s32);
+extern void screen_position_apply(void);
+extern void command_list_open(void);
+extern void command_list_open_from_pause(void);
+extern void full_picture_begin(void);
+extern void full_picture_draw(void);
+extern void full_picture_fade_set(s32);
+extern void scene3d_objects_read(s32 *);
+extern void scene3d_materials_read(u8 **);
+extern void scene3d_skins_read(s32 *);
 extern void logo_load(s32);
 extern void logos_show(void);
 #ifdef KOFXI_PORT
@@ -113,42 +113,42 @@ extern int port_skips(void);
 extern void syFree(void *);
 
 /* 0x3070A0 */
-void func_003070A0(void) {
+void command_list_open(void) {
     u8 var_a0;
 
-    func_00330330();
+    pause_shade_start();
     if (game_mode == 0xE) {
         var_a0 = 0;
     } else {
-        var_a0 = D_009E9730;
+        var_a0 = g_pause_side;
     }
-    func_00312250(func_00307040(var_a0), 0xFF);
-    func_003059E0(func_00307170);
-    func_00307170();
+    command_list_set(command_list_character(var_a0), 0xFF);
+    pause_function_set(command_list_run);
+    command_list_run();
 }
 
 /* 0x307110 */
-void func_00307110(void) {
+void command_list_open_from_pause(void) {
     u8 var_a0;
 
     if (game_mode == 0xE) {
         var_a0 = 0;
     } else {
-        var_a0 = D_009E9730;
+        var_a0 = g_pause_side;
     }
-    func_00312250(func_00307040(var_a0), 0xFF);
-    func_003059E0(func_00307170);
-    func_00307170();
+    command_list_set(command_list_character(var_a0), 0xFF);
+    pause_function_set(command_list_run);
+    command_list_run();
 }
 
 /* 0x307610 */
-void func_00307610(void) {
-    D_01D11DC0 = D_700000D0;
-    D_01D11DB0 = 0;
+void full_picture_begin(void) {
+    g_picture_packet_at = D_700000D0;
+    g_full_picture_tiles = 0;
 }
 
 /* 0x307800 */
-void func_00307800(s32 n) {
+void full_picture_fade_set(s32 n) {
     D_01D11D48 = 0x80;
     if (n < 0x20) {
         D_01D11D48 = (u8)n << 2;
@@ -163,7 +163,7 @@ void func_00307800(s32 n) {
 void logos_show(void) {
     s32 i, n;
     D_01D11D48 = 0x80;
-    D_01D11DB8 = syMalloc(0x140000);
+    g_full_picture = syMalloc(0x140000);
 #ifdef KOFXI_PORT                       /* the PC port: SNK's alone, the last one, and a button takes it away */
     for (i = 4; i < 5; i++) {
 #else
@@ -176,48 +176,48 @@ void logos_show(void) {
                 n = n < 0x20 ? 0xC0 - n : 0xA0;     /* it goes out from the light it has */
             }
 #endif
-            func_001010B8(0);
-            func_001A1D50();
-            func_0010CEE0(0);
-            func_0010CEE0(0);
-            func_00101150(0, 0);
-            if (func_00101058(D_009BE690, n)) {
+            sceGsSyncV(0);
+            screen_position_apply();
+            ps2_FlushCache(0);
+            ps2_FlushCache(0);
+            sceGsSyncPath(0, 0);
+            if (sceGsSwapDBuffDc(D_009BE690, n)) {
                 printf(D_004035C8);
             }
-            func_00101150(0, 0);
-            func_00307800(n);
-            func_003076D0();
-            func_00102AB0(D_009BE688, 0, 0);
-            if (func_00101150(0, 0)) {
+            sceGsSyncPath(0, 0);
+            full_picture_fade_set(n);
+            full_picture_draw();
+            sceDmaSync(g_dma_gif, 0, 0);
+            if (sceGsSyncPath(0, 0)) {
                 while (1) {
                 }
             }
         }
     }
-    syFree(D_01D11DB8);
+    syFree(g_full_picture);
 }
 
 /* 0x307C60 */
-void func_00307C60(s32 *p) {
-    N_307C60 *c = D_01D37890;
+void scene3d_objects_read(s32 *p) {
+    N_307C60 *c = g_scene3d_nodes;
     u8 *s = (u8 *)*p;
     u32 cnt = 1;
     N_307C60 *n;
     M_307C60 *m;
     u32 i;
     if (*s != 0xFF) {
-        D_01D347A0 = D_01D37890;
+        g_scene3d_lists = g_scene3d_nodes;
     }
     while (*s != 0xFF) {
         if (*s == 1) {
-            n = &D_01D37890[cnt];
+            n = &g_scene3d_nodes[cnt];
             cnt++;
             c->child = n;
             n->up = c;
             c = c->child;
         }
         if (*s == 2) {
-            n = &D_01D37890[cnt];
+            n = &g_scene3d_nodes[cnt];
             cnt++;
             c->next = n;
             n->prev = c;
@@ -233,7 +233,7 @@ void func_00307C60(s32 *p) {
         }
         s++;
     }
-    D_01D37890[cnt].m = 0;
+    g_scene3d_nodes[cnt].m = 0;
     s++;
     while ((s32)s & 0xF) {
         s++;
@@ -245,7 +245,7 @@ void func_00307C60(s32 *p) {
     D_01D21E20 = 0;
     m = (M_307C60 *)s;
     if (m->b0) {
-        c = D_01D37890;
+        c = g_scene3d_nodes;
         do {
             c->m = m;
             c++;
@@ -289,7 +289,7 @@ void func_00307C60(s32 *p) {
 }
 
 /* 0x307F20 */
-void func_00307F20(u8 **pp) {
+void scene3d_materials_read(u8 **pp) {
     u8 *s = *pp;
     u32 n = 0;
     N_307F20 *c;
@@ -314,7 +314,7 @@ void func_00307F20(u8 **pp) {
 }
 
 /* 0x307FC0 */
-void func_00307FC0(s32 *p) {
+void scene3d_skins_read(s32 *p) {
     A_307FC0 *s;
     s32 cnt;
     AN_307FC0 *c;

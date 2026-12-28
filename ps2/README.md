@@ -20,13 +20,13 @@ place of its assembly; the executable is still identical to the original (MD5):
 - `src/game/`, 2,040 functions. Most of it is [kofxi-atomiswave](../arcade)'s C, the
   same program on the arcade board, with the PS2's names, structures and types ([docs/arcade.md](docs/arcade.md)). The
   memory card, the object manager and the added characters' own code were written here.
-- `src/draft/`, 1,297 functions that compile to the same bytes but still have names by address: a start, not finished
-  code. The online mode (0x204000-0x20E000, 0x342000-0x351C90) is here.
+- `src/draft/`, 1,297 functions that compile to the same bytes. They have names, but their structures are still a program's: a
+  start, not finished code. The online mode (0x204000-0x20E000, 0x342000-0x351C90) is here.
 
 Seven of them, for the PS2's vector unit, are assembly inside their C file: instructions C has no way to write
 (`src/draft/309000.c`, `309000_2.c`, `30B000_2.c`). The blocks under `NON_MATCHING` in `src/game/` are the arcade's
 versions, kept to compare; what is built is the PS2's, in `src/draft/`. Sony's, CRI's and KDDI's libraries, the rest of
-the executable, are not decompiled. What is left is to read it: names, structures and comments for the drafts.
+the executable, are not decompiled. What is left is to read it: structures and comments for the drafts.
 
 How to add more: [docs/matching.md](docs/matching.md). What the PS2 version changed in the game, as the code shows it:
 [docs/ps2-differences.md](docs/ps2-differences.md). Its added characters and stages: [docs/ps2-extras.md](docs/ps2-extras.md).
@@ -51,8 +51,8 @@ build, Sony SDK 3.1.0, CRI ADX and Sofdec) is in [docs/executable.md](docs/execu
   $gp); `make split` cuts it into assembly with splat, `tools/build.py` assembles and links it back and compares it with
   the original.
 - `tools/setup.py` downloads binutils for the R5900, wibo and the compilers into `tools/` (git ignores them).
-- `config/symbol_addrs.txt` has 50 names already known from the native port's work (tasks, memory card,
-  start-up, teams, pads, the save), so the code starts with names instead of `func_0012A4F0`.
+- `config/symbol_addrs.txt` has every name given to a function or a variable, and its address; `tools/names.py` looks
+  them up and changes them everywhere. What has none is still `func_0012A4F0` or `D_009BD9C0`.
 
 ## What you need
 

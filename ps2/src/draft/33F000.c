@@ -39,142 +39,142 @@ typedef struct {
 } BG_33F2C0;
 
 extern BG_33F2C0 D_009ED840[];
-extern PG_33F2C0 D_01DDEA64;
-extern s32 D_01DDE7C8;
-extern s32 D_01DDE7D0;
-extern s32 D_01DDE7E8;
-extern s32 D_01DDE808;
-extern s32 D_01DDEA60;
-extern s32 D_01DDEA78;
+extern PG_33F2C0 g_gallery_page;
+extern s32 g_menu_items_in;
+extern s32 g_menu_frames;
+extern s32 g_menu_fade;
+extern s32 g_menu_cursor;
+extern s32 g_gallery_view;
+extern s32 g_gallery_kind;
 extern s32 main_menu_column;
 extern s32 main_menu_row;
 extern s8 D_00404F08[];
 extern s8 D_0105E880[];
 extern u8 D_003D3F08[];
-extern u8 D_01DDE810;
-extern u8 D_01DDE818;
-extern u8 D_01DDE820;
+extern u8 g_menu_flags;
+extern u8 g_menu_step;
+extern u8 g_menu_which;
 
-extern K_331CA0 *func_00155B50(void (*)(void), s8 *, s32, s32, s32);
-extern void func_003019D0(u8, s32);
-extern void func_00302EA0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_0030D680(void);
-extern void func_0032FCD0(void);
-extern void func_0032FF70(void (*)(void), s8, s8, s16, s32, s32);
-extern void func_0033E330(void (*fn)(void), s8, s8, s16, s16, s32, s32, s32, s32, s32);
-extern void func_0033E400(void);
-extern void func_0033F2C0(void);
-extern void func_0033F940(void);
-extern void func_00340870(void);
-extern void func_00340E10(void);
-extern void func_00341080(void);
+extern K_331CA0 *task_start(void (*)(void), s8 *, s32, s32, s32);
+extern void menu_page_set(u8, s32);
+extern void menu_quad_add(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void scene3d_moving_hide(void);
+extern void menu_screen_begin(void);
+extern void menu_item_slide_in(void (*)(void), s8, s8, s16, s32, s32);
+extern void gallery_item_start(void (*fn)(void), s8, s8, s16, s16, s32, s32, s32, s32, s32);
+extern void gallery_menu(void);
+extern void gallery_demo_list(void);
+extern void gallery_list_item_task(void);
+extern void gallery_input_task(void);
+extern void gallery_picture_view_task(void);
+extern void gallery_state_clear(void);
 extern void task_set(void (*)(void));
 
 /* 0x33F2C0 */
-void func_0033F2C0(void) {
-    switch (D_01DDE818) {
+void gallery_demo_list(void) {
+    switch (g_menu_step) {
     case 0:
-        func_0032FCD0();
-        func_003019D0(2, (s32)D_0105E880);
-        func_003019D0(3, (s32)&D_009ED840[0].p[D_01DDEA64.a]);
-        D_01DDE808 = 0;
+        menu_screen_begin();
+        menu_page_set(2, (s32)D_0105E880);
+        menu_page_set(3, (s32)&D_009ED840[0].p[g_gallery_page.a]);
+        g_menu_cursor = 0;
         main_menu_row = 0;
         main_menu_column = 0;
-        func_0030D680();
-        D_01DDE818++;
+        scene3d_moving_hide();
+        g_menu_step++;
         break;
     case 1:
-        if ((D_01DDE7D0 & 3) == 0) {
-            switch (D_01DDE7C8) {
+        if ((g_menu_frames & 3) == 0) {
+            switch (g_menu_items_in) {
             case 0:
-                func_0032FF70(func_0033F940, 1, D_01DDE7C8, 0x280, 0x50, 0x140);
-                D_01DDE7C8++;
+                menu_item_slide_in(gallery_list_item_task, 1, g_menu_items_in, 0x280, 0x50, 0x140);
+                g_menu_items_in++;
                 break;
             case 1:
-                func_0033E330(func_0033F940, 1, 1, 0x260, 0x70, 0x40, 0, 1, 2, 0);
-                func_0033E330(func_0033F940, 0, 2, 0x20, 0xD0, 0x240, 3, 4, 5, 0);
-                func_0033E330(func_0033F940, 1, 3, 0x260, 0x130, 0x40, 6, 7, 8, 1);
-                D_01DDE7C8 += 6;
+                gallery_item_start(gallery_list_item_task, 1, 1, 0x260, 0x70, 0x40, 0, 1, 2, 0);
+                gallery_item_start(gallery_list_item_task, 0, 2, 0x20, 0xD0, 0x240, 3, 4, 5, 0);
+                gallery_item_start(gallery_list_item_task, 1, 3, 0x260, 0x130, 0x40, 6, 7, 8, 1);
+                g_menu_items_in += 6;
                 break;
             case 7:
-                func_0032FF70(func_0033F940, 0, 7, -0x120, 0x190, 0x40);
-                D_01DDE7C8++;
+                menu_item_slide_in(gallery_list_item_task, 0, 7, -0x120, 0x190, 0x40);
+                g_menu_items_in++;
                 break;
             case 8:
-                func_0032FF70(func_0033F940, 1, 8, 0x280, 0x190, 0x1E0);
-                D_01DDE7C8++;
+                menu_item_slide_in(gallery_list_item_task, 1, 8, 0x280, 0x190, 0x1E0);
+                g_menu_items_in++;
                 break;
             }
         }
-        if (D_01DDE810 & 1 && D_01DDE810 & 2 && D_01DDE7C8 >= 9) {
-            func_00155B50(func_00340870, D_00404F08, 0, 0, 0);
-            D_01DDE810 = 0;
-            D_01DDE818++;
+        if (g_menu_flags & 1 && g_menu_flags & 2 && g_menu_items_in >= 9) {
+            task_start(gallery_input_task, D_00404F08, 0, 0, 0);
+            g_menu_flags = 0;
+            g_menu_step++;
         }
-        D_01DDE7D0++;
+        g_menu_frames++;
         break;
     case 2:
-        if (D_01DDE7D0 < 0x55) {
-            D_01DDE7D0++;
-            if (D_01DDE7D0 == 0x55) {
-                func_0030D680();
+        if (g_menu_frames < 0x55) {
+            g_menu_frames++;
+            if (g_menu_frames == 0x55) {
+                scene3d_moving_hide();
             }
         }
         break;
     case 3:
-        if (D_01DDE810 & 2) {
-            D_01DDEA64.a += D_01DDEA64.c;
-            if (D_01DDEA64.a < 0) {
-                D_01DDEA64.a = D_003D3F08[D_01DDEA78] - 1;
-            } else if (D_01DDEA64.a >= D_003D3F08[D_01DDEA78]) {
-                D_01DDEA64.a = 0;
+        if (g_menu_flags & 2) {
+            g_gallery_page.a += g_gallery_page.c;
+            if (g_gallery_page.a < 0) {
+                g_gallery_page.a = D_003D3F08[g_gallery_kind] - 1;
+            } else if (g_gallery_page.a >= D_003D3F08[g_gallery_kind]) {
+                g_gallery_page.a = 0;
             }
-            func_003019D0(3, (s32)&D_009ED840[0].p[D_01DDEA64.a]);
-            D_01DDEA64.b = 0;
-            D_01DDE810 = 0;
-            D_01DDE7D0 = 0;
-            D_01DDE7C8 = 0;
-            D_01DDE818 = 4;
+            menu_page_set(3, (s32)&D_009ED840[0].p[g_gallery_page.a]);
+            g_gallery_page.b = 0;
+            g_menu_flags = 0;
+            g_menu_frames = 0;
+            g_menu_items_in = 0;
+            g_menu_step = 4;
         }
         break;
     case 4:
-        if ((D_01DDE7D0++ & 3) == 0) {
-            switch (D_01DDE7C8) {
+        if ((g_menu_frames++ & 3) == 0) {
+            switch (g_menu_items_in) {
             case 1:
-                func_0033E330(func_0033F940, 1, 1, 0x260, 0x70, 0x40, 0, 1, 2, 0);
-                func_0033E330(func_0033F940, 0, 2, 0x20, 0xD0, 0x240, 3, 4, 5, 0);
-                func_0033E330(func_0033F940, 1, 3, 0x260, 0x130, 0x40, 6, 7, 8, 1);
-                D_01DDE7C8 += 7;
+                gallery_item_start(gallery_list_item_task, 1, 1, 0x260, 0x70, 0x40, 0, 1, 2, 0);
+                gallery_item_start(gallery_list_item_task, 0, 2, 0x20, 0xD0, 0x240, 3, 4, 5, 0);
+                gallery_item_start(gallery_list_item_task, 1, 3, 0x260, 0x130, 0x40, 6, 7, 8, 1);
+                g_menu_items_in += 7;
                 break;
             case 0:
             case 7:
             case 8:
-                D_01DDE7C8++;
+                g_menu_items_in++;
                 break;
             }
         }
-        if (D_01DDE810 & 2) {
-            func_00155B50(func_00340870, D_00404F08, 0, 0, 0);
-            D_01DDE810 = 0;
-            D_01DDE818 = 2;
+        if (g_menu_flags & 2) {
+            task_start(gallery_input_task, D_00404F08, 0, 0, 0);
+            g_menu_flags = 0;
+            g_menu_step = 2;
         }
         break;
     case 9:
-        if (D_01DDE810 & 1 && D_01DDE810 & 2 && D_01DDE810 & 4) {
-            D_01DDEA60 = 2;
-            task_set(func_00340E10);
-            D_01DDE818 = 0;
-            func_00302EA0(0, -0x10, -1, 0x280, 0x1E0, 0, 0, 16, 16, (u8)D_01DDE7E8, 0, 0);
-            D_01DDE820 = 18;
+        if (g_menu_flags & 1 && g_menu_flags & 2 && g_menu_flags & 4) {
+            g_gallery_view = 2;
+            task_set(gallery_picture_view_task);
+            g_menu_step = 0;
+            menu_quad_add(0, -0x10, -1, 0x280, 0x1E0, 0, 0, 16, 16, (u8)g_menu_fade, 0, 0);
+            g_menu_which = 18;
         }
         break;
     case 10:
-        if (D_01DDE810 & 1 && D_01DDE810 & 2) {
-            task_set(func_0033E400);
-            D_01DDE820 = 14;
-            D_01DDE818 = 0;
+        if (g_menu_flags & 1 && g_menu_flags & 2) {
+            task_set(gallery_menu);
+            g_menu_which = 14;
+            g_menu_step = 0;
             main_menu_row = 2;
-            func_00341080();
+            gallery_state_clear();
         }
         break;
     }

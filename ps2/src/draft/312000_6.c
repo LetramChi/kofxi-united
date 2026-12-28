@@ -3,23 +3,23 @@
 
 #include "game/types.h"
 
-extern s16 D_01DFBE92;
+extern s16 g_task_count2;
 extern s32 D_01DA29D0;
 extern s32 D_01DA29DC;
 
 extern s32 func_00273A80(s32);
 extern s32 func_00273E90(s32 *);
 extern s32 task_set_next(s8 *);
-extern void func_003126E0(void);
-extern void func_00312740();
+extern void patch_cancel_wait(void);
+extern void patch_error_wait();
 
 /* 0x3126E0 */
-void func_003126E0(void) {
+void patch_cancel_wait(void) {
     D_01DA29DC = 0;
     func_00273E90(&D_01DA29D0);
     if (D_01DA29D0 == 2) {
         func_00273A80(2);
-        D_01DFBE92 = 0x1E;
-        task_set_next((s8 *)func_00312740);
+        g_task_count2 = 0x1E;
+        task_set_next((s8 *)patch_error_wait);
     }
 }

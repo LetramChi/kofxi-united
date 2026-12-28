@@ -28,16 +28,25 @@ void piece_free(PIECE *k, const PIECE *base);
  * the other. What is more than variables has its own three calls. */
 typedef void PART(void *p, unsigned long n);
 void sys_state(PART *part, int keep);   /* sys.c: the game's memory, the random numbers and the clock */
+void sys_rest(PART *part);              /* all of that but the game's memory, */
+unsigned char *sys_heap(unsigned long *n);      /* that is here, up to the furthest it has ever been given */
+long sys_written(const unsigned long **at);     /* the pages of it written since the last time this was asked; -1: it is not known */
+extern int sys_watched;                 /* Windows does say it */
+void sys_unknown(void);                 /* the next time, all of them */
+void point_parts(PART *part);           /* point.c: the variables of the game and the port, without the game's memory */
+int point_can(void);                    /* there is a fight, and no work half done */
 void ninja_state(PART *part);           /* ninja.c */
-void *ninja_keep(const void *base, unsigned long *bytes);       /* the textures */
+void *ninja_keep(const void *base, unsigned long *bytes);       /* the textures. bytes 0: which they are, and not what is in them */
 void ninja_back(const void *kept);
 void ninja_let_go(void *kept, const void *base);
-void *sound_keep(void);                 /* sound.c: the banks, and which music */
+void *sound_keep(int exact);            /* sound.c. exact: it goes on as it was; if not, going back is in silence, and the music goes on */
+int sound_loading(void);
 void sound_back(const void *kept);
 void sound_let_go(void *kept);
 void training_state(PART *part);
 void board_state(PART *part);
 void text_state(PART *part);
 int files_open(void);                   /* files.c: the game is reading one */
+void files_restart(void);               /* and all of them are closed */
 
 #endif

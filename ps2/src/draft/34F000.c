@@ -9,124 +9,124 @@ typedef struct {
     s32 c;
 } PG_33F2C0;
 
-extern s32 D_009BD9C0;
-extern s32 D_01DDEAB8;
-extern s32 D_01DE4370;
-extern s32 D_01DEDD80;
+extern s32 g_fade_level;
+extern s32 g_lobby_socket;
+extern s32 g_network_page;
+extern s32 g_lobby_id;
 extern s32 D_01DFBE70;
 extern s8 D_004052C0[];
 
-extern s32 func_0010F948(s8 *, ...);
-extern s32 func_0014E3F0(s32, s32);
-extern s32 func_001A3420(s32, s32, s32);
-extern s32 func_001A48C0(s32);
-extern s32 func_002099E0(s8 *, s32);
+extern s32 scePrintf(s8 *, ...);
+extern s32 sound_play(s32, s32);
+extern s32 pads_pressed(s32, s32, s32);
+extern s32 network_message_picture_load(s32);
+extern s32 network_draw_task_set(s8 *, s32);
 extern s32 task_set_next(s8 *);
 extern void *memset(void *, s32, u32);
-extern void func_0020FE58(s32, s32, void *, s32);
-extern void func_00343FF0();
-extern void func_00347260(void (*)(void));
-extern void func_0034E0E0();
-extern void func_0034F340(void);
-extern void func_0034F360(void);
-extern void func_0034F3D0(void);
-extern void func_0034F560(void);
-extern void func_0034F5A0(void);
-extern void func_0034F5E0(void);
-extern void func_0034F620(void);
-extern void func_0034F670(void);
-extern void func_0034F690(void);
-extern void func_0034F710(void);
-extern void func_0034F790(void);
-extern void func_0034FC60(void);
-extern void func_0034FCE0(void);
+extern void lobby_packet_send(s32, s32, void *, s32);
+extern void network_message_ask();
+extern void lobby_reply_wait_then(void (*)(void));
+extern void room_list_ask_first();
+extern void room_search_start(void);
+extern void room_search_ask(void);
+extern void room_search_received(void);
+extern void room_none_message(void);
+extern void room_refused_message(void);
+extern void room_gone_message(void);
+extern void room_message_button(void);
+extern void automatch_start(void);
+extern void automatch_ask(void);
+extern void automatch_ask_page(void);
+extern void automatch_received(void);
+extern void automatch_ask_page_2(void);
+extern void automatch_received_2(void);
 
 /* 0x34F340 */
-void func_0034F340(void) {
-    D_01DE4370 = 0;
-    task_set_next((s8 *)func_0034F360);
+void room_search_start(void) {
+    g_network_page = 0;
+    task_set_next((s8 *)room_search_ask);
 }
 
 /* 0x34F360 */
-void func_0034F360(void) {
+void room_search_ask(void) {
     PG_33F2C0 b;
     memset(&b, 0, 12);
-    b.a = D_01DEDD80;
+    b.a = g_lobby_id;
     b.b = 1;
     b.c = 20;
-    func_0020FE58(D_01DDEAB8, 0x1410, &b, 12);
-    func_00347260(func_0034F3D0);
+    lobby_packet_send(g_lobby_socket, 0x1410, &b, 12);
+    lobby_reply_wait_then(room_search_received);
 }
 
 /* 0x34F560 */
-void func_0034F560(void) {
-    D_009BD9C0 = 0;
-    func_001A48C0(0x1E);
-    func_002099E0((s8 *)func_00343FF0, 1);
-    task_set_next((s8 *)func_0034F620);
+void room_none_message(void) {
+    g_fade_level = 0;
+    network_message_picture_load(0x1E);
+    network_draw_task_set((s8 *)network_message_ask, 1);
+    task_set_next((s8 *)room_message_button);
 }
 
 /* 0x34F5A0 */
-void func_0034F5A0(void) {
-    D_009BD9C0 = 0;
-    func_001A48C0(0x48);
-    func_002099E0((s8 *)func_00343FF0, 1);
-    task_set_next((s8 *)func_0034F620);
+void room_refused_message(void) {
+    g_fade_level = 0;
+    network_message_picture_load(0x48);
+    network_draw_task_set((s8 *)network_message_ask, 1);
+    task_set_next((s8 *)room_message_button);
 }
 
 /* 0x34F5E0 */
-void func_0034F5E0(void) {
-    D_009BD9C0 = 0;
-    func_001A48C0(0x1F);
-    func_002099E0((s8 *)func_00343FF0, 1);
-    task_set_next((s8 *)func_0034F620);
+void room_gone_message(void) {
+    g_fade_level = 0;
+    network_message_picture_load(0x1F);
+    network_draw_task_set((s8 *)network_message_ask, 1);
+    task_set_next((s8 *)room_message_button);
 }
 
 /* 0x34F620 */
-void func_0034F620(void) {
-    if (func_001A3420(3, 0, 0x2000) != 0) {
-        func_0014E3F0(0x126, 0);
-        task_set_next((s8 *)func_0034E0E0);
+void room_message_button(void) {
+    if (pads_pressed(3, 0, 0x2000) != 0) {
+        sound_play(0x126, 0);
+        task_set_next((s8 *)room_list_ask_first);
     }
 }
 
 /* 0x34F670 */
-void func_0034F670(void) {
+void automatch_start(void) {
     D_01DFBE70 = 0;
-    task_set_next((s8 *)func_0034F690);
+    task_set_next((s8 *)automatch_ask);
 }
 
 /* 0x34F690 */
-void func_0034F690(void) {
+void automatch_ask(void) {
     PG_33F2C0 b;
-    func_0010F948(D_004052C0, D_01DFBE70);
-    D_01DE4370 = 0;
+    scePrintf(D_004052C0, D_01DFBE70);
+    g_network_page = 0;
     memset(&b, 0, 12);
-    b.a = D_01DEDD80;
+    b.a = g_lobby_id;
     b.b = 1;
     b.c = 20;
-    func_0020FE58(D_01DDEAB8, 0x1410, &b, 12);
-    func_00347260(func_0034F790);
+    lobby_packet_send(g_lobby_socket, 0x1410, &b, 12);
+    lobby_reply_wait_then(automatch_received);
 }
 
 /* 0x34F710 */
-void func_0034F710(void) {
+void automatch_ask_page(void) {
     PG_33F2C0 b;
     memset(&b, 0, 12);
-    b.a = D_01DEDD80;
-    b.b = D_01DE4370 * 20 + 1;
+    b.a = g_lobby_id;
+    b.b = g_network_page * 20 + 1;
     b.c = 20;
-    func_0020FE58(D_01DDEAB8, 0x1410, &b, 12);
-    func_00347260(func_0034F790);
+    lobby_packet_send(g_lobby_socket, 0x1410, &b, 12);
+    lobby_reply_wait_then(automatch_received);
 }
 
 /* 0x34FC60 */
-void func_0034FC60(void) {
+void automatch_ask_page_2(void) {
     PG_33F2C0 b;
     memset(&b, 0, 12);
-    b.a = D_01DEDD80;
-    b.b = D_01DE4370 * 20 + 1;
+    b.a = g_lobby_id;
+    b.b = g_network_page * 20 + 1;
     b.c = 20;
-    func_0020FE58(D_01DDEAB8, 0x1410, &b, 12);
-    func_00347260(func_0034FCE0);
+    lobby_packet_send(g_lobby_socket, 0x1410, &b, 12);
+    lobby_reply_wait_then(automatch_received_2);
 }

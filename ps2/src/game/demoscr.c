@@ -95,11 +95,11 @@ typedef struct {
 /* a script command */
 typedef short *(*DCMD)(short *p, DOBJ *o);
 
-extern unsigned char D_009BB570;
-extern unsigned char D_009BB578;
-extern int D_009BAF68;
-extern char D_009BA218;
-extern unsigned char D_009BAC60[];
+extern unsigned char g_demo_fade_slot;
+extern unsigned char g_demo_running;
+extern int g_demo_script;
+extern char g_demo_cut;
+extern unsigned char g_demo_picture_flags[];
 /* a picture's textures (demoplay.c) */
 typedef struct {
     struct {
@@ -108,37 +108,37 @@ typedef struct {
     } tl;
     unsigned int l8;
 } DTEX;
-extern DTEX D_009BAF70[];
-extern DCMD D_00363810[];
-extern TASK *D_009BA344[];
-extern void *D_009BA240[80];
+extern DTEX g_demo_pictures[];
+extern DCMD g_demo_commands[];
+extern TASK *g_message_tasks[];
+extern void *g_demo_tasks[80];
 
-extern unsigned char D_009BD9D0;
+extern unsigned char g_scene_ending;
 
-void func_0014D080(int a, unsigned char b);
-char func_0014E3F0(int n, int a);
-void func_001765D0(void);
-void func_0014E250(int a, unsigned char b);
-char func_0018A160(void);
-void func_00155CA0(TASK *t);
-void func_00155A10(void);
-void func_0014D1F0(void);
-void func_00177DE0(void);
-void func_00176760(TASK *t);
-TASK *func_00155B50(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
+void sound_cut(int a, unsigned char b);
+char sound_play(int n, int a);
+void message_window_open(void);
+void sound_fade_out(int a, unsigned char b);
+char winner_team_kind(void);
+void task_end(TASK *t);
+void tasks_clear(void);
+void sounds_cut_all(void);
+void demo_clear_start(void);
+void demo_object_task(TASK *t);
+TASK *task_start(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
 void syMemSet(void *p, int c, int n);
 
 /* the file's variables, in the order they have in RAM (8C369688-8C369788) */
-DSLOT D_009BB580[64];
+DSLOT g_demo_slots[64];
 char D_009BB600[128];
 
 /* the demo's script commands: each takes where the script is and its object, and gives where
  * the script goes on */
 
-unsigned char func_0018BAC0(void);
+unsigned char winner_team_special_demo(void);
 
 /* back to the start */
-short *func_0017A420(short *p, DOBJ *o)
+short *demo_cmd_restart(short *p, DOBJ *o)
 {
     o->p12 = o->p8;
     p = o->p12;
@@ -146,88 +146,88 @@ short *func_0017A420(short *p, DOBJ *o)
 }
 
 /* stops the sound of slot n */
-short *func_0017A430(short *p, DOBJ *o)
+short *demo_cmd_sound_stop_slot(short *p, DOBJ *o)
 {
     p++;
     if (D_009BB600[*p] == -1) {
         p++;
         return p;
     }
-    func_0014D080(0, D_009BB600[*p]);
+    sound_cut(0, D_009BB600[*p]);
     D_009BB600[*p] = -1;
     p++;
     return p;
 }
 
 /* marks object n to be freed, unless it is kept */
-short *func_0017A4A0(short *p, DOBJ *o)
+short *demo_cmd_free_object(short *p, DOBJ *o)
 {
     int n;
 
     p++;
     n = *p - 1;
-    if (!(D_009BAC60[n] & 32) && !D_009BAF70[n].tl.textures) {
-        D_009BAC60[n] |= 4;
+    if (!(g_demo_picture_flags[n] & 32) && !g_demo_pictures[n].tl.textures) {
+        g_demo_picture_flags[n] |= 4;
     }
     p++;
     return p;
 }
 
 /* the object no longer wants freeing */
-short *func_0017A500(short *p, DOBJ *o)
+short *demo_cmd_keep_loaded(short *p, DOBJ *o)
 {
     int n;
 
     p++;
     n = (o->l28 >> 12) - 1;
-    D_009BAC60[n] &= 0xFB;
+    g_demo_picture_flags[n] &= 0xFB;
     return p;
 }
 
-void func_0017A530(DOBJ *o)
+void demo_winner_team_read(DOBJ *o)
 {
-    o->b189 = func_0018A160();
+    o->b189 = winner_team_kind();
     if (o->b188 == 12) {
-        o->b189 = func_0018BAC0();
+        o->b189 = winner_team_special_demo();
     } else {
-        o->b189 = func_0018A160();
+        o->b189 = winner_team_kind();
     }
 }
 
 /* frees the demo's task */
-void func_0017A590(void)
+void demo_task_end(void)
 {
-    if (!D_009BA344[0]) {
+    if (!g_message_tasks[0]) {
         return;
     }
-    func_00155CA0(D_009BA344[0]);
-    D_009BA344[0] = 0;
+    task_end(g_message_tasks[0]);
+    g_message_tasks[0] = 0;
 }
 
 /* ends the demo */
-void func_0017A5D0(void)
+void demo_end(void)
 {
     int u4;
     int i;
 
-    D_009BD9D0 = 255;
-    D_009BA344[0] = 0;
-    func_00155A10();
+    g_scene_ending = 255;
+    g_message_tasks[0] = 0;
+    tasks_clear();
     for (i = 0; i < 80; i++) {
-        D_009BA240[i] = 0;
+        g_demo_tasks[i] = 0;
     }
-    func_0014D1F0();
-    func_00177DE0();
+    sounds_cut_all();
+    demo_clear_start();
 }
 
 /* runs an object's script up to the command that ends its frame */
-short *func_0017A650(DOBJ *o)
+short *demo_script_run(DOBJ *o)
 {
     short *p;
 
     p = o->p12;
     for (;;) {
-        p = D_00363810[*p](p, o);
+        p = g_demo_commands[*p](p, o);
         if (o->l184 & 4) {
             o->l184 &= ~4;
             break;
@@ -236,7 +236,7 @@ short *func_0017A650(DOBJ *o)
     return p;
 }
 
-short *func_0017A6C0(short *p, DOBJ *o)
+short *demo_cmd_layer(short *p, DOBJ *o)
 {
     p++;
     o->b25 = *p;
@@ -244,7 +244,7 @@ short *func_0017A6C0(short *p, DOBJ *o)
     return p;
 }
 
-short *func_0017A6D0(short *p, DOBJ *o)
+short *demo_cmd_w32(short *p, DOBJ *o)
 {
     p++;
     o->w32 = *p;
@@ -253,7 +253,7 @@ short *func_0017A6D0(short *p, DOBJ *o)
 }
 
 /* sets an object up from its script */
-short *func_0017A6E0(short *p, DOBJ *o)
+short *demo_cmd_picture(short *p, DOBJ *o)
 {
     int i;
     DSIZE *q;
@@ -293,23 +293,23 @@ short *func_0017A6E0(short *p, DOBJ *o)
     o->b24 = 0;
     o->b68 = 0;
     o->b69 = 0;
-    D_009BB580[o->b25].b0 = 0;
+    g_demo_slots[o->b25].b0 = 0;
     o->l184 &= ~64;
-    if (o->b25 == D_009BB570) {
-        D_009BB570--;
-        for (i = 0; i < D_009BB570; i++) {
-            if (D_009BB580[i].b0 == 1) {
-                D_009BB570 = i;
+    if (o->b25 == g_demo_fade_slot) {
+        g_demo_fade_slot--;
+        for (i = 0; i < g_demo_fade_slot; i++) {
+            if (g_demo_slots[i].b0 == 1) {
+                g_demo_fade_slot = i;
                 break;
             }
         }
     }
-    D_009BB578 = 1;
+    g_demo_running = 1;
     return p;
 }
 
 /* moves the object */
-short *func_0017A820(short *p, DOBJ *o)
+short *demo_cmd_move(short *p, DOBJ *o)
 {
     p++;
     o->w56 += *p;
@@ -321,7 +321,7 @@ short *func_0017A820(short *p, DOBJ *o)
     return p;
 }
 
-short *func_0017A880(short *p, DOBJ *o)
+short *demo_cmd_size(short *p, DOBJ *o)
 {
     p++;
     o->w70 = *p;
@@ -335,16 +335,16 @@ short *func_0017A880(short *p, DOBJ *o)
     return p;
 }
 
-short *func_0017A8B0(short *p, DOBJ *o)
+short *demo_cmd_group(short *p, DOBJ *o)
 {
     p++;
     o->b172 = *p;
     p++;
-    D_009BB580[o->b25].b1 = o->b172;
+    g_demo_slots[o->b25].b1 = o->b172;
     return p;
 }
 
-short *func_0017A8E0(short *p, DOBJ *o)
+short *demo_cmd_value(short *p, DOBJ *o)
 {
     p++;
     o->l176 = *p;
@@ -355,16 +355,16 @@ short *func_0017A8E0(short *p, DOBJ *o)
 const int g_8C11238C = 256;
 
 /* starts a new object of the demo with script n */
-short *func_0017A8F0(short *p, DOBJ *o)
+short *demo_cmd_object(short *p, DOBJ *o)
 {
     TASK *tk;
     DOBJ *w;
     int *tbl;
 
     p++;
-    tk = func_00155B50(func_00176760, "DEMO_N_TASK", *p, 216, 0);
+    tk = task_start(demo_object_task, "DEMO_N_TASK", *p, 216, 0);
     syMemSet(tk->work, 0, 216);
-    D_009BA240[*p] = tk;
+    g_demo_tasks[*p] = tk;
     w = tk->work;
     w->t0 = tk;
     w->l20 = (int)o->t0;
@@ -378,78 +378,78 @@ short *func_0017A8F0(short *p, DOBJ *o)
     return p;
 }
 
-short *func_0017A9C0(short *p, DOBJ *o)
+short *demo_cmd_message(short *p, DOBJ *o)
 {
     p++;
-    if (D_009BAF68) {
-        func_001765D0();
+    if (g_demo_script) {
+        message_window_open();
     }
     return p;
 }
 
 /* plays sound n as the object's */
-short *func_0017AA00(short *p, DOBJ *o)
+short *demo_cmd_sound(short *p, DOBJ *o)
 {
     int n;
 
     p++;
     n = *p;
-    o->b190 = func_0014E3F0((unsigned char)n | 0x400, 0);
+    o->b190 = sound_play((unsigned char)n | 0x400, 0);
     p++;
     return p;
 }
 
 /* plays sound n in slot n, unless sounds are off */
-short *func_0017AA50(short *p, DOBJ *o)
+short *demo_cmd_sound_slot(short *p, DOBJ *o)
 {
     int n;
 
     p++;
     n = *p;
-    if (!D_009BA218) {
-        D_009BB600[*p] = func_0014E3F0((unsigned char)n | 0x700, 0);
+    if (!g_demo_cut) {
+        D_009BB600[*p] = sound_play((unsigned char)n | 0x700, 0);
     }
     p++;
     return p;
 }
 
-short *func_0017AAB0(short *p, DOBJ *o)
+short *demo_cmd_sound_common(short *p, DOBJ *o)
 {
     int n;
 
     p++;
     n = *p;
-    func_0014E3F0((unsigned char)n | 0x100, 0);
+    sound_play((unsigned char)n | 0x100, 0);
     p++;
     return p;
 }
 
 /* ends the object's frame here */
-short *func_0017AAF0(short *p, DOBJ *o)
+short *demo_cmd_frame(short *p, DOBJ *o)
 {
     o->p12 = p;
     o->l184 |= 4;
     return p;
 }
 
-short *func_0017AB10(short *p, DOBJ *o)
+short *demo_cmd_none(short *p, DOBJ *o)
 {
     return p;
 }
 
 /* frees the object's slot */
-short *func_0017AB20(short *p, DOBJ *o)
+short *demo_cmd_end(short *p, DOBJ *o)
 {
     int i;
 
     o->l184 |= 128;
     p++;
-    D_009BB580[o->b25].b0 = 0;
-    if (o->b25 == D_009BB570) {
-        D_009BB570--;
-        for (i = 0; i < D_009BB570; i++) {
-            if (D_009BB580[i].b0) {
-                D_009BB570 = i;
+    g_demo_slots[o->b25].b0 = 0;
+    if (o->b25 == g_demo_fade_slot) {
+        g_demo_fade_slot--;
+        for (i = 0; i < g_demo_fade_slot; i++) {
+            if (g_demo_slots[i].b0) {
+                g_demo_fade_slot = i;
                 break;
             }
         }
@@ -458,7 +458,7 @@ short *func_0017AB20(short *p, DOBJ *o)
 }
 
 /* sets up an object that draws a box */
-short *func_0017ABB0(short *p, DOBJ *o)
+short *demo_cmd_box(short *p, DOBJ *o)
 {
     DBOX *r;
     DSIZE *q;
@@ -519,21 +519,21 @@ short *func_0017ABB0(short *p, DOBJ *o)
     o->b68 = 0;
     o->b69 = 0;
     o->l184 &= ~64;
-    sl = &D_009BB580[o->b25];
+    sl = &g_demo_slots[o->b25];
     if (o->w60 >= 480 && o->w62 >= 640 && r->b8 == 0 && r->b9 == 0 && r->b10 == 0 &&
         r->b11 == 0 && r->b12 == 0 && r->b13 == 0) {
         sl->b1 = o->b172;
         sl->b0 = 1;
-        if (o->b25 > D_009BB570) {
-            D_009BB570 = o->b25;
+        if (o->b25 > g_demo_fade_slot) {
+            g_demo_fade_slot = o->b25;
         }
     }
-    D_009BB578 = 1;
+    g_demo_running = 1;
     return p;
 }
 
 /* sets up an object that draws a circle */
-short *func_0017AD60(short *p, DOBJ *o)
+short *demo_cmd_circle(short *p, DOBJ *o)
 {
     DCIRCLE *r;
     DSIZE *q;
@@ -578,11 +578,11 @@ short *func_0017AD60(short *p, DOBJ *o)
     o->f36 = o->w56 + r->w4;
     o->f40 = o->w52 + r->w4;
     o->l184 &= ~64;
-    D_009BB578 = 1;
+    g_demo_running = 1;
     return p;
 }
 
-short *func_0017AE50(short *p, DOBJ *o)
+short *demo_cmd_b68(short *p, DOBJ *o)
 {
     p++;
     o->b68 = *p;
@@ -590,7 +590,7 @@ short *func_0017AE50(short *p, DOBJ *o)
     return p;
 }
 
-short *func_0017AE60(short *p, DOBJ *o)
+short *demo_cmd_b69(short *p, DOBJ *o)
 {
     p++;
     o->b69 = *p;
@@ -598,7 +598,7 @@ short *func_0017AE60(short *p, DOBJ *o)
     return p;
 }
 
-short *func_0017AE70(short *p, DOBJ *o)
+short *demo_cmd_b192(short *p, DOBJ *o)
 {
     p++;
     o->b192 = *p;
@@ -606,37 +606,37 @@ short *func_0017AE70(short *p, DOBJ *o)
     return p;
 }
 
-short *func_0017AE80(short *p, DOBJ *o)
+short *demo_cmd_skip(short *p, DOBJ *o)
 {
     p += 2;
     return p;
 }
 
 /* keeps the object */
-short *func_0017AE90(short *p, DOBJ *o)
+short *demo_cmd_keep(short *p, DOBJ *o)
 {
     int n;
 
     p++;
     n = (o->l28 >> 12) - 1;
-    D_009BAC60[n] |= 2;
+    g_demo_picture_flags[n] |= 2;
     return p;
 }
 
-short *func_0017AEC0(short *p, DOBJ *o)
+short *demo_cmd_used(short *p, DOBJ *o)
 {
     int n;
 
     p++;
     n = *p - 1;
-    D_009BAC60[n] |= 1;
-    D_009BAC60[n] &= 0x7F;
+    g_demo_picture_flags[n] |= 1;
+    g_demo_picture_flags[n] &= 0x7F;
     p++;
     return p;
 }
 
 /* waits n frames */
-short *func_0017AF00(short *p, DOBJ *o)
+short *demo_cmd_wait(short *p, DOBJ *o)
 {
     if (!(o->l184 & 16)) {
         o->w180 = p[1];
@@ -656,37 +656,37 @@ short *func_0017AF00(short *p, DOBJ *o)
 }
 
 /* clears the demo's slots and sounds */
-void func_0017AF80(void)
+void demo_slots_clear(void)
 {
     int i;
 
     for (i = 0; i < 80; i++) {
-        D_009BB580[i].b0 = 0;
+        g_demo_slots[i].b0 = 0;
     }
     for (i = 0; i < 128; i++) {
         D_009BB600[i] = -1;
     }
-    D_009BB570 = 0;
-    D_009BB578 = 0;
+    g_demo_fade_slot = 0;
+    g_demo_running = 0;
 }
 
 /* stops the object's sound */
-short *func_0017B010(short *p, DOBJ *o)
+short *demo_cmd_sound_stop(short *p, DOBJ *o)
 {
     p++;
-    func_0014E250(1, o->b190);
+    sound_fade_out(1, o->b190);
     return p;
 }
 
 /* the data */
-int D_009BAF68 = 0;
-DTEX D_009BAF70[128] = { 0 };
-unsigned char D_009BB570 = 0;
-unsigned char D_009BB578 = 0;
-DCMD D_00363810[] = {
-    func_0017AF00, func_0017A6C0, func_0017A6D0, func_0017A6E0, func_0017A820, func_0017A880, func_0017A8B0,
-    func_0017A8E0, func_0017A8F0, func_0017A9C0, func_0017AA00, func_0017AAF0, func_0017AB10, func_0017AB10,
-    func_0017AB20, func_0017ABB0, func_0017AD60, func_0017AE50, func_0017AE60, func_0017AE70, func_0017AE80,
-    func_0017AEC0, func_0017AE90, func_0017AA50, func_0017A4A0, func_0017A500, func_0017AAB0, func_0017A430,
-    func_0017B010, func_0017A420
+int g_demo_script = 0;
+DTEX g_demo_pictures[128] = { 0 };
+unsigned char g_demo_fade_slot = 0;
+unsigned char g_demo_running = 0;
+DCMD g_demo_commands[] = {
+    demo_cmd_wait, demo_cmd_layer, demo_cmd_w32, demo_cmd_picture, demo_cmd_move, demo_cmd_size, demo_cmd_group,
+    demo_cmd_value, demo_cmd_object, demo_cmd_message, demo_cmd_sound, demo_cmd_frame, demo_cmd_none, demo_cmd_none,
+    demo_cmd_end, demo_cmd_box, demo_cmd_circle, demo_cmd_b68, demo_cmd_b69, demo_cmd_b192, demo_cmd_skip,
+    demo_cmd_used, demo_cmd_keep, demo_cmd_sound_slot, demo_cmd_free_object, demo_cmd_keep_loaded, demo_cmd_sound_common, demo_cmd_sound_stop_slot,
+    demo_cmd_sound_stop, demo_cmd_restart
 };

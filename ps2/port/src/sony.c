@@ -21,7 +21,7 @@ int game_printf(const char *f, ...)
     va_end(a);
     return n;
 }
-int func_0010F948(const char *f, ...)       /* scePrintf */
+int scePrintf(const char *f, ...)       /* scePrintf */
 {
     va_list a;
     int n;
@@ -50,24 +50,24 @@ static const void *there(const void *p)
 }
 void *game_memcpy(void *o, const void *a, unsigned n) { return memmove(o, there(a), n < 4096 || a == there(a) ? n : 4096); }
 void *game_memset(void *o, int c, unsigned n) { return memset(o, c, n); }
-void *func_001271D0(void *o, const void *a, unsigned n) { return memmove(o, a, n); }        /* memmove */
-int func_00127088(const void *a, const void *b, unsigned n) { return memcmp(a, b, n); }     /* memcmp */
+void *game_memmove(void *o, const void *a, unsigned n) { return memmove(o, a, n); }        /* memmove */
+int game_memcmp(const void *a, const void *b, unsigned n) { return memcmp(a, b, n); }     /* memcmp */
 int game_strcmp(const char *a, const char *b) { return strcmp(there(a), there(b)); }
 char *game_strcpy(char *o, const char *a) { return strcpy(o, there(a)); }
 char *game_strncpy(char *o, const char *a, unsigned n) { return strncpy(o, there(a), n); }
-unsigned func_0012A0F8(const char *s) { return strlen(there(s)); }                                 /* strlen */
-int func_00123140(int v) { return v < 0 ? -v : v; }                                         /* abs */
-void *func_001265F8(unsigned n) { return port_alloc(n, 0); }                                    /* malloc */
+unsigned game_strlen(const char *s) { return strlen(there(s)); }                                 /* strlen */
+int game_abs(int v) { return v < 0 ? -v : v; }                                         /* abs */
+void *game_malloc(unsigned n) { return port_alloc(n, 0); }                                    /* malloc */
 float game_sqrtf(float v) { return sqrtf(v); }
 float game_atanf(float v) { return atanf(v); }
-float func_0011AB20(float v) { return cosf(v); }
-float func_0011AD70(float v) { return sinf(v); }
+float game_cosf(float v) { return cosf(v); }
+float game_sinf(float v) { return sinf(v); }
 double fptodp(float v) { return v; }
-s64 func_001215E8(s64 a, s64 b) { return b ? (s64)((u64)a / (u64)b) : 0; }                  /* __udivdi3 */
+s64 game_udivdi3(s64 a, s64 b) { return b ? (s64)((u64)a / (u64)b) : 0; }                  /* __udivdi3 */
 
 /* rand, as in the console's library: the state is where the library has it */
 #define SEED (*(u64 *)(*(u32 *)0x35BDE8 + 0xA8))
-void func_00128EE0(u32 v) { SEED = v; }                                                     /* srand */
+void game_srand(u32 v) { SEED = v; }                                                     /* srand */
 int game_rand(void)
 {
     SEED = SEED * 6364136223846793005ull + 1;
@@ -87,7 +87,7 @@ char *port_slots(void *last)
 }
 
 /* ---- the clock (libtimer): the bus's, by frames ---- */
-s64 func_001A6A40(void)
+s64 timer_bus_clock(void)
 {
     static unsigned frame, step;
 
@@ -98,31 +98,31 @@ s64 func_001A6A40(void)
 void func_001A5908(int n) { }
 
 /* ---- the kernel: one thread, no interrupts ---- */
-void func_0010CEE0(int n) { }                       /* FlushCache */
-int func_0010CA60(void *t) { return 2; }            /* CreateThread */
-int func_0010CAF0(int t, int p) { return 0; }       /* ChangeThreadPriority */
-int func_0010CB50(void) { return 1; }               /* GetThreadId */
-int func_0010CC60(void *s) { return 1; }            /* CreateSema */
-int func_0010CC90(int s) { return s; }              /* iSignalSema */
-int func_0010CCA0(int s) { return s; }              /* WaitSema */
-int func_0010DDA0(int t, int a) { return 0; }       /* StartThread */
+void ps2_FlushCache(int n) { }                       /* FlushCache */
+int ps2_CreateThread(void *t) { return 2; }            /* CreateThread */
+int ps2_ChangeThreadPriority(int t, int p) { return 0; }       /* ChangeThreadPriority */
+int ps2_GetThreadId(void) { return 1; }               /* GetThreadId */
+int ps2_CreateSema(void *s) { return 1; }            /* CreateSema */
+int ps2_iSignalSema(int s) { return s; }              /* iSignalSema */
+int ps2_WaitSema(int s) { return s; }              /* WaitSema */
+int ps2_StartThread(int t, int a) { return 0; }       /* StartThread */
 
 /* ---- the IOP: there is none ---- */
 void iop_load_modules(void) { }
-int func_00114A18(void) { return 0; }               /* sceDevctl */
+int sceDevctl(void) { return 0; }               /* sceDevctl */
 void func_0010FEC8(void) { }
 void func_0011CD60(void) { }
 
 /* ---- the disc (libcdvd) ---- */
-int func_0011C3A8(u32 lsn, u32 count, void *to, void *mode) { return disc_read(lsn, count, to); }   /* sceCdRead */
-int func_0011B970(int mode) { return 0; }           /* sceCdSync */
-int func_0011C658(void) { return 0; }               /* sceCdGetError */
-int func_0011C188(int mode) { return 2; }           /* sceCdDiskReady */
-int func_0011C7A8(void) { return 0; }               /* sceCdBreak */
-int func_0011C860(int *open) { *open = 0; return 1; }   /* sceCdTrayReq */
+int sceCdRead(u32 lsn, u32 count, void *to, void *mode) { return disc_read(lsn, count, to); }   /* sceCdRead */
+int sceCdSync(int mode) { return 0; }           /* sceCdSync */
+int sceCdGetError(void) { return 0; }               /* sceCdGetError */
+int sceCdDiskReady(int mode) { return 2; }           /* sceCdDiskReady */
+int sceCdBreak(void) { return 0; }               /* sceCdBreak */
+int sceCdTrayReq(int *open) { *open = 0; return 1; }   /* sceCdTrayReq */
 static int bcd(int v) { return v / 10 << 4 | v % 10; }
 unsigned port_seed;                                 /* tests: the clock at the start, for the same chances each time */
-int func_0011CA10(u8 *c)                            /* sceCdReadClock */
+int sceCdReadClock(u8 *c)                            /* sceCdReadClock */
 {
     time_t t = port_seed ? port_seed : time(0);
     struct tm *n = gmtime(&t);
@@ -135,19 +135,19 @@ int func_0011CA10(u8 *c)                            /* sceCdReadClock */
 /* ---- the pads (libpad): two DualShock 2, always there ---- */
 u16 port_pad[2];                                    /* the console's bits, 1 pressed */
 
-int func_0011CAD0(int m) { return 1; }                              /* scePadInit */
-int func_0011CF28(int port, int slot, void *area) { return 1; }     /* scePadPortOpen */
-int func_0011D3F0(int port, int slot) { return 6; }                 /* scePadGetState: stable */
-int func_0011D558(int port, int slot) { return 0; }                 /* scePadGetReqState: complete */
-int func_0011D818(int port, int slot, int what, int n)              /* scePadInfoMode */
+int scePadInit(int m) { return 1; }                              /* scePadInit */
+int scePadPortOpen(int port, int slot, void *area) { return 1; }     /* scePadPortOpen */
+int scePadGetState(int port, int slot) { return 6; }                 /* scePadGetState: stable */
+int scePadGetReqState(int port, int slot) { return 0; }                 /* scePadGetReqState: complete */
+int scePadInfoMode(int port, int slot, int what, int n)              /* scePadInfoMode */
 {
     return what == 4 ? n < 0 ? 2 : n ? 7 : 4 : what == 3 ? 1 : 7;
 }
-int func_0011D950(int port, int slot, int on, int lock) { return 1; }       /* scePadSetMainMode */
-int func_0011D5E8(int port, int slot, int n, int what) { return 0; }        /* scePadInfoAct: no motors */
-int func_0011DAD0(int port, int slot, void *a) { return 1; }                /* scePadSetActAlign */
-int func_0011DA08(int port, int slot, void *a) { return 1; }                /* scePadSetActDirect */
-int func_0011D378(int port, int slot, u8 *b)                                /* scePadRead */
+int scePadSetMainMode(int port, int slot, int on, int lock) { return 1; }       /* scePadSetMainMode */
+int scePadInfoAct(int port, int slot, int n, int what) { return 0; }        /* scePadInfoAct: no motors */
+int scePadSetActAlign(int port, int slot, void *a) { return 1; }                /* scePadSetActAlign */
+int scePadSetActDirect(int port, int slot, void *a) { return 1; }                /* scePadSetActDirect */
+int scePadRead(int port, int slot, u8 *b)                                /* scePadRead */
 {
     u16 v = ~port_pad[port & 1];
 

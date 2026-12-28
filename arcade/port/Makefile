@@ -42,21 +42,27 @@ CHIPS  := -e 's/0xA0200000/((unsigned long)board_sram)/g' -e 's/0xA00\(1[0-9A-F]
           -e 's/= \(time->month\[i\]\) \/ games;/= games ? \1 \/ games : 0;/'  # a month without games: Hitachi'\''s division gives 0
 POBJ   := $(patsubst %,$(B)/port/%.o,$(filter-out dbgwin mark window_% gpu_% pads_%,$(PORT)) window_$(WINDOW) $(GPU) $(if $(filter win32gpu_sdl,$(WINDOW)$(GPU)),pads_sdl,pads_none) $(if $(filter win32,$(WINDOW)),gpu_gl))
 
+# GekkoNet: the rollback's reckoning (port/gekkonet)
+GEKKO  := $(ROOT)/../port/gekkonet
+NETOBJ := $(patsubst $(GEKKO)/src/%.cpp,$(B)/gekko/%.o,$(wildcard $(GEKKO)/src/*.cpp))
+CXX    := $(if $(findstring mingw,$(CC)),i686-w64-mingw32-g++,g++)
 
 ARCH   := -m32 -msse2 -mfpmath=sse
 GFLAGS := $(ARCH) $(OPT) -std=gnu89 -w -DKOFXI_PORT -fno-builtin -fno-pic -fno-stack-protector -fno-common \
           -fno-toplevel-reorder -malign-data=abi -fno-zero-initialized-in-bss -fno-strict-aliasing -fwrapv \
           -ffp-contract=off -fsingle-precision-constant -I$(ROOT)/src/include -Iinclude -include port.h
-PFLAGS := $(ARCH) $(OPT) -std=gnu99 -Wall -fno-pic -fno-strict-aliasing -I$(ROOT)/src/include -Iinclude -Isrc -I$(BOTH)
+PFLAGS := $(ARCH) $(OPT) -std=gnu99 -Wall -fno-pic -fno-strict-aliasing -I$(ROOT)/src/include -Iinclude -Isrc -I$(BOTH) $(if $(DEV),-DKOFXI_DEV)
+NETLIBS := -lstdc++ $(if $(findstring mingw,$(CC)),-lws2_32)
+NETFLAGS := $(ARCH) -O2 -std=gnu++20 -w -fno-pic -DGEKKONET_STATIC -DGEKKONET_NO_ASIO -I$(GEKKO)/include -I$(GEKKO)/include/private -I$(GEKKO)
 
-$(B)/$(EXE): $(GOBJ) $(B)/port/dbgwin.o $(POBJ) $(SOBJ) $(B)/port/mark0.o $(B)/port/mark1.o $(RES) $(ROOT)/tools/portstubs.py $(ROOT)/config/aliases.tsv
+$(B)/$(EXE): $(NETOBJ) $(GOBJ) $(B)/port/dbgwin.o $(POBJ) $(SOBJ) $(B)/port/mark0.o $(B)/port/mark1.o $(RES) $(ROOT)/tools/portstubs.py $(ROOT)/config/aliases.tsv
 	$(PYTHON) $(ROOT)/tools/portstubs.py --nm $(NM) $(B)/missing $(GOBJ) $(B)/port/dbgwin.o $(POBJ) $(SOBJ)
 	$(CC) $(ARCH) -w -fno-pic -c $(B)/missing.c -o $(B)/missing.o
-	$(CC) $(ARCH) -no-pie -o $@ $(LINKORDER) $(B)/missing.o $(B)/missing.ld $(RES) -lm -lpthread $(LDEXTRA) $(LIBS)
+	$(CC) $(ARCH) -no-pie -o $@ $(LINKORDER) $(B)/missing.o $(B)/missing.ld $(RES) -lm -lpthread $(LDEXTRA) $(LIBS) $(NETLIBS)
 
 # dbgwin.o takes the place of dbgwin.cpp; what is between the marks goes back when the board restarts
 LINKORDER = $(B)/port/mark0.o $(foreach n,$(shell cat $(ROOT)/config/order.txt),$(if $(filter dbgwin,$(n)),$(B)/port/dbgwin.o,\
-            $(if $(filter $(n),$(GAME)),$(B)/game/$(n).o))) $(SOBJ) $(B)/port/mark1.o $(POBJ)
+            $(if $(filter $(n),$(GAME)),$(B)/game/$(n).o))) $(SOBJ) $(B)/port/mark1.o $(POBJ) $(if $(findstring KOFXI_UNITED,$(CC)),,$(NETOBJ))
 
 $(B)/game/main.o: GFLAGS += -Dmain=kof_main
 $(B)/game/%.o: $(ROOT)/src/game/%.c include/port.h $(wildcard $(ROOT)/src/include/*.h)
@@ -72,6 +78,10 @@ $(B)/board/sx_System.o: GFLAGS += -DsxSysReset=sxSysResetBoard
 $(B)/board/sx_Input.o: GFLAGS += -DsxInputGetPlayer=sxInputPlayerOf
 $(B)/port/gpu_sdl.o $(B)/port/pads_sdl.o: PFLAGS += $(GPUFLAGS)
 $(B)/port/disc.o: PFLAGS += -O2 $(if $(VANS),-DVANS='"$(VANS)"')
+$(B)/port/net.o $(B)/port/link.o: PFLAGS += -DGEKKONET_STATIC -I$(GEKKO)/include
+$(B)/gekko/%.o: $(GEKKO)/src/%.cpp $(wildcard $(GEKKO)/include/*.h $(GEKKO)/include/private/*.h $(GEKKO)/include/private/session/*.h)
+	@mkdir -p $(@D)
+	$(CXX) $(NETFLAGS) -c $< -o $@
 $(B)/port/raster.o: PFLAGS += -O3 -fno-math-errno
 $(B)/port/dbgwin.o: PFLAGS += -fno-toplevel-reorder -fno-common
 $(B)/port/mark%.o: src/mark.c
@@ -100,15 +110,17 @@ $(B)/kofxi.res.o: res/kofxi.rc res/kofxi.ico $(BOTH)/release.h
 windows:
 	$(MAKE) $(if $(SDL),GPU=gpu_sdl GPUFLAGS=-I$(SDL)/include) CC=i686-w64-mingw32-gcc NM=i686-w64-mingw32-nm B=$(ROOT)/build/port-windows EXE=kofxi.exe WINDOW=win32 WINDRES=i686-w64-mingw32-windres \
 	  RES=$(ROOT)/build/port-windows/kofxi.res.o \
-	  LDEXTRA=-mwindows LIBS="-static $(if $(SDL),$(SDL)/lib/libSDL3.a -limm32 -lole32 -loleaut32 -lversion -luuid -ladvapi32 -lsetupapi -lshell32) \
+	  LDEXTRA="-mwindows -Wl,--large-address-aware" LIBS="-static $(if $(SDL),$(SDL)/lib/libSDL3.a -limm32 -lole32 -loleaut32 -lversion -luuid -ladvapi32 -lsetupapi -lshell32) \
 	  -lopengl32 -lgdi32 -lmsimg32 -luser32 -lwinmm -lcomdlg32 -ladvapi32"
 
 # both versions in one program (port/src/united.h): this one in an object, for `ps2/port`'s Makefile
-UNITED := $(ROOT)/build/port-united
+UNITED := $(ROOT)/build/port-united$(if $(DEV),-dev)
 united:
 	$(MAKE) $(if $(SDL),GPU=gpu_sdl GPUFLAGS=-I$(SDL)/include) CC="i686-w64-mingw32-gcc -DKOFXI_UNITED" NM=i686-w64-mingw32-nm B=$(UNITED) WINDOW=win32 \
 	  WINDRES=i686-w64-mingw32-windres RES= $(UNITED)/atomiswave.o
-$(B)/atomiswave.o: $(GOBJ) $(B)/port/dbgwin.o $(POBJ) $(SOBJ) $(B)/port/mark0.o $(B)/port/mark1.o $(ROOT)/tools/portstubs.py $(ROOT)/config/aliases.tsv
+$(B)/gekko.a: $(NETOBJ)
+	rm -f $@; i686-w64-mingw32-ar rcs $@ $^
+$(B)/atomiswave.o: $(B)/gekko.a $(GOBJ) $(B)/port/dbgwin.o $(POBJ) $(SOBJ) $(B)/port/mark0.o $(B)/port/mark1.o $(ROOT)/tools/portstubs.py $(ROOT)/config/aliases.tsv
 	$(PYTHON) $(ROOT)/tools/portstubs.py --nm $(NM) $(B)/missing $(GOBJ) $(B)/port/dbgwin.o $(POBJ) $(SOBJ)
 	$(CC) $(ARCH) -w -fno-pic -c $(B)/missing.c -o $(B)/missing.o
 	$(CC) $(ARCH) -nostdlib -r -o $(B)/all.o $(LINKORDER) $(B)/missing.o

@@ -15,6 +15,7 @@
 #include "options.h"
 #include "training.h"
 #include "point.h"
+#include "back.h"
 #include "angles.h"
 
 void port_frame_end(void);
@@ -158,6 +159,8 @@ unsigned long tex_bytes(unsigned long type, unsigned long w, unsigned long h)
     }
 }
 
+TEX *tex_all(void) { return all; }
+
 static TEX *by_gix(unsigned long gix)
 {
     TEX *t;
@@ -233,6 +236,7 @@ static const unsigned char *pvr(const unsigned char *p, unsigned long *type, uns
 
 static void fill(TEX *t, const void *data)
 {
+    if (back_on) back_texture(t, 0, t->size);
     memcpy(t->raw, data, t->size);
     t->dirty = 1;
 }
@@ -393,6 +397,7 @@ void njReLoadTexturePartNum(unsigned long n, const void *p, unsigned long off, u
     TEX *t = of(list, n);
 
     if (t && p && off + size <= t->size) {
+        if (back_on) back_texture(t, off, size);
         memcpy(t->raw + off, p, size);
         t->dirty = 1;
     }
@@ -691,8 +696,10 @@ void *ninja_keep(const void *base, unsigned long *bytes)
         e->t = t;
         e->was = *t;
         t->kept++;
-        if (!piece_keep(&e->raw, t->raw, t->size, piece_of(base, t, k->n))) bad = 1;
-        *bytes += e->raw.bytes;
+        if (bytes) {
+            if (!piece_keep(&e->raw, t->raw, t->size, piece_of(base, t, k->n))) bad = 1;
+            *bytes += e->raw.bytes;
+        }
         k->n++;
         if (bad) break;
     }
@@ -725,7 +732,7 @@ void ninja_back(const void *kept)
         t->gix = k->tex[i].was.gix;
         t->bank = k->tex[i].was.bank;
         t->refs = k->tex[i].was.refs;
-        if (k->tex[i].was.dirty || !piece_same(&k->tex[i].raw, t->raw)) {
+        if (k->tex[i].raw.n && (k->tex[i].was.dirty || !piece_same(&k->tex[i].raw, t->raw))) {
             piece_back(&k->tex[i].raw, t->raw);
             t->dirty = 1;
         }

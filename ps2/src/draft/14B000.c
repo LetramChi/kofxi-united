@@ -4,7 +4,7 @@
 #include "game/types.h"
 
 extern s32 D_00415D00;
-extern s32 D_00415D08;
+extern s32 g_afs_file;
 extern s32 D_00415D48;
 extern s8 *D_00392090[];
 extern s8 D_003921F0[];
@@ -15,52 +15,52 @@ extern s8 D_0044F2C0[];
 extern s8 D_009BDC9D[];
 extern s8 D_009BDEE5[];
 extern u16 D_0035E110[];
-extern u64 D_00415D50[];
+extern u64 g_voices_at[];
 extern u8 D_003DCE38[];
-extern u8 D_00415D40;
+extern u8 g_side_voices;
 extern u8 D_00415D41;
-extern u8 D_00415D80[];
+extern u8 g_voices_loaded[];
 extern u8 D_009BDB53;
 extern u8 D_009BDD9B;
 
 extern s32 ADXF_Close(s32);
-extern s32 func_0014AD20(u32, void *);
-extern s32 func_0014ADF0(u16, s8 *);
-extern s32 func_0014B090(u8, s32);
-extern s32 func_0014B540(void);
-extern s32 func_0014B550(u16, u8, u8);
-extern s32 func_0014BA70(void);
+extern s32 afs_read_poll(u32, void *);
+extern s32 afs_read_now(u16, s8 *);
+extern s32 side_voice_load(u8, s32);
+extern s32 voice_ready_always(void);
+extern s32 member_voice_read_poll(u16, u8, u8);
+extern s32 voice_free_nothing(void);
 extern u32 printf(s8 *, ...);
-extern void func_0014ACB0(s32, void *);
-extern void func_0014B010(void);
-extern void func_0014B030(void);
-extern void func_0014B510(s8);
-extern void func_0014BD10(void);
+extern void afs_read_start(s32, void *);
+extern void voice_banks_forget(void);
+extern void leader_voices_load(void);
+extern void stage_voice_load(s8);
+extern void afs_read_stop(void);
 
 /* 0x14B010 */
-void func_0014B010(void) {
+void voice_banks_forget(void) {
     D_00415D41 = 0xFF;
-    D_00415D40 = 0xFF;
+    g_side_voices = 0xFF;
 }
 
 /* 0x14B030 */
-void func_0014B030(void) {
-    func_0014B090(*(u8 *)(D_009BDC9D + (D_009BDB53 << 5)), 0);
-    func_0014B090(*(u8 *)(D_009BDEE5 + (D_009BDD9B << 5)), 1);
+void leader_voices_load(void) {
+    side_voice_load(*(u8 *)(D_009BDC9D + (D_009BDB53 << 5)), 0);
+    side_voice_load(*(u8 *)(D_009BDEE5 + (D_009BDD9B << 5)), 1);
 }
 
 /* 0x14B510 */
-void func_0014B510(s8 arg0) {
-    func_0014ADF0(*(u16 *)(D_003921F0 + (arg0 * 2)), D_0044F2C0);
+void stage_voice_load(s8 arg0) {
+    afs_read_now(*(u16 *)(D_003921F0 + (arg0 * 2)), D_0044F2C0);
 }
 
 /* 0x14B540 */
-s32 func_0014B540(void) {
+s32 voice_ready_always(void) {
     return 1;
 }
 
 /* 0x14B550 */
-s32 func_0014B550(u16 a, u8 b, u8 c) {
+s32 member_voice_read_poll(u16 a, u8 b, u8 c) {
     u64 w2835;
     u16 i;
     a = (a & 0x3F) & 0xFFFF;
@@ -69,39 +69,39 @@ s32 func_0014B550(u16 a, u8 b, u8 c) {
         a = 0x30;
     }
     for (i = 0; i < 6; i++) {
-        if (D_00415D80[i] == a) {
-            D_00415D80[b] = a;
-            D_00415D50[b] = D_00415D50[i];
+        if (g_voices_loaded[i] == a) {
+            g_voices_loaded[b] = a;
+            g_voices_at[b] = g_voices_at[i];
             printf(D_003DCE50, a);
             return 1;
         }
     }
 
-    if (!D_00415D08) {
-        func_0014ACB0(D_0035E110[a], (void *)D_00415D48);
+    if (!g_afs_file) {
+        afs_read_start(D_0035E110[a], (void *)D_00415D48);
         printf(D_003DCE20, c, a, D_00392090[a]);
         return 0;
     }
-    if (func_0014AD20(D_0035E110[a], (void *)D_00415D48) == 0) {
+    if (afs_read_poll(D_0035E110[a], (void *)D_00415D48) == 0) {
         return 0;
     }
     w2835 = D_00415D00 << 11;
     printf(D_003DCE38);
-    D_00415D80[b] = a;
-    D_00415D50[b] = (u32)D_00415D48;
+    g_voices_loaded[b] = a;
+    g_voices_at[b] = (u32)D_00415D48;
     D_00415D48 += w2835;
     return 1;
 }
 
 /* 0x14BA70 */
-s32 func_0014BA70(void) {
+s32 voice_free_nothing(void) {
     return 1;
 }
 
 /* 0x14BD10 */
-void func_0014BD10(void) {
-    if (D_00415D08 != 0) {
-        ADXF_Close(D_00415D08);
-        D_00415D08 = 0;
+void afs_read_stop(void) {
+    if (g_afs_file != 0) {
+        ADXF_Close(g_afs_file);
+        g_afs_file = 0;
     }
 }

@@ -5,68 +5,68 @@
 
 extern s32 D_01DCF088;
 extern s32 D_01DCF090;
-extern s8 D_009BA218;
+extern s8 g_demo_cut;
 extern u8 game_mode;
 
-extern s8 func_0014E350(void);
-extern s8 func_00178460(void);
-extern void func_0014CC60(void);
-extern void func_00155DA0(void (*)(void), void *);
-extern void func_00155DC0(void *);
-extern void func_0017A3D0(s32);
-extern void func_0017A400(s32);
-extern void func_0017A5D0(void);
-extern void func_001A0910(void);
-extern void func_00329310(void *);
-extern void func_00329560(void *);
-extern void func_00342680(void);
+extern s8 music_fade_out_step(void);
+extern s8 demo_state(void);
+extern void music_stop(void);
+extern void object_set_function(void (*)(void), void *);
+extern void task_rewind(void *);
+extern void screen_fade_white(s32);
+extern void screen_fade_black(s32);
+extern void demo_end(void);
+extern void players_all_out(void);
+extern void demo_run_to_black(void *);
+extern void demo_run_to_white(void *);
+extern void gallery_demo_back(void);
 
 /* 0x329310 */
-void func_00329310(void *t) {
-    if (D_009BA218 && func_0014E350() == 0) {
+void demo_run_to_black(void *t) {
+    if (g_demo_cut && music_fade_out_step() == 0) {
         if (D_01DCF088 < 255) {
             D_01DCF088 += 2;
         }
-        func_0017A400(D_01DCF088);
+        screen_fade_black(D_01DCF088);
         return;
     }
     D_01DCF088 = 0;
-    D_009BA218 = 0;
-    if (func_00178460() == 0) {
-        func_0017A5D0();
+    g_demo_cut = 0;
+    if (demo_state() == 0) {
+        demo_end();
     }
-    if (func_00178460() == 5) {
+    if (demo_state() == 5) {
         if (game_mode == 10) {
-            func_00155DA0(func_00342680, t);
-            func_0014CC60();
-            func_001A0910();
+            object_set_function(gallery_demo_back, t);
+            music_stop();
+            players_all_out();
         } else {
-            func_00155DC0(t);
+            task_rewind(t);
         }
     }
 }
 
 /* 0x329560 */
-void func_00329560(void *t) {
-    if (D_009BA218 && func_0014E350() == 0) {
+void demo_run_to_white(void *t) {
+    if (g_demo_cut && music_fade_out_step() == 0) {
         if (D_01DCF090 < 255) {
             D_01DCF090 += 2;
         }
-        func_0017A3D0(D_01DCF090);
+        screen_fade_white(D_01DCF090);
         return;
     }
     D_01DCF090 = 0;
-    D_009BA218 = 0;
-    if (func_00178460() == 0) {
-        func_0017A5D0();
+    g_demo_cut = 0;
+    if (demo_state() == 0) {
+        demo_end();
     }
-    if (func_00178460() == 5) {
+    if (demo_state() == 5) {
         if (game_mode == 10) {
-            func_00155DA0(func_00342680, t);
-            func_0014CC60();
-            func_001A0910();
+            object_set_function(gallery_demo_back, t);
+            music_stop();
+            players_all_out();
         } else {
-            func_00155DC0(t);
+            task_rewind(t);
         }
     }
 }

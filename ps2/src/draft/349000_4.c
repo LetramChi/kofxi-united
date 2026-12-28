@@ -8,58 +8,58 @@ typedef struct {
     s8 n[4];
 } Q_3477D0;
 
-extern Q_3477D0 *D_003D4060;
-extern s32 D_01DE4378;
-extern s32 D_01DFBE80;
+extern Q_3477D0 *g_lobby_ids;
+extern s32 g_network_cursor;
+extern s32 g_task_shared;
 extern s32 D_01DFBE88;
-extern u16 D_01DFBE96;
+extern u16 g_task_wait;
 
-extern s32 func_001A3420(s32, s32, s32);
-extern s32 func_0034A710(s32, s8 *);
-extern void func_0014E3F0(s32, s32);
-extern void func_001A48C0(s32);
-extern void func_002099E0(void (*)(void), s32);
-extern void func_00343700(void (*)(void), void (*)(void));
-extern void func_00343FF0(void);
-extern void func_00347A30(void);
-extern void func_00349D20(void);
-extern void func_00349D80(void);
-extern void func_00349EF0(void);
-extern void func_00349F60(void);
-extern void func_0034A090(void);
+extern s32 pads_pressed(s32, s32, s32);
+extern s32 name_in_list_index(s32, s8 *);
+extern void sound_play(s32, s32);
+extern void network_message_picture_load(s32);
+extern void network_draw_task_set(void (*)(void), s32);
+extern void network_return_tasks_set(void (*)(void), void (*)(void));
+extern void network_message_ask(void);
+extern void keyboard_open(void);
+extern void friends_add_ask(void);
+extern void friends_add_answer(void);
+extern void friends_add_error_button(void);
+extern void friends_add_do(void);
+extern void friends_list_return(void);
 extern void task_set_next(void (*)(void));
 
 /* 0x349D80 */
-void func_00349D80(void) {
+void friends_add_answer(void) {
     s32 k;
-    u16 e = func_001A3420(3, 0, 0);
+    u16 e = pads_pressed(3, 0, 0);
     if (e & 0xA0) {
-        func_0014E3F0(0x125, 0);
-        D_01DE4378 = !D_01DE4378;
+        sound_play(0x125, 0);
+        g_network_cursor = !g_network_cursor;
     }
     if (e & 0x2000) {
-        func_0014E3F0(0x126, 0);
-        if (D_01DE4378 == 0) {
+        sound_play(0x126, 0);
+        if (g_network_cursor == 0) {
             switch (D_01DFBE88) {
             case 1:
-                k = func_0034A710(0, D_003D4060->n);
+                k = name_in_list_index(0, g_lobby_ids->n);
                 break;
             case 2:
-                k = func_0034A710(1, D_003D4060->n);
+                k = name_in_list_index(1, g_lobby_ids->n);
                 break;
             }
             if (k == -1) {
-                task_set_next(func_00349F60);
-                func_00349F60();
+                task_set_next(friends_add_do);
+                friends_add_do();
             } else {
-                func_001A48C0(0x45);
-                func_002099E0(func_00343FF0, 1);
-                task_set_next(func_00349EF0);
+                network_message_picture_load(0x45);
+                network_draw_task_set(network_message_ask, 1);
+                task_set_next(friends_add_error_button);
             }
         } else {
-            func_00343700(func_00349D20, func_0034A090);
-            D_01DFBE80 = D_01DFBE96;
-            task_set_next(func_00347A30);
+            network_return_tasks_set(friends_add_ask, friends_list_return);
+            g_task_shared = g_task_wait;
+            task_set_next(keyboard_open);
         }
     }
 }

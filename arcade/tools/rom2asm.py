@@ -12,6 +12,9 @@ todavia no calza: el C se queda en el archivo como objetivo.
 import re, struct, sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import names as given
+
 BASE = 0x8C010000
 
 
@@ -32,7 +35,7 @@ def make_asm(data, names, func, start, end):
     while a < end:
         if a in longs and a + 4 <= end:
             v = l(a)
-            name = next((n for n in (f"f_{v:08X}", f"g_{v:08X}") if n in names), None)
+            name = next((n for n in (given.called(v), f"g_{v:08X}") if n in names), None)
             out.append(f"          .DATA.L     {'_' + name if name else f'H{chr(39)}{v:08X}'}")
             a += 4
         else:
@@ -42,7 +45,7 @@ def make_asm(data, names, func, start, end):
 
 
 def names_of(src):
-    return set(re.findall(r"\b([fg]_8C[0-9A-F]{6})\b", Path(src).read_text(errors="replace")))
+    return {n for n in re.findall(r"\b[A-Za-z_]\w*\b", Path(src).read_text(errors="replace")) if given.address(n)}
 
 
 def main():

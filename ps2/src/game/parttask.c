@@ -9,52 +9,52 @@ typedef struct {
     void *work;
 } TASK;
 
-extern unsigned char D_009BD9D0;
+extern unsigned char g_scene_ending;
 
-void func_00155A10(void);
-void func_00155DA0(void (*func)(TASK *t), TASK *t);
-void func_00155DC0(TASK *t);
-void func_00156340(void (*func)(void));
-void func_0014D1F0(void);
-void func_001A0530(int n);
-void func_001A0C00(void);
-void func_0017BB20(void);
+void tasks_clear(void);
+void object_set_function(void (*func)(TASK *t), TASK *t);
+void task_rewind(TASK *t);
+void task_after_current_set(void (*func)(void));
+void sounds_cut_all(void);
+void scene_number_set(int n);
+void join_forbidden_by_mode(void);
+void rating_demo_start(void);
 
-void func_00163BD0(TASK *t);
-void func_00163C10(TASK *t);
-void func_00163BD0_2(TASK *t);
-void func_00163C10_2(TASK *t);
+void attract_wait(TASK *t);
+void part_end(TASK *t);
+void attract_wait_as2(TASK *t);
+void part_end_as2(TASK *t);
 
-/* empty the tasks, cut the sound and go to part 2, with func_0017BB20 as its task */
+/* empty the tasks, cut the sound and go to part 2, with rating_demo_start as its task */
 void scene_next(TASK *t)
 {
     int unused;
 
-    func_00155A10();
-    func_0014D1F0();
-    func_001A0530(2);
-    func_00156340(func_0017BB20);
-    func_00155DA0(func_00163BD0, t);
+    tasks_clear();
+    sounds_cut_all();
+    scene_number_set(2);
+    task_after_current_set(rating_demo_start);
+    object_set_function(attract_wait, t);
 }
 
-void func_00163BD0(TASK *t)
+void attract_wait(TASK *t)
 {
-    func_001A0C00();
-    func_00155DA0(func_00163C10, t);
+    join_forbidden_by_mode();
+    object_set_function(part_end, t);
 }
 
-void func_00163C10(TASK *t)
+void part_end(TASK *t)
 {
-    D_009BD9D0 = 255;
-    func_00155A10();
-    func_0014D1F0();
-    func_00155DC0(t);
+    g_scene_ending = 255;
+    tasks_clear();
+    sounds_cut_all();
+    task_rewind(t);
 }
 
 #ifdef NON_MATCHING
 /* probably 0x350940, not matching yet */
-void f_8C0A5F80(TASK *t)
+void part2_start(TASK *t)
 {
-    func_00155DA0(func_00163BD0_2, t);
+    object_set_function(attract_wait_as2, t);
 }
 #endif

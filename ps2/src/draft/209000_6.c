@@ -3,7 +3,7 @@
 
 #include "game/types.h"
 
-extern s16 D_01DFBE90;
+extern s16 g_task_count;
 extern s8 D_003EF8E0[];
 extern s8 D_003EF8E8[];
 extern s8 D_003EF8F0[];
@@ -11,31 +11,31 @@ extern s8 D_003EF900[];
 extern void (*D_01DFBE8C)(void);
 extern void (*next_task)(void);
 
-extern s32 func_00209CC0(s32, void *);
-extern void func_00209D70(s32, s32, s32);
-extern void func_00209E60(void);
-extern void func_0020EBA0(s32);
+extern s32 text_find(s32, void *);
+extern void network_error_show(s32, s32, s32);
+extern void network_error_after_logout(void);
+extern void network_error_text(s32);
 extern void task_set_next(void (*)(void));
 
 /* 0x209D70 */
-void func_00209D70(s32 a, s32 n, s32 s) {
-    func_0020EBA0(s);
+void network_error_show(s32 a, s32 n, s32 s) {
+    network_error_text(s);
     if (n > 12) {
         n = 0xFF;
     }
-    if (func_00209CC0(s, D_003EF8E0)) {
+    if (text_find(s, D_003EF8E0)) {
         n = 13;
-    } else if (func_00209CC0(s, D_003EF8E8)) {
+    } else if (text_find(s, D_003EF8E8)) {
         n = 14;
-    } else if (func_00209CC0(s, D_003EF8F0)) {
+    } else if (text_find(s, D_003EF8F0)) {
         n = 15;
-    } else if (func_00209CC0(s, D_003EF900)) {
+    } else if (text_find(s, D_003EF900)) {
         n = 15;
     }
     {
         void (*f)(void) = next_task;
-        D_01DFBE90 = n;
+        g_task_count = n;
         D_01DFBE8C = f;
     }
-    task_set_next(func_00209E60);
+    task_set_next(network_error_after_logout);
 }

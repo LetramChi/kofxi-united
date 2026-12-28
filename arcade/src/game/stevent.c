@@ -183,7 +183,7 @@ typedef struct {
     short w12;
     short w14;
 } STAGEFLAGS;
-extern STAGEFLAGS g_8C2179C4;
+extern STAGEFLAGS g_stage_state;
 
 /* a point on the stage */
 typedef struct {
@@ -208,7 +208,7 @@ typedef struct {
     unsigned char *data;
     unsigned char *mdata;
 } STAGE;
-extern STAGE g_8C2179A0;
+extern STAGE g_stage;
 
 /* the camera (stage.c) */
 typedef struct {
@@ -221,9 +221,9 @@ typedef struct {
     short x0;
     short x1;
 } CAMERA;
-extern CAMERA g_8C27CAA8;
+extern CAMERA g_camera;
 
-/* what this file sets in an effect started by f_8C08CBAA */
+/* what this file sets in an effect started by object_cmd_clip */
 typedef struct {
     char unk0[26];
     short w26;                  /* 26: the layer */
@@ -244,15 +244,15 @@ typedef struct {
 
 extern long (*g_8C12A884[])(short *p, COLOR *c, unsigned char n);
 extern long (*g_8C12A840[])(short *p, void *c, unsigned char n);
-extern long (*g_8C12A820[])(short *p, TURN *t, unsigned char n);
-extern long (*g_8C12A9C0[])(short *p, SOBJ *o, unsigned char n);
-void f_8C0A2060(unsigned long v, SOBJ *o);
-long f_8C0840FA(long a, long b);
+extern long (*g_part_commands[])(short *p, TURN *t, unsigned char n);
+extern long (*g_object_move_commands[])(short *p, SOBJ *o, unsigned char n);
+void sound_play(unsigned long v, SOBJ *o);
+long fixed_mul(long a, long b);
 extern unsigned short *g_8C2179C0;  /* the stage's event scripts */
-extern long (*g_8C12A9F0[61])(unsigned short *p, SOBJ *o, TASK *t);
-unsigned short f_8C087B98(short n);
-void f_8C0950EE();
-void f_8C079A54(TASK *t);
+extern long (*g_object_commands[61])(unsigned short *p, SOBJ *o, TASK *t);
+unsigned short stage_motion_entry(short n);
+void halt();
+void task_end(TASK *t);
 
 typedef struct {
     short x;
@@ -263,10 +263,10 @@ typedef struct {
 } EVPOS;
 
 /* the file's variables, in the order they have in RAM (8C217F20-8C217F2C) */
-EVPOS g_8C217F20;                       /* set by f_8C08C5B4; read elsewhere */
+EVPOS g_object_area;                       /* set by object_cmd_area_set; read elsewhere */
 
 /* reset an object's state */
-void f_8C08AF10(SOBJ *o)
+void object_reset(SOBJ *o)
 {
     o->w136 = 0xFFFF;
     o->b628 = 3;
@@ -293,33 +293,33 @@ void f_8C08AF10(SOBJ *o)
     o->b700 = 0;
 }
 
-void f_8C08B00A(SOBJ *o);
-TASK *f_8C079918(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
-void f_8C08AC88(SOBJ *w);
-void f_8C089DA8(SCR *s);
-void f_8C08AF10(SOBJ *o);
-void f_8C086A00(SMOT *m);
-void f_8C086F9C(QUAD *q);
-void f_8C08B190(TASK *t);
-long f_8C089DD4(short n, SCR *s);
-SOBJ *f_8C079830(TASK *t);
-short f_8C08A546(SCR *s);
-long f_8C0879D6(long a, SOBJ *o, long b);
-long f_8C08B394(short no, short a, unsigned short kind, short x, short y, TASK *t);
-void f_8C086920(SOBJ *o);
+void object_event_clear(SOBJ *o);
+TASK *task_start(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
+void object_movement_clear(SOBJ *w);
+void object_script_clear(SCR *s);
+void object_reset(SOBJ *o);
+void object_motion_clear(SMOT *m);
+void quad_reset(QUAD *q);
+void object_event_frame(TASK *t);
+long object_script_set(short n, SCR *s);
+SOBJ *task_parent_work(TASK *t);
+short object_script_at_end(SCR *s);
+long stage_floor_under(long a, SOBJ *o, long b);
+long object_child_start(short no, short a, unsigned short kind, short x, short y, TASK *t);
+void object_frame(SOBJ *o);
 int rand(void);
-long f_8C097D7C(long v, long a, long b);
-void f_8C097D08(SOBJ *o, short no);
-TASK *f_8C06154C(long no, long a, long b);
-void f_8C061128(short no, float z, float dz, long a, long b);
-void f_8C0614E8(long no, short x, short y, long a);
-FIGHTER *f_8C0A3866(long i);
-long f_8C06175A(long no, long a);
-long f_8C089E30(SCR *s);
-long f_8C089EBE(SOBJ *o);
-long f_8C08A000(SOBJ *o);
+long script_compare(long v, long a, long b);
+void script_ask_action(SOBJ *o, short no);
+TASK *clip_play(long no, long a, long b);
+void clip_set_depth(short no, float z, float dz, long a, long b);
+void clip_move(long no, short x, short y, long a);
+FIGHTER *side_fighter(long i);
+long clip_is_over(long no, long a);
+long object_script_start(SCR *s);
+long object_script_frame(SOBJ *o);
+long object_script_next(SOBJ *o);
 
-void f_8C08B00A(SOBJ *o)
+void object_event_clear(SOBJ *o)
 {
     o->b628 = 3;
     o->w136 = 0xFFFF;
@@ -338,7 +338,7 @@ void f_8C08B00A(SOBJ *o)
     o->b700 = 0;
 }
 
-void f_8C08B0B0(FIGHTER *f)
+void fighter_event_mark(FIGHTER *f)
 {
     f->l1016 = f->l1020;
     f->b1080 &= ~4;
@@ -346,7 +346,7 @@ void f_8C08B0B0(FIGHTER *f)
 }
 
 /* the start of event script n */
-unsigned char *f_8C08B0E6(long n)
+unsigned char *object_event_script(long n)
 {
     unsigned char *r;
     unsigned short *p;
@@ -366,7 +366,7 @@ unsigned char *f_8C08B0E6(long n)
 }
 
 /* start an object's event script, or end it */
-long f_8C08B14A(SOBJ *o, unsigned short no)
+long object_event_set(SOBJ *o, unsigned short no)
 {
     if (no != 0xFFFF) {
         o->w136 = no;
@@ -377,7 +377,7 @@ long f_8C08B14A(SOBJ *o, unsigned short no)
 }
 
 /* run an object's event script for this frame */
-void f_8C08B190(TASK *t)
+void object_event_frame(TASK *t)
 {
     SCR *s;
     SOBJ *o;
@@ -403,24 +403,24 @@ void f_8C08B190(TASK *t)
         o->w134 = o->w136;
         o->w136 = 0xFFFF;
         o->l704 |= 1;
-        f_8C08B00A(o);
+        object_event_clear(o);
     }
     o->w136 = 0xFFFF;
     f = o->b628;
     if (o->b628 & 1) {
-        no = f_8C087B98(o->w134);
-        o->p564 = f_8C08B0E6(no);
+        no = stage_motion_entry(o->w134);
+        o->p564 = object_event_script(no);
         o->p568 = o->p564;
         o->b628 &= ~1;
     }
     o->l588 = 0;
     p = o->p564;
-    if (g_8C2179C4.flags & 32) {
+    if (g_stage_state.flags & 32) {
         o->scr.flags |= 1536;
     } else {
         o->scr.flags &= ~1536;
     }
-    if (!(g_8C2179C4.flags & 2)) {
+    if (!(g_stage_state.flags & 2)) {
         o->w572[0]++;
         for (n = 0; ; n++) {
             c = *p++;
@@ -430,12 +430,12 @@ void f_8C08B190(TASK *t)
             if ((c & 0xF000) == 0xA000) {
                 c &= 4095;
             } else {
-                f_8C0950EE();
+                halt();
             }
-            r = g_8C12A9F0[c](p, o, t);
+            r = g_object_commands[c](p, o, t);
             p += r & 15;
             if ((r & 240) == 32) {
-                f_8C079A54(t);
+                task_end(t);
                 return;
             }
             if ((r & 240) == 16) {
@@ -448,23 +448,23 @@ void f_8C08B190(TASK *t)
 }
 
 /* start a child object running event script no, placed from its parent */
-long f_8C08B394(short no, short a, unsigned short kind, short x, short y, TASK *t)
+long object_child_start(short no, short a, unsigned short kind, short x, short y, TASK *t)
 {
     TASK *c;
     SOBJ *o;
     SOBJ *po;
     QUAD *q;
 
-    c = f_8C079918(f_8C08B190, "", 39, 712, t);
+    c = task_start(object_event_frame, "", 39, 712, t);
     if (c != 0) {
         o = c->work;
         po = t->work;
-        f_8C08AC88(o);
-        f_8C089DA8(&o->scr);
-        f_8C08AF10(o);
-        f_8C086A00(o->m316);
+        object_movement_clear(o);
+        object_script_clear(&o->scr);
+        object_reset(o);
+        object_motion_clear(o->m316);
         q = &o->q;
-        f_8C086F9C(q);
+        quad_reset(q);
         o->b121 = po->b121;
         o->pt.x = po->pt.x + x;
         o->pt.y = po->pt.y + y;
@@ -505,27 +505,27 @@ long f_8C08B394(short no, short a, unsigned short kind, short x, short y, TASK *
  * for this frame and 32 to end the object */
 
 /* go to event script n */
-long f_8C08B578(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto(unsigned short *p, SOBJ *o, TASK *t)
 {
-    f_8C08B14A(o, *p);
+    object_event_set(o, *p);
     return 1;
 }
 
 /* start object script n */
-long f_8C08B59E(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_script(unsigned short *p, SOBJ *o, TASK *t)
 {
     SCR *s;
 
     if (o->b628 & 2) {
         s = &o->scr;
-        f_8C089DD4(*p, s);
+        object_script_set(*p, s);
     }
     o->b700 = 1;
     return 1;
 }
 
 /* start a child object */
-long f_8C08B5EC(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_child(unsigned short *p, SOBJ *o, TASK *t)
 {
     short w10;
     short no;
@@ -540,25 +540,25 @@ long f_8C08B5EC(unsigned short *p, SOBJ *o, TASK *t)
         kind = *p++;
         x = *p++;
         y = *p++;
-        f_8C08B394(no, a, kind, x, y, t);
+        object_child_start(no, a, kind, x, y, t);
     }
     return 5;
 }
 
-long f_8C08B676(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_none3(unsigned short *p, SOBJ *o, TASK *t)
 {
     return 0;
 }
 
 /* restart the frame count */
-long f_8C08B68C(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_count_restart(unsigned short *p, SOBJ *o, TASK *t)
 {
     o->w572[0] = 0;
     return 0;
 }
 
 /* follow the parent object, so far from it */
-long f_8C08B6AC(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_follow_parent(unsigned short *p, SOBJ *o, TASK *t)
 {
     SOBJ *po;
     short dx;
@@ -566,7 +566,7 @@ long f_8C08B6AC(unsigned short *p, SOBJ *o, TASK *t)
 
     dx = *p++;
     dy = *p++;
-    po = f_8C079830(t);
+    po = task_parent_work(t);
     o->b120 = po->b120;
     if (po->b120 & 2) {
         o->pt.x = po->pt.x - (short)o->l556 - dx;
@@ -586,7 +586,7 @@ long f_8C08B6AC(unsigned short *p, SOBJ *o, TASK *t)
 }
 
 /* go to event script n once the object script is on its last frame, after so many loops */
-long f_8C08B79E(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_at_end(unsigned short *p, SOBJ *o, TASK *t)
 {
     SCR *s;
     short no;
@@ -598,19 +598,19 @@ long f_8C08B79E(unsigned short *p, SOBJ *o, TASK *t)
         n--;
     }
     s = &o->scr;
-    if (f_8C08A546(s) && n <= s->b16[1]) {
-        f_8C08B14A(o, no);
+    if (object_script_at_end(s) && n <= s->b16[1]) {
+        object_event_set(o, no);
     }
     return 2;
 }
 
-long f_8C08B814(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_none7(unsigned short *p, SOBJ *o, TASK *t)
 {
     return 2;
 }
 
 /* go to event script n when falling onto something */
-long f_8C08B82A(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_on_floor(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     unsigned short b;
@@ -620,50 +620,50 @@ long f_8C08B82A(unsigned short *p, SOBJ *o, TASK *t)
     a = *p++;
     b = *p++;
     if (o->l20 < 0) {
-        if (f_8C0879D6(a, o, b)) {
-            f_8C08B14A(o, no);
+        if (stage_floor_under(a, o, b)) {
+            object_event_set(o, no);
         }
     }
     return 3;
 }
 
-long f_8C08B898(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_none9(unsigned short *p, SOBJ *o, TASK *t)
 {
     return 3;
 }
 
-long f_8C08B8AE(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_none10(unsigned short *p, SOBJ *o, TASK *t)
 {
     return 3;
 }
 
-long f_8C08B8C4(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_none11(unsigned short *p, SOBJ *o, TASK *t)
 {
     return 3;
 }
 
-long f_8C08B8DA(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_none12(unsigned short *p, SOBJ *o, TASK *t)
 {
     return 3;
 }
 
-long f_8C08B8F0(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_none13(unsigned short *p, SOBJ *o, TASK *t)
 {
     return 3;
 }
 
-long f_8C08B906(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_none14(unsigned short *p, SOBJ *o, TASK *t)
 {
     return 3;
 }
 
-long f_8C08B91C(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_none15(unsigned short *p, SOBJ *o, TASK *t)
 {
     return 3;
 }
 
 /* go to event script n once the frame count reaches so much */
-long f_8C08B932(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_after(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     short n;
@@ -671,34 +671,34 @@ long f_8C08B932(unsigned short *p, SOBJ *o, TASK *t)
     no = *p++;
     n = *p++;
     if ((unsigned long)o->w572[0] >= n) {
-        f_8C08B14A(o, no);
+        object_event_set(o, no);
     }
     return 2;
 }
 
 /* go to event script n when the parent object changed its script */
-long f_8C08B97E(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_parent_changed(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     SOBJ *po;
 
     if (!(o->b628 & 2)) {
         no = *p++;
-        po = f_8C079830(t);
+        po = task_parent_work(t);
         if (po->l704 & 1) {
-            f_8C08B14A(o, no);
+            object_event_set(o, no);
         }
     }
     return 1;
 }
 
-long f_8C08B9D8(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_none18(unsigned short *p, SOBJ *o, TASK *t)
 {
     return 6;
 }
 
 /* go to event script n when off the stage, or off the screen */
-long f_8C08B9EE(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_off_screen(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     short k;
@@ -713,35 +713,35 @@ long f_8C08B9EE(unsigned short *p, SOBJ *o, TASK *t)
             if (o->pt.y < 0) {
                 n++;
             }
-            if (o->pt.y > g_8C2179A0.h) {
+            if (o->pt.y > g_stage.h) {
                 n++;
             }
             if (o->pt.x < 0) {
                 n++;
             }
-            if (o->pt.x > g_8C2179A0.w) {
+            if (o->pt.x > g_stage.w) {
                 n++;
             }
             if (n) {
-                f_8C08B14A(o, no);
+                object_event_set(o, no);
             }
         }
     } else {
         if (o->b628 & 16) {
-            if (o->pt.y < g_8C27CAA8.y0) {
+            if (o->pt.y < g_camera.y0) {
                 n++;
             }
-            if (o->pt.y > g_8C27CAA8.y1) {
+            if (o->pt.y > g_camera.y1) {
                 n++;
             }
-            if (o->pt.x < g_8C27CAA8.x0) {
+            if (o->pt.x < g_camera.x0) {
                 n++;
             }
-            if (o->pt.x > g_8C27CAA8.x1) {
+            if (o->pt.x > g_camera.x1) {
                 n++;
             }
             if (n) {
-                f_8C08B14A(o, no);
+                object_event_set(o, no);
             }
         }
     }
@@ -749,7 +749,7 @@ long f_8C08B9EE(unsigned short *p, SOBJ *o, TASK *t)
 }
 
 /* wait here until the event script is changed */
-long f_8C08BB14(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_wait(unsigned short *p, SOBJ *o, TASK *t)
 {
     if (o->b628 & 4) {
         o->p564 = p;
@@ -761,16 +761,16 @@ long f_8C08BB14(unsigned short *p, SOBJ *o, TASK *t)
     return 16;
 }
 
-long f_8C08BB6E(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_draw(unsigned short *p, SOBJ *o, TASK *t)
 {
     if (o->b700) {
-        f_8C086920(o);
+        object_frame(o);
     }
     return 0;
 }
 
 /* go to event script n once the x speed down to so much */
-long f_8C08BBA4(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_vx_down_to(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     long v;
@@ -778,13 +778,13 @@ long f_8C08BBA4(unsigned short *p, SOBJ *o, TASK *t)
     no = *p++;
     v = *p << 16;
     if (o->l16 <= v) {
-        f_8C08B14A(o, no);
+        object_event_set(o, no);
     }
     return 2;
 }
 
 /* go to event script n once the x speed up to so much */
-long f_8C08BBEA(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_vx_up_to(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     long v;
@@ -792,13 +792,13 @@ long f_8C08BBEA(unsigned short *p, SOBJ *o, TASK *t)
     no = *p++;
     v = *p << 16;
     if (o->l16 >= v) {
-        f_8C08B14A(o, no);
+        object_event_set(o, no);
     }
     return 2;
 }
 
 /* go to event script n once the y speed down to so much */
-long f_8C08BC30(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_vy_down_to(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     long v;
@@ -806,13 +806,13 @@ long f_8C08BC30(unsigned short *p, SOBJ *o, TASK *t)
     no = *p++;
     v = *p << 16;
     if (o->l20 <= v) {
-        f_8C08B14A(o, no);
+        object_event_set(o, no);
     }
     return 2;
 }
 
 /* go to event script n once the y speed up to so much */
-long f_8C08BC76(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_vy_up_to(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     long v;
@@ -820,13 +820,13 @@ long f_8C08BC76(unsigned short *p, SOBJ *o, TASK *t)
     no = *p++;
     v = *p << 16;
     if (o->l20 >= v) {
-        f_8C08B14A(o, no);
+        object_event_set(o, no);
     }
     return 2;
 }
 
 /* go to one of four event scripts, by chance, each with its weight out of 256 */
-long f_8C08BCBC(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_random(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no[4];
     short w[4];
@@ -857,19 +857,19 @@ long f_8C08BCBC(unsigned short *p, SOBJ *o, TASK *t)
     return 6;
 }
 
-long f_8C08BDC0(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_none27(unsigned short *p, SOBJ *o, TASK *t)
 {
     return 2;
 }
 
 /* end the object */
-long f_8C08BDD8(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_end(unsigned short *p, SOBJ *o, TASK *t)
 {
     return 32;
 }
 
 /* set the height, from the floor or from the top of the screen */
-long f_8C08BDEE(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_height(unsigned short *p, SOBJ *o, TASK *t)
 {
     short y;
     short k;
@@ -880,13 +880,13 @@ long f_8C08BDEE(unsigned short *p, SOBJ *o, TASK *t)
     if (k) {
         o->pt.y = y + 672;
     } else {
-        o->pt.y = g_8C27CAA8.y1 + y;
+        o->pt.y = g_camera.y1 + y;
     }
     return 2;
 }
 
 /* set variable i */
-long f_8C08BE5A(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_var_set(unsigned short *p, SOBJ *o, TASK *t)
 {
     unsigned short i;
     short v;
@@ -898,7 +898,7 @@ long f_8C08BE5A(unsigned short *p, SOBJ *o, TASK *t)
 }
 
 /* add to variable i */
-long f_8C08BE9A(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_var_add(unsigned short *p, SOBJ *o, TASK *t)
 {
     unsigned short i;
     short v;
@@ -910,7 +910,7 @@ long f_8C08BE9A(unsigned short *p, SOBJ *o, TASK *t)
 }
 
 /* take from variable i */
-long f_8C08BEDE(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_var_sub(unsigned short *p, SOBJ *o, TASK *t)
 {
     unsigned short i;
     short v;
@@ -922,7 +922,7 @@ long f_8C08BEDE(unsigned short *p, SOBJ *o, TASK *t)
 }
 
 /* go to event script n when variable i passes a test */
-long f_8C08BF22(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_var(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     unsigned short i;
@@ -935,42 +935,42 @@ long f_8C08BF22(unsigned short *p, SOBJ *o, TASK *t)
     i = *p++;
     a = *p++;
     b = *p++;
-    if (r = f_8C097D7C(o->w578[i], a, b)) {
-        f_8C097D08(o, no);
+    if (r = script_compare(o->w578[i], a, b)) {
+        script_ask_action(o, no);
     }
     return 4;
 }
 
 /* go to event script n when the parent object's script is ... */
-long f_8C08BFBC(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_parent_flag16(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     SOBJ *po;
 
     no = *p++;
-    po = f_8C079830(t);
+    po = task_parent_work(t);
     if (po->scr.flags & 16) {
-        f_8C097D08(o, no);
+        script_ask_action(o, no);
     }
     return 1;
 }
 
 /* go to event script n when the parent object's script is ... */
-long f_8C08C010(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_parent_flag32(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     SOBJ *po;
 
     no = *p++;
-    po = f_8C079830(t);
+    po = task_parent_work(t);
     if (po->scr.flags & 32) {
-        f_8C097D08(o, no);
+        script_ask_action(o, no);
     }
     return 1;
 }
 
 /* set the parent object's variable i */
-long f_8C08C064(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_parent_var_set(unsigned short *p, SOBJ *o, TASK *t)
 {
     long l8;
     SOBJ *po;
@@ -979,13 +979,13 @@ long f_8C08C064(unsigned short *p, SOBJ *o, TASK *t)
 
     i = *p++;
     v = *p++;
-    po = f_8C079830(t);
+    po = task_parent_work(t);
     po->w578[i] = v;
     return 2;
 }
 
 /* add to the parent object's variable i */
-long f_8C08C0B8(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_parent_var_add(unsigned short *p, SOBJ *o, TASK *t)
 {
     SOBJ *po;
     unsigned short i;
@@ -993,13 +993,13 @@ long f_8C08C0B8(unsigned short *p, SOBJ *o, TASK *t)
 
     i = *p++;
     v = *p++;
-    po = f_8C079830(t);
+    po = task_parent_work(t);
     po->w578[i] += v;
     return 2;
 }
 
 /* take from the parent object's variable i */
-long f_8C08C110(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_parent_var_sub(unsigned short *p, SOBJ *o, TASK *t)
 {
     SOBJ *po;
     unsigned short i;
@@ -1007,13 +1007,13 @@ long f_8C08C110(unsigned short *p, SOBJ *o, TASK *t)
 
     i = *p++;
     v = *p++;
-    po = f_8C079830(t);
+    po = task_parent_work(t);
     po->w578[i] -= v;
     return 2;
 }
 
 /* go to event script n when the parent object's variable i passes a test */
-long f_8C08C168(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_parent_var(unsigned short *p, SOBJ *o, TASK *t)
 {
     SOBJ *po;
     short no;
@@ -1027,15 +1027,15 @@ long f_8C08C168(unsigned short *p, SOBJ *o, TASK *t)
     i = *p++;
     a = *p++;
     b = *p++;
-    po = f_8C079830(t);
-    if (r = f_8C097D7C(po->w578[i], a, b)) {
-        f_8C097D08(o, no);
+    po = task_parent_work(t);
+    if (r = script_compare(po->w578[i], a, b)) {
+        script_ask_action(o, no);
     }
     return 4;
 }
 
 /* place the object: on the stage or on the screen, set or moved, facing or not */
-long f_8C08C210(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_place(unsigned short *p, SOBJ *o, TASK *t)
 {
     short k;
     unsigned short mode;
@@ -1053,8 +1053,8 @@ long f_8C08C210(unsigned short *p, SOBJ *o, TASK *t)
                 o->pt.x = x;
                 o->pt.y = y;
             } else {
-                o->pt.x = g_8C27CAA8.x0 + x;
-                o->pt.y = g_8C27CAA8.y0 + y;
+                o->pt.x = g_camera.x0 + x;
+                o->pt.y = g_camera.y0 + y;
             }
             break;
         case 1:
@@ -1066,23 +1066,23 @@ long f_8C08C210(unsigned short *p, SOBJ *o, TASK *t)
                 if (o->b120 & 2) {
                     o->pt.x = x;
                 } else {
-                    o->pt.x = g_8C2179A0.w - x;
+                    o->pt.x = g_stage.w - x;
                 }
                 if (o->b120 & 1) {
                     o->pt.y = y;
                 } else {
-                    o->pt.y = g_8C2179A0.h - y;
+                    o->pt.y = g_stage.h - y;
                 }
             } else {
                 if (o->b120 & 2) {
-                    o->pt.x = g_8C27CAA8.x0 + x;
+                    o->pt.x = g_camera.x0 + x;
                 } else {
-                    o->pt.x = g_8C27CAA8.x1 - x;
+                    o->pt.x = g_camera.x1 - x;
                 }
                 if (o->b120 & 1) {
-                    o->pt.y = g_8C27CAA8.y0 + y;
+                    o->pt.y = g_camera.y0 + y;
                 } else {
-                    o->pt.y = g_8C27CAA8.y1 - y;
+                    o->pt.y = g_camera.y1 - y;
                 }
             }
             break;
@@ -1104,14 +1104,14 @@ long f_8C08C210(unsigned short *p, SOBJ *o, TASK *t)
 }
 
 /* turn the object round */
-long f_8C08C3E0(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_turn(unsigned short *p, SOBJ *o, TASK *t)
 {
     o->b120 ^= 2;
     return 0;
 }
 
 /* wait here until the event script is changed, without stopping */
-long f_8C08C402(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_wait_running(unsigned short *p, SOBJ *o, TASK *t)
 {
     if (o->b628 & 4) {
         o->p564 = p;
@@ -1123,7 +1123,7 @@ long f_8C08C402(unsigned short *p, SOBJ *o, TASK *t)
     return 128;
 }
 
-long f_8C08C45E(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_counts_clear(unsigned short *p, SOBJ *o, TASK *t)
 {
     o->w620 = 0;
     o->w622 = 0;
@@ -1133,7 +1133,7 @@ long f_8C08C45E(unsigned short *p, SOBJ *o, TASK *t)
 }
 
 /* go to event script n when the place, on the stage or on the screen, passes two tests */
-long f_8C08C49C(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_place(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     short k;
@@ -1158,35 +1158,35 @@ long f_8C08C49C(unsigned short *p, SOBJ *o, TASK *t)
         x = o->pt.x;
         y = o->pt.y;
     } else {
-        x = g_8C27CAA8.x0 - o->pt.x;
-        y = g_8C27CAA8.y0 - o->pt.y;
+        x = g_camera.x0 - o->pt.x;
+        y = g_camera.y0 - o->pt.y;
     }
-    rx = f_8C097D7C(x, vx, opx);
-    ry = f_8C097D7C(y, vy, opy);
+    rx = script_compare(x, vx, opx);
+    ry = script_compare(y, vy, opy);
     if (rx && ry) {
-        f_8C08B14A(o, no);
+        object_event_set(o, no);
     }
     return 6;
 }
 
-long f_8C08C590(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_finish(unsigned short *p, SOBJ *o, TASK *t)
 {
     o->b628 |= 4;
     return 0;
 }
 
-long f_8C08C5B4(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_area_set(unsigned short *p, SOBJ *o, TASK *t)
 {
-    g_8C217F20.x = (short)*p++ * o->f124;
-    g_8C217F20.y = (short)*p++ * o->f128;
-    g_8C217F20.w4 = *p++;
-    g_8C217F20.w6 = *p++;
-    g_8C217F20.b8 = *p++;
+    g_object_area.x = (short)*p++ * o->f124;
+    g_object_area.y = (short)*p++ * o->f128;
+    g_object_area.w4 = *p++;
+    g_object_area.w6 = *p++;
+    g_object_area.b8 = *p++;
     return 5;
 }
 
-/* start one of two child objects, at random, somewhere near the place set by f_8C08C5B4 */
-long f_8C08C646(unsigned short *p, SOBJ *o, TASK *t)
+/* start one of two child objects, at random, somewhere near the place set by object_cmd_area_set */
+long object_cmd_child_random(unsigned short *p, SOBJ *o, TASK *t)
 {
     long l32;
     long l28;
@@ -1207,17 +1207,17 @@ long f_8C08C646(unsigned short *p, SOBJ *o, TASK *t)
         a[1] = *p++;
         kind[1] = *p++;
         i = rand() * 6.103515625e-05f;
-        dx = (long)((float)rand() * g_8C217F20.w4 * 6.103515625e-05f) - g_8C217F20.w4;
-        dy = (long)((float)rand() * g_8C217F20.w6 * 6.103515625e-05f) - g_8C217F20.w6;
-        x = g_8C217F20.x + (short)dx;
-        y = g_8C217F20.y + dy;
-        f_8C08B394(no[i], a[i], kind[i], x, y, t);
+        dx = (long)((float)rand() * g_object_area.w4 * 6.103515625e-05f) - g_object_area.w4;
+        dy = (long)((float)rand() * g_object_area.w6 * 6.103515625e-05f) - g_object_area.w6;
+        x = g_object_area.x + (short)dx;
+        y = g_object_area.y + dy;
+        object_child_start(no[i], a[i], kind[i], x, y, t);
     }
     return 6;
 }
 
 /* go to event script n after a random number of frames, between two counts */
-long f_8C08C794(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_after_random(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     short w4;
@@ -1231,13 +1231,13 @@ long f_8C08C794(unsigned short *p, SOBJ *o, TASK *t)
         o->w572[1] = lo + (long)((float)rand() * (hi - lo) * 3.0517578125e-05f);
     }
     if ((unsigned long)o->w572[0] >= o->w572[1]) {
-        f_8C08B14A(o, no);
+        object_event_set(o, no);
     }
     return 3;
 }
 
 /* face one way or the other */
-long f_8C08C848(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_face(unsigned short *p, SOBJ *o, TASK *t)
 {
     unsigned short k;
 
@@ -1254,7 +1254,7 @@ long f_8C08C848(unsigned short *p, SOBJ *o, TASK *t)
 }
 
 /* set variable i to a random number below m */
-long f_8C08C8A0(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_var_set_random(unsigned short *p, SOBJ *o, TASK *t)
 {
     unsigned short i;
     unsigned short m;
@@ -1266,7 +1266,7 @@ long f_8C08C8A0(unsigned short *p, SOBJ *o, TASK *t)
 }
 
 /* add a random number below m to variable i */
-long f_8C08C914(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_var_add_random(unsigned short *p, SOBJ *o, TASK *t)
 {
     unsigned short i;
     unsigned short m;
@@ -1278,7 +1278,7 @@ long f_8C08C914(unsigned short *p, SOBJ *o, TASK *t)
 }
 
 /* take a random number below m from variable i */
-long f_8C08C994(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_var_sub_random(unsigned short *p, SOBJ *o, TASK *t)
 {
     unsigned short i;
     unsigned short m;
@@ -1290,7 +1290,7 @@ long f_8C08C994(unsigned short *p, SOBJ *o, TASK *t)
 }
 
 /* set the parent object's variable i to a random number below m */
-long f_8C08CA14(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_parent_var_set_random(unsigned short *p, SOBJ *o, TASK *t)
 {
     long l8;
     SOBJ *po;
@@ -1299,13 +1299,13 @@ long f_8C08CA14(unsigned short *p, SOBJ *o, TASK *t)
 
     i = *p++;
     m = *p++;
-    po = f_8C079830(t);
+    po = task_parent_work(t);
     po->w578[i] = (float)rand() * m * 3.0517578125e-05f;
     return 2;
 }
 
 /* add a random number below m to the parent object's variable i */
-long f_8C08CA94(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_parent_var_add_random(unsigned short *p, SOBJ *o, TASK *t)
 {
     SOBJ *po;
     unsigned short i;
@@ -1313,13 +1313,13 @@ long f_8C08CA94(unsigned short *p, SOBJ *o, TASK *t)
 
     i = *p++;
     m = *p++;
-    po = f_8C079830(t);
+    po = task_parent_work(t);
     po->w578[i] += (float)rand() * m * 3.0517578125e-05f;
     return 2;
 }
 
 /* take a random number below m from the parent object's variable i */
-long f_8C08CB1E(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_parent_var_sub_random(unsigned short *p, SOBJ *o, TASK *t)
 {
     SOBJ *po;
     unsigned short i;
@@ -1327,13 +1327,13 @@ long f_8C08CB1E(unsigned short *p, SOBJ *o, TASK *t)
 
     i = *p++;
     m = *p++;
-    po = f_8C079830(t);
+    po = task_parent_work(t);
     po->w578[i] -= (float)rand() * m * 3.0517578125e-05f;
     return 2;
 }
 
 /* start effect n at the object, just in front of it */
-long f_8C08CBAA(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_clip(unsigned short *p, SOBJ *o, TASK *t)
 {
     unsigned short no;
     TASK *c;
@@ -1341,19 +1341,19 @@ long f_8C08CBAA(unsigned short *p, SOBJ *o, TASK *t)
 
     no = *p++;
     if (o->b628 & 2) {
-        c = f_8C06154C(no, 2, 1);
+        c = clip_play(no, 2, 1);
         if (c) {
-            f_8C061128(no, o->pt.z, 0.00100000005f, 2, 1);
+            clip_set_depth(no, o->pt.z, 0.00100000005f, 2, 1);
             e = c->work;
             e->w26 = o->b121;
-            f_8C0614E8(no, o->pt.x, o->pt.y, 1);
+            clip_move(no, o->pt.x, o->pt.y, 1);
         }
     }
     return 1;
 }
 
 /* go to event script n by how many fighters are inside a box */
-long f_8C08CC48(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_fighters_in_box(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     short k;
@@ -1378,7 +1378,7 @@ long f_8C08CC48(unsigned short *p, SOBJ *o, TASK *t)
     x1 = *p++;
     e = *p++;
     for (i = 0; i < 4; i++) {
-        f = f_8C0A3866(i);
+        f = side_fighter(i);
         if (f) {
             x = f->x;
             y = f->y;
@@ -1390,21 +1390,21 @@ long f_8C08CC48(unsigned short *p, SOBJ *o, TASK *t)
     if (k) {
         if (e) {
             if (n <= 1) {
-                f_8C08B14A(o, no);
+                object_event_set(o, no);
             }
         } else {
             if (n >= 1) {
-                f_8C08B14A(o, no);
+                object_event_set(o, no);
             }
         }
     } else {
         if (e) {
             if (n == 0) {
-                f_8C08B14A(o, no);
+                object_event_set(o, no);
             }
         } else {
             if (n >= 2) {
-                f_8C08B14A(o, no);
+                object_event_set(o, no);
             }
         }
     }
@@ -1412,7 +1412,7 @@ long f_8C08CC48(unsigned short *p, SOBJ *o, TASK *t)
 }
 
 /* go to event script n when a fighter is level with x */
-long f_8C08CD94(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_fighter_at(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     FIGHTER *f;
@@ -1426,7 +1426,7 @@ long f_8C08CD94(unsigned short *p, SOBJ *o, TASK *t)
     no = *p++;
     v = *p++;
     for (i = 0; i < 4; i++) {
-        f = f_8C0A3866(i);
+        f = side_fighter(i);
         if (f) {
             x = f->x;
             y = f->w10;
@@ -1438,29 +1438,29 @@ long f_8C08CD94(unsigned short *p, SOBJ *o, TASK *t)
         }
     }
     if (n) {
-        f_8C08B14A(o, no);
+        object_event_set(o, no);
     }
     return 2;
 }
 
 /* go to event script n when the stage is shaking this way */
-long f_8C08CE4C(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_shaking(unsigned short *p, SOBJ *o, TASK *t)
 {
     short no;
     unsigned short k;
 
     no = *p++;
     k = *p++;
-    if (g_8C2179C4.flags & 4) {
-        if (g_8C2179C4.b6 == k) {
-            f_8C08B14A(o, no);
+    if (g_stage_state.flags & 4) {
+        if (g_stage_state.b6 == k) {
+            object_event_set(o, no);
         }
     }
     return 2;
 }
 
 /* go to event script n when effect m is ... */
-long f_8C08CEB0(unsigned short *p, SOBJ *o, TASK *t)
+long object_cmd_goto_clip_over(unsigned short *p, SOBJ *o, TASK *t)
 {
     unsigned short m;
     short no;
@@ -1469,73 +1469,73 @@ long f_8C08CEB0(unsigned short *p, SOBJ *o, TASK *t)
 
     no = *p++;
     m = *p++;
-    if (f_8C06175A(m, 1)) {
-        f_8C08B14A(o, no);
+    if (clip_is_over(m, 1)) {
+        object_event_set(o, no);
     }
     return 2;
 }
 
 /* the event commands, by number */
-long (*g_8C12A9F0[61])(unsigned short *p, SOBJ *o, TASK *t) = {
-    f_8C08B578,
-    f_8C08B59E,
-    f_8C08B5EC,
-    f_8C08B676,
-    f_8C08B68C,
-    f_8C08B6AC,
-    f_8C08B79E,
-    f_8C08B814,
-    f_8C08B82A,
-    f_8C08B898,
-    f_8C08B8AE,
-    f_8C08B8C4,
-    f_8C08B8DA,
-    f_8C08B8F0,
-    f_8C08B906,
-    f_8C08B91C,
-    f_8C08B932,
-    f_8C08B97E,
-    f_8C08B9D8,
-    f_8C08B9EE,
-    f_8C08BB14,
-    f_8C08BB6E,
-    f_8C08BBA4,
-    f_8C08BBEA,
-    f_8C08BC30,
-    f_8C08BC76,
-    f_8C08BCBC,
-    f_8C08BDC0,
-    f_8C08BDD8,
-    f_8C08BDEE,
-    f_8C08BE5A,
-    f_8C08BE9A,
-    f_8C08BEDE,
-    f_8C08BF22,
-    f_8C08BFBC,
-    f_8C08C010,
-    f_8C08C064,
-    f_8C08C0B8,
-    f_8C08C110,
-    f_8C08C168,
-    f_8C08C210,
-    f_8C08C3E0,
-    f_8C08C402,
-    f_8C08C45E,
-    f_8C08C49C,
-    f_8C08C590,
-    f_8C08C5B4,
-    f_8C08C646,
-    f_8C08C794,
-    f_8C08C848,
-    f_8C08C8A0,
-    f_8C08C914,
-    f_8C08C994,
-    f_8C08CA14,
-    f_8C08CA94,
-    f_8C08CB1E,
-    f_8C08CBAA,
-    f_8C08CC48,
-    f_8C08CD94,
-    f_8C08CE4C,
-    f_8C08CEB0,
+long (*g_object_commands[61])(unsigned short *p, SOBJ *o, TASK *t) = {
+    object_cmd_goto,
+    object_cmd_script,
+    object_cmd_child,
+    object_cmd_none3,
+    object_cmd_count_restart,
+    object_cmd_follow_parent,
+    object_cmd_goto_at_end,
+    object_cmd_none7,
+    object_cmd_goto_on_floor,
+    object_cmd_none9,
+    object_cmd_none10,
+    object_cmd_none11,
+    object_cmd_none12,
+    object_cmd_none13,
+    object_cmd_none14,
+    object_cmd_none15,
+    object_cmd_goto_after,
+    object_cmd_goto_parent_changed,
+    object_cmd_none18,
+    object_cmd_goto_off_screen,
+    object_cmd_wait,
+    object_cmd_draw,
+    object_cmd_goto_vx_down_to,
+    object_cmd_goto_vx_up_to,
+    object_cmd_goto_vy_down_to,
+    object_cmd_goto_vy_up_to,
+    object_cmd_goto_random,
+    object_cmd_none27,
+    object_cmd_end,
+    object_cmd_height,
+    object_cmd_var_set,
+    object_cmd_var_add,
+    object_cmd_var_sub,
+    object_cmd_goto_var,
+    object_cmd_goto_parent_flag16,
+    object_cmd_goto_parent_flag32,
+    object_cmd_parent_var_set,
+    object_cmd_parent_var_add,
+    object_cmd_parent_var_sub,
+    object_cmd_goto_parent_var,
+    object_cmd_place,
+    object_cmd_turn,
+    object_cmd_wait_running,
+    object_cmd_counts_clear,
+    object_cmd_goto_place,
+    object_cmd_finish,
+    object_cmd_area_set,
+    object_cmd_child_random,
+    object_cmd_goto_after_random,
+    object_cmd_face,
+    object_cmd_var_set_random,
+    object_cmd_var_add_random,
+    object_cmd_var_sub_random,
+    object_cmd_parent_var_set_random,
+    object_cmd_parent_var_add_random,
+    object_cmd_parent_var_sub_random,
+    object_cmd_clip,
+    object_cmd_goto_fighters_in_box,
+    object_cmd_goto_fighter_at,
+    object_cmd_goto_shaking,
+    object_cmd_goto_clip_over,
 };

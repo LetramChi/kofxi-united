@@ -39,17 +39,17 @@ extern s8 D_003EF930[];
 extern s8 D_01C0A020[];
 extern s8 D_01C0A040[];
 extern u8 D_01C0A450[];
-extern volatile u8 D_009CB280;
+extern volatile u8 g_options_display;
 
-extern s32 func_0020A680(u8);
+extern s32 menu_texture_page_slot(u8);
 extern s32 func_0021EE90(void);
 extern void *strcpy(void *, void *);
-extern void func_00209D70(s32, s32, void *);
-extern void func_0020A220(void);
-extern void func_0020A330(void);
-extern void func_0020A510(s32, s32, s32, s32 *, s32 *, s32 *);
-extern void func_0020A660(s32, s32);
-extern void func_0020A6F0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void network_error_show(s32, s32, void *);
+extern void network_logout_poll(void);
+extern void network_logout_end(void);
+extern void menu_sprite_transition(s32, s32, s32, s32 *, s32 *, s32 *);
+extern void menu_text_transition_set(s32, s32);
+extern void menu_sprite_piece_draw(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
 extern void func_0021EF78(void);
 extern void func_0021F018(void *);
 extern void func_0021F2C8(void *);
@@ -57,13 +57,13 @@ extern void func_00225F58(s8 *, s32, s32, s8 *, ...);
 extern void task_set_next(void *);
 
 /* 0x20A220 */
-void func_0020A220(void) {
+void network_logout_poll(void) {
     ERR_209B70 err;
     USER_209B70 u;
     s32 r = func_0021EE90();
     if (r == 1) {
         func_0021F018(&err);
-        func_00209D70(0xB, err.code, &err);
+        network_error_show(0xB, err.code, &err);
         func_0021EF78();
     } else if (r == 0x32) {
         func_0021F2C8(&u);
@@ -72,19 +72,19 @@ void func_0020A220(void) {
         D_003D4300 = u.n;
         strcpy(D_01C0A040, u.a);
         strcpy(D_01C0A020, u.b);
-        task_set_next(func_0020A330);
+        task_set_next(network_logout_end);
     } else if (r) {
         func_00225F58(D_003EF910, 0x1B2, 5, D_003EF8C0, r);
     }
 }
 
 /* 0x20A660 */
-void func_0020A660(s32 a, s32 b) {
-    func_0020A510(a, b, 0x80, D_01C0A4A8, D_01C0A4A0, D_01C0A4B0);
+void menu_text_transition_set(s32 a, s32 b) {
+    menu_sprite_transition(a, b, 0x80, D_01C0A4A8, D_01C0A4A0, D_01C0A4B0);
 }
 
 /* 0x20A680 */
-s32 func_0020A680(u8 c) {
+s32 menu_texture_page_slot(u8 c) {
     s32 i;
     u8 *p;
     u8 d;
@@ -101,9 +101,9 @@ s32 func_0020A680(u8 c) {
 }
 
 /* 0x20A6F0 */
-void func_0020A6F0(s32 x, s32 y, s32 w, s32 h, s32 c, s32 page, s32 u, s32 v, s32 uw, s32 vh, s32 side) {
+void menu_sprite_piece_draw(s32 x, s32 y, s32 w, s32 h, s32 c, s32 page, s32 u, s32 v, s32 uw, s32 vh, s32 side) {
     QW_207F10 *p;
-    s32 k = func_0020A680(page);
+    s32 k = menu_texture_page_slot(page);
     u64 f;
     p = (side == 0) ? (D_01C0A470) : (D_01C0A460);
     p[0].d[0] = (((u64)0x10000000) << 32) | 4;
@@ -119,7 +119,7 @@ void func_0020A6F0(s32 x, s32 y, s32 w, s32 h, s32 c, s32 page, s32 u, s32 v, s3
                  (0 << 55)) |
                 (((u64)1) << 61);
     p[2].d[1] = 6;
-    f = (D_009CB280) ? (1) : (0);
+    f = (g_options_display) ? (1) : (0);
     p[3].d[0] = (f << 5) | (((u64)f) << 6);
     p[3].d[1] = 0x14;
     p[4].d[0] = 5;
@@ -135,7 +135,7 @@ void func_0020A6F0(s32 x, s32 y, s32 w, s32 h, s32 c, s32 page, s32 u, s32 v, s3
     p[7].w[2] = 0x80;
     p[7].w[3] = c;
     p[8].w[0] = (x * 16) + 0x6C00;
-    p[8].w[1] = (D_009CB280) ? (((((((s32)((y * 16) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
+    p[8].w[1] = (g_options_display) ? (((((((s32)((y * 16) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
                              : ((y * 16) + 0x7100);
     p[8].w[2] = -0x57CD;
     p[8].w[3] = 0;
@@ -148,7 +148,7 @@ void func_0020A6F0(s32 x, s32 y, s32 w, s32 h, s32 c, s32 page, s32 u, s32 v, s3
     p[10].w[2] = 0x80;
     p[10].w[3] = c;
     p[11].w[0] = ((x + w) * 16) + 0x6C00;
-    p[11].w[1] = (D_009CB280) ? (((((((s32)(((y + h) * 16) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
+    p[11].w[1] = (g_options_display) ? (((((((s32)(((y + h) * 16) + 0x7100)) - 0x8000) * 448) / 480) + 0x8000) & (~0xF))
                               : (((y + h) * 16) + 0x7100);
     p[11].w[2] = -0x57CD;
     p[11].w[3] = 0;

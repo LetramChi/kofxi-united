@@ -1,7 +1,8 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
 """re-lays the player's block (504 bytes on the arcade, 584 on the PS2) in a file's typedefs"""
+from root import ROOT
 import re,subprocess,os,struct,sys
-sys.path[:0]=['/tmp/x','/home/claude/kofxi-ps2/tools']
+sys.path[:0]=['/tmp/x',ROOT+'/tools']
 import fmatch as F, elf
 def m(o):   # arcade offset -> PS2 offset
     if o<44: return o
@@ -28,8 +29,8 @@ def relayout(src,inc,want=504,name=None,mp=m,newsize=584):
         fs=fields(t.group(1)); fs=[f for f in fs if not re.match(r'^struct\b.*\{',f[0])]
         test=q+'\nunsigned int kx[] = {sizeof(%s), %s};\n'%(T,', '.join('(unsigned int)&((%s *)0)->%s, sizeof(((%s *)0)->%s)'%(T,f[1],T,f[1]) for f in fs))
         p='/tmp/x/rl_%d.c'%os.getpid(); open(p,'w').write(test)
-        fold=os.path.realpath('/home/claude/kofxi-ps2/tools/mwcc/'+B)
-        r=subprocess.run(['setarch','x86_64','-R','-L','/home/claude/kofxi-ps2/tools/wibo','./mwccps2.exe','-c','-nostdinc','-sdatathreshold','0','-relax_pointers','-flag','divbyzerocheck','-i',os.path.relpath(inc,fold),p,'-o',p+'.o'],cwd=fold,capture_output=True,text=True)
+        fold=os.path.realpath(ROOT+'/tools/mwcc/'+B)
+        r=subprocess.run(['setarch','x86_64','-R','-L',ROOT+'/tools/wibo','./mwccps2.exe','-c','-nostdinc','-sdatathreshold','0','-relax_pointers','-flag','divbyzerocheck','-i',os.path.relpath(inc,fold),p,'-o',p+'.o'],cwd=fold,capture_output=True,text=True)
         if r.returncode:
             if T in('PLAYER','PSLOT'): print('  ? ',T,(r.stdout+r.stderr)[:300].replace('\n',' '))
             continue

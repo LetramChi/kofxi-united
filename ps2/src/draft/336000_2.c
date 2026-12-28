@@ -12,91 +12,91 @@ typedef struct {
 
 extern s16 save_unlock_mask;
 extern s32 D_009BD590;
-extern s32 D_009BDA70;
-extern s32 D_01D4D918;
+extern s32 g_frame_count;
+extern s32 g_round_flags;
 extern s32 D_01DDE8D8;
 extern s32 main_menu_column;
 extern s32 main_menu_row;
 extern s8 D_004049E8[];
 extern s8 D_009BEC40[];
 extern s8 D_009CB290[];
-extern s8 D_01DDE818;
+extern s8 g_menu_step;
 extern s8 save_challenges[];
 extern s8 save_gallery[];
-extern u8 D_009CB240;
-extern u8 D_009CB241;
+extern u8 g_practice_control;
+extern u8 g_practice_dummy_action;
 extern u8 D_009CB242;
-extern u8 D_009CB244;
-extern u8 D_009E9738;
+extern u8 g_practice_life;
+extern u8 g_paused;
 extern u8 game_mode;
 
-extern s32 func_0013E7F0(O_336FE0 *, s32);
-extern s32 func_001A3DB0(s8 *, s32);
-extern s32 func_00336C10();
-extern s32 func_00336CA0();
-extern s32 func_00336D00();
-extern s32 func_00336E10();
-extern s32 func_00336FE0(O_336FE0 *);
+extern s32 cpu_change_possible(O_336FE0 *, s32);
+extern s32 disc_file_read(s8 *, s32);
+extern s32 game_setting_defaults();
+extern s32 display_setting_defaults();
+extern s32 sound_setting_defaults();
+extern s32 practice_setting_defaults();
+extern s32 practice_dummy_frame(O_336FE0 *);
 extern s32 memcpy(s8 *, s32, s32);
 extern s32 memset(s8 *, s32, s32);
 extern s32 syFree(s32);
 extern s32 syMalloc(s32);
-extern u8 func_0018A9F0(O_336FE0 *, s32);
-extern void func_0013C3F0(O_336FE0 *);
-extern void func_00140740(s32, O_336FE0 *);
-extern void func_00208290(s32);
-extern void func_00336500(s32);
-extern void func_00336D50(void);
-extern void func_00337230(O_336FE0 *);
+extern u8 change_when_hit_allowed(O_336FE0 *, s32);
+extern void cpu_guard_always(O_336FE0 *);
+extern void cpu_step_normal(s32, O_336FE0 *);
+extern void colorset_start(s32);
+extern void colorset_open_from_menu(s32);
+extern void settings_defaults(void);
+extern void practice_dummy_move(O_336FE0 *);
 
 /* 0x336500 */
-void func_00336500(s32 arg0) {
-    D_01DDE818 = 0;
+void colorset_open_from_menu(s32 arg0) {
+    g_menu_step = 0;
     main_menu_row = 0;
     main_menu_column = 0;
-    func_00208290(arg0);
+    colorset_start(arg0);
 }
 
 /* 0x336D50 */
-void func_00336D50(void) {
+void settings_defaults(void) {
     s32 temp_v0;
 
-    func_00336C10();
-    func_00336CA0();
-    func_00336D00();
-    func_00336E10();
+    game_setting_defaults();
+    display_setting_defaults();
+    sound_setting_defaults();
+    practice_setting_defaults();
     memset(save_gallery, 0, 0x4A);
     memset(D_009BEC40, 0, 6);
     memset(save_challenges, 0, 0x2A);
     save_unlock_mask = 0;
     temp_v0 = syMalloc(0x20000);
-    func_001A3DB0(D_004049E8, temp_v0);
+    disc_file_read(D_004049E8, temp_v0);
     memcpy(D_009CB290, temp_v0, 0x1CC24);
     syFree(temp_v0);
 }
 
 /* 0x336FE0 */
-s32 func_00336FE0(O_336FE0 *o) {
+s32 practice_dummy_frame(O_336FE0 *o) {
     if (game_mode != 8) {
         return 1;
     }
-    if (D_009E9738 || D_009BD590) {
+    if (g_paused || D_009BD590) {
         return 0;
     }
-    if (D_009CB240 == 0) {
-        if (D_009CB241 == 11) {
+    if (g_practice_control == 0) {
+        if (g_practice_dummy_action == 11) {
             return 1;
         }
     } else {
         return 1;
     }
-    func_00337230(o);
+    practice_dummy_move(o);
     if (D_009CB242 == 7) {
         return 1;
     }
-    switch (D_009CB244) {
+    switch (g_practice_life) {
     case 1:
-        switch (D_009CB241) {
+        switch (g_practice_dummy_action) {
         case 2:
         case 3:
         case 4:
@@ -107,38 +107,38 @@ s32 func_00336FE0(O_336FE0 *o) {
         case 9:
             break;
         default:
-            if (D_01D4D918 & 4) {
-                func_0013C3F0(o);
+            if (g_round_flags & 4) {
+                cpu_guard_always(o);
             }
             break;
         }
         break;
     case 3:
-        func_0013C3F0(o);
+        cpu_guard_always(o);
         break;
     case 5:
     case 6:
         if (!(o->v494 & 0x400)) {
-            func_0013C3F0(o);
+            cpu_guard_always(o);
         }
         break;
     case 2:
         if (D_01DDE8D8 > 0) {
             D_01DDE8D8--;
-            func_0013C3F0(o);
+            cpu_guard_always(o);
         }
         break;
     case 7:
         if (o->v494 & 1) {
-            if (D_009BDA70 & 1) {
-                if (func_0018A9F0(o, 0) != 0xFF && func_0013E7F0(o, 0)) {
+            if (g_frame_count & 1) {
+                if (change_when_hit_allowed(o, 0) != 0xFF && cpu_change_possible(o, 0)) {
                     o->v214 = 1;
-                    func_00140740(9, o);
+                    cpu_step_normal(9, o);
                 }
             } else {
-                if (func_0018A9F0(o, 1) != 0xFF && func_0013E7F0(o, 1)) {
+                if (change_when_hit_allowed(o, 1) != 0xFF && cpu_change_possible(o, 1)) {
                     o->v214 = 1;
-                    func_00140740(10, o);
+                    cpu_step_normal(10, o);
                 }
             }
         }

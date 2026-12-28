@@ -191,11 +191,25 @@ def sort(path, b):
     elif top == 'PACK':
         u = unpack_bcc(b) if ext == 'BCC' else unpack_grc(b)
         yield from named({'FIGHT': 'Fight', 'FIGHTA': 'Fight', 'PS': 'Select screen', 'ORDER': 'Order select'}.get(stem, 'Screens/Loading'), inside(u))
+        if stem == 'PS':
+            for name, p in select_faces(u):
+                yield 'Select screen/Faces', name, p
     elif top == 'DEMO':
         u = unpack_grc(b) if ext == 'GRC' else b
         yield from named('Story/' + {'ABOSS': 'After the boss', 'BBOSS': 'Before the boss', 'MBOSS': 'Middle boss', 'END': 'Endings'}.get(d.split('/')[-1], stem.title()), inside(u))
     elif top in ('CONT', 'OVER', 'RAND', 'RANKING') and ext == 'LZ':
         yield from named('Screens/' + {'CONT': 'Continue', 'OVER': 'Game over', 'RAND': 'New challenger', 'RANKING': 'Ranking'}[top], ((stem, p) for _, p in inside(b)))
+
+
+def select_faces(u):
+    """the select's faces: 256 x 256, their numbers one by one, and all their colours in the last part"""
+    parts = [x for _, x in entries(u) or []]
+    if len(parts) != 56:
+        return
+    pal = np.frombuffer(parts[55], '<u2').reshape(-1, 256)
+    for i, p in enumerate(pal):
+        n = i if i < 40 else i + 1      # 40 is not in the game
+        yield '%02X %s' % (n, character(n)), from16(p)[ORDER][np.frombuffer(parts[8 + i], np.uint8, 65536, 32).reshape(256, 256)]
 
 
 def sprites(b, pal):

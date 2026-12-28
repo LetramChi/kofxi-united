@@ -3,23 +3,23 @@
 
 #include "game/types.h"
 
-extern u16 D_009B48C0[][279];
-extern u8 D_00415BF8;
-extern u8 D_009E9748;
+extern u16 g_pads[][279];
+extern u8 g_select_done;
+extern u8 g_practice_side;
 extern u8 game_mode;
 
-extern u16 func_00171BE0(s32, s32);
+extern u16 pad_read_b(s32, s32);
 
 /* 0x171BE0 */
-u16 func_00171BE0(s32 n, s32 k) {
+u16 pad_read_b(s32 n, s32 k) {
     u16 *p;
-    if (game_mode == 8 && n != D_009E9748) {
-        if ((D_00415BF8 & 1 << D_009E9748) == 0) {
+    if (game_mode == 8 && n != g_practice_side) {
+        if ((g_select_done & 1 << g_practice_side) == 0) {
             return 0;
         }
         n ^= 1;
     }
-    p = D_009B48C0[n];
+    p = g_pads[n];
     switch (k) {
     case 0:
         return p[1];

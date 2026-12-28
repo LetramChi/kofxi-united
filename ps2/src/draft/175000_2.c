@@ -3,8 +3,8 @@
 
 #include "game/types.h"
 
-extern void func_001756A0(void);
+extern void draw_shared_credits(void);
 
 /* 0x1756A0 */
-void func_001756A0(void) {
+void draw_shared_credits(void) {
 }

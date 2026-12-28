@@ -13,6 +13,9 @@ Entorno: SHC_DIR, SHC_SYSINC, WIBO (como awobjs.py).
 import argparse, os, re, shutil, struct, subprocess, sys, tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import names
+
 BASE = 0x8C010000
 DEFAULT_OPTS = "-cpu=sh4 -endian=little -fpu=single -division=cpu -optimize=0 -macsave=0"
 
@@ -108,7 +111,7 @@ def compile_c(src, opts, awsdk, keep=None, prog=None):
                 # the function before or after) go back in at the same byte offset
                 old = text[st:en]
                 rest = "\n".join(text[:st] + text[en:])
-                start = int(ov.stem[2:], 16) if re.fullmatch(r"f_[0-9A-Fa-f]{8}", ov.stem) else 0
+                start = names.address(ov.stem, "f") or 0
                 for lab, off in _label_offsets(old, start).items():
                     if re.search(r"\b%s\b" % re.escape(lab), rest):
                         pos, k = 0, 1
@@ -211,8 +214,7 @@ def check_relocs(raw, m, key, base, prog, syms):
         tgt = target(s_, off, pe, at)
         if kind == 2:
             name = imps[idx][1:] if idx < len(imps) and imps[idx].startswith("_") else imps[idx] if idx < len(imps) else f"#{idx}"
-            mm = re.fullmatch(r"[fg]_([0-9A-Fa-f]{8})", name)
-            want = int(mm.group(1), 16) if mm else syms.get(name)
+            want = names.address(name) or syms.get(name)
         else:
             name = m.sections[idx].name if idx in m.sections else f"seccion {idx}"
             want = at.get(idx)
@@ -259,9 +261,8 @@ def main():
     funcs = sorted((off, name.lstrip("_")) for si, off, name in m.symbols if si == key)
     addr = {}
     for off, name in funcs:
-        mm = re.fullmatch(r"f_([0-9A-Fa-f]{8})", name)
-        if mm:
-            addr[name] = int(mm.group(1), 16)
+        if names.address(name, "f"):
+            addr[name] = names.address(name, "f")
     # donde va el archivo: una etiqueta "@base XXXXXXXX" en el fuente, o su primera funcion f_XXXXXXXX
     tag = re.search(r"@base\s+(?:0x)?([0-9A-Fa-f]{8})", Path(a.source).read_text(encoding="latin-1"))
     if tag:
@@ -269,7 +270,7 @@ def main():
     else:
         anchor = next(((off, addr[n]) for off, n in funcs if n in addr), None)
         if anchor is None:
-            sys.exit("sin '@base XXXXXXXX' ni funcion f_XXXXXXXX: no se sabe donde va el archivo")
+            sys.exit("sin '@base XXXXXXXX' ni funcion con direccion: no se sabe donde va el archivo")
         base = anchor[1] - anchor[0]
     # las funciones static no se exportan: se cortan donde empieza cada f_XXXXXXXX de la ROM
     known = {o for o, _ in funcs}

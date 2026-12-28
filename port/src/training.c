@@ -93,7 +93,7 @@ int training_changes(void)
 
 int training_on(void)
 {
-    return training_changes() || options.meter || options.boxes || options.speed;
+    return training_changes() || options.meter || options.boxes || options.speed || game_practice();
 }
 
 /* over what is pressed */
@@ -115,17 +115,17 @@ void training_frame(void)
     static int lives[2];                /* of the options, the ones there are in the fight */
     int i, k;
 
-    flag(&g_8C35AB38[0], TIME_STOP, options.time_stop && !game_replays());
-    flag(&g_8C35AB40[0], PS_SAME, options.same);
+    flag(&g_debug_bits[0], TIME_STOP, options.time_stop && !game_replays());
+    flag(&g_character_switches[0], PS_SAME, options.same);
     if (options.select_time || game_chooses()) {
-        g_8C18EF28[1] = 90;
-        g_8C18EF2C[1] = 60;
+        g_select_time_full[1] = 90;
+        g_order_time_full[1] = 60;
     }
     for (i = 0; i < 2; i++) {
         if (combo[i].left) combo[i].left--;
         taking[i].guarded = 0;
     }
-    if (g_8C27CB64 != 0x303) {
+    if (g_scene_number != 0x303) {
         memset(combo, 0, sizeof combo);
         memset(taking, 0, sizeof taking);
         memcpy(lives, options.life_of, sizeof lives);
@@ -133,6 +133,10 @@ void training_frame(void)
     }
     for (i = 0; i < 2; i++) {
         SIDE *s = &sides[i];
+        if (options.life_of[i] && game_practice()) for (k = 0; k < 3; k++) {          /* PRACTICE gives all of it back */
+            if (s->team[k].life > training_life(i)) s->team[k].life = training_life(i);
+            if (s->team[k].may_heal > training_life(i)) s->team[k].may_heal = training_life(i);
+        }
         if (is_for(options.life, i)) {
             if (taking[i].rest >= LIFE_WAITS) for (k = 0; k < 3; k++) if (s->team[k].life >= 0) s->team[k].life = s->team[k].may_heal = training_life(i);
         }
@@ -153,7 +157,7 @@ void training_frame(void)
 }
 
 /* ---- the boxes ----
- * SNK's own drawing of them (f_8C090758) is of everything that is drawn like a fighter: shadows, images left behind,
+ * SNK's own drawing of them (debug_draw_boxes) is of everything that is drawn like a fighter: shadows, images left behind,
  * Duck King's chick, each with the box that pushes. Here only of the two that fight and what they throw, and only
  * the boxes in use. They are read when the game has just drawn the frame, so they are those of the picture; over.c
  * draws them over it. */
@@ -165,7 +169,7 @@ static int boxes(const char *o, int fighter)
 {
     const BOX *b = (const BOX *)(o + 788);
     const unsigned char *flags = (const unsigned char *)o;
-    int x = ((const short *)o)[0] - g_8C27CAB8, y = ((const short *)o)[1] - g_8C27CAB4, i, is, n = 0, hits = 0;
+    int x = ((const short *)o)[0] - g_view_left, y = ((const short *)o)[1] - g_view_top, i, is, n = 0, hits = 0;
     float wide = *(const float *)(o + 144), high = *(const float *)(o + 148);
 
     for (i = 0; i < 7; i++, b++) {
@@ -173,7 +177,7 @@ static int boxes(const char *o, int fighter)
         AREA *a = &shown.box[shown.boxes];
         if (i == 6 ? !fighter || flags[643] & 0x10 : !(flags[926] >> i & 1)) continue;
         if ((!b->w && !b->h) || shown.boxes == SHOWN_BOXES) continue;
-        is = g_8C12C114[b->kind];
+        is = g_box_kinds[b->kind];
         cx = flags[140] & 2 ? x + b->x * wide : x - b->x * wide;
         cy = flags[140] & 1 ? y + b->y * high : y - b->y * high;
         a->kind = i == 6 ? BOX_PUSH : i == 4 ? BOX_THROW : (is >= 8 && is <= 10) || (is >= 15 && is <= 18) ? BOX_ATTACK : is == 6 ? BOX_GUARD : BOX_HURT;
@@ -198,7 +202,7 @@ void training_look(void)
     int i, k, hits[2] = { 0, 0 }, shots[2] = { 0, 0 };
 
     memset(&shown, 0, sizeof shown);
-    if (g_8C27CB64 != 0x303) { game_signs(0); meter_restart(); return; }
+    if (g_scene_number != 0x303) { game_signs(0); meter_restart(); return; }
     /* it is seen as long as the game's HIT COMBO. What that does not count (throws, a single hit) has its own time */
     game_signs(&sign);
     for (i = 0; i < 2; i++) {
@@ -208,10 +212,10 @@ void training_look(void)
         c->hidden = sign.across;
         if (c->left && sign.counter[i]) c->lower = 1;           /* and it stays there: it moves once at most */
     }
-    for (i = 0; i < 128 && g_8C217FD0[i]; i++) {        /* a fighter's number: its side, its place, and whose it is */
-        unsigned long id = *(unsigned long *)(g_8C217FD0[i] + 220);
+    for (i = 0; i < 128 && g_draw_list[i]; i++) {        /* a fighter's number: its side, its place, and whose it is */
+        unsigned long id = *(unsigned long *)(g_draw_list[i] + 220);
         k = id >> 2 & 3;
-        if (id & 0x300 && k < 2 && (int)(id >> 4 & 3) == sides[k].current && !who[k]) who[k] = g_8C217FD0[i];
+        if (id & 0x300 && k < 2 && (int)(id >> 4 & 3) == sides[k].current && !who[k]) who[k] = g_draw_list[i];
     }
     for (i = 0; i < 2; i++) {
         if (who[i]) {

@@ -19,7 +19,7 @@ typedef struct {
     long mode;
 } BOARD_CONFIG;
 
-extern BOARD_CONFIG g_8C126CA8;
+extern BOARD_CONFIG g_board_config;
 
 /* a line of text on a menu page: sx_'s SX_MENU_TEXT, which SNK's own menus use too */
 #define WHITE 0xFFC0C0C0
@@ -167,7 +167,7 @@ typedef struct {
     SCORE12 score12[10];        /* block 4 */
 } BACKUP;
 
-extern BACKUP g_8C189128;
+extern BACKUP g_backup;
 
 /* a clip of a movie (14 bytes): where its picture is in the texture, or (a = 1) a picture of
  * its own, c its number, cut in u x v textures */

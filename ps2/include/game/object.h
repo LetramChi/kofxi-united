@@ -37,18 +37,18 @@ typedef struct HeapBlock {
 extern int D_0092F370[OBJ_LISTS];      /* objects run this frame, by list */
 extern int D_0092F770;                 /* objects run this frame */
 extern Obj D_0092F780;                 /* the current task: +8 is current_task, +0xC is next_task */
-extern HeapBlock *D_0092F7B8;          /* the heap's first block */
+extern HeapBlock *g_heap;          /* the heap's first block */
 extern HeapBlock D_0092F7C0[];         /* the heap, 0x80808 bytes */
-extern ObjList D_009AFFD0[OBJ_LISTS];
-extern unsigned short D_009B07D0;      /* objects in use: the next free one in D_009B07E0 */
-extern Obj *D_009B07E0[OBJ_MAX];       /* the free objects, as a stack */
-extern Obj D_009B0BE0[OBJ_MAX];
+extern ObjList g_task_lists[OBJ_LISTS];
+extern unsigned short D_009B07D0;      /* objects in use: the next free one in g_task_pool */
+extern Obj *g_task_pool[OBJ_MAX];       /* the free objects, as a stack */
+extern Obj g_tasks[OBJ_MAX];
 
-extern Obj *func_00156000(void);
-extern void func_00156040(Obj *);
-extern void *func_00156070(int size);
-extern void func_00156140(HeapBlock *);
-extern void func_00156200(void);
+extern Obj *task_take_free(void);
+extern void task_give_back(Obj *);
+extern void *heap_take(int size);
+extern void heap_give_back(HeapBlock *);
+extern void heap_free_blocks_join(void);
 extern int task_set(ObjFn);
 
 #endif

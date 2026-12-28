@@ -26,16 +26,16 @@ extern s32 D_009BDDD4;
 extern s32 D_01DDE8D0;
 extern s32 D_01DDE8D8;
 extern s8 D_009E95C8;
-extern u8 D_009CB240;
-extern u8 D_009CB241;
+extern u8 g_practice_control;
+extern u8 g_practice_dummy_action;
 extern u8 D_009CB242;
-extern u8 D_009CB243;
-extern u8 D_009CB244;
+extern u8 g_practice_counter;
+extern u8 g_practice_life;
 extern u8 D_009CB245;
-extern u8 D_009CB246;
+extern u8 g_practice_gauges;
 extern u8 D_009CB247;
-extern u8 D_009CB248;
-extern u8 D_009CB249;
+extern u8 g_practice_teams;
+extern u8 g_practice_stage;
 extern u8 D_009CB24A;
 extern u8 D_009E8AE0;
 extern u8 D_009E8AE1;
@@ -52,62 +52,62 @@ extern u8 D_009E9740;
 extern u8 D_01DDE86F;
 extern u8 D_01DDE871;
 
-extern s32 func_0014B030();
-extern s32 func_0015C2F0();
-extern s32 func_0033A390(void);
-extern s32 func_0033A750(void);
-extern s32 func_0033ADB0();
-extern s32 func_0033BA10();
+extern s32 leader_voices_load();
+extern s32 stage_effects_clear();
+extern s32 practice_setting_changed(void);
+extern s32 practice_stage_changed(void);
+extern s32 practice_stage_random();
+extern s32 command_play_clear();
 extern s32 task_set(s8 *);
-extern void func_00171AD0(s32);
-extern void func_0030DA70();
-extern void func_0033A5F0(void);
-extern void func_0033A6F0(void);
-extern void func_0033A8D0(void);
+extern void pad_buttons_clear(s32);
+extern void round_setup();
+extern void sides_buttons_and_streaks_clear(void);
+extern void practice_round_restart(void);
+extern void practice_gauges_apply(void);
 
 /* 0x33A390 */
-s32 func_0033A390(void) {
+s32 practice_setting_changed(void) {
     if (D_009E9740 != 0) {
         return 1;
     }
-    if (D_009E8AE0 != D_009CB240) {
+    if (D_009E8AE0 != g_practice_control) {
         return 1;
     }
-    if (D_009E8AE1 != D_009CB241) {
+    if (D_009E8AE1 != g_practice_dummy_action) {
         return 1;
     }
     if (D_009E8AE2 != D_009CB242) {
         return 1;
     }
-    if (D_009E8AE3 != D_009CB243) {
+    if (D_009E8AE3 != g_practice_counter) {
         return 1;
     }
-    if (D_009E8AE4 != D_009CB244) {
+    if (D_009E8AE4 != g_practice_life) {
         return 1;
     }
     if (D_009E8AE5 != D_009CB245) {
         return 1;
     }
-    if (D_009E8AE6 != D_009CB246) {
+    if (D_009E8AE6 != g_practice_gauges) {
         return 1;
     }
     if (D_009E8AE7 != D_009CB247) {
         return 1;
     }
-    if (D_009E8AE8 != D_009CB248) {
+    if (D_009E8AE8 != g_practice_teams) {
         return 1;
     }
-    if (D_009E8AE9 != D_009CB249) {
+    if (D_009E8AE9 != g_practice_stage) {
         return 1;
     }
     return D_009E8AEA != D_009CB24A;
 }
 
 /* 0x33A5F0 */
-void func_0033A5F0(void) {
+void sides_buttons_and_streaks_clear(void) {
     s32 i, n;
     for (i = 0; i < 4; i++) {
-        func_00171AD0(i);
+        pad_buttons_clear(i);
         teams[i].a = 0;
         teams[i].b = 0;
         for (n = 0; n < 3; n++) {
@@ -127,28 +127,28 @@ void func_0033A5F0(void) {
 }
 
 /* 0x33A6F0 */
-void func_0033A6F0(void) {
-    func_0033ADB0();
-    func_0015C2F0();
-    task_set((s8 *)func_0030DA70);
+void practice_round_restart(void) {
+    practice_stage_random();
+    stage_effects_clear();
+    task_set((s8 *)round_setup);
     D_009E95C8 = 1;
     D_01DDE8D8 = 0;
     D_01DDE8D0 = 0;
-    func_0014B030();
-    func_0033BA10();
+    leader_voices_load();
+    command_play_clear();
 }
 
 /* 0x33A750 */
-s32 func_0033A750(void) {
+s32 practice_stage_changed(void) {
     if (D_01DDE86F != D_009CB247) {
         return 1;
     }
-    return D_01DDE871 != D_009CB249;
+    return D_01DDE871 != g_practice_stage;
 }
 
 /* 0x33A8D0 */
-void func_0033A8D0(void) {
-    switch (D_009CB246) {
+void practice_gauges_apply(void) {
+    switch (g_practice_gauges) {
     case 1:
         D_009BDB8C = 0xE0;
         D_009BDDD4 = 0xE0;

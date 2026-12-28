@@ -151,18 +151,18 @@ typedef struct {
     unsigned char b4;           /* 4: the step */
 } CLEARW;
 
-extern DEMOHEAD *g_8C13076C;           /* the demo's script */
-extern DTEX g_8C130770[];
-extern unsigned char g_8C369E14;
+extern DEMOHEAD *g_demo_script;           /* the demo's script */
+extern DTEX g_demo_pictures[];
+extern unsigned char g_language;
 extern void *g_8C35BE90;
-extern TASK *g_8C217548[80];
-extern unsigned long g_8C27CB94;
+extern TASK *g_demo_tasks[80];
+extern unsigned long g_frame_start;
 
 /* what each kind of demo has: 1 its pictures in a file, 2 staff roll, 8 a choice of number */
 const char g_8C1123D0[13] = { 0, 0, 0, 8, 11, 11, 11, 15, 0, 0, 0, 0, 1 };
 
 /* the music of each demo */
-const DEMOFILE g_8C1123E0[15] = {
+const DEMOFILE g_demo_musics[15] = {
     { "demo_1", 7, 0 },
     { "demo_2", 7, 1 },
     { "demo_3", 7, 2 },
@@ -198,7 +198,7 @@ char *g_8C1315F8[14] = {
 };
 
 /* the script of each demo */
-const DEMOFILE g_8C1124A4[93] = {
+const DEMOFILE g_demo_scripts[93] = {
     { "dmoOpening_00_00.lz", 0, 0 },
     { "dmoHowToPlay_01_00.lz", 1, 0 },
     { "dmoStaffRoll_02_00.lz", 2, 0 },
@@ -294,27 +294,27 @@ const DEMOFILE g_8C1124A4[93] = {
     { "dmoRating.lz", 14, 0 },
 };
 
-void *g_8C131630[128] = { 0 };         /* each picture, packed */
-void *g_8C131830[128] = { 0 };         /* and its unpacker */
-void *g_8C131A30 = 0;                  /* the pool's memory */
-short g_8C131A34 = -1;                 /* the picture being unpacked */
-char g_8C131A36 = 0;                   /* one is being read */
-short g_8C131A38 = -1;
+void *g_demo_packed[128] = { 0 };         /* each picture, packed */
+void *g_demo_unpacked[128] = { 0 };         /* and its unpacker */
+void *g_demo_pool_memory = 0;                  /* the pool's memory */
+short g_demo_unpacking = -1;                 /* the picture being unpacked */
+char g_demo_reading = 0;                   /* one is being read */
+short g_demo_loading = -1;
 short g_8C131A3A = -1;                 /* the one being read */
-void *g_8C131A3C = 0;                  /* the file of pictures */
+void *g_demo_file = 0;                  /* the file of pictures */
 long g_8C131A40 = 0;
 char *g_8C131A44 = 0;
-void *g_8C131A48 = 0;                  /* the script, packed */
+void *g_demo_script_packed = 0;                  /* the script, packed */
 short g_8C131A4C = -1;
-short g_8C131A4E = -1;
-LOADPAIR *g_8C131A50 = 0;
+short g_demo_load_at = -1;
+LOADPAIR *g_demo_loads = 0;
 unsigned short g_8C131A54 = 0xFFFF;
 unsigned short g_8C131A56 = 0;
 unsigned short g_8C131A58 = 0;
 unsigned short g_8C131A5A = 0;         /* the texture being loaded */
 
 void *syMallocMulti(void *pool, unsigned long size);
-TASK *f_8C079918(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
+TASK *task_start(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
 void *syReallocMulti(void *pool, void *p, long size);
 unsigned long syTmrGetCount(void);
 unsigned long syTmrDiffCount(unsigned long a, unsigned long b);
@@ -328,19 +328,19 @@ long njCheckAttrGlobalIndex(NJS_TEXLIST *tl, long n, long *a, long *b);
 long njEntryTextureManageNum(NJS_TEXLIST *tl, long n, long a, long b, TEXSIZE *s, void **man);
 long njLoadTextureManageNum(void *man, void *tex);
 void njReleaseTextureManageNum(void *man);
-void f_8C0BEB70(void **pp);
-void f_8C0D72D6(void);
-void f_8C0E9354(void **p);
-void *f_8C0E9518(void);
-void f_8C0E9528(void);
-void f_8C0E9028(void);
-void f_8C0EC3B6(void);
-void f_8C0C7488(void);
-void f_8C0BEA54(long n);
-void f_8C079A54(TASK *t);
+void free_and_clear(void **pp);
+void demo_slots_clear(void);
+void behind_close(void **p);
+void *behind_memory(void);
+void behind_stop(void);
+void behind_pool_none(void);
+void unpack_cancel(void);
+void fonts_free(void);
+void sound_tables_free(long n);
+void task_end(TASK *t);
 void syMallocMultiDelete(void *pool);
 void syFree(void *p);
-char f_8C0E9478(void);
+char behind_is_done(void);
 void syFreeMulti(void *pool, void *p);
 void syMallocMultiCreate(void *pool, void *mem, long size);
 void *syMalloc(unsigned long size);
@@ -354,90 +354,90 @@ long gdFsSeek(void *f, long pos, long whence);
 long gdFsTell(void *f);
 void njSetTexture(void *tl);
 void njReleaseTextureNum(long n);
-void f_8C0D6614(DOBJ *o);
-void f_8C0A9CB8(void);
-void f_8C0BC214(char *a, char *name, long b);
-void f_8C0E8FE0(void *pool);
-void *f_8C0E9498(char *name, long a, long b);
-void *f_8C0E9048(char *name, void **p);
-char f_8C0E921A(void **p);
-void *f_8C0E9550(void **f, long skip, long n);
-void *f_8C0E956E(char *name);
-void f_8C0EBED0(void);
-char f_8C0EBEDA(void);
-void *f_8C0EC244(void *p, long a, void *pool, void (*func)(void));
+void demo_object_winner_kind(DOBJ *o);
+void file_slots_clear(void);
+void sound_tables_load(char *a, char *name, long b);
+void behind_pool_set(void *pool);
+void *behind_read(char *name, long a, long b);
+void *behind_open(char *name, void **p);
+char behind_status(void **p);
+void *behind_read_sectors(void **f, long skip, long n);
+void *behind_file_open(char *name);
+void unpack_stop(void);
+char unpack_is_done(void);
+void *unpack_start_pool(void *p, long a, void *pool, void (*func)(void));
 
-char f_8C0D77F6(unsigned char kind);
-char f_8C0D7836(unsigned char kind);
-long f_8C0D787C(char *p);
-void f_8C0D7990(char *p, long off);
-void f_8C0D82F0(short i);
-void *f_8C0D85EC(void **f, DPOS *e);
-char *f_8C0D8670(short i);
-char f_8C0D8F18(long t);
-short f_8C0D8F68(short i, long c);
-char *f_8C0D93EC(char kind, char no);
-short f_8C0D88F8(void);
-void f_8C0D89D4(DTEX *a);
-void f_8C0D8A08(DPIC *pic, NJS_TEXNAME *tex);
-char f_8C0D8BD4(unsigned short i);
-long f_8C0D8CB8(NJS_TEXLIST *tl, long n);
-void f_8C0D9134(TASK *t);
+char demo_has_staff_roll(unsigned char kind);
+char demo_has_choice(unsigned char kind);
+long demo_loads_count(char *p);
+void demo_loads_fill(char *p, long off);
+void demo_picture_unpack(short i);
+void *demo_picture_read(void **f, DPOS *e);
+char *demo_picture_name(short i);
+char frame_time_is_up(long t);
+short demo_picture_was_read(short i, long c);
+char *demo_music_name(char kind, char no);
+short demo_next_to_load(void);
+void demo_texture_list_fill(DTEX *a);
+void demo_texture_tiles(DPIC *pic, NJS_TEXNAME *tex);
+char demo_texture_list_make(unsigned short i);
+long demo_texture_load(NJS_TEXLIST *tl, long n);
+void demo_clear_task(TASK *t);
 
 /* the file's variables, in the order they have in RAM (8C3697A4-8C369DE4) */
-unsigned char g_8C3697A4[128];          /* each picture's flags */
-char g_8C369824[128];                   /* the picture is being read */
-long g_8C3698A4[12];                    /* the demo's memory pool */
-short g_8C3698D4;                       /* the kind of demo */
-char g_8C3698D6[128];                   /* the picture is being unpacked */
-char g_8C369956;                        /* the step of "DMO_CLEAR_TASK" */
-void *g_8C369958;
+unsigned char g_demo_picture_flags[128];          /* each picture's flags */
+char g_demo_picture_reading[128];                   /* the picture is being read */
+long g_demo_pool[12];                    /* the demo's memory pool */
+short g_demo_kind;                       /* the kind of demo */
+char g_demo_picture_unpacking[128];                   /* the picture is being unpacked */
+char g_demo_clear_step;                        /* the step of "DMO_CLEAR_TASK" */
+void *g_demo_file_open;
 char g_8C36995C[128];
 DPOS g_8C3699DC[128];
-long g_8C369DDC;                        /* the time a frame's work may take */
+long g_demo_time_a_frame;                        /* the time a frame's work may take */
 short g_8C369DE0;
 
 /* frees *p and clears it */
-void f_8C0D77A4(void **p)
+void multi_free_and_clear(void **p)
 {
     if (*p) {
-        syFreeMulti(g_8C3698A4, *p);
+        syFreeMulti(g_demo_pool, *p);
         *p = 0;
     }
 }
 
-char f_8C0D77CC(unsigned char kind)
+char demo_has_picture_file(unsigned char kind)
 {
     return g_8C1123D0[kind] & 1;
 }
 
-char f_8C0D77F6(unsigned char kind)
+char demo_has_staff_roll(unsigned char kind)
 {
     return g_8C1123D0[kind] & 2;
 }
 
-char f_8C0D7818(unsigned char kind)
+char demo_has_music(unsigned char kind)
 {
     return g_8C1123D0[kind] & 4;
 }
 
-char f_8C0D7836(unsigned char kind)
+char demo_has_choice(unsigned char kind)
 {
     return g_8C1123D0[kind] & 8;
 }
 
 /* finds which pictures the script loads and when */
-void f_8C0D785A(char *p)
+void demo_loads_find(char *p)
 {
     long off;
 
     off = 0;
-    off = f_8C0D787C(p);
-    f_8C0D7990(p, off);
+    off = demo_loads_count(p);
+    demo_loads_fill(p, off);
 }
 
 /* counts the script's loads and frees and makes the table for them */
-long f_8C0D787C(char *a)
+long demo_loads_count(char *a)
 {
     char *p = 0;
     long c = 0;
@@ -474,14 +474,14 @@ long f_8C0D787C(char *a)
     } else {
         k = m;
     }
-    g_8C131A50 = syMallocMulti(g_8C3698A4, (k + 1) * 4);
-    syMemSet2(g_8C131A50, 0xFFFF, (k + 1) * sizeof(LOADPAIR) / 2);
+    g_demo_loads = syMallocMulti(g_demo_pool, (k + 1) * 4);
+    syMemSet2(g_demo_loads, 0xFFFF, (k + 1) * sizeof(LOADPAIR) / 2);
     g_8C369DE0 = k;
     return off;
 }
 
 /* fills the table */
-void f_8C0D7990(char *a, long off)
+void demo_loads_fill(char *a, long off)
 {
     char *p = 0;
     long c = 0;
@@ -497,12 +497,12 @@ void f_8C0D7990(char *a, long off)
         c = *p;
         if (c == 21) {
             p += 2;
-            g_8C131A50[n].w0 = *(short *)p - 1;
+            g_demo_loads[n].w0 = *(short *)p - 1;
             p += 2;
             n++;
         } else if (c == 24) {
             p += 2;
-            g_8C131A50[m].w2 = *(short *)p - 1;
+            g_demo_loads[m].w2 = *(short *)p - 1;
             p += 2;
             m++;
         } else if (c == 9 || c == 28) {
@@ -513,38 +513,38 @@ void f_8C0D7990(char *a, long off)
     } while (c != 11);
     p = 0;
     g_8C131A4C = 0;
-    g_8C131A4E = 0;
+    g_demo_load_at = 0;
 }
 
 /* clears the player */
-void f_8C0D7A6C(void)
+void demo_player_clear(void)
 {
     long x = 0;
 
-    g_8C131A3C = 0;
-    g_8C369DDC = syTmrMicroToCount(13200);
+    g_demo_file = 0;
+    g_demo_time_a_frame = syTmrMicroToCount(13200);
     g_8C131A3A = -1;
-    g_8C131A34 = -1;
-    g_8C13076C = 0;
+    g_demo_unpacking = -1;
+    g_demo_script = 0;
     g_8C131A40 = 0;
     g_8C131A44 = 0;
-    syMemSet(g_8C369824, 0, 128);
-    syMemSet(g_8C3698D6, 0, 128);
-    syMemSet(g_8C3697A4, 0, 128);
+    syMemSet(g_demo_picture_reading, 0, 128);
+    syMemSet(g_demo_picture_unpacking, 0, 128);
+    syMemSet(g_demo_picture_flags, 0, 128);
     syMemSet(g_8C36995C, 0, 128);
-    syMemSet(g_8C130770, 0, 1536);
-    syMemSet4(g_8C131830, 0, 128);
-    syMemSet4(g_8C131630, 0, 128);
-    g_8C131A38 = -1;
+    syMemSet(g_demo_pictures, 0, 1536);
+    syMemSet4(g_demo_unpacked, 0, 128);
+    syMemSet4(g_demo_packed, 0, 128);
+    g_demo_loading = -1;
 }
 
-char f_8C0D7B54(short kind)
+char demo_needs_font(short kind)
 {
-    return f_8C0D7836(kind);
+    return demo_has_choice(kind);
 }
 
 /* starts reading the script of the object's demo */
-void f_8C0D7B76(DOBJ *o)
+void demo_read_start(DOBJ *o)
 {
     unsigned long i;
     long kind = -1;
@@ -553,56 +553,56 @@ void f_8C0D7B76(DOBJ *o)
     char *x = 0;
 
     kind = o->b188;
-    if (f_8C0D77CC(kind)) {
-        f_8C0D6614(o);
+    if (demo_has_picture_file(kind)) {
+        demo_object_winner_kind(o);
         no = o->b189;
-        for (i = 0; i < sizeof g_8C1124A4 / sizeof g_8C1124A4[0]; i++) {
-            if (g_8C1124A4[i].b4 == kind && g_8C1124A4[i].b5 == no) {
-                name = g_8C1124A4[i].name;
+        for (i = 0; i < sizeof g_demo_scripts / sizeof g_demo_scripts[0]; i++) {
+            if (g_demo_scripts[i].b4 == kind && g_demo_scripts[i].b5 == no) {
+                name = g_demo_scripts[i].name;
                 break;
             }
         }
     } else {
-        for (i = 0; i < sizeof g_8C1124A4 / sizeof g_8C1124A4[0]; i++) {
-            if (g_8C1124A4[i].b4 == kind) {
-                if (g_8C1124A4[i].b4 == 11) {
-                    switch (g_8C369E14) {
+        for (i = 0; i < sizeof g_demo_scripts / sizeof g_demo_scripts[0]; i++) {
+            if (g_demo_scripts[i].b4 == kind) {
+                if (g_demo_scripts[i].b4 == 11) {
+                    switch (g_language) {
                     case 0:
-                        name = g_8C1124A4[i].name;
+                        name = g_demo_scripts[i].name;
                         break;
                     default:
-                        name = g_8C1124A4[i + 1].name;
+                        name = g_demo_scripts[i + 1].name;
                     }
                 } else {
-                    name = g_8C1124A4[i].name;
+                    name = g_demo_scripts[i].name;
                 }
                 break;
             }
         }
     }
     if (!name) {
-        g_8C13076C = 0;
-        g_8C131A48 = 0;
+        g_demo_script = 0;
+        g_demo_script_packed = 0;
         return;
     }
-    g_8C131A30 = syMalloc((g_8C112458[kind] + 31) & ~31);
-    if (!g_8C131A30) {
+    g_demo_pool_memory = syMalloc((g_8C112458[kind] + 31) & ~31);
+    if (!g_demo_pool_memory) {
         return;
     }
-    syMallocMultiCreate(g_8C3698A4, g_8C131A30, (g_8C112458[kind] + 31) & ~31);
-    if (f_8C0D77F6(kind)) {
-        x = f_8C0D93EC(kind, no);
-        f_8C0A9CB8();
-        f_8C0BC214("", x, 3);
+    syMallocMultiCreate(g_demo_pool, g_demo_pool_memory, (g_8C112458[kind] + 31) & ~31);
+    if (demo_has_staff_roll(kind)) {
+        x = demo_music_name(kind, no);
+        file_slots_clear();
+        sound_tables_load("", x, 3);
     }
-    f_8C0E8FE0(g_8C3698A4);
-    g_8C131A48 = f_8C0E9498(name, 254, 13200);
+    behind_pool_set(g_demo_pool);
+    g_demo_script_packed = behind_read(name, 254, 13200);
 }
 
 /* whether the script is read */
-long f_8C0D7D80(void)
+long demo_is_read(void)
 {
-    if (!g_8C131A48) {
+    if (!g_demo_script_packed) {
         return 0;
     } else {
         return 1;
@@ -610,14 +610,14 @@ long f_8C0D7D80(void)
 }
 
 /* unpacks the script */
-void f_8C0D7D9C(void)
+void demo_script_unpack(void)
 {
-    f_8C0EBED0();
-    g_8C13076C = f_8C0EC244(g_8C131A48, 13200, g_8C3698A4, 0);
+    unpack_stop();
+    g_demo_script = unpack_start_pool(g_demo_script_packed, 13200, g_demo_pool, 0);
 }
 
 /* frees the pictures the script no longer wants, as many as the frame allows */
-void f_8C0D7DD4(void)
+void demo_pictures_free(void)
 {
     unsigned char m1 = 188;
     unsigned char m2 = 211;
@@ -625,10 +625,10 @@ void f_8C0D7DD4(void)
     long i;
     long j;
     long max = 0;
-    long n = g_8C13076C->w4;
+    long n = g_demo_script->w4;
     DTEX *a = 0;
     NJS_TEXLIST *q = 0;
-    long lim = g_8C369DDC;
+    long lim = g_demo_time_a_frame;
     long k = 0;
     unsigned char *r = 0;
 
@@ -636,7 +636,7 @@ void f_8C0D7DD4(void)
         g_8C131A58 = 0;
     }
     for (i = g_8C131A58; i < n; i++) {
-        r = &g_8C3697A4[i];
+        r = &g_demo_picture_flags[i];
         if (!(*r & 64)) {
             continue;
         }
@@ -652,7 +652,7 @@ void f_8C0D7DD4(void)
             }
             continue;
         }
-        a = &g_8C130770[i];
+        a = &g_demo_pictures[i];
         q = &a->tl;
         if (q->textures) {
             njSetTexture(q);
@@ -661,7 +661,7 @@ void f_8C0D7DD4(void)
             }
             max = q->nbTexture;
             for (j = k; j < max; j++) {
-                if (f_8C0D8F18(lim)) {
+                if (frame_time_is_up(lim)) {
                     g_8C131A56 = j;
                     return;
                 }
@@ -670,18 +670,18 @@ void f_8C0D7DD4(void)
         }
         g_8C131A54 = 0xFFFF;
         g_8C131A56 = 0;
-        f_8C0D77A4(&q->textures);
+        multi_free_and_clear(&q->textures);
         q->nbTexture = 0;
         a->l8 = 0;
         g_8C36995C[i] = 1;
         if (*r & 2) {
-            f_8C0D77A4(&g_8C131830[i]);
-            f_8C0D77A4(&g_8C131630[i]);
+            multi_free_and_clear(&g_demo_unpacked[i]);
+            multi_free_and_clear(&g_demo_packed[i]);
             *r &= m2;
         }
         *r &= m1;
         *r &= 0x7F;
-        if (f_8C0D8F18(lim)) {
+        if (frame_time_is_up(lim)) {
             return;
         }
     }
@@ -689,7 +689,7 @@ void f_8C0D7DD4(void)
 }
 
 /* the next picture to read, or -1 */
-short f_8C0D7FE0(short max)
+short demo_next_to_read(short max)
 {
     long n;
     long i;
@@ -698,122 +698,122 @@ short f_8C0D7FE0(short max)
     if (i > g_8C369DE0) {
         return -1;
     }
-    n = g_8C131A50[i].w0;
+    n = g_demo_loads[i].w0;
     if (n == -1) {
         return -1;
     }
-    if (g_8C3697A4[n] & 64) {
+    if (g_demo_picture_flags[n] & 64) {
         g_8C131A4C++;
         return -1;
     }
-    if (g_8C131630[n] || g_8C131830[n]) {
+    if (g_demo_packed[n] || g_demo_unpacked[n]) {
         return -1;
     }
     return n;
 }
 
 /* reads pictures ahead, as many as the frame allows */
-void f_8C0D8084(TASK *t)
+void demo_read_task(TASK *t)
 {
-    long lim = g_8C369DDC;
+    long lim = g_demo_time_a_frame;
     long c;
     long i;
     long n = 0;
     char *p = 0;
 
-    if (!g_8C13076C) {
+    if (!g_demo_script) {
         return;
     }
-    n = g_8C13076C->w4;
+    n = g_demo_script->w4;
     for (;;) {
-        if (g_8C131A36) {
+        if (g_demo_reading) {
             i = g_8C131A3A;
-            while (!(c = f_8C0E921A(&g_8C369958))) {
-                if (f_8C0D8F18(lim)) {
+            while (!(c = behind_status(&g_demo_file_open))) {
+                if (frame_time_is_up(lim)) {
                     return;
                 }
             }
-            if (!f_8C0D8F68(i, c)) {
+            if (!demo_picture_was_read(i, c)) {
                 return;
             }
-            if (g_8C131A34 >= 0) {
+            if (g_demo_unpacking >= 0) {
                 return;
             }
         }
-        i = f_8C0D7FE0(n);
+        i = demo_next_to_read(n);
         if (i >= 0) {
-            if (g_8C112494[g_8C3698D4]) {
-                g_8C131630[i] = f_8C0D85EC(&g_8C131A3C, &g_8C3699DC[i]);
-                g_8C369958 = g_8C131A3C;
+            if (g_8C112494[g_demo_kind]) {
+                g_demo_packed[i] = demo_picture_read(&g_demo_file, &g_8C3699DC[i]);
+                g_demo_file_open = g_demo_file;
             } else {
-                p = f_8C0D8670(i);
+                p = demo_picture_name(i);
                 do {
-                    if (f_8C0D8F18(lim)) {
+                    if (frame_time_is_up(lim)) {
                         return;
                     }
-                    g_8C131630[i] = f_8C0E9048(p, &g_8C369958);
-                } while (!g_8C131630[i]);
+                    g_demo_packed[i] = behind_open(p, &g_demo_file_open);
+                } while (!g_demo_packed[i]);
             }
-            if (g_8C131630[i]) {
-                g_8C369824[i] = 1;
+            if (g_demo_packed[i]) {
+                g_demo_picture_reading[i] = 1;
             } else {
-                g_8C369824[i] = 0;
+                g_demo_picture_reading[i] = 0;
             }
-            g_8C131A36 = g_8C369824[i];
-            if (g_8C131A36) {
+            g_demo_reading = g_demo_picture_reading[i];
+            if (g_demo_reading) {
                 g_8C131A3A = i;
             }
             p = 0;
         } else {
             g_8C131A3A = -1;
-            f_8C0D82F0(-1);
+            demo_picture_unpack(-1);
             return;
         }
-        if (f_8C0D8F18(lim)) {
+        if (frame_time_is_up(lim)) {
             return;
         }
     }
 }
 
 /* a picture is unpacked: frees the packed one */
-void f_8C0D8260(void)
+void demo_picture_unpacked(void)
 {
     long i;
 
-    i = g_8C131A34;
-    if (g_8C3698D6[i]) {
-        if (g_8C131630[i]) {
-            syFreeMulti(g_8C3698A4, g_8C131630[i]);
-            g_8C131630[i] = 0;
+    i = g_demo_unpacking;
+    if (g_demo_picture_unpacking[i]) {
+        if (g_demo_packed[i]) {
+            syFreeMulti(g_demo_pool, g_demo_packed[i]);
+            g_demo_packed[i] = 0;
         }
-        g_8C3698D6[i] = 0;
-        g_8C3697A4[i] |= 64;
-        g_8C3697A4[i] &= 239;
-        g_8C131A34 = -1;
+        g_demo_picture_unpacking[i] = 0;
+        g_demo_picture_flags[i] |= 64;
+        g_demo_picture_flags[i] &= 239;
+        g_demo_unpacking = -1;
     }
     g_8C131A4C++;
 }
 
 /* starts unpacking picture i, or the first one read if -1 */
-void f_8C0D82F0(short i)
+void demo_picture_unpack(short i)
 {
     long j;
     long n;
 
-    n = g_8C13076C->w4;
+    n = g_demo_script->w4;
     if (i < -1 || i >= n) {
         return;
     }
-    if (f_8C0EBEDA()) {
-        if (g_8C131A34 >= 0) {
+    if (unpack_is_done()) {
+        if (g_demo_unpacking >= 0) {
             return;
         }
         if (i < 0) {
             for (j = 0; j < n; j++) {
-                if (!g_8C131630[j]) {
+                if (!g_demo_packed[j]) {
                     continue;
                 }
-                if (!g_8C369824[j]) {
+                if (!g_demo_picture_reading[j]) {
                     i = j;
                     break;
                 }
@@ -822,23 +822,23 @@ void f_8C0D82F0(short i)
                 return;
             }
         }
-        if (!g_8C131830[i]) {
-            g_8C131830[i] = f_8C0EC244(g_8C131630[i], g_8C369DDC, g_8C3698A4, f_8C0D8260);
-            if (g_8C131830[i]) {
-                g_8C3698D6[i] = 1;
-                g_8C3697A4[i] |= 16;
-                g_8C131A34 = i;
+        if (!g_demo_unpacked[i]) {
+            g_demo_unpacked[i] = unpack_start_pool(g_demo_packed[i], g_demo_time_a_frame, g_demo_pool, demo_picture_unpacked);
+            if (g_demo_unpacked[i]) {
+                g_demo_picture_unpacking[i] = 1;
+                g_demo_picture_flags[i] |= 16;
+                g_demo_unpacking = i;
             } else {
-                g_8C3698D6[i] = 0;
-                g_8C3697A4[i] &= 239;
-                g_8C131A34 = -1;
+                g_demo_picture_unpacking[i] = 0;
+                g_demo_picture_flags[i] &= 239;
+                g_demo_unpacking = -1;
             }
         }
     }
 }
 
 /* opens the file of pictures and reads where each one is */
-void *f_8C0D8460(char *name)
+void *demo_file_open(char *name)
 {
     long u36;
     void *buf;
@@ -851,9 +851,9 @@ void *f_8C0D8460(char *name)
     long *b;
     void *f;
 
-    f = f_8C0E956E(name);
+    f = behind_file_open(name);
     sz = 1;
-    buf = syMallocMulti(g_8C3698A4, sz * 2048);
+    buf = syMallocMulti(g_demo_pool, sz * 2048);
     if (buf) {
         syMemSet32(buf, 0, (sz * 2048) >> 5);
         gdFsRead(f, sz, buf);
@@ -861,10 +861,10 @@ void *f_8C0D8460(char *name)
         return 0;
     }
     n = *(unsigned short *)buf;
-    syFreeMulti(g_8C3698A4, buf);
+    syFreeMulti(g_demo_pool, buf);
     buf = 0;
     sz = (n * 12 + 2051) >> 11;
-    tbl = syMallocMulti(g_8C3698A4, sz * 2048);
+    tbl = syMallocMulti(g_demo_pool, sz * 2048);
     if (tbl) {
         syMemSet32(tbl, 0, (sz * 2048) >> 5);
         gdFsSeek(f, 0, 0);
@@ -878,13 +878,13 @@ void *f_8C0D8460(char *name)
         g_8C3699DC[i].l4 = a[i * 3];
         g_8C3699DC[i].l0 = b[i * 3];
     }
-    syFreeMulti(g_8C3698A4, tbl);
+    syFreeMulti(g_demo_pool, tbl);
     tbl = 0;
     return f;
 }
 
 /* starts reading the picture at e from the file */
-void *f_8C0D85EC(void **f, DPOS *e)
+void *demo_picture_read(void **f, DPOS *e)
 {
     unsigned long len;
     unsigned long pos;
@@ -895,7 +895,7 @@ void *f_8C0D85EC(void **f, DPOS *e)
         len = (unsigned long)(e->l0 + 2047) >> 11;
         pos = (unsigned long)(e->l4 + 2047) >> 11;
         cur = gdFsTell(*f);
-        r = f_8C0E9550(f, pos - cur, len);
+        r = behind_read_sectors(f, pos - cur, len);
         if (r) {
             return r;
         } else {
@@ -907,21 +907,21 @@ void *f_8C0D85EC(void **f, DPOS *e)
 }
 
 /* the name of picture i in the script */
-char *f_8C0D8670(short i)
+char *demo_picture_name(short i)
 {
     char *p = 0;
     char *r = 0;
 
-    p = (char *)g_8C13076C + g_8C13076C->l8 + (g_8C13076C->w6 + 4) * i;
+    p = (char *)g_demo_script + g_demo_script->l8 + (g_demo_script->w6 + 4) * i;
     r = p + 4;
     p = 0;
     return r;
 }
 
 /* loads the unpacked pictures' textures, one at a time, as many as the frame allows */
-void f_8C0D86C0(TASK *t)
+void demo_textures_task(TASK *t)
 {
-    long lim = g_8C369DDC;
+    long lim = g_demo_time_a_frame;
     long i;
     long r;
     DTEX *a;
@@ -930,18 +930,18 @@ void f_8C0D86C0(TASK *t)
     long n;
     long cur;
 
-    cur = g_8C131A38;
+    cur = g_demo_loading;
     for (;;) {
         if (cur >= 0) {
-            a = &g_8C130770[cur];
+            a = &g_demo_pictures[cur];
             q = &a->tl;
             tex = q->textures;
             n = q->nbTexture;
             do {
-                if (f_8C0D8F18(lim)) {
+                if (frame_time_is_up(lim)) {
                     return;
                 }
-                r = f_8C0D8CB8(q, g_8C131A5A);
+                r = demo_texture_load(q, g_8C131A5A);
                 if (r == -10) {
                     g_8C131A40 = 1;
                     return;
@@ -950,98 +950,98 @@ void f_8C0D86C0(TASK *t)
                     nuLoadTextureReqStop();
                     njReleaseTexture(q);
                     if (tex) {
-                        syFreeMulti(g_8C3698A4, tex);
+                        syFreeMulti(g_demo_pool, tex);
                         tex = 0;
                         q->textures = 0;
                     }
-                    g_8C131A4E++;
-                    g_8C131A38 = -1;
+                    g_demo_load_at++;
+                    g_demo_loading = -1;
                     return;
                 }
             } while (++g_8C131A5A < n);
-            g_8C131830[cur] = syReallocMulti(g_8C3698A4, g_8C131830[cur], 48);
-            g_8C3697A4[cur] &= 254;
-            g_8C3697A4[cur] |= 32;
-            g_8C131A38 = -1;
-            g_8C131A4E++;
+            g_demo_unpacked[cur] = syReallocMulti(g_demo_pool, g_demo_unpacked[cur], 48);
+            g_demo_picture_flags[cur] &= 254;
+            g_demo_picture_flags[cur] |= 32;
+            g_demo_loading = -1;
+            g_demo_load_at++;
         }
         g_8C131A5A = 0;
-        i = f_8C0D88F8();
-        g_8C131A38 = i;
+        i = demo_next_to_load();
+        g_demo_loading = i;
         if (i < 0) {
             return;
         }
-        if (!f_8C0D8BD4(i)) {
+        if (!demo_texture_list_make(i)) {
             return;
         }
-        a = &g_8C130770[i];
+        a = &g_demo_pictures[i];
         if ((a->l8 >> 12) - 1 == i) {
-            f_8C0D89D4(a);
+            demo_texture_list_fill(a);
         } else {
-            g_8C131A38 = -1;
+            g_demo_loading = -1;
             q = &a->tl;
-            g_8C3697A4[i] |= 128;
-            f_8C0D77A4(&g_8C131830[i]);
-            f_8C0D77A4(&q->textures);
-            g_8C131A4E++;
+            g_demo_picture_flags[i] |= 128;
+            multi_free_and_clear(&g_demo_unpacked[i]);
+            multi_free_and_clear(&q->textures);
+            g_demo_load_at++;
         }
-        if (f_8C0D8F18(lim)) {
+        if (frame_time_is_up(lim)) {
             return;
         }
-        cur = g_8C131A38;
+        cur = g_demo_loading;
     }
 }
 
 /* the next picture whose textures to load, or -1 */
-short f_8C0D88F8(void)
+short demo_next_to_load(void)
 {
     long n;
     long i;
 
-    i = g_8C131A4E;
+    i = g_demo_load_at;
     if (i > g_8C369DE0) {
         return -1;
     }
-    n = g_8C131A50[i].w2;
+    n = g_demo_loads[i].w2;
     if (n == -1) {
         return -1;
     }
-    if (g_8C3697A4[n] & 32) {
-        g_8C131A4E++;
+    if (g_demo_picture_flags[n] & 32) {
+        g_demo_load_at++;
         return -1;
     }
-    if (!g_8C131830[n]) {
+    if (!g_demo_unpacked[n]) {
         if (g_8C36995C[n]) {
-            g_8C131A4E++;
+            g_demo_load_at++;
         }
         return -1;
     }
-    if (g_8C3698D6[n]) {
+    if (g_demo_picture_unpacking[n]) {
         return -1;
     }
-    if (g_8C130770[n].tl.textures) {
-        g_8C131A4E++;
+    if (g_demo_pictures[n].tl.textures) {
+        g_demo_load_at++;
         return -1;
     }
     return n;
 }
 
 /* fills the texture list of picture a */
-void f_8C0D89D4(DTEX *a)
+void demo_texture_list_fill(DTEX *a)
 {
     void *tex;
     long n;
 
     n = (a->l8 >> 12) - 1;
     tex = a->tl.textures;
-    f_8C0D8A08(g_8C131830[n], tex);
+    demo_texture_tiles(g_demo_unpacked[n], tex);
 }
 
 /* one texture for each tile of pic.
  * SNK's mistake: the list keeps the address of info, which is gone when this returns, and the tiles
  * may be loaded in later frames, if this one has no time left. The board got away with it; on a PC
  * the stack below has been used by then. In the port, info stays. */
-void f_8C0D8A08(DPIC *pic, NJS_TEXNAME *tex)
+void demo_texture_tiles(DPIC *pic, NJS_TEXNAME *tex)
 {
     unsigned short bpp = 2;
     long attr = 0x40800000;
@@ -1080,31 +1080,31 @@ void f_8C0D8A08(DPIC *pic, NJS_TEXNAME *tex)
 }
 
 /* memory for the texture list of pic */
-void *f_8C0D8B34(DPIC *pic)
+void *demo_texture_memory(DPIC *pic)
 {
     void *r;
     long n;
     long sz = 12;
 
     n = pic->b20 * pic->b21;
-    r = syMallocMulti(g_8C3698A4, (n * sz + 31) & ~31);
+    r = syMallocMulti(g_demo_pool, (n * sz + 31) & ~31);
     return r;
 }
 
 /* starts the task that waits for the demo to be read */
-void f_8C0D8B84(void)
+void demo_clear_start(void)
 {
     CLEARW *w;
 
-    w = f_8C079918(f_8C0D9134, "DMO_CLEAR_TASK", 250, 6, 0)->work;
+    w = task_start(demo_clear_task, "DMO_CLEAR_TASK", 250, 6, 0)->work;
     w->w2 = 0;
     w->b4 = 1;
     w->w0 = 0;
-    g_8C369956 = 1;
+    g_demo_clear_step = 1;
 }
 
 /* makes the texture list of picture i */
-char f_8C0D8BD4(unsigned short i)
+char demo_texture_list_make(unsigned short i)
 {
     DPIC *pic;
     DTEX *a;
@@ -1113,16 +1113,16 @@ char f_8C0D8BD4(unsigned short i)
     long sz = 12;
     long n;
 
-    if (g_8C3698D6[i]) {
+    if (g_demo_picture_unpacking[i]) {
         return 0;
     }
-    a = &g_8C130770[i];
+    a = &g_demo_pictures[i];
     q = &a->tl;
     if (!q->textures) {
-        pic = g_8C131830[i];
+        pic = g_demo_unpacked[i];
         n = pic->b20 * pic->b21;
         sz *= n;
-        p = syMallocMulti(g_8C3698A4, (sz + 31) & ~31);
+        p = syMallocMulti(g_demo_pool, (sz + 31) & ~31);
         if (p) {
             q->textures = p;
             q->nbTexture = n;
@@ -1141,7 +1141,7 @@ char f_8C0D8BD4(unsigned short i)
 }
 
 /* loads texture n of tl: 1 done, -1 failed, -10 no room */
-long f_8C0D8CB8(NJS_TEXLIST *tl, long n)
+long demo_texture_load(NJS_TEXLIST *tl, long n)
 {
     long r;
     long x;
@@ -1181,24 +1181,24 @@ long f_8C0D8CB8(NJS_TEXLIST *tl, long n)
     return 1;
 }
 
-void *f_8C0D8DC0(unsigned short i)
+void *demo_picture_data(unsigned short i)
 {
-    return g_8C131830[i];
+    return g_demo_unpacked[i];
 }
 
 /* frees the demo's memory and clears the player */
-void f_8C0D8DE4(void)
+void demo_free(void)
 {
-    f_8C0BEB70(&g_8C131A30);
-    f_8C0EBED0();
-    f_8C0D7A6C();
-    g_8C369958 = 0;
-    f_8C0D72D6();
+    free_and_clear(&g_demo_pool_memory);
+    unpack_stop();
+    demo_player_clear();
+    g_demo_file_open = 0;
+    demo_slots_clear();
 }
 
-long f_8C0D8E0C(void)
+long demo_file_is_read(void)
 {
-    if (f_8C0E9478() == 1) {
+    if (behind_is_done() == 1) {
         return 1;
     } else {
         return 0;
@@ -1206,27 +1206,27 @@ long f_8C0D8E0C(void)
 }
 
 /* the script is unpacked: starts the tasks that read the pictures and load their textures */
-void f_8C0D8E4E(void)
+void demo_tasks_start(void)
 {
-    f_8C0D77A4(&g_8C131A48);
-    f_8C0EBED0();
-    f_8C0D785A((char *)g_8C13076C);
-    f_8C0E8FE0(g_8C3698A4);
-    g_8C217548[78] = f_8C079918(f_8C0D8084, "DEMO_BEHIND_READ", 254, 0, 0);
-    g_8C217548[79] = f_8C079918(f_8C0D86C0, "DEMO_BEHIND_VTRANS", 253, 0, 0);
-    if (g_8C112494[g_8C3698D4]) {
-        g_8C131A3C = f_8C0D8460(g_8C1315F8[g_8C3698D4]);
+    multi_free_and_clear(&g_demo_script_packed);
+    unpack_stop();
+    demo_loads_find((char *)g_demo_script);
+    behind_pool_set(g_demo_pool);
+    g_demo_tasks[78] = task_start(demo_read_task, "DEMO_BEHIND_READ", 254, 0, 0);
+    g_demo_tasks[79] = task_start(demo_textures_task, "DEMO_BEHIND_VTRANS", 253, 0, 0);
+    if (g_8C112494[g_demo_kind]) {
+        g_demo_file = demo_file_open(g_8C1315F8[g_demo_kind]);
     }
 }
 
 /* whether the frame has used up lim */
-char f_8C0D8F18(long lim)
+char frame_time_is_up(long lim)
 {
     unsigned long now;
     unsigned long d;
     unsigned long t0;
 
-    t0 = g_8C27CB94;
+    t0 = g_frame_start;
     now = syTmrGetCount();
     d = syTmrDiffCount(t0, now);
     if (d >= lim) {
@@ -1237,37 +1237,37 @@ char f_8C0D8F18(long lim)
 }
 
 /* picture i is read (c 1) or failed (-1): on to unpacking it */
-short f_8C0D8F68(short i, long c)
+short demo_picture_was_read(short i, long c)
 {
     if (i < 0) {
         PORT_ONLY(return i;)
         return;
     }
-    if (g_8C112494[g_8C3698D4] && g_8C369958 == g_8C131A3C) {
-        g_8C131A36 = 0;
-        g_8C369824[i] = 0;
+    if (g_8C112494[g_demo_kind] && g_demo_file_open == g_demo_file) {
+        g_demo_reading = 0;
+        g_demo_picture_reading[i] = 0;
         if (c == -1) {
-            f_8C0D77A4(&g_8C131630[i]);
-            f_8C0D82F0(-1);
+            multi_free_and_clear(&g_demo_packed[i]);
+            demo_picture_unpack(-1);
             return 0;
         } else {
-            f_8C0D82F0(i);
+            demo_picture_unpack(i);
             return 1;
         }
     } else {
-        if (g_8C369958) {
-            f_8C0E9354(&g_8C369958);
-            g_8C369958 = 0;
+        if (g_demo_file_open) {
+            behind_close(&g_demo_file_open);
+            g_demo_file_open = 0;
         }
-        g_8C369824[i] = 0;
-        g_8C131A36 = 0;
-        f_8C0D82F0(i);
+        g_demo_picture_reading[i] = 0;
+        g_demo_reading = 0;
+        demo_picture_unpack(i);
         return 1;
     }
 }
 
 /* frees all of picture i */
-void f_8C0D9048(unsigned short i)
+void demo_picture_free(unsigned short i)
 {
     DTEX *a;
     NJS_TEXLIST *q;
@@ -1275,133 +1275,133 @@ void f_8C0D9048(unsigned short i)
     if (i >= 128) {
         return;
     }
-    a = &g_8C130770[i];
+    a = &g_demo_pictures[i];
     q = &a->tl;
     if (q->textures) {
         njReleaseTexture(q);
-        f_8C0D77A4(&q->textures);
+        multi_free_and_clear(&q->textures);
     }
-    g_8C3697A4[i] &= 223;
+    g_demo_picture_flags[i] &= 223;
     if (a) {
         a->l8 = 0;
     }
-    f_8C0D77A4(&g_8C131830[i]);
-    f_8C0D77A4(&g_8C131630[i]);
-    g_8C369824[i] = 0;
-    g_8C3698D6[i] = 0;
-    g_8C3697A4[i] = 0;
+    multi_free_and_clear(&g_demo_unpacked[i]);
+    multi_free_and_clear(&g_demo_packed[i]);
+    g_demo_picture_reading[i] = 0;
+    g_demo_picture_unpacking[i] = 0;
+    g_demo_picture_flags[i] = 0;
 }
 
 /* "DMO_CLEAR_TASK": stops the reading and frees the demo, over as many frames as it takes */
-void f_8C0D9134(TASK *t)
+void demo_clear_task(TASK *t)
 {
     long i;
     long j;
     long n;
-    long lim = g_8C369DDC;
+    long lim = g_demo_time_a_frame;
     CLEARW *w = t->work;
 
     switch (w->b4) {
     case 1:
-        f_8C0EC3B6();
+        unpack_cancel();
         nuLoadTextureReqStop();
-        if (g_8C131A36) {
-            f_8C0E9354(&g_8C369958);
+        if (g_demo_reading) {
+            behind_close(&g_demo_file_open);
         }
-        if (g_8C112494[g_8C3698D4]) {
-            f_8C0E9354(&g_8C131A3C);
+        if (g_8C112494[g_demo_kind]) {
+            behind_close(&g_demo_file);
         }
         w->b4 = 2;
-        g_8C369956 = 2;
-        if (f_8C0D8F18(lim)) {
+        g_demo_clear_step = 2;
+        if (frame_time_is_up(lim)) {
             return;
         }
     case 2:
-        f_8C0D77A4(&g_8C131A48);
-        if (g_8C13076C) {
-            if (f_8C0E9518() == g_8C13076C && f_8C0E9478() != 1) {
-                f_8C0E9528();
-                f_8C0D77A4((void **)&g_8C13076C);
+        multi_free_and_clear(&g_demo_script_packed);
+        if (g_demo_script) {
+            if (behind_memory() == g_demo_script && behind_is_done() != 1) {
+                behind_stop();
+                multi_free_and_clear((void **)&g_demo_script);
                 break;
             }
-            if (g_8C13076C->l20) {
-                f_8C0C7488();
+            if (g_demo_script->l20) {
+                fonts_free();
                 g_8C35BE90 = 0;
             }
-            w->w0 = g_8C13076C->w4;
-            f_8C0D77A4((void **)&g_8C131A50);
-            f_8C0D77A4((void **)&g_8C13076C);
+            w->w0 = g_demo_script->w4;
+            multi_free_and_clear((void **)&g_demo_loads);
+            multi_free_and_clear((void **)&g_demo_script);
         } else {
             break;
         }
         w->b4 = 3;
-        g_8C369956 = 3;
-        if (f_8C0D8F18(lim)) {
+        g_demo_clear_step = 3;
+        if (frame_time_is_up(lim)) {
             return;
         }
     case 3:
         j = w->w2;
         n = w->w0;
         for (i = j; i < n; i++) {
-            f_8C0D9048(i);
-            if (f_8C0D8F18(lim)) {
+            demo_picture_free(i);
+            if (frame_time_is_up(lim)) {
                 w->w2 = i + 1;
                 return;
             }
         }
         w->b4 = 4;
-        g_8C369956 = 4;
+        g_demo_clear_step = 4;
     default:
         break;
     }
-    if (g_8C131A30) {
-        syMallocMultiDelete(g_8C3698A4);
-        syFree(g_8C131A30);
-        g_8C131A30 = 0;
+    if (g_demo_pool_memory) {
+        syMallocMultiDelete(g_demo_pool);
+        syFree(g_demo_pool_memory);
+        g_demo_pool_memory = 0;
     }
-    if (f_8C0D7836(g_8C3698D4)) {
+    if (demo_has_choice(g_demo_kind)) {
         g_8C35BE90 = 0;
-        f_8C0C7488();
+        fonts_free();
     }
-    if (f_8C0D77F6(g_8C3698D4)) {
-        f_8C0BEA54(3);
+    if (demo_has_staff_roll(g_demo_kind)) {
+        sound_tables_free(3);
     }
-    g_8C131A34 = -1;
-    g_8C131A36 = 0;
-    g_8C131A38 = -1;
-    g_8C369958 = 0;
+    g_demo_unpacking = -1;
+    g_demo_reading = 0;
+    g_demo_loading = -1;
+    g_demo_file_open = 0;
     g_8C131A3A = -1;
     w->b4 = 5;
-    g_8C369956 = 5;
-    f_8C079A54(t);
-    f_8C0E9028();
+    g_demo_clear_step = 5;
+    task_end(t);
+    behind_pool_none();
 }
 
-void f_8C0D93D0(void)
+void demo_state_clear(void)
 {
-    g_8C369956 = 0;
+    g_demo_clear_step = 0;
 }
 
-char f_8C0D93DA(void)
+char demo_state(void)
 {
-    return g_8C369956;
+    return g_demo_clear_step;
 }
 
 /* the name of the demo's music */
-char *f_8C0D93EC(char kind, char no)
+char *demo_music_name(char kind, char no)
 {
     unsigned long i;
 
-    if (f_8C0D7818(kind)) {
-        for (i = 0; i < sizeof g_8C1123E0 / sizeof g_8C1123E0[0]; i++) {
-            if (g_8C1123E0[i].b4 == kind && g_8C1123E0[i].b5 == no) {
-                return g_8C1123E0[i].name;
+    if (demo_has_music(kind)) {
+        for (i = 0; i < sizeof g_demo_musics / sizeof g_demo_musics[0]; i++) {
+            if (g_demo_musics[i].b4 == kind && g_demo_musics[i].b5 == no) {
+                return g_demo_musics[i].name;
             }
         }
     } else {
-        for (i = 0; i < sizeof g_8C1123E0 / sizeof g_8C1123E0[0]; i++) {
-            if (g_8C1123E0[i].b4 == kind) {
-                return g_8C1123E0[i].name;
+        for (i = 0; i < sizeof g_demo_musics / sizeof g_demo_musics[0]; i++) {
+            if (g_demo_musics[i].b4 == kind) {
+                return g_demo_musics[i].name;
             }
         }
     }
@@ -1409,19 +1409,19 @@ char *f_8C0D93EC(char kind, char no)
 }
 
 /* where in the script loading stopped: for lack of room, or at the end */
-char *f_8C0D94B8(void)
+char *demo_loading_stopped_at(void)
 {
     if (g_8C131A40) {
         return g_8C131A44;
     }
-    if (g_8C131A50[g_8C131A4E].w2 == -1) {
+    if (g_demo_loads[g_demo_load_at].w2 == -1) {
         return g_8C131A44;
     } else {
         return 0;
     }
 }
 
-void f_8C0D94FC(short kind)
+void demo_kind_set(short kind)
 {
-    g_8C3698D4 = kind;
+    g_demo_kind = kind;
 }

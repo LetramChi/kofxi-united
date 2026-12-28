@@ -1,7 +1,8 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
 """compiles kofxi-atomiswave's src/game/*.c with mwccps2; reports what fails"""
+from root import ROOT
 import re,os,subprocess,sys,glob
-sys.path.insert(0,'/home/claude/kofxi-ps2/tools'); os.chdir('/home/claude/kofxi-ps2')
+sys.path.insert(0,ROOT+'/tools'); os.chdir(ROOT)
 sys.path.insert(0,'/tmp/x')
 import fmatch as F, relayout as RL
 B='mwcps2-3.0.1b198-051011'; AW='/tmp/aw/src'

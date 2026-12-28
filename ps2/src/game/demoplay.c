@@ -151,18 +151,18 @@ typedef struct {
     unsigned char b4;           /* 4: the step */
 } CLEARW;
 
-extern DEMOHEAD *D_009BAF68;           /* the demo's script */
-extern DTEX D_009BAF70[];
+extern DEMOHEAD *g_demo_script;           /* the demo's script */
+extern DTEX g_demo_pictures[];
 extern unsigned char game_language;
 extern void *D_009BD514;
-extern TASK *D_009BA240[80];
-extern unsigned int D_009BDA28;
+extern TASK *g_demo_tasks[80];
+extern unsigned int g_frame_start;
 
 /* what each kind of demo has: 1 its pictures in a file, 2 staff roll, 8 a choice of number */
 const char D_003DD6E8[13] = { 0, 0, 0, 8, 11, 11, 11, 15, 0, 0, 0, 0, 1 };
 
 /* the music of each demo */
-const DEMOFILE D_003DD770[15] = {
+const DEMOFILE g_demo_musics[15] = {
     { "demo_1", 7, 0 },
     { "demo_2", 7, 1 },
     { "demo_3", 7, 2 },
@@ -194,29 +194,29 @@ char *D_003637A0[14] = {
 };
 
 /* the script of each demo */
-extern const DEMOFILE D_003DE300[93];
+extern const DEMOFILE g_demo_scripts[93];
 
-void *D_009BA380[128] = { 0 };         /* each picture, packed */
-void *D_009BA580[128] = { 0 };         /* and its unpacker */
-void *D_009BA780 = 0;                  /* the pool's memory */
-short D_003637D8 = -1;                 /* the picture being unpacked */
-char D_009BA788 = 0;                   /* one is being read */
-short D_003637E0 = -1;
+void *g_demo_packed[128] = { 0 };         /* each picture, packed */
+void *g_demo_unpacked[128] = { 0 };         /* and its unpacker */
+void *g_demo_pool_memory = 0;                  /* the pool's memory */
+short g_demo_unpacking = -1;                 /* the picture being unpacked */
+char g_demo_reading = 0;                   /* one is being read */
+short g_demo_loading = -1;
 short D_003637E8 = -1;                 /* the one being read */
-void *D_009BA790 = 0;                  /* the file of pictures */
+void *g_demo_file = 0;                  /* the file of pictures */
 int D_009BA798 = 0;
 char *D_009BA7A0 = 0;
-void *D_009BA7A8 = 0;                  /* the script, packed */
+void *g_demo_script_packed = 0;                  /* the script, packed */
 short D_003637F0 = -1;
-short D_003637F8 = -1;
-LOADPAIR *D_009BA7B0 = 0;
+short g_demo_load_at = -1;
+LOADPAIR *g_demo_loads = 0;
 extern unsigned short g_8C131A54;
 extern unsigned short g_8C131A56;
 extern unsigned short g_8C131A58;
 unsigned short D_009BA7C8 = 0;         /* the texture being loaded */
 
 void *syMallocMulti(void *pool, unsigned int size);
-TASK *func_00155B50(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
+TASK *task_start(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
 void *syReallocMulti(void *pool, void *p, int size);
 unsigned int syTmrGetCount(void);
 unsigned int syTmrDiffCount(unsigned int a, unsigned int b);
@@ -230,19 +230,19 @@ int njCheckAttrGlobalIndex(NJS_TEXLIST *tl, int n, int *a, int *b);
 int njEntryTextureManageNum(NJS_TEXLIST *tl, int n, int a, int b, TEXSIZE *s, void **man);
 int njLoadTextureManageNum(void *man, void *tex);
 void njReleaseTextureManageNum(void *man);
-void func_0018F420(void **pp);
-void func_0017AF80(void);
-void func_00163D80(void **p);
-void *func_00163DF0(void);
-void func_00163E00(void);
-void func_00163D70(void);
-void func_001986B0(void);
-void func_0019ACB0(void);
-void func_0018F2B0(int n);
-void func_00155CA0(TASK *t);
+void free_and_clear(void **pp);
+void demo_slots_clear(void);
+void behind_close(void **p);
+void *behind_memory(void);
+void behind_stop(void);
+void behind_pool_none(void);
+void unpack_cancel(void);
+void fonts_free(void);
+void sound_tables_free(int n);
+void task_end(TASK *t);
 void syMallocMultiDelete(void *pool);
 void syFree(void *p);
-char func_00163DE0(void);
+char behind_is_done(void);
 void syFreeMulti(void *pool, void *p);
 void syMallocMultiCreate(void *pool, void *mem, int size);
 void *syMalloc(unsigned int size);
@@ -256,105 +256,105 @@ int gdFsSeek(void *f, int pos, int whence);
 int gdFsTell(void *f);
 void njSetTexture(void *tl);
 void njReleaseTextureNum(int n);
-void func_0017A530(DOBJ *o);
-void func_00197FF0(void);
-void func_0018D6F0(char *a, char *name, int b);
-void func_00163D40(void *pool);
-void *f_8C0E9498(char *name, int a, int b);
-void *f_8C0E9048(char *name, void **p);
-char f_8C0E921A(void **p);
-void *f_8C0E9550(void **f, int skip, int n);
-void *func_00163E40(char *name);
-void func_00198380(void);
-char func_00198390(void);
-void *func_001985D0(void *p, int a, void *pool, void (*func)(void));
+void demo_winner_team_read(DOBJ *o);
+void file_slots_clear(void);
+void sound_tables_load(char *a, char *name, int b);
+void behind_pool_set(void *pool);
+void *behind_read(char *name, int a, int b);
+void *behind_open(char *name, void **p);
+char behind_status(void **p);
+void *behind_read_sectors(void **f, int skip, int n);
+void *behind_file_open(char *name);
+void unpack_stop(void);
+char unpack_is_done(void);
+void *unpack_start(void *p, int a, void *pool, void (*func)(void));
 
-char func_00176A20(unsigned char kind);
-char func_00176A80(unsigned char kind);
-int func_00176AE0(char *a);
-void func_00176BF0(char *p, int off);
-void func_001775A0(short i);
-void *f_8C0D85EC(void **f, DPOS *e);
-char *f_8C0D8670(short i);
-int func_00178040(int t);
-short f_8C0D8F68(short i, int c);
-char *func_00178470(char kind, char no);
-short func_00177BA0(void);
-void func_00177CC0(DTEX *a);
-void func_00177CF0(DPIC *pic, NJS_TEXNAME *tex);
-char func_00177E30(unsigned short i);
-int f_8C0D8CB8(NJS_TEXLIST *tl, int n);
-void func_00178170(TASK *t);
+char demo_has_staff_roll(unsigned char kind);
+char demo_has_choice(unsigned char kind);
+int demo_loads_count(char *a);
+void demo_loads_fill(char *p, int off);
+void demo_picture_unpack(short i);
+void *demo_picture_read(void **f, DPOS *e);
+char *demo_picture_name(short i);
+int frame_time_is_up(int t);
+short demo_picture_was_read(short i, int c);
+char *demo_music_name(char kind, char no);
+short demo_next_to_load(void);
+void demo_texture_list_fill(DTEX *a);
+void demo_texture_tiles(DPIC *pic, NJS_TEXNAME *tex);
+char demo_texture_list_make(unsigned short i);
+int demo_texture_load(NJS_TEXLIST *tl, int n);
+void demo_clear_task(TASK *t);
 
 /* the file's variables, in the order they have in RAM (8C3697A4-8C369DE4) */
-unsigned char D_009BAC60[128];          /* each picture's flags */
-char D_009BAD80[128];                   /* the picture is being read */
-int D_009BAD78[12];                    /* the demo's memory pool */
-short D_009BAD70;                       /* the kind of demo */
-char D_009BACF0[128];                   /* the picture is being unpacked */
-char D_009BACE8;                        /* the step of "DMO_CLEAR_TASK" */
-void *D_009BACE0;
+unsigned char g_demo_picture_flags[128];          /* each picture's flags */
+char g_demo_picture_reading[128];                   /* the picture is being read */
+int g_demo_pool[12];                    /* the demo's memory pool */
+short g_demo_kind;                       /* the kind of demo */
+char g_demo_picture_unpacking[128];                   /* the picture is being unpacked */
+char g_demo_clear_step;                        /* the step of "DMO_CLEAR_TASK" */
+void *g_demo_file_open;
 char D_009BABE0[128];
 DPOS D_009BA7E0[128];
-int D_009BA7D8;                        /* the time a frame's work may take */
+int g_demo_time_a_frame;                        /* the time a frame's work may take */
 short D_009BA7D0;
 
 int func_0019F560(int bytes);
 
 extern unsigned char D_009CB285;
-extern unsigned char D_009E9780;
-extern unsigned char D_0092F35F;
+extern unsigned char game_mode;
+extern unsigned char game_language_as2;
 extern char D_003DE658[];
-void func_00342800(int kind, int no);
-void func_0032D220(void);
+void gallery_demo_number(int kind, int no);
+void preloaded_free(void);
 int func_001284A8(char *fmt, ...);
-int func_001A3F30(char *name, void *buf, int size);
-int func_001A3DB0(char *name, void *buf);
-void func_001A5710(void *pool, void *buf);
-void func_0032C890(int n, void *p);
-void *func_0032C8B0(int n, int i);
+int disc_file_read_unpack(char *name, void *buf, int size);
+int disc_file_read(char *name, void *buf);
+void heap_split_by_file_table(void *pool, void *buf);
+void file_slot_set(int n, void *p);
+void *file_part(int n, int i);
 
 /* frees *p and clears it */
-void func_001769B0(void **p)
+void multi_free_and_clear(void **p)
 {
     if (*p) {
-        syFreeMulti(D_009BAD78, *p);
+        syFreeMulti(g_demo_pool, *p);
         *p = 0;
     }
 }
 
-char func_001769F0(unsigned char kind)
+char demo_has_picture_file(unsigned char kind)
 {
     return D_003DD6E8[kind] & 1;
 }
 
-char func_00176A20(unsigned char kind)
+char demo_has_staff_roll(unsigned char kind)
 {
     return D_003DD6E8[kind] & 2;
 }
 
-char func_00176A50(unsigned char kind)
+char demo_has_music(unsigned char kind)
 {
     return D_003DD6E8[kind] & 4;
 }
 
-char func_00176A80(unsigned char kind)
+char demo_has_choice(unsigned char kind)
 {
     return D_003DD6E8[kind] & 8;
 }
 
 /* finds which pictures the script loads and when */
-void func_00176AB0(char *p)
+void demo_loads_find(char *p)
 {
     int off;
 
     off = 0;
-    off = func_00176AE0(p);
-    func_00176BF0(p, off);
+    off = demo_loads_count(p);
+    demo_loads_fill(p, off);
 }
 
 /* counts the script's loads and frees and makes the table for them */
-int func_00176AE0(char *a)
+int demo_loads_count(char *a)
 {
     unsigned int k = 0;
     unsigned int c = 0;
@@ -391,14 +391,14 @@ int func_00176AE0(char *a)
     } else {
         k = m;
     }
-    D_009BA7B0 = syMallocMulti(D_009BAD78, (1 + k) * 4);
-    syMemSet2(D_009BA7B0, 0xFFFF, (1 + k) * sizeof(LOADPAIR) / 2);
+    g_demo_loads = syMallocMulti(g_demo_pool, (1 + k) * 4);
+    syMemSet2(g_demo_loads, 0xFFFF, (1 + k) * sizeof(LOADPAIR) / 2);
     D_009BA7D0 = k;
     return off;
 }
 
 /* fills the table */
-void func_00176BF0(char *a, int off)
+void demo_loads_fill(char *a, int off)
 {
     char *p = 0;
     int c = 0;
@@ -414,12 +414,12 @@ void func_00176BF0(char *a, int off)
         c = *p;
         if (c == 21) {
             p += 2;
-            D_009BA7B0[n].w0 = *(short *)p - 1;
+            g_demo_loads[n].w0 = *(short *)p - 1;
             p += 2;
             n++;
         } else if (c == 24) {
             p += 2;
-            D_009BA7B0[m].w2 = *(short *)p - 1;
+            g_demo_loads[m].w2 = *(short *)p - 1;
             p += 2;
             m++;
         } else if (c == 9 || c == 28) {
@@ -430,38 +430,38 @@ void func_00176BF0(char *a, int off)
     } while (c != 11);
     p = 0;
     D_003637F0 = 0;
-    D_003637F8 = 0;
+    g_demo_load_at = 0;
 }
 
 /* clears the player */
-void func_00176CB0(void)
+void demo_player_clear(void)
 {
     int x = 0;
 
-    D_009BA790 = 0;
-    D_009BA7D8 = syTmrMicroToCount(13200);
+    g_demo_file = 0;
+    g_demo_time_a_frame = syTmrMicroToCount(13200);
     D_003637E8 = -1;
-    D_003637D8 = -1;
-    D_009BAF68 = 0;
+    g_demo_unpacking = -1;
+    g_demo_script = 0;
     D_009BA798 = 0;
     D_009BA7A0 = 0;
-    syMemSet(D_009BAD80, 0, 128);
-    syMemSet(D_009BACF0, 0, 128);
-    syMemSet(D_009BAC60, 0, 128);
+    syMemSet(g_demo_picture_reading, 0, 128);
+    syMemSet(g_demo_picture_unpacking, 0, 128);
+    syMemSet(g_demo_picture_flags, 0, 128);
     syMemSet(D_009BABE0, 0, 128);
-    syMemSet(D_009BAF70, 0, 1536);
-    syMemSet4(D_009BA580, 0, 128);
-    syMemSet4(D_009BA380, 0, 128);
-    D_003637E0 = -1;
+    syMemSet(g_demo_pictures, 0, 1536);
+    syMemSet4(g_demo_unpacked, 0, 128);
+    syMemSet4(g_demo_packed, 0, 128);
+    g_demo_loading = -1;
 }
 
-char func_00176DA0(short kind)
+char demo_needs_font(short kind)
 {
-    return func_00176A80(kind);
+    return demo_has_choice(kind);
 }
 
 /* starts reading the script of the object's demo */
-void func_00176DB0(DOBJ *o)
+void demo_read_start(DOBJ *o)
 {
     unsigned int i;
     int kind = o->b188;
@@ -471,7 +471,7 @@ void func_00176DB0(DOBJ *o)
     char *x;
     int size;
     int n;
-    if ((D_009CB285 == 1) && (D_009E9780 != 10)) {
+    if ((D_009CB285 == 1) && (game_mode != 10)) {
         switch (kind) {
         case 3:
 
@@ -483,71 +483,71 @@ void func_00176DB0(DOBJ *o)
             return;
         }
     }
-    if (func_001769F0(kind)) {
-        func_0017A530(o);
+    if (demo_has_picture_file(kind)) {
+        demo_winner_team_read(o);
         no = o->b189;
         for (i = 0; i < 107; i++) {
-            if ((D_003DE300[i].b4 == kind) && (D_003DE300[i].b5 == no)) {
-                name = D_003DE300[i].name;
+            if ((g_demo_scripts[i].b4 == kind) && (g_demo_scripts[i].b5 == no)) {
+                name = g_demo_scripts[i].name;
                 break;
             }
         }
 
     } else {
         for (i = 0; i < 107; i++) {
-            if (D_003DE300[i].b4 == kind) {
-                if (D_003DE300[i].b4 == 11) {
-                    switch (D_0092F35F) {
+            if (g_demo_scripts[i].b4 == kind) {
+                if (g_demo_scripts[i].b4 == 11) {
+                    switch (game_language_as2) {
                     case 0:
-                        name = D_003DE300[i].name;
+                        name = g_demo_scripts[i].name;
                         break;
 
                     default:
-                        name = D_003DE300[i + 1].name;
+                        name = g_demo_scripts[i + 1].name;
                     }
 
                 } else {
-                    name = D_003DE300[i].name;
+                    name = g_demo_scripts[i].name;
                 }
                 break;
             }
         }
     }
     if (!name) {
-        D_009BAF68 = 0;
-        D_009BA7A8 = 0;
+        g_demo_script = 0;
+        g_demo_script_packed = 0;
         return;
     }
-    func_00342800(kind, no);
-    func_0032D220();
+    gallery_demo_number(kind, no);
+    preloaded_free();
     func_001284A8("back up released\n");
     size = (D_003DD7F0[kind] + 31) & (~31);
-    D_009BA780 = syMalloc(size);
-    if (!D_009BA780) {
+    g_demo_pool_memory = syMalloc(size);
+    if (!g_demo_pool_memory) {
         return;
     }
-    syMallocMultiCreate(D_009BAD78, D_009BA780, size);
-    if (func_00176A20(kind)) {
-        x = func_00178470(kind, no);
-        func_00197FF0();
-        func_0018D6F0("", x, 3);
+    syMallocMultiCreate(g_demo_pool, g_demo_pool_memory, size);
+    if (demo_has_staff_roll(kind)) {
+        x = demo_music_name(kind, no);
+        file_slots_clear();
+        sound_tables_load("", x, 3);
     }
-    buf = syMallocMulti(D_009BAD78, size);
+    buf = syMallocMulti(g_demo_pool, size);
     if (D_003DE658[kind]) {
-        n = func_001A3F30(name, buf, size);
+        n = disc_file_read_unpack(name, buf, size);
     } else {
-        n = func_001A3DB0(name, buf);
+        n = disc_file_read(name, buf);
     }
-    syReallocMulti(D_009BAD78, buf, n);
-    func_001A5710(D_009BAD78, buf);
-    func_0032C890(0, buf);
-    D_009BAF68 = func_0032C8B0(0, 0);
+    syReallocMulti(g_demo_pool, buf, n);
+    heap_split_by_file_table(g_demo_pool, buf);
+    file_slot_set(0, buf);
+    g_demo_script = file_part(0, 0);
 }
 
 /* whether the script is read */
-int func_001770C0(void)
+int demo_is_read(void)
 {
-    if (!D_009BAF68) {
+    if (!g_demo_script) {
         return 0;
     } else {
         return 1;
@@ -559,7 +559,7 @@ extern unsigned short D_00363800;     /* the picture left half way, */
 extern unsigned short D_009BA7B8;     /* its texture, */
 extern unsigned short D_009BA7C0;     /* and where to go on */
 
-void func_001770D0(void)
+void demo_pictures_free(void)
 {
     unsigned char m1;
     unsigned char m2;
@@ -583,15 +583,15 @@ void func_001770D0(void)
     k = 0;
     q = 0;
     m2 = 211;
-    n = D_009BAF68->w4;
+    n = g_demo_script->w4;
     /* D_009BA7C0, by way of the variable after it: only so does its address come first, as in the original */
     at = *(unsigned short *)((unsigned char *)&D_009BA7C8 - 8);
-    lim = D_009BA7D8;
+    lim = g_demo_time_a_frame;
     if (at >= n) {
         at = D_009BA7C0 = 0;
     }
     for (i = at; i < n; i++) {
-        r = &D_009BAC60[i];
+        r = &g_demo_picture_flags[i];
         if (!(*r & 64)) {
             continue;
         }
@@ -607,7 +607,7 @@ void func_001770D0(void)
             }
             continue;
         }
-        a = &D_009BAF70[i];
+        a = &g_demo_pictures[i];
         q = &a->tl;
         if (q->textures) {
             njSetTexture(q);
@@ -616,7 +616,7 @@ void func_001770D0(void)
             }
             max = q->nbTexture;
             for (j = k; j < max; j++) {
-                if (func_00178040(lim)) {
+                if (frame_time_is_up(lim)) {
                     D_009BA7B8 = j;
                     return;
                 }
@@ -625,18 +625,18 @@ void func_001770D0(void)
         }
         D_00363800 = 0xFFFF;
         D_009BA7B8 = 0;
-        func_001769B0(&q->textures);
+        multi_free_and_clear(&q->textures);
         q->nbTexture = 0;
         a->l8 = 0;
         D_009BABE0[i] = 1;
         if (*r & 2) {
-            func_001769B0(&D_009BA580[i]);
-            func_001769B0(&D_009BA380[i]);
+            multi_free_and_clear(&g_demo_unpacked[i]);
+            multi_free_and_clear(&g_demo_packed[i]);
             *r &= m2;
         }
         *r &= m1;
         *r &= 0x7F;
-        if (func_00178040(lim)) {
+        if (frame_time_is_up(lim)) {
             return;
         }
     }
@@ -644,7 +644,7 @@ void func_001770D0(void)
 }
 
 /* the next picture to read, or -1 */
-short func_00177350(short max)
+short demo_next_to_read(short max)
 {
     int n;
     int i;
@@ -653,24 +653,24 @@ short func_00177350(short max)
     if (i > D_009BA7D0) {
         return -1;
     }
-    n = D_009BA7B0[i].w0;
+    n = g_demo_loads[i].w0;
     if (n == -1) {
         return -1;
     }
-    if (D_009BAC60[n] & 64) {
+    if (g_demo_picture_flags[n] & 64) {
         D_003637F0++;
         return -1;
     }
-    if (D_009BA380[n] || D_009BA580[n]) {
+    if (g_demo_packed[n] || g_demo_unpacked[n]) {
         return -1;
     }
     return n;
 }
 
 /* reads pictures ahead, as many as the frame allows */
-extern short func_00177350(short n);
-extern void func_001A51F0(void *pool, unsigned int *used, unsigned int *left);
-void func_00177420(TASK *t)
+extern short demo_next_to_read(short n);
+extern void heap_multi_stat(void *pool, unsigned int *used, unsigned int *left);
+void demo_script_unpack(TASK *t)
 {
     short k;
     short n;
@@ -678,65 +678,65 @@ void func_00177420(TASK *t)
     unsigned int used;
     unsigned int left;
 
-    if (!D_009BAF68) {
+    if (!g_demo_script) {
         return;
     }
-    n = D_009BAF68->w4;
+    n = g_demo_script->w4;
     for (;;) {
-        k = func_00177350(n);
+        k = demo_next_to_read(n);
         if (k < 0) {
             break;
         }
-        q = (unsigned int **)&D_009BA380[k];
-        *q = (unsigned int *)func_0032C8B0(0, k + 1);
-        func_001A51F0(D_009BAD78, &used, &left);
+        q = (unsigned int **)&g_demo_packed[k];
+        *q = (unsigned int *)file_part(0, k + 1);
+        heap_multi_stat(g_demo_pool, &used, &left);
         if (**q > left) {
             *q = 0;
             break;
         }
-        func_001775A0(k);
+        demo_picture_unpack(k);
     }
 }
 
 /* a picture is unpacked: frees the packed one */
-void func_001774E0(void)
+void demo_picture_unpacked(void)
 {
     int i;
 
-    i = D_003637D8;
-    if (D_009BACF0[i]) {
-        if (D_009BA380[i]) {
-            syFreeMulti(D_009BAD78, D_009BA380[i]);
-            D_009BA380[i] = 0;
+    i = g_demo_unpacking;
+    if (g_demo_picture_unpacking[i]) {
+        if (g_demo_packed[i]) {
+            syFreeMulti(g_demo_pool, g_demo_packed[i]);
+            g_demo_packed[i] = 0;
         }
-        D_009BACF0[i] = 0;
-        D_009BAC60[i] |= 64;
-        D_009BAC60[i] &= 239;
-        D_003637D8 = -1;
+        g_demo_picture_unpacking[i] = 0;
+        g_demo_picture_flags[i] |= 64;
+        g_demo_picture_flags[i] &= 239;
+        g_demo_unpacking = -1;
     }
     D_003637F0++;
 }
 
 /* starts unpacking picture i, or the first one read if -1 */
-void func_001775A0(short i)
+void demo_picture_unpack(short i)
 {
     int j;
     int n;
 
-    n = D_009BAF68->w4;
+    n = g_demo_script->w4;
     if (i < -1 || i >= n) {
         return;
     }
-    if (func_00198390()) {
-        if (D_003637D8 >= 0) {
+    if (unpack_is_done()) {
+        if (g_demo_unpacking >= 0) {
             return;
         }
         if (i < 0) {
             for (j = 0; j < n; j++) {
-                if (!D_009BA380[j]) {
+                if (!g_demo_packed[j]) {
                     continue;
                 }
-                if (!D_009BAD80[j]) {
+                if (!g_demo_picture_reading[j]) {
                     i = j;
                     break;
                 }
@@ -745,23 +745,23 @@ void func_001775A0(short i)
                 return;
             }
         }
-        if (!D_009BA580[i]) {
-            D_009BA580[i] = func_001985D0(D_009BA380[i], D_009BA7D8, D_009BAD78, func_001774E0);
-            if (D_009BA580[i]) {
-                D_009BACF0[i] = 1;
-                D_009BAC60[i] |= 16;
-                D_003637D8 = i;
+        if (!g_demo_unpacked[i]) {
+            g_demo_unpacked[i] = unpack_start(g_demo_packed[i], g_demo_time_a_frame, g_demo_pool, demo_picture_unpacked);
+            if (g_demo_unpacked[i]) {
+                g_demo_picture_unpacking[i] = 1;
+                g_demo_picture_flags[i] |= 16;
+                g_demo_unpacking = i;
             } else {
-                D_009BACF0[i] = 0;
-                D_009BAC60[i] &= 239;
-                D_003637D8 = -1;
+                g_demo_picture_unpacking[i] = 0;
+                g_demo_picture_flags[i] &= 239;
+                g_demo_unpacking = -1;
             }
         }
     }
 }
 
 /* opens the file of pictures and reads where each one is */
-void *func_00177750(char *name)
+void *demo_file_open(char *name)
 {
     int u36;
     void *buf;
@@ -774,9 +774,9 @@ void *func_00177750(char *name)
     int *b;
     void *f;
 
-    f = func_00163E40(name);
+    f = behind_file_open(name);
     sz = func_0019F560(2);
-    buf = syMallocMulti(D_009BAD78, sz * 2048);
+    buf = syMallocMulti(g_demo_pool, sz * 2048);
     if (buf) {
         syMemSet32(buf, 0, (sz * 2048) >> 5);
         gdFsRead(f, sz, buf);
@@ -784,10 +784,10 @@ void *func_00177750(char *name)
         return 0;
     }
     n = *(unsigned short *)buf;
-    syFreeMulti(D_009BAD78, buf);
+    syFreeMulti(g_demo_pool, buf);
     buf = 0;
     sz = func_0019F560(n * 12 + 4);
-    tbl = syMallocMulti(D_009BAD78, sz * 2048);
+    tbl = syMallocMulti(g_demo_pool, sz * 2048);
     if (tbl) {
         syMemSet32(tbl, 0, (sz * 2048) >> 5);
         gdFsSeek(f, 0, 1);
@@ -801,112 +801,112 @@ void *func_00177750(char *name)
         D_009BA7E0[i].l4 = a[i * 3];
         D_009BA7E0[i].l0 = b[i * 3];
     }
-    syFreeMulti(D_009BAD78, tbl);
+    syFreeMulti(g_demo_pool, tbl);
     tbl = 0;
     return f;
 }
 
 /* loads the unpacked pictures' textures, one at a time, as many as the frame allows */
-void func_001779C0(TASK *t)
+void demo_textures_task(TASK *t)
 {
-    unsigned int lim = D_009BA7D8;
+    unsigned int lim = g_demo_time_a_frame;
     int i;
     DTEX *a;
     int n;
     int cur;
 
-    cur = D_003637E0;
+    cur = g_demo_loading;
     for (;;) {
         if (cur >= 0) {
-            a = &D_009BAF70[cur];
+            a = &g_demo_pictures[cur];
             n = a->tl.nbTexture;
             do {
-                if (!!func_00178040(lim)) {
+                if (!!frame_time_is_up(lim)) {
                     return;
                 }
                 D_009BA7C8++;
             } while (D_009BA7C8 < n);
-            D_009BAC60[cur] &= 254;
-            D_009BAC60[cur] |= 32;
-            D_003637E0 = -1;
-            D_003637F8++;
+            g_demo_picture_flags[cur] &= 254;
+            g_demo_picture_flags[cur] |= 32;
+            g_demo_loading = -1;
+            g_demo_load_at++;
         }
         D_009BA7C8 = 0;
-        i = func_00177BA0();
-        D_003637E0 = i;
+        i = demo_next_to_load();
+        g_demo_loading = i;
         if (i < 0) {
             return;
         }
-        if (func_00177E30(i) == 0) {
+        if (demo_texture_list_make(i) == 0) {
             return;
         }
-        a = &D_009BAF70[i];
+        a = &g_demo_pictures[i];
         if ((a->l8 >> 12) - 1 == i) {
-            func_00177CC0(a);
+            demo_texture_list_fill(a);
         } else {
-            D_003637E0 = -1;
-            D_009BAC60[i] |= 128;
-            func_001769B0(&D_009BA580[i]);
-            func_001769B0(&a->tl.textures);
-            D_003637F8++;
+            g_demo_loading = -1;
+            g_demo_picture_flags[i] |= 128;
+            multi_free_and_clear(&g_demo_unpacked[i]);
+            multi_free_and_clear(&a->tl.textures);
+            g_demo_load_at++;
         }
-        if (func_00178040(lim)) {
+        if (frame_time_is_up(lim)) {
             return;
         }
-        cur = D_003637E0;
+        cur = g_demo_loading;
     }
 }
 
 /* the next picture whose textures to load, or -1 */
-short func_00177BA0(void)
+short demo_next_to_load(void)
 {
     int n;
     int i;
 
-    i = D_003637F8;
+    i = g_demo_load_at;
     if (i > D_009BA7D0) {
         return -1;
     }
-    n = D_009BA7B0[i].w2;
+    n = g_demo_loads[i].w2;
     if (n == -1) {
         return -1;
     }
-    if (D_009BAC60[n] & 32) {
-        D_003637F8++;
+    if (g_demo_picture_flags[n] & 32) {
+        g_demo_load_at++;
         return -1;
     }
-    if (!D_009BA580[n]) {
+    if (!g_demo_unpacked[n]) {
         if (D_009BABE0[n]) {
-            D_003637F8++;
+            g_demo_load_at++;
         }
         return -1;
     }
-    if (D_009BACF0[n]) {
+    if (g_demo_picture_unpacking[n]) {
         return -1;
     }
-    if (D_009BAF70[n].tl.textures) {
-        D_003637F8++;
+    if (g_demo_pictures[n].tl.textures) {
+        g_demo_load_at++;
         return -1;
     }
     return n;
 }
 
 /* fills the texture list of picture a */
-void func_00177CC0(DTEX *a)
+void demo_texture_list_fill(DTEX *a)
 {
     void *tex;
     int n;
 
     n = (a->l8 >> 12) - 1;
     tex = a->tl.textures;
-    func_00177CF0(D_009BA580[n], tex);
+    demo_texture_tiles(g_demo_unpacked[n], tex);
 }
 
 /* one texture for each tile of pic.
  * SNK's mistake: the list keeps the address of info, which is gone when this returns, and the tiles
  * may be loaded in later frames, if this one has no time left. The board got away with it; on a PC
  * the stack below has been used by then. In the port, info stays. */
-void func_00177CF0(DPIC *pic, NJS_TEXNAME *tex)
+void demo_texture_tiles(DPIC *pic, NJS_TEXNAME *tex)
 {
     unsigned short bpp = 2;
     int attr = 0x40800000;
@@ -940,19 +940,19 @@ void func_00177CF0(DPIC *pic, NJS_TEXNAME *tex)
 }
 
 /* starts the task that waits for the demo to be read */
-void func_00177DE0(void)
+void demo_clear_start(void)
 {
     CLEARW *w;
 
-    w = func_00155B50(func_00178170, "DMO_CLEAR_TASK", 250, 6, 0)->work;
+    w = task_start(demo_clear_task, "DMO_CLEAR_TASK", 250, 6, 0)->work;
     w->w2 = 0;
     w->b4 = 1;
     w->w0 = 0;
-    D_009BACE8 = 1;
+    g_demo_clear_step = 1;
 }
 
 /* makes the texture list of picture i */
-char func_00177E30(unsigned short i)
+char demo_texture_list_make(unsigned short i)
 {
     DPIC *pic;
     DTEX *a;
@@ -961,16 +961,16 @@ char func_00177E30(unsigned short i)
     int sz = 12;
     int n;
 
-    if (D_009BACF0[i]) {
+    if (g_demo_picture_unpacking[i]) {
         return 0;
     }
-    a = &D_009BAF70[i];
+    a = &g_demo_pictures[i];
     q = &a->tl;
     if (!q->textures) {
-        pic = D_009BA580[i];
+        pic = g_demo_unpacked[i];
         n = pic->b20 * pic->b21;
         sz *= n;
-        p = syMallocMulti(D_009BAD78, (sz + 31) & ~31);
+        p = syMallocMulti(g_demo_pool, (sz + 31) & ~31);
         if (p) {
             q->textures = p;
             q->nbTexture = n;
@@ -988,45 +988,45 @@ char func_00177E30(unsigned short i)
     }
 }
 
-void *func_00177F10(unsigned short i)
+void *demo_picture_data(unsigned short i)
 {
-    return D_009BA580[i];
+    return g_demo_unpacked[i];
 }
 
 /* frees the demo's memory and clears the player */
-void func_00177F30(void)
+void demo_free(void)
 {
-    func_0018F420(&D_009BA780);
-    func_00198380();
-    func_00176CB0();
-    D_009BACE0 = 0;
-    func_0017AF80();
+    free_and_clear(&g_demo_pool_memory);
+    unpack_stop();
+    demo_player_clear();
+    g_demo_file_open = 0;
+    demo_slots_clear();
 }
 
-void func_00177420(TASK *t);
+void demo_script_unpack(TASK *t);
 
 /* the script is unpacked: starts the tasks that read the pictures and load their textures */
-void func_00177F70(void)
+void demo_tasks_start(void)
 {
-    func_001769B0(&D_009BA7A8);
-    func_00198380();
-    func_00176AB0((char *)D_009BAF68);
-    func_00163D40(D_009BAD78);
-    D_009BA240[78] = func_00155B50(func_00177420, "DEMO_BEHIND_READ", 254, 0, 0);
-    D_009BA240[79] = func_00155B50(func_001779C0, "DEMO_BEHIND_VTRANS", 253, 0, 0);
-    if (D_003DD830[D_009BAD70]) {
-        D_009BA790 = func_00177750(D_003637A0[D_009BAD70]);
+    multi_free_and_clear(&g_demo_script_packed);
+    unpack_stop();
+    demo_loads_find((char *)g_demo_script);
+    behind_pool_set(g_demo_pool);
+    g_demo_tasks[78] = task_start(demo_script_unpack, "DEMO_BEHIND_READ", 254, 0, 0);
+    g_demo_tasks[79] = task_start(demo_textures_task, "DEMO_BEHIND_VTRANS", 253, 0, 0);
+    if (D_003DD830[g_demo_kind]) {
+        g_demo_file = demo_file_open(D_003637A0[g_demo_kind]);
     }
 }
 
 /* whether the frame has used up lim */
-int func_00178040(int lim)
+int frame_time_is_up(int lim)
 {
     unsigned int now;
     unsigned int d;
     unsigned int t0;
 
-    t0 = D_009BDA28;
+    t0 = g_frame_start;
     now = syTmrGetCount();
     d = syTmrDiffCount(t0, now);
     if (d >= lim) {
@@ -1037,7 +1037,7 @@ int func_00178040(int lim)
 }
 
 /* frees all of picture i */
-void func_00178090(unsigned short i)
+void demo_picture_free(unsigned short i)
 {
     DTEX *a;
     NJS_TEXLIST *q;
@@ -1045,133 +1045,133 @@ void func_00178090(unsigned short i)
     if (i >= 128) {
         return;
     }
-    a = &D_009BAF70[i];
+    a = &g_demo_pictures[i];
     q = &a->tl;
     if (q->textures) {
         njReleaseTexture(q);
-        func_001769B0(&q->textures);
+        multi_free_and_clear(&q->textures);
     }
-    D_009BAC60[i] &= 223;
+    g_demo_picture_flags[i] &= 223;
     if (a) {
         a->l8 = 0;
     }
-    func_001769B0(&D_009BA580[i]);
-    func_001769B0(&D_009BA380[i]);
-    D_009BAD80[i] = 0;
-    D_009BACF0[i] = 0;
-    D_009BAC60[i] = 0;
+    multi_free_and_clear(&g_demo_unpacked[i]);
+    multi_free_and_clear(&g_demo_packed[i]);
+    g_demo_picture_reading[i] = 0;
+    g_demo_picture_unpacking[i] = 0;
+    g_demo_picture_flags[i] = 0;
 }
 
 /* "DMO_CLEAR_TASK": stops the reading and frees the demo, over as many frames as it takes */
-void func_00178170(TASK *t)
+void demo_clear_task(TASK *t)
 {
     int i;
     int j;
     int n;
-    int lim = D_009BA7D8;
+    int lim = g_demo_time_a_frame;
     CLEARW *w = t->work;
 
     switch (w->b4) {
     case 1:
-        func_001986B0();
+        unpack_cancel();
         nuLoadTextureReqStop();
-        if (D_009BA788) {
-            func_00163D80(&D_009BACE0);
+        if (g_demo_reading) {
+            behind_close(&g_demo_file_open);
         }
-        if (D_003DD830[D_009BAD70]) {
-            func_00163D80(&D_009BA790);
+        if (D_003DD830[g_demo_kind]) {
+            behind_close(&g_demo_file);
         }
         w->b4 = 2;
-        D_009BACE8 = 2;
-        if (func_00178040(lim)) {
+        g_demo_clear_step = 2;
+        if (frame_time_is_up(lim)) {
             return;
         }
     case 2:
-        func_001769B0(&D_009BA7A8);
-        if (D_009BAF68) {
-            if (func_00163DF0() == D_009BAF68 && func_00163DE0() != 1) {
-                func_00163E00();
-                func_001769B0((void **)&D_009BAF68);
+        multi_free_and_clear(&g_demo_script_packed);
+        if (g_demo_script) {
+            if (behind_memory() == g_demo_script && behind_is_done() != 1) {
+                behind_stop();
+                multi_free_and_clear((void **)&g_demo_script);
                 break;
             }
-            if (D_009BAF68->l20) {
-                func_0019ACB0();
+            if (g_demo_script->l20) {
+                fonts_free();
                 D_009BD514 = 0;
             }
-            w->w0 = D_009BAF68->w4;
-            func_001769B0((void **)&D_009BA7B0);
-            func_001769B0((void **)&D_009BAF68);
+            w->w0 = g_demo_script->w4;
+            multi_free_and_clear((void **)&g_demo_loads);
+            multi_free_and_clear((void **)&g_demo_script);
         } else {
             break;
         }
         w->b4 = 3;
-        D_009BACE8 = 3;
-        if (func_00178040(lim)) {
+        g_demo_clear_step = 3;
+        if (frame_time_is_up(lim)) {
             return;
         }
     case 3:
         j = w->w2;
         n = w->w0;
         for (i = j; i < n; i++) {
-            func_00178090(i);
-            if (func_00178040(lim)) {
+            demo_picture_free(i);
+            if (frame_time_is_up(lim)) {
                 w->w2 = i + 1;
                 return;
             }
         }
         w->b4 = 4;
-        D_009BACE8 = 4;
+        g_demo_clear_step = 4;
     default:
         break;
     }
-    if (D_009BA780) {
-        syMallocMultiDelete(D_009BAD78);
-        syFree(D_009BA780);
-        D_009BA780 = 0;
+    if (g_demo_pool_memory) {
+        syMallocMultiDelete(g_demo_pool);
+        syFree(g_demo_pool_memory);
+        g_demo_pool_memory = 0;
     }
-    if (func_00176A80(D_009BAD70)) {
+    if (demo_has_choice(g_demo_kind)) {
         D_009BD514 = 0;
-        func_0019ACB0();
+        fonts_free();
     }
-    if (func_00176A20(D_009BAD70)) {
-        func_0018F2B0(3);
+    if (demo_has_staff_roll(g_demo_kind)) {
+        sound_tables_free(3);
     }
-    D_003637D8 = -1;
-    D_009BA788 = 0;
-    D_003637E0 = -1;
-    D_009BACE0 = 0;
+    g_demo_unpacking = -1;
+    g_demo_reading = 0;
+    g_demo_loading = -1;
+    g_demo_file_open = 0;
     D_003637E8 = -1;
     w->b4 = 5;
-    D_009BACE8 = 5;
-    func_00155CA0(t);
-    func_00163D70();
+    g_demo_clear_step = 5;
+    task_end(t);
+    behind_pool_none();
 }
 
-void func_00178450(void)
+void demo_state_clear(void)
 {
-    D_009BACE8 = 0;
+    g_demo_clear_step = 0;
 }
 
-char func_00178460(void)
+char demo_state(void)
 {
-    return D_009BACE8;
+    return g_demo_clear_step;
 }
 
 /* the name of the demo's music */
-char *func_00178470(char kind, char no)
+char *demo_music_name(char kind, char no)
 {
     unsigned int i;
 
-    if (func_00176A50(kind)) {
-        for (i = 0; i < sizeof D_003DD770 / sizeof D_003DD770[0]; i++) {
-            if (D_003DD770[i].b4 == kind && D_003DD770[i].b5 == no) {
-                return D_003DD770[i].name;
+    if (demo_has_music(kind)) {
+        for (i = 0; i < sizeof g_demo_musics / sizeof g_demo_musics[0]; i++) {
+            if (g_demo_musics[i].b4 == kind && g_demo_musics[i].b5 == no) {
+                return g_demo_musics[i].name;
             }
         }
     } else {
-        for (i = 0; i < sizeof D_003DD770 / sizeof D_003DD770[0]; i++) {
-            if (D_003DD770[i].b4 == kind) {
-                return D_003DD770[i].name;
+        for (i = 0; i < sizeof g_demo_musics / sizeof g_demo_musics[0]; i++) {
+            if (g_demo_musics[i].b4 == kind) {
+                return g_demo_musics[i].name;
             }
         }
     }
@@ -1179,19 +1179,19 @@ char *func_00178470(char kind, char no)
 }
 
 /* where in the script loading stopped: for lack of room, or at the end */
-char *func_00178560(void)
+char *demo_loading_stopped_at(void)
 {
     if (D_009BA798) {
         return D_009BA7A0;
     }
-    if (D_009BA7B0[D_003637F8].w2 == -1) {
+    if (g_demo_loads[g_demo_load_at].w2 == -1) {
         return D_009BA7A0;
     } else {
         return 0;
     }
 }
 
-void func_001785C0(short kind)
+void demo_kind_set(short kind)
 {
-    D_009BAD70 = kind;
+    g_demo_kind = kind;
 }

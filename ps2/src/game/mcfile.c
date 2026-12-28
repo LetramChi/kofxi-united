@@ -9,7 +9,7 @@ extern int sceMcRead(int fd, void *buf, int size);
 extern int sceMcClose(int fd);
 extern int sceMcSync(int mode, int *cmd, int *result);
 extern void *memset(void *dst, int c, int n);
-extern int func_001A3DB0(const char *name, void *dst);   /* reads a file of the disc */
+extern int disc_file_read(const char *name, void *dst);   /* reads a file of the disc */
 
 extern char *mc_buffer;
 extern char *D_01CB0C48;          /* work buffer for the icon files */
@@ -26,7 +26,7 @@ extern char D_004030D8[];         /* "/" */
 
 /* 0x2FE460: writes the save: its folder, the save file, then the icon (kof.ico) and icon.sys from the disc; 1 if all went
  * well (an existing folder, -4, is fine) */
-int func_002FE460(void) {
+int card_save_write(void) {
     int result;
     int fd;
 
@@ -59,7 +59,7 @@ int func_002FE460(void) {
     }
 
     memset(D_01CB0C48, 0, 0x10000);
-    func_001A3DB0(D_004030A0, D_01CB0C48);
+    disc_file_read(D_004030A0, D_01CB0C48);
     sceMcOpen(0, 0, D_004030B0, SCE_CREAT | SCE_WRONLY);
     sceMcSync(0, 0, &result);
     fd = result;
@@ -78,7 +78,7 @@ int func_002FE460(void) {
     }
 
     memset(D_01CB0C48, 0, 0x10000);
-    func_001A3DB0(D_004030B8, D_01CB0C48);
+    disc_file_read(D_004030B8, D_01CB0C48);
     sceMcOpen(0, 0, D_004030C8, SCE_CREAT | SCE_WRONLY);
     sceMcSync(0, 0, &result);
     fd = result;
@@ -107,7 +107,7 @@ extern int save_load(void);
 
 /* 0x2FE770: reads the save back: icon.sys and kof.ico (only to see they are whole), then the save file into the card
  * buffer, which save_load takes apart; 0 on any error or short read */
-int func_002FE770(void) {
+int card_save_read(void) {
     int result;
     int fd;
     int bad = 0;
@@ -214,7 +214,7 @@ extern char D_00403130[];         /* "/BISLPS-25660SYS/kof.ico" */
 
 /* 0x2FEA80: the space the save needs on the card, in KB, beyond what its files already take: each file found takes its
  * size rounded up to 1 KB, the folder 1 or 2 more; -1 when all three files are there with their right sizes */
-int func_002FEA80(void) {
+int card_save_space_needed(void) {
     McDirEntry entry;
     int result;
     int kb = 0;

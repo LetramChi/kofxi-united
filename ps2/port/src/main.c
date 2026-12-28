@@ -9,17 +9,25 @@
 #include <windows.h>
 #endif
 #include "port.h"
+#include "release.h"
 #include "options.h"
+#include "practice.h"
+#include "skills.h"
+void mainmenu_frame(void);
+#include "netplay.h"
+#include "portraits.h"
 #include "training.h"
 #include "dummy.h"
 #include "place.h"
 #include "point.h"
 #include "over.h"
 
-void func_001A1600(int argc, char **argv);          /* the game's main */
+void game_main(int argc, char **argv);          /* the game's main */
 
 unsigned port_last_frame;                   /* tests: stop here */
 
+extern int port_ends_with;
+void port_ends(void);
 void port_fail(const char *fmt, ...)
 {
     va_list a;
@@ -30,6 +38,7 @@ void port_fail(const char *fmt, ...)
     va_end(a);
     fprintf(stderr, "%s\n", text);
     if (!port_last_frame) window_error(text);
+    port_ends_with = 1;
     exit(1);
 }
 
@@ -133,6 +142,28 @@ unsigned port_confirm(int player, unsigned pad)
     return now[player] ? (pad & ~0x6000u) | (pad & 0x4000) >> 1 | (pad & 0x2000) << 1 : pad;
 }
 
+/* ---- BUTTON LAYOUT ----
+ * What square, cross, triangle, circle and R1 do in the fight is the game's own KEY SETTING: a number for each button, 9 bytes for each player.
+ * TYPE A is as it comes (A C E over B D), TYPE B has the light kick in triangle and the strong punch in cross; any other is CUSTOM. The menus do
+ * not look at it. options.layout is of both versions: a type chosen in one is found in the other, and CUSTOM is of each one */
+static const u8 types[2][5] = { { 1, 2, 3, 4, 6 }, { 1, 3, 2, 4, 6 } };
+static int type_was[2] = { 2, 2 };
+#define KEY_SETTING(p) ((u8 *)0x9CB250 + 9 * (p))
+
+int port_buttons_type(int p) { return !memcmp(KEY_SETTING(p), types[0], 5) ? 0 : !memcmp(KEY_SETTING(p), types[1], 5) ? 1 : 2; }
+void port_buttons_set(int p, int type) { memcpy(KEY_SETTING(p), types[type], 5), options.layout[p] = type_was[p] = type; }
+/* the game has just put its own there (as it starts, or from the save), or the options are read again */
+void port_buttons_loaded(void)
+{
+    int p;
+    for (p = 0; p < 2; p++) if (options.layout[p] < 2) port_buttons_set(p, options.layout[p]); else type_was[p] = port_buttons_type(p);
+}
+static void buttons_look(void)          /* in KEY SETTING it may change */
+{
+    int p, type;
+    for (p = 0; p < 2; p++) if (KEY_SETTING(p)[0] | KEY_SETTING(p)[1] && (type = port_buttons_type(p)) != type_was[p]) options.layout[p] = type_was[p] = type;
+}
+
 static void keys(void)
 {
     const char *p = port_keys;
@@ -157,6 +188,11 @@ static void training(void)
     static const u16 rest = 0x070F;         /* START, SELECT, L1... go on being who presses them */
     int i, k;
 
+    practice_frame();
+    skills_frame();
+    mainmenu_frame();
+    netplay_behind();
+    buttons_look();
     training_look();
     place_frame();
     dummy_frame();
@@ -172,7 +208,7 @@ static void training(void)
 }
 
 /* The x87's stack has to be empty here. A float that nobody takes stays in it, and when it is full what every function gives is not a
- * number: so it was with the fades of the volume (tools/portprep.py, func_0014D700). If it happens again, it is said and put right */
+ * number: so it was with the fades of the volume (tools/portprep.py, sound_pan_set). If it happens again, it is said and put right */
 static void x87_empty(void)
 {
     static int said;
@@ -283,6 +319,15 @@ static int command_line(int argc, char **argv, const char **disc)
         if (!strcmp(o, "--fullscreen")) port_full = 1;
         else if (!strcmp(o, "--windowed")) port_full = 0;
         else if (!strcmp(o, "--arcade")) cli.arcade = 1;
+#if defined KOFXI_DEV && defined _WIN32
+        else if (!strcmp(o, "--net-host")) cli.arcade = 1, _putenv("KOFXI_NET=host");                  /* arcade/port/src/net.c */
+        else if (!strcmp(o, "--net-join") && v) {
+            static char to[80];
+            snprintf(to, sizeof to, "KOFXI_NET=%s", v);
+            cli.arcade = 1, _putenv(to), i++;
+        }
+        else if (!strcmp(o, "--rollback-test")) cli.arcade = 1, _putenv("KOFXI_ROLLBACK_TEST=1");       /* arcade/port/src/trial.c */
+#endif
         else if (!strcmp(o, "--software")) cli.software = BY_SOFTWARE;
         else if (!strcmp(o, "--window")) port_windowed = 1;
         else if (!strcmp(o, "--help") || !strcmp(o, "-h") || !strcmp(o, "/?")) return window_text(usage), -1;
@@ -344,6 +389,7 @@ int main(int argc, char **argv)
     static void *elf;
     int i;
 
+    port_ends();
     i = command_line(argc, argv, &disc);
     if (i < 0) return 0;
     if (i) port_fail("%s: not an option, or what goes after it is missing.\n\n%s", argv[i], usage);
@@ -353,7 +399,7 @@ int main(int argc, char **argv)
         GetCurrentDirectoryW(MAX_PATH, port_from);
         GetModuleFileNameA(0, here, sizeof here);
         if ((p = strrchr(here, '\\'))) *p = 0, SetCurrentDirectoryA(here);
-        freopen("kofxi.log", "w", stderr);
+        freopen(PROGRAM ".log", "w", stderr);
         setvbuf(stderr, 0, _IONBF, 0);
     }
 #endif
@@ -369,6 +415,11 @@ int main(int argc, char **argv)
     window_took("the game's files");
     language_open();
     window_took("the languages");
+    {
+        char all[1100];
+        snprintf(all, sizeof all, "%s/DATA/PACK/PS.GRC", data_once ? data_once : options.data);
+        portraits_from(all);                /* only the first time: they are kept */
+    }
     if (!disc_find("\\SLPS_256.60;1", &lsn, &size)) port_fail("the game's program is missing");
     elf = malloc(size + 2048);
     disc_read(lsn, (size + 2047) / 2048, elf);
@@ -384,6 +435,6 @@ int main(int argc, char **argv)
     language_files();
     window_took("the languages' files");
     if (cli.arcade) cli.arcade = 0, window_arcade();
-    func_001A1600(1, args);
+    game_main(1, args);
     return 0;
 }

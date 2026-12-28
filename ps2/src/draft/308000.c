@@ -102,7 +102,7 @@ typedef struct {
     s8 pBC[4];
 } IT_308B70;
 
-extern IT_308B70 D_01D37890[];
+extern IT_308B70 g_scene3d_nodes[];
 extern N_3080A0 *D_01D347AC;
 extern N_3080A0 D_01D351C0[];
 extern N_3081C0 *D_01D347B0;
@@ -117,30 +117,30 @@ extern QW_1A7D60 *D_01D31E58;
 extern s8 D_004035E0[];
 extern s8 D_01D339A0[];
 extern u8 *D_01D33A20[];
-extern u8 *D_01D33AA0[];
-extern u8 *D_01D33B20[];
-extern u8 *D_01D33BA0;
+extern u8 *g_scene3d_palettes[];
+extern u8 *g_scene3d_textures[];
+extern u8 *g_scene3d_texture_kinds;
 
-extern N_3087D0 *func_003087D0(N_3087D0 *);
-extern N_308800 *func_00308800(N_308800 *, s8 *);
-extern N_308860 *func_00308860(L_308860 *, s32);
+extern N_3087D0 *scene3d_node_last(N_3087D0 *);
+extern N_308800 *scene3d_name_find(N_308800 *, s8 *);
+extern N_308860 *scene3d_id_find(L_308860 *, s32);
 extern s32 printf(s8 *, ...);
 extern s32 strcmp(s8 *, s8 *);
-extern s8 *func_00308670(N_308670 *, s8 *);
-extern s8 *func_00308730(s8 *, s32);
+extern s8 *scene3d_material_find(N_308670 *, s8 *);
+extern s8 *scene3d_node_find(s8 *, s32);
 extern void *memset(void *, s32, u32);
-extern void func_00103AC8(void *, void *);
-extern void func_003080A0(u8 **);
-extern void func_003081C0(u8 **);
-extern void func_00308270(u8 **);
-extern void func_003083A0(u8 **);
-extern void func_00308480(u8 **);
-extern void func_00308520(u8 **);
-extern void func_003087C0(s8 **, s32);
-extern void func_00308B70(void);
+extern void sceVu0CopyVector(void *, void *);
+extern void scene3d_motions_read(u8 **);
+extern void scene3d_uv_motions_read(u8 **);
+extern void scene3d_scrolled_textures_read(u8 **);
+extern void scene3d_color_motions_read(u8 **);
+extern void scene3d_events_read(u8 **);
+extern void scene3d_textures_read(u8 **);
+extern void scene3d_object_find(s8 **, s32);
+extern void scene3d_packets_make(void);
 
 /* 0x3080A0 */
-void func_003080A0(u8 **pp) {
+void scene3d_motions_read(u8 **pp) {
     u8 *s = *pp;
     u32 n = 0;
     N_3080A0 *c;
@@ -171,7 +171,7 @@ void func_003080A0(u8 **pp) {
 }
 
 /* 0x3081C0 */
-void func_003081C0(u8 **pp) {
+void scene3d_uv_motions_read(u8 **pp) {
     u8 *s = *pp;
     u32 n = 0;
     N_3081C0 *c;
@@ -198,7 +198,7 @@ void func_003081C0(u8 **pp) {
 }
 
 /* 0x308270 */
-void func_00308270(u8 **pp) {
+void scene3d_scrolled_textures_read(u8 **pp) {
     u8 *s = *pp;
     u32 n = 0;
     N_308270 *c;
@@ -230,7 +230,7 @@ void func_00308270(u8 **pp) {
 }
 
 /* 0x3083A0 */
-void func_003083A0(u8 **pp) {
+void scene3d_color_motions_read(u8 **pp) {
     u8 *s = *pp;
     u32 n = 0;
     N_3083A0 *c;
@@ -260,7 +260,7 @@ void func_003083A0(u8 **pp) {
 }
 
 /* 0x308480 */
-void func_00308480(u8 **pp) {
+void scene3d_events_read(u8 **pp) {
     u8 *s = *pp;
     u32 n = 0;
     N_308480 *c;
@@ -287,7 +287,7 @@ void func_00308480(u8 **pp) {
 }
 
 /* 0x308520 */
-void func_00308520(u8 **pp) {
+void scene3d_textures_read(u8 **pp) {
     u32 i;
     u8 *t;
     u8 *s = *pp;
@@ -295,11 +295,11 @@ void func_00308520(u8 **pp) {
     while (((u32)s) & 15) {
         s++;
     }
-    D_01D33BA0 = s;
+    g_scene3d_texture_kinds = s;
     s += 0x20;
-    for (i = 0, t = D_01D33BA0; i < 32; i++) {
+    for (i = 0, t = g_scene3d_texture_kinds; i < 32; i++) {
         if (*t) {
-            D_01D33AA0[i] = s;
+            g_scene3d_palettes[i] = s;
             if ((*t) == 8) {
                 s += 0x400;
             } else {
@@ -312,20 +312,20 @@ void func_00308520(u8 **pp) {
                 s += 0x40;
             }
         } else {
-            D_01D33AA0[i] = 0;
+            g_scene3d_palettes[i] = 0;
         }
         t++;
     }
-    for (i = 0, u = D_01D33BA0; i < 32; i++) {
+    for (i = 0, u = g_scene3d_texture_kinds; i < 32; i++) {
         if (*u) {
-            D_01D33B20[i] = s;
+            g_scene3d_textures[i] = s;
             if ((*u) == 8) {
                 s += 0x10000;
             } else {
                 s += 0x8000;
             }
         } else {
-            D_01D33B20[i] = 0;
+            g_scene3d_textures[i] = 0;
         }
         u++;
     }
@@ -333,7 +333,7 @@ void func_00308520(u8 **pp) {
 }
 
 /* 0x308670 */
-s8 *func_00308670(N_308670 *l, s8 *o) {
+s8 *scene3d_material_find(N_308670 *l, s8 *o) {
     N_308670 *n;
     for (n = l->next; n; n = n->next) {
         if (strcmp(n->name, o + 0x15C) == 0) {
@@ -344,12 +344,12 @@ s8 *func_00308670(N_308670 *l, s8 *o) {
 }
 
 /* 0x3087C0 */
-void func_003087C0(s8 **arg0, s32 arg1) {
-    func_00308730(*arg0, arg1);
+void scene3d_object_find(s8 **arg0, s32 arg1) {
+    scene3d_node_find(*arg0, arg1);
 }
 
 /* 0x3087D0 */
-N_3087D0 *func_003087D0(N_3087D0 *n) {
+N_3087D0 *scene3d_node_last(N_3087D0 *n) {
     while (n->next) {
         n = n->next;
     }
@@ -357,7 +357,7 @@ N_3087D0 *func_003087D0(N_3087D0 *n) {
 }
 
 /* 0x308800 */
-N_308800 *func_00308800(N_308800 *l, s8 *s) {
+N_308800 *scene3d_name_find(N_308800 *l, s8 *s) {
     N_308800 *n;
     for (n = l->next; n; n = n->next) {
         if (strcmp(n->name, s) == 0) {
@@ -368,7 +368,7 @@ N_308800 *func_00308800(N_308800 *l, s8 *s) {
 }
 
 /* 0x308860 */
-N_308860 *func_00308860(L_308860 *l, s32 id) {
+N_308860 *scene3d_id_find(L_308860 *l, s32 id) {
     N_308860 *n;
     for (n = l->first; n; n = n->next) {
         if (n->o->id == id) {
@@ -379,7 +379,7 @@ N_308860 *func_00308860(L_308860 *l, s32 id) {
 }
 
 /* 0x308B70 */
-void func_00308B70(void) {
+void scene3d_packets_make(void) {
     u32 h;
     TX_308B70 *x;
     u32 i;
@@ -396,7 +396,7 @@ void func_00308B70(void) {
     one[2] = 0;
     one[3] = 0;
     p = D_01D31E58;
-    for (it = D_01D37890; it->m; it++) {
+    for (it = g_scene3d_nodes; it->m; it++) {
         it->a = p;
         m = it->m;
         p++;
@@ -414,7 +414,7 @@ void func_00308B70(void) {
             }
             c = (h < 7) ? ((((h << 10) / 4) / 64) + 0x3E80) : (0x3E9C);
             if (m->t) {
-                if (D_01D33BA0[h] == 8) {
+                if (g_scene3d_texture_kinds[h] == 8) {
                     p[2].d[0] = ((((u64)a) | (((u64)0x21310000) | (((u64)6) << 32))) | (((u64)c) << 37)) |
                                 (((u64)0x20000000) << 32);
                 } else {
@@ -422,7 +422,7 @@ void func_00308B70(void) {
                                 (((u64)0x20000000) << 32);
                 }
             } else {
-                if (D_01D33BA0[h] == 8) {
+                if (g_scene3d_texture_kinds[h] == 8) {
                     p[2].d[0] = ((((u64)a) | (((u64)0x21310000) | (((u64)14) << 32))) | (((u64)c) << 37)) |
                                 (((u64)0x20000000) << 32);
                 } else {
@@ -448,15 +448,15 @@ void func_00308B70(void) {
                 m->n = 0;
             } else {
                 for (i = 0; i < m->n; i++) {
-                    func_00103AC8(p++, &m->v[*(vi++)]);
-                    func_00103AC8(p++, &m->t[*(ti++)]);
-                    func_00103AC8(p++, one);
-                    func_00103AC8(p++, &m->v[*(vi++)]);
-                    func_00103AC8(p++, &m->t[*(ti++)]);
-                    func_00103AC8(p++, one);
-                    func_00103AC8(p++, &m->v[*(vi++)]);
-                    func_00103AC8(p++, &m->t[*(ti++)]);
-                    func_00103AC8(p++, one);
+                    sceVu0CopyVector(p++, &m->v[*(vi++)]);
+                    sceVu0CopyVector(p++, &m->t[*(ti++)]);
+                    sceVu0CopyVector(p++, one);
+                    sceVu0CopyVector(p++, &m->v[*(vi++)]);
+                    sceVu0CopyVector(p++, &m->t[*(ti++)]);
+                    sceVu0CopyVector(p++, one);
+                    sceVu0CopyVector(p++, &m->v[*(vi++)]);
+                    sceVu0CopyVector(p++, &m->t[*(ti++)]);
+                    sceVu0CopyVector(p++, one);
                 }
             }
         } else {
@@ -469,12 +469,12 @@ void func_00308B70(void) {
                 m->n = 0;
             } else {
                 for (i = 0; i < m->n; i++) {
-                    func_00103AC8(p++, &m->v[*(vi++)]);
-                    func_00103AC8(p++, one);
-                    func_00103AC8(p++, &m->v[*(vi++)]);
-                    func_00103AC8(p++, one);
-                    func_00103AC8(p++, &m->v[*(vi++)]);
-                    func_00103AC8(p++, one);
+                    sceVu0CopyVector(p++, &m->v[*(vi++)]);
+                    sceVu0CopyVector(p++, one);
+                    sceVu0CopyVector(p++, &m->v[*(vi++)]);
+                    sceVu0CopyVector(p++, one);
+                    sceVu0CopyVector(p++, &m->v[*(vi++)]);
+                    sceVu0CopyVector(p++, one);
                 }
             }
         }

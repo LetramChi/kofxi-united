@@ -3,61 +3,61 @@
 
 #include "game/types.h"
 
-extern s16 D_01DFBE90;
-extern s16 D_01DFBE92;
+extern s16 g_task_count;
+extern s16 g_task_count2;
 extern s16 D_01DFBE94;
-extern s32 D_01DDEAB8;
-extern s8 *D_003D4060;
+extern s32 g_lobby_socket;
+extern s8 *g_lobby_ids;
 extern s8 D_003D4310[];
-extern s8 D_01DEDDC0[];
+extern s8 g_lobby_packet[];
 extern u32 D_003D4410;
 
-extern s32 func_0020FE58(s32, s32, s32, s32);
-extern s32 func_00347260(s8 *);
+extern s32 lobby_packet_send(s32, s32, s32, s32);
+extern s32 lobby_reply_wait_then(s8 *);
 extern s8 *strcpy(s8 *, s8 *);
-extern u32 func_00156350(s8 *, s8 *);
+extern u32 task_set_with_next(s8 *, s8 *);
 extern void *memset(void *, s32, u32);
-extern void func_002099E0(void (*)(void), s32);
-extern void func_003433F0(void);
-extern void func_00343460(void (*)(void));
-extern void func_00347010(void);
-extern void func_00347390(void);
-extern void func_003473D0(void);
-extern void func_00347410();
-extern void func_00347550();
-extern void func_003477D0(void);
-extern void func_00347A30(void);
-extern void func_00347AA0(void);
-extern void func_00347DD0(void);
-extern void func_00348550(void);
+extern void network_draw_task_set(void (*)(void), s32);
+extern void network_background_draw(void);
+extern void network_slide_in_then(void (*)(void));
+extern void lobby_disconnect_poll(void);
+extern void lobby_ids_ask(void);
+extern void lobby_ids_ask_again(void);
+extern void lobby_ids_received();
+extern void lobby_ids_received_again();
+extern void keyboard_draw(void);
+extern void keyboard_open(void);
+extern void keyboard_input(void);
+extern void lobby_server_change(void);
+extern void lobby_relogin(void);
 
 /* 0x347390 */
-void func_00347390(void) {
-    func_0020FE58(D_01DDEAB8, 0x4210, 0, 0);
-    func_00347260((s8 *)func_00347410);
+void lobby_ids_ask(void) {
+    lobby_packet_send(g_lobby_socket, 0x4210, 0, 0);
+    lobby_reply_wait_then((s8 *)lobby_ids_received);
 }
 
 /* 0x3473D0 */
-void func_003473D0(void) {
-    func_0020FE58(D_01DDEAB8, 0x4210, 0, 0);
-    func_00347260((s8 *)func_00347550);
+void lobby_ids_ask_again(void) {
+    lobby_packet_send(g_lobby_socket, 0x4210, 0, 0);
+    lobby_reply_wait_then((s8 *)lobby_ids_received_again);
 }
 
 /* 0x347A30 */
-void func_00347A30(void) {
-    func_002099E0(func_003433F0, 0);
-    func_002099E0(func_003477D0, 1);
-    D_01DFBE90 = 0;
-    D_01DFBE92 = 0;
+void keyboard_open(void) {
+    network_draw_task_set(network_background_draw, 0);
+    network_draw_task_set(keyboard_draw, 1);
+    g_task_count = 0;
+    g_task_count2 = 0;
     D_01DFBE94 = 0;
-    memset(D_003D4060 + 0x220, 0xFF, 32);
-    func_00343460(func_00347AA0);
+    memset(g_lobby_ids + 0x220, 0xFF, 32);
+    network_slide_in_then(keyboard_input);
 }
 
 /* 0x347DD0 */
-void func_00347DD0(void) {
+void lobby_server_change(void) {
     u8 k8191;
-    strcpy(D_003D4310, ((s8 *)((s32)D_01DEDDC0)) + (k8191 = 0x40));
-    D_003D4410 = *((s32 *)(((s32)D_01DEDDC0) + 0x80));
-    func_00156350(func_00347010, func_00348550);
+    strcpy(D_003D4310, ((s8 *)((s32)g_lobby_packet)) + (k8191 = 0x40));
+    D_003D4410 = *((s32 *)(((s32)g_lobby_packet) + 0x80));
+    task_set_with_next(lobby_disconnect_poll, lobby_relogin);
 }

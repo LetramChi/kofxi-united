@@ -5,20 +5,20 @@
 
 extern s32 D_00415608;
 extern s32 D_004159C0;
-extern s8 D_0035D840[];
+extern s8 g_select_textures[];
 
-extern s32 func_0018F5A0(u32);
-extern s32 func_0032C8E0(s32);
+extern s32 file_list_free(u32);
+extern s32 file_slot_free(s32);
 extern s32 njReleaseTexture(s8 *);
-extern void func_00131C70(void);
+extern void select_free(void);
 
 /* 0x131C70 */
-void func_00131C70(void) {
+void select_free(void) {
     s32 *var_v1;
     u32 var_a0;
 
-    njReleaseTexture(D_0035D840);
-    func_0032C8E0(1);
+    njReleaseTexture(g_select_textures);
+    file_slot_free(1);
     var_a0 = 0;
     var_v1 = &D_004159C0;
     do {
@@ -27,5 +27,5 @@ void func_00131C70(void) {
         var_v1 += 1;
     } while (var_a0 < 0x36U);
     D_00415608 = 0;
-    func_0018F5A0(var_a0);
+    file_list_free(var_a0);
 }

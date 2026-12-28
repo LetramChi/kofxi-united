@@ -15,14 +15,14 @@ typedef struct {
     N_1A4C80 *p;
 } H_1A4C80;
 
-extern N_1A4C80 *D_009EB8F0;
+extern N_1A4C80 *g_heap_first;
 
-extern N_1A4C80 *func_001A49D0(void);
-extern s32 func_001A4C80(u32);
+extern N_1A4C80 *heap_node_new(void);
+extern s32 heap_alloc_from_top(u32);
 
 /* 0x1A4C80 */
-s32 func_001A4C80(u32 n) {
-    N_1A4C80 *p = D_009EB8F0;
+s32 heap_alloc_from_top(u32 n) {
+    N_1A4C80 *p = g_heap_first;
     N_1A4C80 *q;
     if (n & 0x3F) {
         n = (n + 0x40) & (~0x3F);
@@ -42,7 +42,7 @@ s32 func_001A4C80(u32 n) {
         return 0;
     }
     if (n < p->size) {
-        q = func_001A49D0();
+        q = heap_node_new();
         q->st = 2;
         q->size = n;
         q->ptr = (((s32)p->size) - n) + p->ptr;

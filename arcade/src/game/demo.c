@@ -20,98 +20,98 @@ typedef struct {
     unsigned long nbTexture;
 } NJS_TEXLIST;
 
-extern unsigned char g_8C27CAA4;
-extern long g_8C35B158[];
+extern unsigned char g_scene_ending;
+extern long g_loaded_files[];
 
-TASK *f_8C079918(void (*func)(TASK *t), const char *name, long a, long b, long c);
-void f_8C079850(void);
-void f_8C079B32(void (*func)(TASK *t), TASK *t);
-void f_8C079B50(TASK *t);
-void f_8C060B48(void);
-void f_8C060BF8(long a, long b, NJS_TEXLIST *tl, void *c, void *d, long e, long f);
-void f_8C060E54(void);
-void f_8C060FF2(void);
-void f_8C061388(void);
-TASK *f_8C06154C(long i, long mode, long slot);
-long f_8C06175A(long a, long b);
-long f_8C091E82(void);
-void f_8C091F22(NJS_TEXLIST *tl);
-void f_8C095800(void);
-void f_8C0950CC(long n);
-void f_8C095854(void);
-void f_8C0A0906(void);
-void f_8C0A9CB8(void);
-long f_8C0BD75E(char *name);
-void f_8C0BEB70(void *p);
-void f_8C0BEB96(void);
-short f_8C0BEBCA(char **p, long n);
-void f_8C0BEC9C(void);
-void f_8C0CDB98(void);
-void f_8C0DB304(void);
-void f_8C0DB380(void);
-void *f_8C0EBEEC(long h);
-void f_8C07A118(void (*func)(void));
+TASK *task_start(void (*func)(TASK *t), const char *name, long a, long b, long c);
+void tasks_clear(void);
+void task_set(void (*func)(TASK *t), TASK *t);
+void task_rewind(TASK *t);
+void movies_clear(void);
+void movie_add(long a, long b, NJS_TEXLIST *tl, void *c, void *d, long e, long f);
+void movies_free(void);
+void clips_reset(void);
+void clips_stop_all(void);
+TASK *clip_play(long i, long mode, long slot);
+long clip_is_over(long a, long b);
+long textures_are_loaded(void);
+void texture_queue_add(NJS_TEXLIST *tl);
+void join_forbid(void);
+void scene_number_set(long n);
+void players_give_records(void);
+void sounds_cut_all(void);
+void file_slots_clear(void);
+long file_read(char *name);
+void free_and_clear(void *p);
+void file_list_clear(void);
+short file_list_load(char **p, long n);
+void file_list_free(void);
+void scene_after_stage(void);
+void screen_reset(void);
+void mode_reset(void);
+void *unpack_lz(long h);
+void scene_set_next(void (*func)(void));
 void njSetTextureName(NJS_TEXNAME *texname, void *addr, unsigned long globalIndex, unsigned long attr);
 void njReleaseTexture(NJS_TEXLIST *texlist);
 
-void f_8C06630C(TASK *t);
-void f_8C066344(TASK *t);
-void f_8C066378(TASK *t);
-void f_8C066538(TASK *t);
-void f_8C0665DC(void);
+void demo_movie_wait(TASK *t);
+void demo_movie_end(TASK *t);
+void demo_movie_load(TASK *t);
+void demo_movie_play(TASK *t);
+void demo_movie_free(void);
 
 /* the file's variables, in the order they have in RAM (8C18EF14-8C18EF28) */
 NJS_TEXNAME g_8C18EF14[1];
 void *g_8C18EF20[1];
-char g_8C18EF24;                        /* the load task's step */
+char g_demo_movie_step;                        /* the load task's step */
 char g_8C18EF25;                        /* set when the movie is over */
 
-/* start the demo director, the task that waits for it (f_8C06630C) taking over t */
-void f_8C0661BC(TASK *t)
+/* start the demo director, the task that waits for it (demo_movie_wait) taking over t */
+void demo_movie_start(TASK *t)
 {
-    f_8C0950CC(778);
-    f_8C095854();
-    f_8C0DB304();
-    f_8C079850();
-    f_8C0A0906();
+    scene_number_set(778);
+    players_give_records();
+    screen_reset();
+    tasks_clear();
+    sounds_cut_all();
     njSetBackColor(0, 0, 0);
     g_8C18EF25 = 0;
-    g_8C18EF24 = 0;
-    f_8C079918(f_8C066378, "herDemoDirector", 9, 4, 0)->work;
-    f_8C079B32(f_8C06630C, t);
+    g_demo_movie_step = 0;
+    task_start(demo_movie_load, "herDemoDirector", 9, 4, 0)->work;
+    task_set(demo_movie_wait, t);
 }
 
-/* the same, also starting f_8C0CDB98 */
-void f_8C06625C(TASK *t)
+/* the same, also starting scene_after_stage */
+void demo_movie_start_after_round(TASK *t)
 {
-    f_8C0950CC(778);
-    f_8C095854();
-    f_8C0DB304();
-    f_8C079850();
-    f_8C0A0906();
+    scene_number_set(778);
+    players_give_records();
+    screen_reset();
+    tasks_clear();
+    sounds_cut_all();
     njSetBackColor(0, 0, 0);
-    f_8C07A118(f_8C0CDB98);
+    scene_set_next(scene_after_stage);
     g_8C18EF25 = 0;
-    g_8C18EF24 = 0;
-    f_8C079918(f_8C066378, "herDemoDirector", 9, 4, 0)->work;
-    f_8C079B32(f_8C06630C, t);
+    g_demo_movie_step = 0;
+    task_start(demo_movie_load, "herDemoDirector", 9, 4, 0)->work;
+    task_set(demo_movie_wait, t);
 }
 
 /* wait for the movie to end */
-void f_8C06630C(TASK *t)
+void demo_movie_wait(TASK *t)
 {
     if (g_8C18EF25) {
-        f_8C095800();
-        f_8C079B32(f_8C066344, t);
+        join_forbid();
+        task_set(demo_movie_end, t);
     }
 }
 
-void f_8C066344(TASK *t)
+void demo_movie_end(TASK *t)
 {
-    g_8C27CAA4 = 255;
-    f_8C0DB380();
-    f_8C0665DC();
-    f_8C079B50(t);
+    g_scene_ending = 255;
+    mode_reset();
+    demo_movie_free();
+    task_rewind(t);
 }
 
 /* the movie's picture (its size) and its clips */
@@ -206,72 +206,72 @@ char *g_8C128098[] = { "ran_000.lz" };
 NJS_TEXLIST g_8C12809C = { g_8C18EF14, 1 };
 char *const g_8C110504 = "Rannyu_Movie.Mdp";
 
-/* "herDemoDirector": load the texture, then the movie, then hand over to f_8C066538 */
-void f_8C066378(TASK *t)
+/* "herDemoDirector": load the texture, then the movie, then hand over to demo_movie_play */
+void demo_movie_load(TASK *t)
 {
     long i;
     long h;
     char *p;
 
     p = g_8C110504;
-    switch (g_8C18EF24) {
+    switch (g_demo_movie_step) {
     case 0:
         for (i = 0; i < 1; i++) {
             g_8C18EF20[i] = 0;
         }
-        f_8C060B48();
-        g_8C18EF24 = 16;
+        movies_clear();
+        g_demo_movie_step = 16;
     case 16:
-        h = f_8C0BD75E(g_8C128098[0]);
-        g_8C18EF20[0] = f_8C0EBEEC(h);
-        f_8C0BEB70(&h);
-        g_8C18EF24 = 32;
+        h = file_read(g_8C128098[0]);
+        g_8C18EF20[0] = unpack_lz(h);
+        free_and_clear(&h);
+        g_demo_movie_step = 32;
         break;
     case 32:
         for (i = 0; i < 1; i++) {
             njSetTextureName(&g_8C18EF14[i], g_8C18EF20[i], i + 16, 0x40800000);
         }
-        g_8C18EF24 = 33;
+        g_demo_movie_step = 33;
     case 33:
-        f_8C091F22(&g_8C12809C);
-        f_8C0A9CB8();
-        g_8C18EF24 = 34;
-        f_8C0BEB96();
+        texture_queue_add(&g_8C12809C);
+        file_slots_clear();
+        g_demo_movie_step = 34;
+        file_list_clear();
         break;
     case 34:
-        if (f_8C091E82()) {
-            g_8C18EF24 = 48;
+        if (textures_are_loaded()) {
+            g_demo_movie_step = 48;
         }
         break;
     case 48:
-        if (f_8C0BEBCA(&p, 1)) {
-            f_8C060BF8(g_8C35B158[0], 0, &g_8C12809C, g_8C12732C, g_8C127330, 0, 0);
-            g_8C18EF24 = 0;
-            f_8C0BEB96();
-            f_8C079B32(f_8C066538, t);
+        if (file_list_load(&p, 1)) {
+            movie_add(g_loaded_files[0], 0, &g_8C12809C, g_8C12732C, g_8C127330, 0, 0);
+            g_demo_movie_step = 0;
+            file_list_clear();
+            task_set(demo_movie_play, t);
         }
         break;
     }
 }
 
 /* play the movie on a white background until it ends */
-void f_8C066538(TASK *t)
+void demo_movie_play(TASK *t)
 {
     long unused4;
     long unused0;
 
-    switch (g_8C18EF24) {
+    switch (g_demo_movie_step) {
     case 0:
         njSetBackColor(0xFFFFFF, 0xFFFFFF, 0xFFFFFF);
-        f_8C060FF2();
-        f_8C06154C(0, 1, 0);
-        g_8C18EF24 = 1;
+        clips_reset();
+        clip_play(0, 1, 0);
+        g_demo_movie_step = 1;
         break;
     case 1:
-        if (f_8C06175A(0, 0)) {
+        if (clip_is_over(0, 0)) {
             njSetBackColor(0, 0, 0);
-            f_8C061388();
-            g_8C18EF24 = 48;
+            clips_stop_all();
+            g_demo_movie_step = 48;
         } else {
             break;
         }
@@ -282,11 +282,11 @@ void f_8C066538(TASK *t)
 }
 
 /* free what the demo loaded */
-void f_8C0665DC(void)
+void demo_movie_free(void)
 {
-    f_8C079850();
+    tasks_clear();
     njReleaseTexture(&g_8C12809C);
-    f_8C060E54();
-    f_8C0BEC9C();
-    f_8C0BEB70(g_8C18EF20);
+    movies_free();
+    file_list_free();
+    free_and_clear(g_8C18EF20);
 }

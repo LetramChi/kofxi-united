@@ -20,20 +20,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # original's code. File, what it says, what it means.
 FIXES = [
     # what a function left in a0 is the argument of the one it calls
-    ('14C000_4', 'void func_0014CB20(void) {', 'void func_0014CB20(u8 id) {'), ('14C000_4', 'func_0014C0C0();\n', 'func_0014C0C0(id);\n'),
-    ('18E000', 'func_001A4370()', 'func_001A4370(arg0)'),
-    ('30D000_2', '    func_0030D3F0();', '    func_0030D3F0(arg0);'),
-    ('344000', 'if (func_0020A360() ', 'if (func_0020A360(arg0) '),
-    ('330000', 'void func_00330350(void) {', 'void func_00330350(void *t) {'), ('330000', '    func_00155CA0();', '    func_00155CA0(t);'),
-    ('32F000_3', 'void func_0032FE70(void) {', 'void func_0032FE70(void *t) {'), ('32F000_3', '    func_00155CA0();', '    func_00155CA0(t);'),
-    ('30A000_4', '    func_00309EC0();', '    func_00309EC0(y);'), ('30A000_4', '    func_0030A2B0();', '    func_0030A2B0(y);'),
-    ('208000_6', '    func_002041D0();', '    func_002041D0(3);'),
-    ('333000_2', '    func_00339930();', '    func_00339930(1);'),
-    ('335000', '    func_00330220();', '    func_00330220(t);'), ('336000', '    func_00330220();', '    func_00330220(t);'),
-    ('game_challist', 'extern void func_00330220(void);', 'extern void func_00330220(void *);'), ('game_challist', '    func_00330220();', '    func_00330220(t);'),
+    ('14C000_4', 'void music_from_memory_play(void) {', 'void music_from_memory_play(u8 id) {'), ('14C000_4', 'music_volume_set();\n', 'music_volume_set(id);\n'),
+    ('18E000', 'disc_file_place()', 'disc_file_place(arg0)'),
+    ('30D000_2', '    scene3d_events_frame();', '    scene3d_events_frame(arg0);'),
+    ('344000', 'if (glyphs_length() ', 'if (glyphs_length(arg0) '),
+    ('330000', 'void pause_shade_task(void) {', 'void pause_shade_task(void *t) {'), ('330000', '    task_end();', '    task_end(t);'),
+    ('32F000_3', 'void menu_curtain_task(void) {', 'void menu_curtain_task(void *t) {'), ('32F000_3', '    task_end();', '    task_end(t);'),
+    ('30A000_4', '    scene3d_mesh_draw();', '    scene3d_mesh_draw(y);'), ('30A000_4', '    scene3d_mesh_draw_uv();', '    scene3d_mesh_draw_uv(y);'),
+    ('208000_6', '    colorset_buttons_reset();', '    colorset_buttons_reset(3);'),
+    ('333000_2', '    practice_setting_open();', '    practice_setting_open(1);'),
+    ('335000', '    menu_item_move();', '    menu_item_move(t);'), ('336000', '    menu_item_move();', '    menu_item_move(t);'),
+    ('game_challist', 'extern void menu_item_move(void);', 'extern void menu_item_move(void *);'), ('game_challist', '    menu_item_move();', '    menu_item_move(t);'),
     ('308000_2', 'strcmp(FIELD(arg0, s32, 0x10))', 'strcmp(FIELD(arg0, s32, 0x10), arg1)'),
     ('308000_2', 'extern s32 strcmp(s32);', 'extern s32 strcmp(s32, s32);'),
-    ('20E000', 'func_0031F0A0(fptodp(D_009BD9C0));', 'func_0031F0A0(D_009BD9C0);'), ('20E000', 'extern void func_0031F0A0(s32);', 'extern void func_0031F0A0(f32);'),
+    ('20E000', 'gs_registers_default(fptodp(g_fade_level));', 'gs_registers_default(g_fade_level);'), ('20E000', 'extern void gs_registers_default(s32);', 'extern void gs_registers_default(f32);'),
     # the scale is a double: 8 bytes, as every argument there, but not here
     ('game_font', '    va_arg(ap, int);\n    va_arg(ap, int);\n', '    va_arg(ap, double);\n    { extern int port_text_step; port_text_step = va_arg(ap, int); }\n'),
     # and the console's version forgets the step between letters and puts the line 16 dots higher, for its 448: here they are the arcade's
@@ -42,23 +42,23 @@ FIXES = [
     ('31E000_2', '.y = ((u16)y) * 16;', '.y = ((u16)y) * 16 + (step ? 16 : 0), port_text_step = 0;'),
     # the console's version of these does nothing, and what is taken for its answer is what the register had
     ('game_font', 'r = nuLoadTextureReq(tl);', 'nuLoadTextureReq(tl), r = 1;'),
-    ('174000_2', 'D_009B9E58 = func_0019F710();', 'D_009B9E58 = 0;'),
+    ('174000_2', 'g_credit_error = func_0019F710();', 'g_credit_error = 0;'),
     # the arcade's settings and credits, that the console's version never fills
     ('174000_2', '    SET_174750 set;\n    CRE_174750 cr;\n', '    SET_174750 set = { 0 };\n    CRE_174750 cr = { 0 };\n'), ('174000', '    ST_1745F0 st;\n', '    ST_1745F0 st = { 0 };\n'),
     # what a function got is what it gives
-    ('19F000_2', 'void func_0019F230(void) {', 'f32 func_0019F230(void) {'), ('19F000_2', '        njRandom();\n        return;', '        return njRandom();'),
-    ('19F000_2', '    func_0019F1E0();\n}', '    return func_0019F1E0();\n}'),
-    ('19F000_2', 'extern s32 func_0019F1E0();\nextern s32 njRandom();', 'extern f32 func_0019F1E0(void);\nextern f32 njRandom(void);'),
+    ('19F000_2', 'void random_number(void) {', 'f32 random_number(void) {'), ('19F000_2', '        njRandom();\n        return;', '        return njRandom();'),
+    ('19F000_2', '    random_table_next();\n}', '    return random_table_next();\n}'),
+    ('19F000_2', 'extern s32 random_table_next();\nextern s32 njRandom();', 'extern f32 random_table_next(void);\nextern f32 njRandom(void);'),
     # it gives a float that the caller does not know of: on a PC it would stay in the x87's stack, that fills
-    ('14C000_4', 'extern void func_0014D700(u8, f32);', 'extern f32 func_0014D700(u8, f32);'),
-    ('206000', 'void func_002062C0(s32 arg0) {\n    func', 's32 func_002062C0(s32 arg0) {\n    return func'),
-    ('308000', 'void func_003087C0(s8 **arg0, s32 arg1) {\n    func', 's32 func_003087C0(s8 **arg0, s32 arg1) {\n    return func'),
-    ('153000_2', 'void func_00153830(void) {', 's32 func_00153830(void) {'), ('153000_2', '        func_00153640();\n        return;', '        return func_00153640();'),
-    ('153000_2', '    func_001537D0();\n}', '    return func_001537D0();\n}'),
-    ('303000', 'void func_00303610(void) {\n    D_00411DE0 =', 's32 func_00303610(void) {\n    return D_00411DE0 ='),
-    ('345000', 'void func_00345DF0(void) {\n    func', 's32 func_00345DF0(void) {\n    return func'),
-    ('346000', 'void func_00346040(void) {\n    func', 's32 func_00346040(void) {\n    return func'),
-    ('346000', 'void func_00346F20(void) {\n    func', 's32 func_00346F20(void) {\n    return func'),
+    ('14C000_4', 'extern void sound_pan_set(u8, f32);', 'extern f32 sound_pan_set(u8, f32);'),
+    ('206000', 'void colorset_changed(s32 arg0) {\n    ', 's32 colorset_changed(s32 arg0) {\n    return '),
+    ('308000', 'void scene3d_object_find(s8 **arg0, s32 arg1) {\n    ', 's32 scene3d_object_find(s8 **arg0, s32 arg1) {\n    return '),
+    ('153000_2', 'void stage_load(void) {', 's32 stage_load(void) {'), ('153000_2', '        stage_picture_file_load();\n        return;', '        return stage_picture_file_load();'),
+    ('153000_2', '    stage_3d_file_load();\n}', '    return stage_3d_file_load();\n}'),
+    ('303000', 'void debug_palette_load(void) {\n    D_00411DE0 =', 's32 debug_palette_load(void) {\n    return D_00411DE0 ='),
+    ('345000', 'void network_interface_state(void) {\n    ', 's32 network_interface_state(void) {\n    return '),
+    ('346000', 'void network_socket_state(void) {\n    ', 's32 network_socket_state(void) {\n    return '),
+    ('346000', 'void lobby_connection_state(void) {\n    ', 's32 lobby_connection_state(void) {\n    return '),
 ]
 
 
@@ -100,11 +100,11 @@ def prepare(s):
             s = re.sub(r'(\b(?:%s)(?:\[\w+\])? = )(0);' % names, r'\1%s_of(\2);' % t, s)
     # variable arguments (the script's commands take the 8-byte places themselves: port_slots makes them): the console keeps them in registers and the stack, 8 bytes each
     s = re.sub(r'\((\w+) = \([\w *]+\)\s*__builtin_next_arg\((\w+)\)\s*-\s*\(__builtin_args_info\(2\) >= 8 \? 0 : \(8 - __builtin_args_info\(2\)\) \* 8\)\)',
-               r'(\1 = port_slots(&\2))' if 'D_0035E940[k](k, t, (unsigned char *)ap)' in s else r'__builtin_va_start(*(__builtin_va_list *)&\1, \2)', s)
+               r'(\1 = port_slots(&\2))' if 'g_action_codes[k](k, t, (unsigned char *)ap)' in s else r'__builtin_va_start(*(__builtin_va_list *)&\1, \2)', s)
     # the console's registers: port.h
     s = re.sub(r'\(volatile s32 \*\)0x1000', '(volatile s32 *)0x201', s)
     # bytes between two pointers of different types
-    s = re.sub(r'\b(D_01C0A4[678]0) - (D_01C0A4[678]8)\b', r'(s8 *)\1 - (s8 *)\2', s)
+    s = re.sub(r'\b(D_01C0A4[67]0|g_text_packet_at) - (D_01C0A4[67]8|g_text_packet)\b', r'(s8 *)\1 - (s8 *)\2', s)
     s = re.sub(r'/\*.*?\*/', lambda m: '\n' * m[0].count('\n') or ' ', s, flags=re.S)
     s = re.sub(r'__asm__ volatile\("sync\\n ei"\);', '', s)
     s = re.sub(r'\basm \{\s*sync\.l\s*ei\s*\}', '', s)

@@ -53,16 +53,16 @@ typedef struct {
 /* a player (504 bytes) */
 typedef struct {
     char unk0[5];
-    unsigned char b5;            /* 5: the members still standing */
-    char b6;                     /* 6: who plays it */
+    unsigned char members;       /* 5: the members still standing */
+    char won;                    /* 6: who plays it */
     char unk7[3];
-    unsigned char b10;           /* 10: how the player plays (2: by hand) */
+    unsigned char played_by;     /* 10: how the player plays (2: by hand) */
     char unkB[9];
-    unsigned short w20;          /* 20: the wins in a row */
+    unsigned short wins;         /* 20: the wins in a row */
     char unk16[18];
-    unsigned char b40[3];        /* 40: the order of the members */
+    unsigned char order[3];      /* 40: the order of the members */
     char unk2B[33];
-    int l76;                     /* 76: the score */
+    int score_total;             /* 76: the score */
     int unk80;
     int l84;                    /* 84: the score's parts, kept when there are no teams */
     int l88;                    /* 88 */
@@ -71,7 +71,7 @@ typedef struct {
     char unk100[232];
     SLOT team[3];                /* 252 */ /* +0x14C here */
     char unk1AC[150];
-    char b498;                   /* 498: the special finishes */ /* +0x242 here */
+    char special_finishes;       /* 498: the special finishes */ /* +0x242 here */
     char unk243[5];
 } PLAYER;                       /* 0x248 bytes; a field's name carries its place on the arcade */
 
@@ -105,61 +105,64 @@ typedef struct {
     unsigned char b34[3];       /* 34: its members' characters */
     unsigned char b37[3];       /* 37: the other side's */
 } RESULT;
-extern char D_0092F0FE;
-extern unsigned char D_009BD9D0;
+extern char g_stage;
+extern unsigned char g_scene_ending;
 extern NJS_TEXLIST g_8C12F544;
 extern short g_8C12F550[][2];
 extern void *D_009B4108;
 extern CLIPDEF g_8C12F758[];
 extern PLAYER teams[4];
-extern short D_009BDA60[];   /* [0]: the time left */
-extern unsigned char D_009BDA50;
-extern unsigned char D_0092F35E_2;
-extern char D_009BD9F8_2;
+extern short g_round_timer[];   /* [0]: the time left */
+extern unsigned char g_round_won_by;
+extern unsigned char g_setting_wins_limit_as2;
+extern char g_stage_number_as2;
 extern unsigned char sides_in_play;
-extern void *D_009BBB70[32];
+extern void *g_loaded_files[32];
+#ifdef KOFXI_PORT
+void winner_place(void *movie, int which, int clip, int ch, int wide, int high);
+#endif
 
-TASK *func_00155B50(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
-void func_00155CA0(TASK *t);
-void func_00155DA0(void (*func)(TASK *t), TASK *t);
-void func_00155DC0(TASK *t);
-void func_00155A10(void);
-void func_00156340(void (*func)(TASK *t));
-void func_001A0530(int n);
-void func_001A0D40(void);
-void func_001A0CC0(void);
-void func_0014D1F0(void);
-void func_001558C0(void);
-void func_00155940(void);
-void func_0019D740(TASK *t);
-void func_00322C00(int first, int last, float z0, float dz);
-void *func_0018E750(char *name);
-void *func_001983B0(void *p);
-void func_0018F420(void **pp);
-void func_0018F460(void);
-short func_0018F4B0(char **p, int n);
-int func_003036A0(void);
-void func_003036D0(NJS_TEXLIST *tl);
-void func_00322030(void);
-void func_003221B0(void *a, int b, NJS_TEXLIST *tl, void *c, void *d, int e, int f);
-void func_00197FF0(void);
-void func_0019B970(void);
-void func_0019BE10(int n);
-char func_0019C100_2(void);
-void func_00322B60(void);
-void func_00323890(int n, int a, int b);
-int func_00323B40(int n, int a);
-unsigned char func_00189E10(int side);
-void func_001A0C70(unsigned char n);
-unsigned short func_00171B30(int pad, int kind);
-void func_0014E340(void);
-void func_00322A70(void);
-void func_0019ACB0(void);
-void func_0019ADB0(void);
-void func_0018B460_2(unsigned char side);
+TASK *task_start(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
+void task_end(TASK *t);
+void object_set_function(void (*func)(TASK *t), TASK *t);
+void task_rewind(TASK *t);
+void tasks_clear(void);
+void task_after_current_set(void (*func)(TASK *t));
+void scene_number_set(int n);
+void players_give_records(void);
+void join_forbid(void);
+void sounds_cut_all(void);
+void screen_reset(void);
+void mode_reset(void);
+void scene_after_stage(TASK *t);
+void clip_sprites_depth(int first, int last, float z0, float dz);
+void *file_read(char *name);
+void *unpack_lz(void *p);
+void free_and_clear(void **pp);
+void file_list_clear(void);
+short file_list_load(char **p, int n);
+int textures_are_loaded(void);
+void texture_queue_add(NJS_TEXLIST *tl);
+void movies_clear(void);
+void movie_add(void *a, int b, NJS_TEXLIST *tl, void *c, void *d, int e, int f);
+void file_slots_clear(void);
+void message_font_load(void);
+void messages_load(int n);
+char messages_are_loaded_as2(void);
+void clips_reset(void);
+void clip_play(int n, int a, int b);
+int clip_is_over(int n, int a);
+unsigned char other_side(int side);
+void join_allow_side(unsigned char n);
+unsigned short pad_read(int pad, int kind);
+void music_fade_out(void);
+void movies_free(void);
+void fonts_free(void);
+void font_free(void);
+void wins_add_as2(unsigned char side);
 void syMemSet(void *p, int c, int n);
 void njReleaseTexture(NJS_TEXLIST *tl);
-unsigned short func_00171CB0(int pad, int kind);
+unsigned short pad_read_board(int pad, int kind);
 void njPrint(int loc, const char *fmt, ...);
 int sprintf(char *s, const char *fmt, ...);
 void njSetTextureInfo(NJS_TEXINFO *info, void *tex, int type, int w, int h);
@@ -167,14 +170,14 @@ void njSetTextureName(NJS_TEXNAME *name, void *addr, unsigned int index, unsigne
 
 /* the file's variables, in the order they have in RAM (8C368980-8C3695F8) */
 short g_8C368980[6];                    /* the first texture of each picture */
-RESULT D_009B4150;
+RESULT g_victory;
 NJS_TEXNAME g_8C3689BC[64];
 NJS_TEXINFO g_8C368CBC[64];
 GRID g_8C3695C4[3];
-unsigned char D_009B4148;
-short D_009B4140;
-unsigned char D_009B4138;
-unsigned char D_009B4130;               /* the director's step */
+unsigned char g_victory_kind;
+short g_victory_time;
+unsigned char g_victory_over;
+unsigned char g_victory_step;               /* the director's step */
 void *g_8C3695D8[5];                    /* the five pictures */
 unsigned char g_8C3695F4;               /* what the menu asked for */
 
@@ -185,76 +188,76 @@ extern CLIPDEF g_8C12F758[237];
 
 extern char *g_8C130450[];
 
-void func_0015DA50(TASK *t);
-void f_8C0D1CAC(TASK *t);
-void func_0015DBA0(TASK *t);
-void func_0015DBF0(TASK *t);
-void func_0015DC30(TASK *t);
-void func_0015E0A0(TASK *t);
-void func_0015E550(void);
-void func_0015E5D0(int side);
-void func_0015E9E0(void);
-void func_0019D740_2(TASK *t);
-void f_8C0D2EF4(TASK *t);
-void f_8C0D2F68(TASK *t);
-void f_8C0D2F8A(TASK *t);
-void f_8C0D3104(TASK *t);
+void victory_start(TASK *t);
+void victory_start_kind1_menu(TASK *t);
+void victory_wait(TASK *t);
+void victory_end(TASK *t);
+void victory_director(TASK *t);
+void victory_play(TASK *t);
+void victory_free(void);
+void victory_result(int side);
+void victory_results(void);
+void scene_after_stage_as2(TASK *t);
+void victory_debug_wait(TASK *t);
+void victory_debug_end(TASK *t);
+void victory_debug_init(TASK *t);
+void victory_debug_menu(TASK *t);
 
-extern unsigned char D_009E9780;       /* the mode */
+extern unsigned char game_mode;       /* the mode */
 extern unsigned char D_0092F35A;       /* 1 and 3: one against one, no teams */
 extern unsigned char D_009E9498;
 
-extern unsigned char D_0092F35E;
+extern unsigned char g_setting_wins_limit;
 
-/* the four ways in: after the match (0 or 1 into D_009B4148), going on to the menu or to
+/* the four ways in: after the match (0 or 1 into g_victory_kind), going on to the menu or to
  * the next round */
-void func_0015DA50(TASK *t)
+void victory_start(TASK *t)
 {
-    func_001A0530(776);
-    func_001A0D40();
-    func_001558C0();
-    func_00155A10();
-    func_0014D1F0();
-    D_009B4130 = 0;
-    D_009B4138 = 0;
-    D_009B4148 = 0;
-    D_009B4140 = 150;
-    func_00155B50(func_0015DC30, "LeaderDirector", 9, 4, 0)->work;
-    func_00156340(func_0019D740_2);
-    func_00155DA0(func_0015DBA0, t);
+    scene_number_set(776);
+    players_give_records();
+    screen_reset();
+    tasks_clear();
+    sounds_cut_all();
+    g_victory_step = 0;
+    g_victory_over = 0;
+    g_victory_kind = 0;
+    g_victory_time = 150;
+    task_start(victory_director, "LeaderDirector", 9, 4, 0)->work;
+    task_after_current_set(scene_after_stage_as2);
+    object_set_function(victory_wait, t);
 }
 
-void func_0015DB00(TASK *t)
+void victory_start_kind1(TASK *t)
 {
-    func_001A0530(776);
-    func_001A0D40();
-    func_001558C0();
-    D_009B4130 = 0;
-    D_009B4138 = 0;
-    D_009B4148 = 1;
-    D_009B4140 = 150;
-    func_00155B50(func_0015DC30, "LeaderDirector", 9, 4, 0)->work;
-    func_00156340(func_0019D740);
-    func_00155DA0(func_0015DBA0, t);
+    scene_number_set(776);
+    players_give_records();
+    screen_reset();
+    g_victory_step = 0;
+    g_victory_over = 0;
+    g_victory_kind = 1;
+    g_victory_time = 150;
+    task_start(victory_director, "LeaderDirector", 9, 4, 0)->work;
+    task_after_current_set(scene_after_stage);
+    object_set_function(victory_wait, t);
 }
 
 /* waits for the director to be done */
-void func_0015DBA0(TASK *t)
+void victory_wait(TASK *t)
 {
     int u0;
 
-    if (D_009B4138) {
-        func_001A0CC0();
-        func_00155DA0(func_0015DBF0, t);
+    if (g_victory_over) {
+        join_forbid();
+        object_set_function(victory_end, t);
     }
 }
 
-void func_0015DBF0(TASK *t)
+void victory_end(TASK *t)
 {
-    D_009BD9D0 = 255;
-    func_00155940();
-    func_0015E550();
-    func_00155DC0(t);
+    g_scene_ending = 255;
+    mode_reset();
+    victory_free();
+    task_rewind(t);
 }
 
 /* the director: loads the pictures and the movie, then plays it */
@@ -262,18 +265,18 @@ typedef struct {
     WINPIC *p;
     int unk4[2];
 } WINTEX;
-extern WINPIC *D_009B4110[];
+extern WINPIC *g_victory_files[];
 extern WINTEX D_009B4188[];
-extern short D_009B4480[];
+extern short g_victory_first_texture[];
 extern NJS_TEXLIST D_00360D70;
 extern char D_00360D80[];
 extern char D_00360F90[];
 extern char D_00361CE8[];
 extern char D_00361CF0[];
-extern signed char D_0092F340;
-extern void func_0014BC30(int k);
-extern void func_001A58D0(void);
-void func_0015DC30(TASK *t)
+extern signed char g_stage_loaded;
+extern void common_sounds_load(int k);
+extern void heap_stat_print(void);
+void victory_director(TASK *t)
 {
     int i;
     int x;
@@ -281,151 +284,156 @@ void func_0015DC30(TASK *t)
     char buf1[64];
     char buf0[32];
 
-    switch (D_009B4130) {
+    switch (g_victory_step) {
     case 0:
-        func_0015E9E0();
-        func_00322C00(1, 100, 0.0f, 0.5f);
-        D_009B4130++;
+        victory_results();
+        clip_sprites_depth(1, 100, 0.0f, 0.5f);
+        g_victory_step++;
     case 1:
-        p = func_0018E750("WIN\\WIN_000.LZ");
-        D_009B4110[0] = func_001983B0(p);
-        func_0018F420(&p);
-        sprintf(buf1, "WIN\\BG%02X.LZ", D_0092F340);
-        p = func_0018E750(buf1);
-        D_009B4110[1] = func_001983B0(p);
-        func_0018F420(&p);
-        x = D_009B4150.b34[2];
+        p = file_read("WIN\\WIN_000.LZ");
+        g_victory_files[0] = unpack_lz(p);
+        free_and_clear(&p);
+        sprintf(buf1, "WIN\\BG%02X.LZ", g_stage_loaded);
+        p = file_read(buf1);
+        g_victory_files[1] = unpack_lz(p);
+        free_and_clear(&p);
+        x = g_victory.b34[2];
         sprintf(buf0, "WIN\\SBUST%02X.LZ", x);
-        p = func_0018E750(buf0);
-        D_009B4110[2] = func_001983B0(p);
-        func_0018F420(&p);
-        x = D_009B4150.b34[1];
+        p = file_read(buf0);
+        g_victory_files[2] = unpack_lz(p);
+        free_and_clear(&p);
+        x = g_victory.b34[1];
         sprintf(buf0, "WIN\\MBUST%02X.LZ", x);
-        p = func_0018E750(buf0);
-        D_009B4110[3] = func_001983B0(p);
-        func_0018F420(&p);
-        x = D_009B4150.b34[0];
+        p = file_read(buf0);
+        g_victory_files[3] = unpack_lz(p);
+        free_and_clear(&p);
+        x = g_victory.b34[0];
         sprintf(buf0, "WIN\\LBUST%02X.LZ", x);
-        p = func_0018E750(buf0);
-        D_009B4110[4] = func_001983B0(p);
-        func_0018F420(&p);
-        D_009B4130++;
+        p = file_read(buf0);
+        g_victory_files[4] = unpack_lz(p);
+        free_and_clear(&p);
+        g_victory_step++;
         break;
     case 2:
-        D_009B4480[0] = 0;
-        D_009B4188[0].p = D_009B4110[0];
-        D_009B4480[1] = D_009B4480[0] + 1;
-        D_009B4188[1].p = D_009B4110[1];
-        D_009B4480[2] = D_009B4480[1] + 1;
-        D_009B4188[2].p = D_009B4110[2];
-        D_009B4480[3] = D_009B4480[2] + 1;
-        D_009B4188[3].p = D_009B4110[3];
-        D_009B4480[4] = D_009B4480[3] + 1;
-        D_009B4188[4].p = D_009B4110[4];
-        D_009B4480[5] = D_009B4480[4] + 1;
-        D_00360D70.nbTexture = D_009B4480[5];
-        func_003036D0(&D_00360D70);
-        func_00197FF0();
-        D_009B4130++;
+        g_victory_first_texture[0] = 0;
+        D_009B4188[0].p = g_victory_files[0];
+        g_victory_first_texture[1] = g_victory_first_texture[0] + 1;
+        D_009B4188[1].p = g_victory_files[1];
+        g_victory_first_texture[2] = g_victory_first_texture[1] + 1;
+        D_009B4188[2].p = g_victory_files[2];
+        g_victory_first_texture[3] = g_victory_first_texture[2] + 1;
+        D_009B4188[3].p = g_victory_files[3];
+        g_victory_first_texture[4] = g_victory_first_texture[3] + 1;
+        D_009B4188[4].p = g_victory_files[4];
+        g_victory_first_texture[5] = g_victory_first_texture[4] + 1;
+        D_00360D70.nbTexture = g_victory_first_texture[5];
+        texture_queue_add(&D_00360D70);
+        file_slots_clear();
+        g_victory_step++;
         break;
     case 3:
-        if (func_003036A0()) {
-            func_00322030();
-            func_0018F460();
-            D_009B4130++;
+        if (textures_are_loaded()) {
+            movies_clear();
+            file_list_clear();
+            g_victory_step++;
         }
         break;
     case 4:
-        if (func_0018F4B0(D_00361CE8, 1)) {
+        if (file_list_load(D_00361CE8, 1)) {
             for (i = 0; (unsigned int)i < 1; i++) {
-                func_003221B0(D_009BBB70[i], 0, &D_00360D70, D_00360D80, D_00360F90, 0, 0);
+#ifdef KOFXI_PORT                       /* 41 to 47 are shown with Ash's clips: with their own height (port/src/winner.c) */
+                winner_place(g_loaded_files[i], 0, 0, g_victory.b34[0], 384, 512);
+                winner_place(g_loaded_files[i], 1, 0, g_victory.b34[1], 256, 320);
+                winner_place(g_loaded_files[i], 2, 0, g_victory.b34[2], 192, 192);
+#endif
+                movie_add(g_loaded_files[i], 0, &D_00360D70, D_00360D80, D_00360F90, 0, 0);
             }
-            func_0018F460();
-            D_009B4130++;
+            file_list_clear();
+            g_victory_step++;
         }
         break;
     case 5:
-        if (func_0018F4B0(D_00361CF0, 1)) {
-            D_009B4108 = D_009BBB70[0];
-            func_0018F460();
-            D_009B4130++;
+        if (file_list_load(D_00361CF0, 1)) {
+            D_009B4108 = g_loaded_files[0];
+            file_list_clear();
+            g_victory_step++;
         }
         break;
     case 6:
-        func_0019B970();
-        D_009B4130++;
+        message_font_load();
+        g_victory_step++;
     case 7:
-        if (func_0019C100_2() == 1) {
-            D_009B4130++;
+        if (messages_are_loaded_as2() == 1) {
+            g_victory_step++;
         }
         break;
     case 8:
-        func_0019BE10(0);
-        D_009B4130++;
+        messages_load(0);
+        g_victory_step++;
     case 9:
-        if (func_0019C100_2() == 1) {
-            D_009B4130++;
+        if (messages_are_loaded_as2() == 1) {
+            g_victory_step++;
         }
         break;
     case 10:
-        func_0014BC30(1);
-        D_009B4130 = 0;
-        func_001A58D0();
-        func_00155DA0(func_0015E0A0, t);
+        common_sounds_load(1);
+        g_victory_step = 0;
+        heap_stat_print();
+        object_set_function(victory_play, t);
         break;
     }
 }
 
 /* after the movie: the voices, then waits for a button or the time */
-void func_0015E0A0(TASK *t)
+void victory_play(TASK *t)
 {
     unsigned short key;
 
-    switch (D_009B4130) {
+    switch (g_victory_step) {
     case 0:
-        func_001A0CC0();
-        func_00322B60();
-        if (D_009B4150.b32 == 3) {
-            func_00323890(0, 1, 0);
+        join_forbid();
+        clips_reset();
+        if (g_victory.b32 == 3) {
+            clip_play(0, 1, 0);
         } else {
-            func_00323890(6, 1, 0);
+            clip_play(6, 1, 0);
         }
-        func_00323890(4, 1, 0);
-        func_00323890(8, 1, 0);
-        switch (D_009B4148) {
+        clip_play(4, 1, 0);
+        clip_play(8, 1, 0);
+        switch (g_victory_kind) {
         case 0:
-            if (D_009B4150.l0 == 1) {
-                func_00323890(1, 1, 0);
+            if (g_victory.l0 == 1) {
+                clip_play(1, 1, 0);
             } else {
-                func_00323890(5, 1, 0);
+                clip_play(5, 1, 0);
             }
             break;
         case 1:
-            func_00323890(2, 1, 0);
-            D_009B4150.b33 = 0;
-            switch (D_0092F35E) {
+            clip_play(2, 1, 0);
+            g_victory.b33 = 0;
+            switch (g_setting_wins_limit) {
             case 1:
-                if (D_009B4150.l28 >= 10) {
-                    func_00323890(3, 1, 0);
-                    D_009B4150.b33 = 1;
+                if (g_victory.l28 >= 10) {
+                    clip_play(3, 1, 0);
+                    g_victory.b33 = 1;
                 }
                 break;
             case 2:
-                if (D_009B4150.l28 >= 20) {
-                    func_00323890(3, 1, 0);
-                    D_009B4150.b33 = 1;
+                if (g_victory.l28 >= 20) {
+                    clip_play(3, 1, 0);
+                    g_victory.b33 = 1;
                 }
                 break;
             case 3:
-                if (D_009B4150.l28 >= 30) {
-                    func_00323890(3, 1, 0);
-                    D_009B4150.b33 = 1;
+                if (g_victory.l28 >= 30) {
+                    clip_play(3, 1, 0);
+                    g_victory.b33 = 1;
                 }
                 break;
             case 4:
-                if (D_009B4150.l28 > 0) {
-                    func_00323890(3, 1, 0);
-                    D_009B4150.b33 = 1;
+                if (g_victory.l28 > 0) {
+                    clip_play(3, 1, 0);
+                    g_victory.b33 = 1;
                 }
                 break;
             case 0:
@@ -434,74 +442,74 @@ void func_0015E0A0(TASK *t)
             }
             break;
         case 2:
-            func_00323890(5, 1, 0);
+            clip_play(5, 1, 0);
             break;
         }
-        switch (D_009B4150.b32) {
+        switch (g_victory.b32) {
         case 3:
-            if (D_009B4150.b34[2] >= 41) {
-                func_00323890(89, 1, 0);
+            if (g_victory.b34[2] >= 41) {
+                clip_play(89, 1, 0);
             } else {
-                func_00323890(D_009B4150.b34[2] + 89, 1, 0);
+                clip_play(g_victory.b34[2] + 89, 1, 0);
             }
         case 2:
-            if (D_009B4150.b34[1] >= 41) {
-                func_00323890(49, 1, 0);
+            if (g_victory.b34[1] >= 41) {
+                clip_play(49, 1, 0);
             } else {
-                func_00323890(D_009B4150.b34[1] + 49, 1, 0);
+                clip_play(g_victory.b34[1] + 49, 1, 0);
             }
         case 1:
-            if (D_009B4150.b34[0] >= 41) {
-                func_00323890(9, 1, 0);
+            if (g_victory.b34[0] >= 41) {
+                clip_play(9, 1, 0);
             } else {
-                func_00323890(D_009B4150.b34[0] + 9, 1, 0);
+                clip_play(g_victory.b34[0] + 9, 1, 0);
             }
             break;
         }
-        D_009B4130 = 1;
+        g_victory_step = 1;
         break;
     case 1:
-        if (D_009B4150.l0 == 1) {
-            if (D_009BD9F8_2 != 7) {
-                if (!D_009B4150.b33) {
-                    func_001A0C70(func_00189E10(D_009B4150.l4));
+        if (g_victory.l0 == 1) {
+            if (g_stage_number_as2 != 7) {
+                if (!g_victory.b33) {
+                    join_allow_side(other_side(g_victory.l4));
                 }
             } else {
-                func_001A0CC0();
+                join_forbid();
             }
         }
-        if (func_00323B40(4, 0)) {
-            D_009B4130 = 10;
+        if (clip_is_over(4, 0)) {
+            g_victory_step = 10;
         }
-        if (D_009B4140 < 0) {
+        if (g_victory_time < 0) {
             key = 0;
             if (sides_in_play & 1) {
-                key = func_00171B30(0, 2);
+                key = pad_read(0, 2);
             } else if (sides_in_play & 2) {
-                key = func_00171B30(1, 2);
+                key = pad_read(1, 2);
             } else if (sides_in_play & 4) {
-                key = func_00171B30(2, 2);
+                key = pad_read(2, 2);
             } else if (sides_in_play & 8) {
-                key = func_00171B30(3, 2);
+                key = pad_read(3, 2);
             }
             if (key & 0x1F00) {
-                D_009B4130 = 10;
+                g_victory_step = 10;
             }
         } else {
-            D_009B4140--;
+            g_victory_time--;
         }
         break;
     case 10:
-        func_0014E340();
-        func_00323890(7, 1, 0);
-        D_009B4130++;
+        music_fade_out();
+        clip_play(7, 1, 0);
+        g_victory_step++;
     case 11:
-        if (func_00323B40(7, 0)) {
-            D_009B4130 = 32;
+        if (clip_is_over(7, 0)) {
+            g_victory_step = 32;
         }
         break;
     case 32:
-        D_009B4138 = 1;
+        g_victory_over = 1;
         break;
     }
 }
@@ -509,18 +517,18 @@ void func_0015E0A0(TASK *t)
 #ifdef NON_MATCHING
 /* 0x15E550, not matching yet */
 /* frees the pictures and the movie */
-void func_0015E550(void)
+void victory_free(void)
 {
     njReleaseTexture(&g_8C12F544);
-    func_00322A70();
-    func_0019ACB0();
-    func_0019ADB0();
-    func_0018F420(&D_009B4108);
+    movies_free();
+    fonts_free();
+    font_free();
+    free_and_clear(&D_009B4108);
 }
 #endif
 
 /* the winning side's members, its bonuses and its score */
-void func_0015E5D0(int side)
+void victory_result(int side)
 {
     int i;
     int n;
@@ -532,81 +540,81 @@ void func_0015E5D0(int side)
     life = 0.0f;
     full = 0.0f;
     k = 0;
-    syMemSet(&D_009B4150, 0, 40);
-    D_009B4150.l0 = 0;
-    D_009B4150.l0 = teams[side].b10;
+    syMemSet(&g_victory, 0, 40);
+    g_victory.l0 = 0;
+    g_victory.l0 = teams[side].played_by;
     for (i = 0; i < 3; i++) {
-        c = teams[side].b40[i];
-        (&D_009B4150.b34[0])[i] = teams[side].team[c].b1;
+        c = teams[side].order[i];
+        (&g_victory.b34[0])[i] = teams[side].team[c].b1;
         life += teams[side].team[i].w8;
     }
-    D_009B4150.b32 = teams[side].b5;
-    if (D_009B4148) {
-        func_0018B460_2(side);
+    g_victory.b32 = teams[side].members;
+    if (g_victory_kind) {
+        wins_add_as2(side);
     }
-    D_009B4150.l28 = teams[side].w20;
-    if (D_009E9780 == 13) {
-        D_009B4150.l28 = D_009E9498;
+    g_victory.l28 = teams[side].wins;
+    if (game_mode == 13) {
+        g_victory.l28 = D_009E9498;
     }
-    full = teams[side].b5 * 112;
-    D_009B4150.l4 = side;
-    n = func_00189E10(side);
+    full = teams[side].members * 112;
+    g_victory.l4 = side;
+    n = other_side(side);
     for (i = 0; i < 3; i++) {
-        c = teams[n].b40[i];
-        (&D_009B4150.b37[0])[i] = teams[n].team[c].b1;
+        c = teams[n].order[i];
+        (&g_victory.b37[0])[i] = teams[n].team[c].b1;
     }
     if (D_0092F35A) {
-        D_009B4150.l8 = teams[side].l84;
-        D_009B4150.l20 = teams[side].l92;
-        D_009B4150.l16 = teams[side].l88;
-        D_009B4150.l12 = teams[side].l96;
+        g_victory.l8 = teams[side].l84;
+        g_victory.l20 = teams[side].l92;
+        g_victory.l16 = teams[side].l88;
+        g_victory.l12 = teams[side].l96;
     } else {
-        D_009B4150.l8 = (int)(life / full * 100.0f) * 300;
+        g_victory.l8 = (int)(life / full * 100.0f) * 300;
         if (life == full) {
-            D_009B4150.l20 = 900000;
+            g_victory.l20 = 900000;
         } else {
-            D_009B4150.l20 = 0;
+            g_victory.l20 = 0;
         }
-        D_009B4150.l16 = teams[side].b498 * 100000;
-        if (D_009BDA60[0] >= 90) {
+        g_victory.l16 = teams[side].special_finishes * 100000;
+        if (g_round_timer[0] >= 90) {
             k = 1000;
-        } else if (D_009BDA60[0] >= 80) {
+        } else if (g_round_timer[0] >= 80) {
             k = 600;
-        } else if (D_009BDA60[0] >= 60) {
+        } else if (g_round_timer[0] >= 60) {
             k = 400;
-        } else if (D_009BDA60[0] >= 40) {
+        } else if (g_round_timer[0] >= 40) {
             k = 300;
-        } else if (D_009BDA60[0] >= 20) {
+        } else if (g_round_timer[0] >= 20) {
             k = 2000;
-        } else if (D_009BDA60[0] >= 0) {
+        } else if (g_round_timer[0] >= 0) {
             k = 100;
         }
-        D_009B4150.l12 = D_009BDA60[0] * k;
+        g_victory.l12 = g_round_timer[0] * k;
     }
-    D_009B4150.l24 = D_009B4150.l8 + D_009B4150.l20 + D_009B4150.l16 + D_009B4150.l12;
-    if (!D_009B4148) {
-        teams[side].l76 += D_009B4150.l24;
+    g_victory.l24 = g_victory.l8 + g_victory.l20 + g_victory.l16 + g_victory.l12;
+    if (!g_victory_kind) {
+        teams[side].score_total += g_victory.l24;
     }
 }
 
 /* the bonuses of the side or sides that won */
-void func_0015E9E0(void)
+void victory_results(void)
 {
     int i;
 
-    switch (D_009BDA50) {
+    switch (g_round_won_by) {
     case 0:
-        func_0015E5D0(0);
+        victory_result(0);
         break;
     case 1:
-        func_0015E5D0(1);
+        victory_result(1);
         break;
     case 2:
     case 3:
     default:
         for (i = 0; i < 4; i++) {
-            if (teams[i].b10 == 2) {
-                func_0015E5D0(i);
+            if (teams[i].played_by == 2) {
+                victory_result(i);
             }
         }
         break;

@@ -146,11 +146,11 @@ typedef struct {
 typedef struct OBJ OBJ;
 struct OBJ {
     char unk0[140];
-    unsigned char b140;         /* 140 */
+    unsigned char flips;        /* 140 */
     char unk141[79];
-    unsigned long l220;         /* 220: the player */
+    unsigned long id;           /* 220: the player */
     char unk224[10];
-    short w234;                 /* 234: the character */
+    short chr;                  /* 234: the character */
     char unk236[380];
     ANIM anim;                  /* 616 */
     char unk652[16];
@@ -183,15 +183,15 @@ typedef struct {
     long l4;
 } DRAW;
 
-void f_8C0C6338(long a, long b, ...);
-void f_8C0A2060(long a, long b);
-long *f_8C0BC7B8(short ch);
-unsigned short f_8C0A42C8(unsigned long pl);
-OBJ *f_8C0A3836(unsigned long pl);
+void effect_code_start(long a, long b, ...);
+void sound_play(long a, long b);
+long *character_motions(short ch);
+unsigned short side_flags_of(unsigned long pl);
+OBJ *rival_of(unsigned long pl);
 
-extern long g_8C27CB84;
-extern unsigned long g_8C217FCC;
-extern TASK *g_8C27CC0C[][126];     /* in the player slots: each member's task */
+extern long g_frame_count;
+extern unsigned long g_draw_list_count;
+extern TASK *g_team_member_tasks[][126];     /* in the player slots: each member's task */
 /* the stage's edges */
 typedef struct {
     short left;
@@ -212,41 +212,41 @@ typedef struct {
     short y;
 } FLOOR;
 
-extern EDGES g_8C27CA84;
+extern EDGES g_screen_limits_x;
 extern FLOOR g_8C21799A;
-char f_8C0DB550(void);
-extern OBJ *g_8C217FD0[];
+char side_marks_all(void);
+extern OBJ *g_draw_list[];
 extern unsigned short g_8C12A7C6[];
 extern unsigned short g_8C12A7C0[];
-extern long (*g_8C12A7E0[])(short *p, MOVE *m, unsigned char n);
+extern long (*g_movement_commands[])(short *p, MOVE *m, unsigned char n);
 void syMemSet(void *p, long v, long n);
-float f_8C095110(short v);
-float f_8C095180(long v);
-long f_8C0840FA(long a, long b);
-extern long (*g_8C12A850[])(short *p, void *c, unsigned char n);
-void f_8C0C5FCC(OBJ *o);
+float fixed8_to_float(short v);
+float fixed_to_float(long v);
+long fixed_mul(long a, long b);
+extern long (*g_color_commands[])(short *p, void *c, unsigned char n);
+void fighter_codes_reset(OBJ *o);
 
-unsigned short *f_8C0BD30E(short ch, long n, unsigned char m);
-void f_8C0B18C0(BODY *b);
-void f_8C0B18A4(BODY *b);
-void f_8C08D490(unsigned long pl, long on);
+unsigned short *motion_triplet(short ch, long n, unsigned char m);
+void box_touch_flags_clear(BODY *b);
+void box_hit_flag_clear(BODY *b);
+void depth_to_front(unsigned long pl, long on);
 
-long f_8C082664(ANIM *a, long *tbl);
-long f_8C0829AC(OBJ *o, long x);
+long motion_start(ANIM *a, long *tbl);
+long motion_play(OBJ *o, long x);
 
 /* the file's variables, in the order they have in RAM (8C217924-8C217998) */
 unsigned char g_8C217924;
 TEXT g_8C217928[4];
 unsigned char g_8C217958;
 DRAW g_8C21795C[4];
-short g_8C21797C;                       /* the shake this frame */
-short g_8C21797E;
+short g_shake_x;                       /* the shake this frame */
+short g_shake_y;
 unsigned char g_8C217980[8];            /* nothing refers to it */
-ATEDGE g_8C217988;
+ATEDGE g_at_edges;
 unsigned char g_8C217990[8];            /* nothing refers to it */
 
 /* the next word of a script */
-unsigned short f_8C082310(unsigned short **pp)
+unsigned short script_word(unsigned short **pp)
 {
     unsigned short v;
 
@@ -254,7 +254,7 @@ unsigned short f_8C082310(unsigned short **pp)
     return v;
 }
 
-void f_8C082330(ANIM *a)
+void anim_step_clear(ANIM *a)
 {
     a->b18[0] = 0;
     a->b18[1] = 0;
@@ -275,7 +275,7 @@ void f_8C082330(ANIM *a)
     return;
 }
 
-void f_8C0823C0(ANIM *a)
+void anim_clear(ANIM *a)
 {
     a->l0 = 0;
     a->l4 = 0;
@@ -283,12 +283,12 @@ void f_8C0823C0(ANIM *a)
     a->w12 = 0;
     a->b34 = 0;
     a->w32 = 0xFFFF;
-    f_8C082330(a);
+    anim_step_clear(a);
     return;
 }
 
-/* queue a text */
-long f_8C082408(long a, long b, short c, short d)
+/* queue an effect */
+long queued_effect_add(long a, long b, short c, short d)
 {
     unsigned char n;
 
@@ -301,28 +301,28 @@ long f_8C082408(long a, long b, short c, short d)
     return 0;
 }
 
-long f_8C08249A(OBJ *o)
+long queued_effects_clear(OBJ *o)
 {
     g_8C217924 = 0;
     return 0;
 }
 
-/* draw the queued texts */
-long f_8C0824B8(long *w)
+/* start the effects queued by the motion */
+long queued_effects_start(long *w)
 {
     long i;
     TEXT *e;
 
     for (i = 0; i < g_8C217924; i++) {
         e = &g_8C217928[i];
-        f_8C0C6338(e->l4, e->l0, e->w8, e->w10);
+        effect_code_start(e->l4, e->l0, e->w8, e->w10);
     }
     g_8C217924 = 0;
     return 0;
 }
 
-/* queue a sprite */
-long f_8C082528(SPR *a, long b)
+/* queue a sound */
+long queued_sound_add(SPR *a, long b)
 {
     unsigned char n;
 
@@ -333,28 +333,28 @@ long f_8C082528(SPR *a, long b)
     return 0;
 }
 
-long f_8C082574(OBJ *o)
+long queued_sounds_clear(OBJ *o)
 {
     g_8C217958 = 0;
     return 0;
 }
 
-/* draw the queued sprites */
-long f_8C08258C(OBJ *o)
+/* play the sounds queued by the motion */
+long queued_sounds_play(OBJ *o)
 {
     long i;
     DRAW *e;
 
     for (i = 0; i < g_8C217958; i++) {
         e = &g_8C21795C[i];
-        f_8C0A2060(e->l4, e->l0->l16);
+        sound_play(e->l4, e->l0->l16);
     }
     g_8C217958 = 0;
     return 0;
 }
 
 /* ask for motion m */
-long f_8C0825E4(short m, ANIM *a)
+long motion_set(short m, ANIM *a)
 {
     a->w12 = m;
     a->l8 |= 8;
@@ -362,20 +362,20 @@ long f_8C0825E4(short m, ANIM *a)
 }
 
 /* each frame: start the motion asked for, then play */
-long f_8C082616(OBJ *o, long x)
+long motion_frame(OBJ *o, long x)
 {
     ANIM *a;
 
     a = &o->anim;
     if (a->l8 & 8) {
-        f_8C082664(a, f_8C0BC7B8(o->w234));
+        motion_start(a, character_motions(o->chr));
     }
-    f_8C0829AC(o, x);
+    motion_play(o, x);
     return 0;
 }
 
 /* start motion a->w12 of the character's table */
-long f_8C082664(ANIM *a, long *tbl)
+long motion_start(ANIM *a, long *tbl)
 {
     long *p;
     unsigned short n;
@@ -387,13 +387,13 @@ long f_8C082664(ANIM *a, long *tbl)
         a->l0 = *(p + a->w12 + 1);
         a->l4 = a->l0;
         a->l8 &= ~0x880;
-        f_8C082330(a);
+        anim_step_clear(a);
         return 1;
     }
     return -1;
 }
 
-long f_8C0826E4(ANIM *a, long on)
+long motion_set_end_flag(ANIM *a, long on)
 {
     if (on) {
         a->w14 |= 64;
@@ -404,7 +404,7 @@ long f_8C0826E4(ANIM *a, long on)
 }
 
 /* the guard and hold flags from the buttons */
-long f_8C082712(OBJ *o, ANIM *x)
+long motion_hold_flags(OBJ *o, ANIM *x)
 {
     unsigned short w;
     short w12;
@@ -413,7 +413,7 @@ long f_8C082712(OBJ *o, ANIM *x)
     long l0;
 
     a = &o->anim;
-    w = f_8C0A42C8(o->l220);
+    w = side_flags_of(o->id);
     if (w & 8192) {
         if (w & 1024) {
             o->fl2[0] &= ~0x04000000;
@@ -423,8 +423,8 @@ long f_8C082712(OBJ *o, ANIM *x)
     } else {
         o->fl2[0] &= ~0x04000000;
     }
-    if (o->l220 & 768) {
-        w = f_8C0A42C8(o->l220);
+    if (o->id & 768) {
+        w = side_flags_of(o->id);
         if (w & 32) {
             if (w & 4) {
                 o->fl2[0] &= ~0x02000000;
@@ -434,12 +434,12 @@ long f_8C082712(OBJ *o, ANIM *x)
         } else {
             o->fl2[0] &= ~0x02000000;
         }
-    } else if (o->l220 & 0x01E5BC00) {
+    } else if (o->id & 0x01E5BC00) {
         if (!x->w32) {
             o->fl2[0] &= ~0x02000000;
         } else if (!(o->fl2[0] & 0x02000000)) {
-            p = f_8C0A3836(o->l220);
-            w = f_8C0A42C8(p->l220);
+            p = rival_of(o->id);
+            w = side_flags_of(p->id);
             if (!(w & 32)) {
                 o->fl2[0] |= 0x02000000;
             }
@@ -447,12 +447,12 @@ long f_8C082712(OBJ *o, ANIM *x)
     } else {
         o->fl2[0] &= ~0x02000000;
     }
-    if (o->l220 & 768) {
-        w = f_8C0A42C8(o->l220);
-    } else if (o->l220 & 0x01E5BC00) {
-        p = f_8C0A3836(o->l220);
-        w = f_8C0A42C8(p->l220);
-        w |= f_8C0A42C8(o->l220);
+    if (o->id & 768) {
+        w = side_flags_of(o->id);
+    } else if (o->id & 0x01E5BC00) {
+        p = rival_of(o->id);
+        w = side_flags_of(p->id);
+        w |= side_flags_of(o->id);
     } else {
         w = 0;
     }
@@ -462,9 +462,9 @@ long f_8C082712(OBJ *o, ANIM *x)
     } else if (o->fl2[0] & 0x02000000 && w & 32) {
         a->l8 |= 0x3000;
     } else {
-        w = f_8C0A42C8(o->l220);
+        w = side_flags_of(o->id);
         if (w & 512) {
-            if (g_8C27CB84 & 3) {
+            if (g_frame_count & 3) {
                 a->l8 |= 0x3000;
             }
         }
@@ -473,7 +473,7 @@ long f_8C082712(OBJ *o, ANIM *x)
 }
 
 /* play a frame of the motion */
-long f_8C0829AC(OBJ *o, long x)
+long motion_play(OBJ *o, long x)
 {
     ANIM *a;
     long l16;
@@ -484,14 +484,14 @@ long f_8C0829AC(OBJ *o, long x)
 
     a = &o->anim;
     a->l8 &= ~48;
-    f_8C08249A(o);
-    f_8C082574(o);
+    queued_effects_clear(o);
+    queued_sounds_clear(o);
     if (!(a->l8 & 0x49200)) {
         if (!(a->l8 & 0x200000)) {
             a->a22[3] &= 114;
             b = &o->body;
             if (a->w32 != 0xFFFF) {
-                p = f_8C0BD30E(o->w234, 1, a->w32);
+                p = motion_triplet(o->chr, 1, a->w32);
                 if (!p) {
                     p = g_8C12A7C6;
                 }
@@ -516,7 +516,7 @@ long f_8C0829AC(OBJ *o, long x)
             }
             if (a->b20 >= a->b21) {
                 if (a->l8 & 8) {
-                    f_8C0B18C0(&o->body);
+                    box_touch_flags_clear(&o->body);
                     a->b20 = 0;
                     a->b18[0] = 0;
                     if (a->w14 & 0xC000) {
@@ -535,8 +535,8 @@ long f_8C0829AC(OBJ *o, long x)
                     }
                 }
                 a->l8 |= 32;
-                f_8C082D78(a, f_8C0BC7B8(o->w234), o->part, o->unk0, &o->body, x, o);
-                f_8C0B18A4(&o->body);
+                motion_step_read(a, character_motions(o->chr), o->part, o->unk0, &o->body, x, o);
+                box_hit_flag_clear(&o->body);
             }
             if (a->w32 != 0xFFFF) {
                 a->w32 = 0xFFFF;
@@ -545,9 +545,9 @@ long f_8C0829AC(OBJ *o, long x)
             }
             if ((a->b34 ^ a->a22[5]) & 32) {
                 if (a->a22[5] & 32) {
-                    f_8C08D490(o->l220, 1);
+                    depth_to_front(o->id, 1);
                 } else {
-                    f_8C08D490(o->l220, 0);
+                    depth_to_front(o->id, 0);
                 }
             }
             a->b34 = a->a22[5];
@@ -575,7 +575,7 @@ long f_8C0829AC(OBJ *o, long x)
 }
 
 /* read the next step of the script: its length, flags, parts, boxes, commands */
-int f_8C082D78(ANIM *a, long *tbl, PART *part, MOVE *mv, BODY *body, long x, OBJ *o2)
+int motion_step_read(ANIM *a, long *tbl, PART *part, MOVE *mv, BODY *body, long x, OBJ *o2)
 {
     unsigned char *p;
     long i;
@@ -660,7 +660,7 @@ int f_8C082D78(ANIM *a, long *tbl, PART *part, MOVE *mv, BODY *body, long x, OBJ
     p += 2;
     for (i = 0; i < 4; i++) {
         if (a->a22[6] & 1 << i) {
-            v = f_8C082310((unsigned short **)&p);
+            v = script_word((unsigned short **)&p);
             body->h[i].b4 = v >> 8 & 127;
             body->h[i].b5 = (v >> 15 & 1) << 2;
             body->h[i].b6 = v & 63;
@@ -702,20 +702,20 @@ int f_8C082D78(ANIM *a, long *tbl, PART *part, MOVE *mv, BODY *body, long x, OBJ
         e = &part[i];
         if (e->b17) {
             if (a->l8 & 384) {
-                p += g_8C12A850[e->b24]((short *)p, &e->b24, 0);
+                p += g_color_commands[e->b24]((short *)p, &e->b24, 0);
             } else {
-                p += g_8C12A850[e->b24]((short *)p, &e->b24, 1);
+                p += g_color_commands[e->b24]((short *)p, &e->b24, 1);
             }
         }
     }
     s18 = (a->w16 & 240) >> 4;
     s19 = (a->w16 >> 0) & 15;
     if (a->l8 & 18432) {
-        p += g_8C12A7E0[s18]((short *)p, mv, 0);
-        p += g_8C12A7E0[s19]((short *)p, mv, 0);
+        p += g_movement_commands[s18]((short *)p, mv, 0);
+        p += g_movement_commands[s19]((short *)p, mv, 0);
     } else {
-        p += g_8C12A7E0[s18]((short *)p, mv, 1);
-        p += g_8C12A7E0[s19]((short *)p, mv, 2);
+        p += g_movement_commands[s18]((short *)p, mv, 1);
+        p += g_movement_commands[s19]((short *)p, mv, 2);
     }
     if (a->w16 & 16384) {
         cont = 1;
@@ -734,7 +734,7 @@ int f_8C082D78(ANIM *a, long *tbl, PART *part, MOVE *mv, BODY *body, long x, OBJ
             if (w14 & 256) {
                 w14 |= 0xFF00;
             }
-            f_8C082408(x, v, w16 << 1, w14 << 1);
+            queued_effect_add(x, v, w16 << 1, w14 << 1);
             if (v & 8192) {
                 cont = 1;
             } else {
@@ -750,7 +750,7 @@ int f_8C082D78(ANIM *a, long *tbl, PART *part, MOVE *mv, BODY *body, long x, OBJ
             v = *(unsigned short *)p;
             p += 2;
             l8 |= v << 16;
-            f_8C082528((SPR *)x, l8);
+            queued_sound_add((SPR *)x, l8);
             if (v & 0x8000) {
                 cont = 1;
             } else {
@@ -758,9 +758,9 @@ int f_8C082D78(ANIM *a, long *tbl, PART *part, MOVE *mv, BODY *body, long x, OBJ
             }
         }
     }
-    f_8C0C5FCC(o2);
+    fighter_codes_reset(o2);
     b7 = a->a22[0] & 7;
-    q = f_8C0BD30E(o2->w234, 0, b7);
+    q = motion_triplet(o2->chr, 0, b7);
     if (!q) {
         q = g_8C12A7C0;
     }
@@ -830,13 +830,13 @@ int f_8C082D78(ANIM *a, long *tbl, PART *part, MOVE *mv, BODY *body, long x, OBJ
         }
     }
     if (a->a22[3] & 1) {
-        o2->b140 ^= 2;
+        o2->flips ^= 2;
     }
     return 0;
 }
 
 /* whether the motion is over */
-long f_8C083904(ANIM *a)
+long motion_is_over(ANIM *a)
 {
     if (a->w14 & 128) {
         return 1;
@@ -845,7 +845,7 @@ long f_8C083904(ANIM *a)
 }
 
 /* whether the motion moved to its next step this frame */
-long f_8C08392A(ANIM *a)
+long motion_has_stepped(ANIM *a)
 {
     if (a->l8 & 32) {
         return 1;
@@ -854,13 +854,13 @@ long f_8C08392A(ANIM *a)
 }
 
 /* the movement commands of a step: each reads its words and says how many bytes it took */
-long f_8C08394C(short *p, MOVE *m, unsigned char n)
+long movement_cmd_none(short *p, MOVE *m, unsigned char n)
 {
     return 0;
 }
 
 /* stop */
-long f_8C083966(short *p, MOVE *m, unsigned char n)
+long movement_cmd_stop(short *p, MOVE *m, unsigned char n)
 {
     switch (n) {
     case 1:
@@ -884,7 +884,7 @@ long f_8C083966(short *p, MOVE *m, unsigned char n)
 }
 
 /* move by so much */
-long f_8C0839E8(short *p, MOVE *m, unsigned char n)
+long movement_cmd_step(short *p, MOVE *m, unsigned char n)
 {
     short v;
 
@@ -911,7 +911,7 @@ long f_8C0839E8(short *p, MOVE *m, unsigned char n)
 }
 
 /* move at a speed */
-long f_8C083A70(short *p, MOVE *m, unsigned char n)
+long movement_cmd_speed(short *p, MOVE *m, unsigned char n)
 {
     long v;
 
@@ -938,7 +938,7 @@ long f_8C083A70(short *p, MOVE *m, unsigned char n)
 }
 
 /* move at a speed, with an acceleration */
-long f_8C083AFC(short *p, MOVE *m, unsigned char n)
+long movement_cmd_speed_accel(short *p, MOVE *m, unsigned char n)
 {
     long v;
     long a;
@@ -967,7 +967,7 @@ long f_8C083AFC(short *p, MOVE *m, unsigned char n)
 }
 
 /* change the acceleration (SNK clears the x term for y too) */
-long f_8C083B9C(short *p, MOVE *m, unsigned char n)
+long movement_cmd_accel(short *p, MOVE *m, unsigned char n)
 {
     long a;
 
@@ -992,7 +992,7 @@ long f_8C083B9C(short *p, MOVE *m, unsigned char n)
 }
 
 /* move at a speed toward a point */
-long f_8C083C20(short *p, MOVE *m, unsigned char n)
+long movement_cmd_speed_to(short *p, MOVE *m, unsigned char n)
 {
     long v;
 
@@ -1005,7 +1005,7 @@ long f_8C083C20(short *p, MOVE *m, unsigned char n)
         m->l64 = 0;
         m->l52 = (unsigned short)*p << 1;
         m->b48 = 2;
-        m->l24 = f_8C0840FA(m->l24, m->l52);
+        m->l24 = fixed_mul(m->l24, m->l52);
         break;
     case 2:
         m->l44 = 0;
@@ -1014,13 +1014,13 @@ long f_8C083C20(short *p, MOVE *m, unsigned char n)
         m->l68 = 0;
         m->l56 = (unsigned short)*p << 1;
         m->b49 = 2;
-        m->l28 = f_8C0840FA(m->l28, m->l56);
+        m->l28 = fixed_mul(m->l28, m->l56);
         break;
     }
     return 4;
 }
 
-long f_8C083CF2(short *p, MOVE *m, unsigned char n)
+long movement_cmd_kind4(short *p, MOVE *m, unsigned char n)
 {
     short v;
 
@@ -1046,7 +1046,7 @@ long f_8C083CF2(short *p, MOVE *m, unsigned char n)
     return 2;
 }
 
-long f_8C083D80(short *p, MOVE *m, unsigned char n)
+long movement_cmd_kind8(short *p, MOVE *m, unsigned char n)
 {
     short v;
 
@@ -1072,7 +1072,7 @@ long f_8C083D80(short *p, MOVE *m, unsigned char n)
     return 2;
 }
 
-long f_8C083E0E(short *p, MOVE *m, unsigned char n)
+long movement_cmd_small_step(short *p, MOVE *m, unsigned char n)
 {
     short v;
 
@@ -1098,7 +1098,7 @@ long f_8C083E0E(short *p, MOVE *m, unsigned char n)
     return 2;
 }
 
-long f_8C083EA4(short *p, MOVE *m, unsigned char n)
+long movement_cmd_speed_for(short *p, MOVE *m, unsigned char n)
 {
     long v;
     long d;
@@ -1130,7 +1130,7 @@ long f_8C083EA4(short *p, MOVE *m, unsigned char n)
     return 4;
 }
 
-long f_8C083F64(short *p, MOVE *m, unsigned char n)
+long movement_cmd_speed_accel_for(short *p, MOVE *m, unsigned char n)
 {
     long v;
     long a;
@@ -1165,23 +1165,23 @@ long f_8C083F64(short *p, MOVE *m, unsigned char n)
 }
 
 /* run one movement command by hand */
-long f_8C084038(unsigned char n, unsigned short c, short a, short b, MOVE *m)
+long movement_command(unsigned char n, unsigned short c, short a, short b, MOVE *m)
 {
     short buf[2];
 
     buf[0] = a;
     buf[1] = b;
-    g_8C12A7E0[c & 15](buf, m, n);
+    g_movement_commands[c & 15](buf, m, n);
     return -1;
 }
 
-void f_8C08408C(MOVE *m)
+void movement_clear(MOVE *m)
 {
     syMemSet(m, 0, 140);
 }
 
 /* place the fighter */
-void f_8C0840AC(MOVE *m, short x, short y)
+void movement_place(MOVE *m, short x, short y)
 {
     m->w60 = x;
     m->w62 = y;
@@ -1193,7 +1193,7 @@ void f_8C0840AC(MOVE *m, short x, short y)
 }
 
 /* a * b in 16.16 fixed point */
-long f_8C0840FA(long a, long b)
+long fixed_mul(long a, long b)
 {
     int l8;                     /* an int among longs: SHC then loads b again for each product */
     unsigned long l4;
@@ -1206,7 +1206,7 @@ long f_8C0840FA(long a, long b)
 }
 
 /* move the fighter by its speeds */
-void f_8C084142(MOVE *m, ANIM *a, unsigned char f)
+void movement_move(MOVE *m, ANIM *a, unsigned char f)
 {
     long pos;
     unsigned char d;
@@ -1248,7 +1248,7 @@ void f_8C084142(MOVE *m, ANIM *a, unsigned char f)
             pos -= m->l24 * 2;
         }
         if (m->b48 & 2) {
-            m->l24 = f_8C0840FA(m->l24, m->l52);
+            m->l24 = fixed_mul(m->l24, m->l52);
         } else if (m->b48 & 1) {
             m->l24 += m->l32;
         }
@@ -1289,7 +1289,7 @@ void f_8C084142(MOVE *m, ANIM *a, unsigned char f)
             pos -= m->l28 * 2;
         }
         if (m->b49 & 2) {
-            m->l28 = f_8C0840FA(m->l28, m->l56);
+            m->l28 = fixed_mul(m->l28, m->l56);
         } else if (m->b49 & 1) {
             m->l28 += m->l36;
         }
@@ -1298,21 +1298,21 @@ void f_8C084142(MOVE *m, ANIM *a, unsigned char f)
     m->l76 = pos % 65536;
     m->w2 = pos / 65536;
     if (m->b112) {
-        m->l104 = f_8C0840FA(m->l104, m->l116);
+        m->l104 = fixed_mul(m->l104, m->l116);
     } else {
         m->l104 += m->l108;
     }
 }
 
 /* each frame: keep the last place, move, and note where the motion put the fighter */
-void f_8C0844FC(MOVE *m, ANIM *a, unsigned char f)
+void movement_frame(MOVE *m, ANIM *a, unsigned char f)
 {
     long l0;
 
     m->w10 = m->w0;
     m->w12 = m->w2;
     if (!(a->l8 & 0x92400)) {
-        f_8C084142(m, a, f);
+        movement_move(m, a, f);
     }
     m->w14 = m->w0;
     m->w16 = m->w2;
@@ -1331,27 +1331,27 @@ void f_8C0844FC(MOVE *m, ANIM *a, unsigned char f)
 }
 
 /* the fighters held at a point: follow it */
-void f_8C0845AA(long x)
+void held_fighters_follow(long x)
 {
     unsigned long i;
     OBJ *o;
     MOVE *m;
     ANIM *a;
 
-    for (i = 0; i < g_8C217FCC; i++) {
-        o = g_8C217FD0[i];
+    for (i = 0; i < g_draw_list_count; i++) {
+        o = g_draw_list[i];
         m = (MOVE *)o;
         a = &o->anim;
         if (!(a->l8 & 0x92400)) {
             if (m->b48 & 4) {
-                if (o->b140 & 2) {
+                if (o->flips & 2) {
                     m->w0 = m->w60 + m->l64 * 2;
                 } else {
                     m->w0 = m->w60 - m->l64 * 2;
                 }
             }
             if (m->b49 & 4) {
-                if (o->b140 & 1) {
+                if (o->flips & 1) {
                     m->w2 = m->w62 + m->l68 * 2;
                 } else {
                     m->w2 = m->w62 - m->l68 * 2;
@@ -1364,7 +1364,7 @@ void f_8C0845AA(long x)
 }
 
 /* keep the fighters inside the stage and above the floor */
-void f_8C08469C(long x)
+void fighters_keep_in_stage(long x)
 {
     long i;
     long j;
@@ -1381,45 +1381,45 @@ void f_8C08469C(long x)
     b10 = 0;
     l4 = 0;
     l0 = 0;
-    b11 = f_8C0DB550();
+    b11 = side_marks_all();
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            if (g_8C27CC0C[i][j]) {
-                t = g_8C27CC0C[i][j];
+            if (g_team_member_tasks[i][j]) {
+                t = g_team_member_tasks[i][j];
                 o = t->work;
                 if (!(b11 & 8)) {
-                    if (!(o->b140 & 32)) {
-                        if (((MOVE *)o)->w0 <= g_8C27CA84.left) {
-                            ((MOVE *)o)->l80 = g_8C27CA84.left - ((MOVE *)o)->w0;
-                            ((MOVE *)o)->w0 = g_8C27CA84.left;
+                    if (!(o->flips & 32)) {
+                        if (((MOVE *)o)->w0 <= g_screen_limits_x.left) {
+                            ((MOVE *)o)->l80 = g_screen_limits_x.left - ((MOVE *)o)->w0;
+                            ((MOVE *)o)->w0 = g_screen_limits_x.left;
                             b10 |= 1;
-                            if (!g_8C217988.left) {
-                                g_8C217988.left = o->l220;
+                            if (!g_at_edges.left) {
+                                g_at_edges.left = o->id;
                             }
                             if (!l4) {
-                                l4 = o->l220;
+                                l4 = o->id;
                             }
-                        } else if (((MOVE *)o)->w0 >= g_8C27CA84.right) {
-                            ((MOVE *)o)->l80 = g_8C27CA84.right - ((MOVE *)o)->w0;
-                            ((MOVE *)o)->w0 = g_8C27CA84.right;
+                        } else if (((MOVE *)o)->w0 >= g_screen_limits_x.right) {
+                            ((MOVE *)o)->l80 = g_screen_limits_x.right - ((MOVE *)o)->w0;
+                            ((MOVE *)o)->w0 = g_screen_limits_x.right;
                             b10 |= 2;
-                            if (!g_8C217988.right) {
-                                g_8C217988.right = o->l220;
+                            if (!g_at_edges.right) {
+                                g_at_edges.right = o->id;
                             }
                             if (!l0) {
-                                l0 = o->l220;
+                                l0 = o->id;
                             }
                         } else {
-                            if (g_8C217988.left == o->l220) {
-                                g_8C217988.left = l4;
+                            if (g_at_edges.left == o->id) {
+                                g_at_edges.left = l4;
                             }
-                            if (g_8C217988.right == o->l220) {
-                                g_8C217988.right = l0;
+                            if (g_at_edges.right == o->id) {
+                                g_at_edges.right = l0;
                             }
                         }
                     }
                 }
-                if (!(o->b140 & 16)) {
+                if (!(o->flips & 16)) {
                     if (((MOVE *)o)->l28 || ((MOVE *)o)->l36) {
                         if (((MOVE *)o)->w2 >= g_8C21799A.y) {
                             ((MOVE *)o)->l84 = g_8C21799A.y - ((MOVE *)o)->w2;
@@ -1431,15 +1431,15 @@ void f_8C08469C(long x)
         }
     }
     if (!(b10 & 1)) {
-        g_8C217988.left = 0;
+        g_at_edges.left = 0;
     }
     if (!(b10 & 2)) {
-        g_8C217988.right = 0;
+        g_at_edges.right = 0;
     }
 }
 
 /* whether each fighter is high: was, and is now */
-void f_8C0848A2(long x)
+void fighters_note_height(long x)
 {
     long l44;
     long l40;
@@ -1459,11 +1459,11 @@ void f_8C0848A2(long x)
     i = 0;
     j = 0;
     l0 = 0;
-    b15 = f_8C0DB550();
+    b15 = side_marks_all();
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            if (g_8C27CC0C[i][j]) {
-                t = g_8C27CC0C[i][j];
+            if (g_team_member_tasks[i][j]) {
+                t = g_team_member_tasks[i][j];
                 o = t->work;
                 if (o->fl[1] & 8192) {
                     o->fl[1] |= 4096;
@@ -1490,7 +1490,7 @@ typedef struct {
     long l12;                   /* 12: y now */
 } SHAKE;
 
-void f_8C0849A0(SHAKE *s)
+void shake_clear(SHAKE *s)
 {
     s->w0 = 0;
     s->w2 = 0;
@@ -1499,7 +1499,7 @@ void f_8C0849A0(SHAKE *s)
     s->l12 = 0;
 }
 
-void f_8C0849C8(SHAKE *s, long k)
+void shake_start(SHAKE *s, long k)
 {
     switch (k) {
     case 0:
@@ -1523,7 +1523,7 @@ void f_8C0849C8(SHAKE *s, long k)
 }
 
 /* a frame of the shake: on every other frame */
-void f_8C084A34(SHAKE *s)
+void shake_frame(SHAKE *s)
 {
     if (s->w0) {
         if (s->w0 % 2) {
@@ -1542,63 +1542,63 @@ void f_8C084A34(SHAKE *s)
 }
 
 /* move every fighter and the camera by the shake */
-void f_8C084AA0(long x)
+void fighters_shake(long x)
 {
     unsigned long i;
     OBJ *o;
     MOVE *m;
 
-    if (g_8C21797C != 0 || g_8C21797E != 0) {
-        for (i = 0; i < g_8C217FCC; i++) {
-            o = g_8C217FD0[i];
+    if (g_shake_x != 0 || g_shake_y != 0) {
+        for (i = 0; i < g_draw_list_count; i++) {
+            o = g_draw_list[i];
             m = (MOVE *)o;
-            m->w0 += g_8C21797C;
-            m->w2 += g_8C21797E;
-            m->w18 += g_8C21797C;
-            m->w20 += g_8C21797E;
+            m->w0 += g_shake_x;
+            m->w2 += g_shake_y;
+            m->w18 += g_shake_x;
+            m->w20 += g_shake_y;
             m->w14 = m->w0;
             m->w16 = m->w2;
         }
-        g_8C27CA84.x += g_8C21797C;
-        g_8C27CA84.y += g_8C21797E;
+        g_screen_limits_x.x += g_shake_x;
+        g_screen_limits_x.y += g_shake_y;
     }
 }
 
 /* the same for the fighters on the ground, then no more shake */
-void f_8C084B54(long x)
+void fighters_shake_end(long x)
 {
     unsigned long i;
     long l8;
     OBJ *o;
     MOVE *m;
 
-    if (g_8C21797C != 0 || g_8C21797E != 0) {
-        for (i = 0; i < g_8C217FCC; i++) {
-            o = g_8C217FD0[i];
+    if (g_shake_x != 0 || g_shake_y != 0) {
+        for (i = 0; i < g_draw_list_count; i++) {
+            o = g_draw_list[i];
             m = (MOVE *)o;
-            if (!(o->l220 & 768)) {
+            if (!(o->id & 768)) {
                 if (!(o->body.b292 & 128)) {
-                    m->w0 += g_8C21797C;
-                    m->w2 += g_8C21797E;
-                    m->w18 += g_8C21797C;
-                    m->w20 += g_8C21797E;
+                    m->w0 += g_shake_x;
+                    m->w2 += g_shake_y;
+                    m->w18 += g_shake_x;
+                    m->w20 += g_shake_y;
                     m->w14 = m->w0;
                     m->w16 = m->w2;
                 }
             }
         }
     }
-    g_8C21797C = 0;
-    g_8C21797E = 0;
+    g_shake_x = 0;
+    g_shake_y = 0;
 }
 
-long f_8C084C14(short *p, MOVE *m, unsigned char n)
+long part_cmd_none(short *p, MOVE *m, unsigned char n)
 {
     return 0;
 }
 
 /* the part commands */
-long f_8C084C2E(short *p, TURN *t, unsigned char n)
+long part_cmd_unit(short *p, TURN *t, unsigned char n)
 {
     switch (n) {
     case 1:
@@ -1615,13 +1615,13 @@ long f_8C084C2E(short *p, TURN *t, unsigned char n)
     return 0;
 }
 
-long f_8C084C86(short *p, TURN *t, unsigned char n)
+long part_cmd_set(short *p, TURN *t, unsigned char n)
 {
     short v;
     float f;
 
     v = *p++;
-    f = f_8C095110(v);
+    f = fixed8_to_float(v);
     switch (n) {
     case 1:
         t->f0 = f;
@@ -1637,7 +1637,7 @@ long f_8C084C86(short *p, TURN *t, unsigned char n)
     return 2;
 }
 
-long f_8C084D02(short *p, TURN *t, unsigned char n)
+long part_cmd_speed_accel(short *p, TURN *t, unsigned char n)
 {
     long v[2];
 
@@ -1657,36 +1657,36 @@ long f_8C084D02(short *p, TURN *t, unsigned char n)
 }
 
 /* turn by the speeds */
-void f_8C084D66(TURN *t)
+void part_move(TURN *t)
 {
-    t->f0 += f_8C095180(t->l8);
+    t->f0 += fixed_to_float(t->l8);
     t->l8 += t->l16;
-    t->f4 += f_8C095180(t->l12);
+    t->f4 += fixed_to_float(t->l12);
     t->l12 += t->l20;
 }
 
-long f_8C084DC0(short *p, TURN *t, unsigned char n)
+long part2_cmd_none(short *p, TURN *t, unsigned char n)
 {
     return 0;
 }
 
-long f_8C084DDA(short *p, TURN *t, unsigned char n)
+long part2_cmd_none1(short *p, TURN *t, unsigned char n)
 {
     return 0;
 }
 
-long f_8C084DF4(short *p, TURN *t, unsigned char n)
+long part2_cmd_skip2(short *p, TURN *t, unsigned char n)
 {
     return 2;
 }
 
-long f_8C084E0E(short *p, TURN *t, unsigned char n)
+long part2_cmd_skip4(short *p, TURN *t, unsigned char n)
 {
     return 4;
 }
 
 /* run one part command by hand (SNK writes the second word over the first) */
-long f_8C084E28(unsigned short c, short a, short b, short d, void *t)
+long part_command(unsigned short c, short a, short b, short d, void *t)
 {
     long l4;
     short buf[2];
@@ -1694,17 +1694,17 @@ long f_8C084E28(unsigned short c, short a, short b, short d, void *t)
     buf[0] = a;
     buf[1] = b;
     buf[1] = d;
-    g_8C12A850[c & 15](buf, t, 1);
+    g_color_commands[c & 15](buf, t, 1);
     return -1;
 }
 
 /* the colour commands */
-long f_8C084E7C(short *p, COLOR *c, unsigned char n)
+long color_cmd_none(short *p, COLOR *c, unsigned char n)
 {
     return 0;
 }
 
-long f_8C084E96(short *p, COLOR *c, unsigned char n)
+long color_cmd_steady(short *p, COLOR *c, unsigned char n)
 {
     if (n == 1) {
         c->b1 = 0;
@@ -1720,7 +1720,7 @@ long f_8C084E96(short *p, COLOR *c, unsigned char n)
     return 0;
 }
 
-long f_8C084EF0(short *p, COLOR *c, unsigned char n)
+long color_cmd_blink(short *p, COLOR *c, unsigned char n)
 {
     if (n == 1) {
         c->b1 = 1;
@@ -1736,7 +1736,7 @@ long f_8C084EF0(short *p, COLOR *c, unsigned char n)
     return 0;
 }
 
-long f_8C084F4A(short *p, COLOR *c, unsigned char n)
+long color_cmd_half(short *p, COLOR *c, unsigned char n)
 {
     if (n == 1) {
         c->b1 = 2;
@@ -1752,7 +1752,7 @@ long f_8C084F4A(short *p, COLOR *c, unsigned char n)
     return 0;
 }
 
-long f_8C084FA4(short *p, COLOR *c, unsigned char n)
+long color_cmd_fade(short *p, COLOR *c, unsigned char n)
 {
     if (n == 1) {
         c->b1 = 3;
@@ -1768,7 +1768,7 @@ long f_8C084FA4(short *p, COLOR *c, unsigned char n)
     return 0;
 }
 
-long f_8C085000(short *p, COLOR *c, unsigned char n)
+long color_cmd_blink_of(short *p, COLOR *c, unsigned char n)
 {
     short v;
 
@@ -1787,7 +1787,7 @@ long f_8C085000(short *p, COLOR *c, unsigned char n)
     return 2;
 }
 
-long f_8C08506C(short *p, COLOR *c, unsigned char n)
+long color_cmd_level(short *p, COLOR *c, unsigned char n)
 {
     short v;
 
@@ -1805,7 +1805,7 @@ long f_8C08506C(short *p, COLOR *c, unsigned char n)
     return 2;
 }
 
-long f_8C0850D0(short *p, COLOR *c, unsigned char n)
+long color_cmd_fade_of(short *p, COLOR *c, unsigned char n)
 {
     char b6;
     short w4;
@@ -1832,7 +1832,7 @@ long f_8C0850D0(short *p, COLOR *c, unsigned char n)
     return 4;
 }
 
-long f_8C085160(short *p, COLOR *c, unsigned char n)
+long color_cmd_blink_ramp(short *p, COLOR *c, unsigned char n)
 {
     short v;
 
@@ -1860,7 +1860,7 @@ long f_8C085160(short *p, COLOR *c, unsigned char n)
     return 4;
 }
 
-long f_8C085234(short *p, COLOR *c, unsigned char n)
+long color_cmd_level_ramp(short *p, COLOR *c, unsigned char n)
 {
     short v;
 
@@ -1879,7 +1879,7 @@ long f_8C085234(short *p, COLOR *c, unsigned char n)
     return 4;
 }
 
-long f_8C0852A2(short *p, COLOR *c, unsigned char n)
+long color_cmd_blink_ramp2(short *p, COLOR *c, unsigned char n)
 {
     short v;
 
@@ -1916,7 +1916,7 @@ long f_8C0852A2(short *p, COLOR *c, unsigned char n)
     return 6;
 }
 
-long f_8C0853D6(short *p, COLOR *c, unsigned char n)
+long color_cmd_level_ramp2(short *p, COLOR *c, unsigned char n)
 {
     short v;
 
@@ -1935,7 +1935,7 @@ long f_8C0853D6(short *p, COLOR *c, unsigned char n)
     return 6;
 }
 
-long f_8C08544C(short *p, COLOR *c, unsigned char n)
+long color_cmd_fade_ramp(short *p, COLOR *c, unsigned char n)
 {
     char b6;
     short w4;
@@ -1961,7 +1961,7 @@ long f_8C08544C(short *p, COLOR *c, unsigned char n)
     return 6;
 }
 
-void f_8C0854E0(COLOR *c)
+void color_clear(COLOR *c)
 {
     c->b0 = 0;
     c->b1 = 0;
@@ -1977,7 +1977,7 @@ void f_8C0854E0(COLOR *c)
 }
 
 /* a frame of the colour: steady, blinking, fading, or bouncing between two levels */
-long f_8C08552E(COLOR *c)
+long color_frame(COLOR *c)
 {
     short w6;
     short w4;
@@ -2046,21 +2046,21 @@ long f_8C08552E(COLOR *c)
  * start; the stage objects (stobj.c) use the turn and colour ones */
 unsigned short g_8C12A7C0[] = { 0, 20, 1028 };
 unsigned short g_8C12A7C6[] = { 9, 0, 0x1230, 265, 2328, 0x1230, 525, 1312, 2576, 781, 1312, 2576, 0 };
-long (*g_8C12A7E0[])(short *p, MOVE *m, unsigned char n) = {
-    f_8C08394C, f_8C083966, f_8C0839E8, f_8C083A70, f_8C083AFC, f_8C083B9C, f_8C083C20,
-    f_8C083CF2, f_8C083D80, f_8C083E0E, f_8C083EA4, f_8C083F64, f_8C084C14, f_8C084C2E,
-    f_8C084C86, f_8C084D02
+long (*g_movement_commands[])(short *p, MOVE *m, unsigned char n) = {
+    movement_cmd_none, movement_cmd_stop, movement_cmd_step, movement_cmd_speed, movement_cmd_speed_accel, movement_cmd_accel, movement_cmd_speed_to,
+    movement_cmd_kind4, movement_cmd_kind8, movement_cmd_small_step, movement_cmd_speed_for, movement_cmd_speed_accel_for, part_cmd_none, part_cmd_unit,
+    part_cmd_set, part_cmd_speed_accel
 };
-long (*g_8C12A820[])(short *p, TURN *t, unsigned char n) = {
-    f_8C084C14, f_8C084C2E, f_8C084C86, f_8C084D02, f_8C084DC0, f_8C084DDA, f_8C084DF4,
-    f_8C084E0E
+long (*g_part_commands[])(short *p, TURN *t, unsigned char n) = {
+    part_cmd_none, part_cmd_unit, part_cmd_set, part_cmd_speed_accel, part2_cmd_none, part2_cmd_none1, part2_cmd_skip2,
+    part2_cmd_skip4
 };
-long (*g_8C12A840[])(short *p, void *c, unsigned char n) = { f_8C084DC0, f_8C084DDA, f_8C084DF4, f_8C084E0E };
-long (*g_8C12A850[])(short *p, void *c, unsigned char n) = {
-    f_8C084E7C, f_8C084E96, f_8C084EF0, f_8C084F4A, f_8C084FA4, f_8C085000, f_8C08506C,
-    f_8C0850D0, f_8C085160, f_8C085234, f_8C0852A2, f_8C0853D6, f_8C08544C
+long (*g_8C12A840[])(short *p, void *c, unsigned char n) = { part2_cmd_none, part2_cmd_none1, part2_cmd_skip2, part2_cmd_skip4 };
+long (*g_color_commands[])(short *p, void *c, unsigned char n) = {
+    color_cmd_none, color_cmd_steady, color_cmd_blink, color_cmd_half, color_cmd_fade, color_cmd_blink_of, color_cmd_level,
+    color_cmd_fade_of, color_cmd_blink_ramp, color_cmd_level_ramp, color_cmd_blink_ramp2, color_cmd_level_ramp2, color_cmd_fade_ramp
 };
 long (*g_8C12A884[])(short *p, COLOR *c, unsigned char n) = {
-    f_8C084E7C, f_8C084E96, f_8C084EF0, f_8C084F4A, f_8C084FA4, f_8C085000, f_8C08506C,
-    f_8C0850D0, f_8C085160, f_8C085234, f_8C0852A2, f_8C0853D6, f_8C08544C
+    color_cmd_none, color_cmd_steady, color_cmd_blink, color_cmd_half, color_cmd_fade, color_cmd_blink_of, color_cmd_level,
+    color_cmd_fade_of, color_cmd_blink_ramp, color_cmd_level_ramp, color_cmd_blink_ramp2, color_cmd_level_ramp2, color_cmd_fade_ramp
 };

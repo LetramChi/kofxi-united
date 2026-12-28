@@ -1,4 +1,4 @@
-/* disctask.c - a file read from the disc by a task: finds it, gives it memory and starts reading (func_0032CC50).
+/* disctask.c - a file read from the disc by a task: finds it, gives it memory and starts reading (file_read_wait_unpack).
  * In a file of its own because the original compiled it in a longer one (docs/matching.md, "The size of the file") */
 #include "game/kofxi.h"
 
@@ -26,26 +26,26 @@ typedef struct {
     unsigned char c;
     unsigned char d;
 } MD;
-extern int D_009BD3A0;
-extern int func_0011B970(int);
-extern int func_0011C658(void);
-extern int func_001A4270(char *, int *, int *, int *);
-extern int func_0011C3A8(int, int, int, MD *);
+extern int g_file_handles_open;
+extern int sceCdSync(int);
+extern int sceCdGetError(void);
+extern int disc_file_find(char *, int *, int *, int *);
+extern int sceCdRead(int, int, int, MD *);
 extern int printf(char *, ...);
 extern char D_00404590[];
 extern char D_004045B0[];
 extern char D_004045D0[];
-extern void func_00155CA0(K *);
-extern void func_00155DA0(void (*)(K *), K *);
+extern void task_end(K *);
+extern void object_set_function(void (*)(K *), K *);
 extern void syFree(int);
 extern int syMalloc(int);
-extern int func_001A44B0(int, int, int, char *);
-extern void func_001A58D0(void);
-extern int func_001A4C80(int);
-extern int func_0011C188(unsigned short);
-extern void func_0032CC50(K *);
-extern void func_0032CBA0(K *);
-void func_0032CC50(K *t)
+extern int unpack_part(int, int, int, char *);
+extern void heap_stat_print(void);
+extern int heap_alloc_from_top(int);
+extern int sceCdDiskReady(unsigned short);
+extern void file_read_wait_unpack(K *);
+extern void file_unpack_step(K *);
+void file_read_wait_unpack(K *t)
 {
     int a;
     int b;
@@ -54,18 +54,18 @@ void func_0032CC50(K *t)
     MD m;
     int n;
     w->h38++;
-    if (func_0011B970(1) == 0) {
-        if (func_0011C658()) {
-            func_001A4270(w->name, &a, &b, &c);
+    if (sceCdSync(1) == 0) {
+        if (sceCdGetError()) {
+            disc_file_find(w->name, &a, &b, &c);
             m.a = 30;
             m.b = 1;
             m.c = 0;
-            while (0 == func_0011C3A8(a, c, w->k3C, &m))
+            while (0 == sceCdRead(a, c, w->k3C, &m))
                 ;
 
         } else {
-            if (D_009BD3A0) {
-                D_009BD3A0--;
+            if (g_file_handles_open) {
+                g_file_handles_open--;
             }
             printf((char *)((int)D_004045B0), w->name, w->h38);
             n = *(int *)w->k3C;
@@ -82,7 +82,7 @@ void func_0032CC50(K *t)
             }
 
             if (0 == (*w->p24)) {
-                func_001A58D0();
+                heap_stat_print();
             } else {
                 w->k40 = w->k3C;
                 w->k40 += 4;
@@ -90,7 +90,7 @@ void func_0032CC50(K *t)
                 w->k48 = 0;
                 w->k30 = n;
                 w->h38 = 0;
-                func_00155DA0(func_0032CBA0, t);
+                object_set_function(file_unpack_step, t);
             }
         }
     }

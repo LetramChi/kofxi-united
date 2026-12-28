@@ -37,10 +37,10 @@ void njInit3D(void *buf, long n);
 void nuInitTextureBuffer(void *buf, long n);
 void njInitTextureEx(void *a, long n, void *b, long m);
 void syMngInit(void);
-void f_8C05B098(void);
+void board_setup(void);
 void sxSysInit(void);
 void sxIntSetVblankFunc(void (*func)(void));
-void f_8C05AFF4(void);
+void main_nothing(void);
 void sxInputInit(unsigned char *p, long n);
 void sxLongBookUpdate(void);
 void syMngFinish(void);
@@ -50,12 +50,12 @@ void njExitTexture(void);
 void syCallbackDeleteHandler(long id);
 
 /* an array: SHC loads an element's address before the mask, a plain variable's after it */
-extern unsigned long g_8C35AB38[];
-void f_8C07C620(long n);
-unsigned short f_8C07C7C2(long n, long m);
+extern unsigned long g_debug_bits[];
+void pad_read_port3(long n);
+unsigned short pad_read3(long n, long m);
 
-extern long g_8C27CB84;
-extern long g_8C27CB94;
+extern long g_frame_count;
+extern long g_frame_start;
 
 void sbInitSystemAw(void);
 void sbExitSystemAw(void);
@@ -70,30 +70,30 @@ void sxSramUtlCommit(void);
 void njWaitVBlank(void);
 long njGetRenderStatus(long id);
 
-void f_8C09EC24(void);
-void f_8C0A0118(void);
-void f_8C091EA0(void);
-void f_8C092A60(void);
-void f_8C081530(void);
-long f_8C05B18C(void);
-void f_8C091F0C(void);
-void f_8C092AB0(void);
-void f_8C0CFDE6(void);
-long f_8C05B40E(void);
-void f_8C092B80(void);
-void f_8C092A46(void);
-void f_8C0CFF44(void);
-void f_8C05B404(void);
-void f_8C0A03F8(void);
-void f_8C09ECD8(void);
+void sound_driver_init(void);
+void sound_system_start(void);
+void texture_queue_clear(void);
+void texture_reads_clear(void);
+void message_windows_clear(void);
+long game_init(void);
+void texture_queue2_clear(void);
+void texture_reads_forget(void);
+void palette_uploads_clear(void);
+long game_frame(void);
+void texture_reads_do(void);
+void texture_queues_run(void);
+void palette_uploads_do(void);
+void vblank_nothing(void);
+void sound_system_stop(void);
+void sound_driver_exit(void);
 
-static void f_8C05AC40(void);
-static void f_8C05AC54(void);
-void *f_8C05AC6E(void);
-void f_8C05AF20(void *ok);
+static void system_init(void);
+static void system_exit(void);
+void *ninja_init(void);
+void ninja_exit(void *ok);
 
 /* the file's variables, in the order they have in RAM (8C189020-8C189128) */
-NJS_VERTEXBUFFER_INFO g_8C189020;
+NJS_VERTEXBUFFER_INFO g_vertex_buffer;
 void *g_8C1890FC;
 void *g_8C189100;
 void *g_8C189104;
@@ -113,17 +113,17 @@ void main(void)
     char unk_10[74];
     MAIN_INIT init = { 0, 6, 12, 18 };
 
-    f_8C05AC40();
-    if ((ok = f_8C05AC6E()) != 0) {
-        f_8C09EC24();
-        f_8C0A0118();
+    system_init();
+    if ((ok = ninja_init()) != 0) {
+        sound_driver_init();
+        sound_system_start();
         g_8C189110 = 0;
         g_8C189114 = 1;
-        f_8C091EA0();
-        f_8C092A60();
-        f_8C081530();
-        if (f_8C05B18C() == 0) {
-            g_8C27CB94 = syTmrGetCount();
+        texture_queue_clear();
+        texture_reads_clear();
+        message_windows_clear();
+        if (game_init() == 0) {
+            g_frame_start = syTmrGetCount();
             if (sxSysCheckButton() != 0) {
                 while (g_8C189110 == 0 || g_8C189114 == 0) {
                     sxInputExec();
@@ -131,27 +131,27 @@ void main(void)
                     if (draw) {
                         njStartDraw();
                         sxBackupSrvStart();
-                        f_8C091F0C();
-                        f_8C092AB0();
-                        f_8C0CFDE6();
-                        g_8C27CB84++;
-                        if (f_8C05B40E() != 0) {
+                        texture_queue2_clear();
+                        texture_reads_forget();
+                        palette_uploads_clear();
+                        g_frame_count++;
+                        if (game_frame() != 0) {
                             g_8C189110 = 1;
                         }
-                        f_8C092B80();
-                        f_8C092A46();
-                        f_8C0CFF44();
+                        texture_reads_do();
+                        texture_queues_run();
+                        palette_uploads_do();
                         render = njRender();
                         sxSramUtlCommit();
                         njWaitVBlank();
-                        g_8C27CB94 = syTmrGetCount();
+                        g_frame_start = syTmrGetCount();
                     }
                 }
             }
         }
-        f_8C05B404();
-        f_8C0A03F8();
-        f_8C09ECD8();
+        vblank_nothing();
+        sound_system_stop();
+        sound_driver_exit();
     }
     sxInputExec();
     njStartDraw();
@@ -163,22 +163,22 @@ void main(void)
             break;
         }
     }
-    f_8C05AF20(ok);
-    f_8C05AC54();
+    ninja_exit(ok);
+    system_exit();
 }
 
-static void f_8C05AC40(void)
+static void system_init(void)
 {
     sbInitSystemAw();
 }
 
-static void f_8C05AC54(void)
+static void system_exit(void)
 {
     sbExitSystemAw();
-    sxSmMain(g_8C126CA8.type, g_8C126CA8.mode);
+    sxSmMain(g_board_config.type, g_board_config.mode);
 }
 
-void *f_8C05AC6E(void)
+void *ninja_init(void)
 {
     long unk[3];
 
@@ -187,33 +187,33 @@ void *f_8C05AC6E(void)
     g_8C189104 = 0;
     g_8C189108 = 0;
     g_8C18910C = 0;
-    g_8C189020.pVertexBuffer = 0;
+    g_vertex_buffer.pVertexBuffer = 0;
     njInitDevice();
     switch (sxSysIsCableOk()) {
     case 1:
-        g_8C126CA8.mode = 49;
-        njInitSystem(g_8C126CA8.mode, 0, 1);
+        g_board_config.mode = 49;
+        njInitSystem(g_board_config.mode, 0, 1);
         break;
     case 0:
-        njInitSystem(g_8C126CA8.mode, 0, 1);
+        njInitSystem(g_board_config.mode, 0, 1);
         break;
     default:
         break;
     }
-    g_8C189020.bNoWaitVsync = 0;
-    g_8C189020.nNumOfMaxPass = 1;
-    g_8C189020.sPassInfo[0].bPreSort = 0;
-    g_8C189020.sPassInfo[0].nSize[0] = -1;
-    g_8C189020.sPassInfo[0].nSize[1] = 512;
-    g_8C189020.sPassInfo[0].nSize[2] = 0x10000;
-    g_8C189020.sPassInfo[0].nSize[3] = 512;
-    g_8C189020.sPassInfo[0].nSize[4] = 512;
-    g_8C189020.nNumOfTextures = 2000;
-    g_8C189020.nNumOfSmallVQ = 0;
-    g_8C189020.nTextureMemorySize = 0x150000;
-    g_8C189020.nVertexBufferSize = njCalcVertexBufferSize(&g_8C189020);
-    g_8C189020.pVertexBuffer = syMalloc(g_8C189020.nVertexBufferSize);
-    njInitVertexBufferEx(&g_8C189020);
+    g_vertex_buffer.bNoWaitVsync = 0;
+    g_vertex_buffer.nNumOfMaxPass = 1;
+    g_vertex_buffer.sPassInfo[0].bPreSort = 0;
+    g_vertex_buffer.sPassInfo[0].nSize[0] = -1;
+    g_vertex_buffer.sPassInfo[0].nSize[1] = 512;
+    g_vertex_buffer.sPassInfo[0].nSize[2] = 0x10000;
+    g_vertex_buffer.sPassInfo[0].nSize[3] = 512;
+    g_vertex_buffer.sPassInfo[0].nSize[4] = 512;
+    g_vertex_buffer.nNumOfTextures = 2000;
+    g_vertex_buffer.nNumOfSmallVQ = 0;
+    g_vertex_buffer.nTextureMemorySize = 0x150000;
+    g_vertex_buffer.nVertexBufferSize = njCalcVertexBufferSize(&g_vertex_buffer);
+    g_vertex_buffer.pVertexBuffer = syMalloc(g_vertex_buffer.nVertexBufferSize);
+    njInitVertexBufferEx(&g_vertex_buffer);
     if ((g_8C1890FC = syMalloc(2048)) == 0) {
         return 0;
     }
@@ -237,15 +237,15 @@ void *f_8C05AC6E(void)
     nuInitTextureBuffer(g_8C18910C, 2048);
     njInitTextureEx(g_8C189104, 2000, g_8C189108, 2000);
     syMngInit();
-    f_8C05B098();
+    board_setup();
     sxSysInit();
-    sxIntSetVblankFunc(f_8C05AFF4);
-    sxInputInit(g_8C126CA8.type, g_8C126CA8.mode);
+    sxIntSetVblankFunc(main_nothing);
+    sxInputInit(g_board_config.type, g_board_config.mode);
     sxLongBookUpdate();
     return g_8C18910C;
 }
 
-void f_8C05AF20(void *ok)
+void ninja_exit(void *ok)
 {
     if (ok) {
         syMngFinish();
@@ -271,33 +271,33 @@ void f_8C05AF20(void *ok)
     if (g_8C1890FC) {
         syFree(g_8C1890FC);
     }
-    if (g_8C189020.pVertexBuffer) {
-        syFree(g_8C189020.pVertexBuffer);
+    if (g_vertex_buffer.pVertexBuffer) {
+        syFree(g_vertex_buffer.pVertexBuffer);
     }
 }
 
-void f_8C05AFF4(void)
+void main_nothing(void)
 {
 }
 
-long f_8C05AFF8(void)
+long debug_board_buttons(void)
 {
     long ret = 1;
     unsigned short btn;
     long unused;
 
-    f_8C07C620(0);
-    f_8C07C620(1);
-    btn = f_8C07C7C2(0, 2);
+    pad_read_port3(0);
+    pad_read_port3(1);
+    btn = pad_read3(0, 2);
     if (btn & 0x2000) {
-        if (g_8C35AB38[0] & 0x100) {
-            g_8C35AB38[0] &= ~0x100;
+        if (g_debug_bits[0] & 0x100) {
+            g_debug_bits[0] &= ~0x100;
         } else {
-            g_8C35AB38[0] |= 0x100;
+            g_debug_bits[0] |= 0x100;
         }
     }
-    if (g_8C35AB38[0] & 0x100) {
-        btn = f_8C07C7C2(1, 2);
+    if (g_debug_bits[0] & 0x100) {
+        btn = pad_read3(1, 2);
         ret = 0;
         if (btn & 0x2000) {
             ret = 1;
@@ -308,5 +308,5 @@ long f_8C05AFF8(void)
 
 /* the data */
 long g_8C126CA4 = 0;
-BOARD_CONFIG g_8C126CA8 = { { 1, 1, 1, 1 }, 56 };
+BOARD_CONFIG g_board_config = { { 1, 1, 1, 1 }, 56 };
 long g_8C126CB0 = 0;

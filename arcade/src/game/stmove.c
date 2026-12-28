@@ -187,7 +187,7 @@ typedef struct {
     short w12;
     short w14;
 } STAGEFLAGS;
-extern STAGEFLAGS g_8C2179C4;
+extern STAGEFLAGS g_stage_state;
 
 /* what this file reads of a fighter */
 typedef struct {
@@ -202,35 +202,35 @@ extern unsigned char *g_8C2179B8;   /* the stage's data */
 extern long g_8C35C138;
 extern long (*g_8C12A884[])(short *p, COLOR *c, unsigned char n);
 extern long (*g_8C12A840[])(short *p, void *c, unsigned char n);
-extern long (*g_8C12A820[])(short *p, TURN *t, unsigned char n);
-void f_8C0A2060(unsigned long v, SOBJ *o);
-long f_8C0840FA(long a, long b);
-extern long (*g_8C12A9C0[12])(short *p, SOBJ *o, unsigned char n);
+extern long (*g_part_commands[])(short *p, TURN *t, unsigned char n);
+void sound_play(unsigned long v, SOBJ *o);
+long fixed_mul(long a, long b);
+extern long (*g_object_move_commands[12])(short *p, SOBJ *o, unsigned char n);
 extern unsigned short *g_8C2179C0;  /* the stage's event scripts */
-extern long (*g_8C12A9F0[])(unsigned short *p, SOBJ *o, TASK *t);
-unsigned short f_8C087B98(short n);
-void f_8C0950EE();
-void f_8C079A54(TASK *t);
-void f_8C08B00A(SOBJ *o);
-TASK *f_8C079918(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
-void f_8C08AC88(SOBJ *w);
-void f_8C089DA8(SCR *s);
-void f_8C08AF10(SOBJ *o);
-void f_8C086A00(SMOT *m);
-void f_8C086F9C(QUAD *q);
-void f_8C08B190(TASK *t);
-long f_8C089E30(SCR *s);
-long f_8C089EBE(SOBJ *o);
-long f_8C08A000(SOBJ *o);
+extern long (*g_object_commands[])(unsigned short *p, SOBJ *o, TASK *t);
+unsigned short stage_motion_entry(short n);
+void halt();
+void task_end(TASK *t);
+void object_event_clear(SOBJ *o);
+TASK *task_start(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
+void object_movement_clear(SOBJ *w);
+void object_script_clear(SCR *s);
+void object_reset(SOBJ *o);
+void object_motion_clear(SMOT *m);
+void quad_reset(QUAD *q);
+void object_event_frame(TASK *t);
+long object_script_start(SCR *s);
+long object_script_frame(SOBJ *o);
+long object_script_next(SOBJ *o);
 
 /* nothing */
-long f_8C08A56C(short *p, SOBJ *w, unsigned char n)
+long object_move_cmd_none(short *p, SOBJ *w, unsigned char n)
 {
     return 0;
 }
 
 /* stop */
-long f_8C08A586(short *p, SOBJ *w, unsigned char n)
+long object_move_cmd_stop(short *p, SOBJ *w, unsigned char n)
 {
     switch (n) {
     case 1:
@@ -254,7 +254,7 @@ long f_8C08A586(short *p, SOBJ *w, unsigned char n)
 }
 
 /* move by so much */
-long f_8C08A604(short *p, SOBJ *w, unsigned char n)
+long object_move_cmd_step(short *p, SOBJ *w, unsigned char n)
 {
     short v;
 
@@ -281,7 +281,7 @@ long f_8C08A604(short *p, SOBJ *w, unsigned char n)
 }
 
 /* move at a speed */
-long f_8C08A688(short *p, SOBJ *w, unsigned char n)
+long object_move_cmd_speed(short *p, SOBJ *w, unsigned char n)
 {
     long v;
 
@@ -308,7 +308,7 @@ long f_8C08A688(short *p, SOBJ *w, unsigned char n)
 }
 
 /* move at a speed, with an acceleration */
-long f_8C08A710(short *p, SOBJ *w, unsigned char n)
+long object_move_cmd_speed_accel(short *p, SOBJ *w, unsigned char n)
 {
     long v;
     long a;
@@ -337,7 +337,7 @@ long f_8C08A710(short *p, SOBJ *w, unsigned char n)
 }
 
 /* an acceleration */
-long f_8C08A7AC(short *p, SOBJ *w, unsigned char n)
+long object_move_cmd_accel(short *p, SOBJ *w, unsigned char n)
 {
     long a;
 
@@ -362,7 +362,7 @@ long f_8C08A7AC(short *p, SOBJ *w, unsigned char n)
 }
 
 /* move at a speed, slowing by a factor */
-long f_8C08A82C(short *p, SOBJ *w, unsigned char n)
+long object_move_cmd_speed_to(short *p, SOBJ *w, unsigned char n)
 {
     long v;
 
@@ -375,7 +375,7 @@ long f_8C08A82C(short *p, SOBJ *w, unsigned char n)
         w->l48 = 0;
         w->l36 = (unsigned short)*p << 1;
         w->b32 = 2;
-        w->l16 = f_8C0840FA(w->l16, w->l36);
+        w->l16 = fixed_mul(w->l16, w->l36);
         break;
     case 2:
         w->l12 = 0;
@@ -384,13 +384,13 @@ long f_8C08A82C(short *p, SOBJ *w, unsigned char n)
         w->l52 = 0;
         w->l40 = (unsigned short)*p << 1;
         w->b33 = 2;
-        w->l20 = f_8C0840FA(w->l20, w->l40);
+        w->l20 = fixed_mul(w->l20, w->l40);
         break;
     }
     return 4;
 }
 
-long f_8C08A902(short *p, SOBJ *w, unsigned char n)
+long object_move_cmd_kind4(short *p, SOBJ *w, unsigned char n)
 {
     short v;
 
@@ -416,7 +416,7 @@ long f_8C08A902(short *p, SOBJ *w, unsigned char n)
     return 2;
 }
 
-long f_8C08A98C(short *p, SOBJ *w, unsigned char n)
+long object_move_cmd_kind8(short *p, SOBJ *w, unsigned char n)
 {
     short v;
 
@@ -442,7 +442,7 @@ long f_8C08A98C(short *p, SOBJ *w, unsigned char n)
     return 2;
 }
 
-long f_8C08AA16(short *p, SOBJ *w, unsigned char n)
+long object_move_cmd_small_step(short *p, SOBJ *w, unsigned char n)
 {
     short v;
 
@@ -468,7 +468,7 @@ long f_8C08AA16(short *p, SOBJ *w, unsigned char n)
     return 2;
 }
 
-long f_8C08AAA8(short *p, SOBJ *w, unsigned char n)
+long object_move_cmd_speed_for(short *p, SOBJ *w, unsigned char n)
 {
     long v;
     long d;
@@ -500,7 +500,7 @@ long f_8C08AAA8(short *p, SOBJ *w, unsigned char n)
     return 4;
 }
 
-long f_8C08AB64(short *p, SOBJ *w, unsigned char n)
+long object_move_cmd_speed_accel_for(short *p, SOBJ *w, unsigned char n)
 {
     short v;
     short a;
@@ -535,18 +535,18 @@ long f_8C08AB64(short *p, SOBJ *w, unsigned char n)
 }
 
 /* run one movement command by hand */
-long f_8C08AC34(unsigned char n, unsigned short c, short a, short b, SOBJ *w)
+long object_move_command(unsigned char n, unsigned short c, short a, short b, SOBJ *w)
 {
     short buf[2];
 
     buf[0] = a;
     buf[1] = b;
-    g_8C12A9C0[c & 15](buf, w, n);
+    g_object_move_commands[c & 15](buf, w, n);
     return -1;
 }
 
 /* clear an object's movement */
-void f_8C08AC88(SOBJ *w)
+void object_movement_clear(SOBJ *w)
 {
     w->pt.x = 0;
     w->pt.y = 0;
@@ -571,7 +571,7 @@ void f_8C08AC88(SOBJ *w)
 }
 
 /* move an object by its speeds */
-void f_8C08AD16(SOBJ *w, SCR *s, unsigned char f)
+void object_move(SOBJ *w, SCR *s, unsigned char f)
 {
     long pos;
     unsigned char d;
@@ -593,7 +593,7 @@ void f_8C08AD16(SOBJ *w, SCR *s, unsigned char f)
             pos -= w->l16 * 2;
         }
         if (w->b32 & 2) {
-            w->l16 = f_8C0840FA(w->l16, w->l36);
+            w->l16 = fixed_mul(w->l16, w->l36);
         } else if (w->b32 & 1) {
             w->l16 += w->l24;
         }
@@ -613,7 +613,7 @@ void f_8C08AD16(SOBJ *w, SCR *s, unsigned char f)
             pos -= w->l20 * 2;
         }
         if (w->b33 & 2) {
-            w->l20 = f_8C0840FA(w->l20, w->l40);
+            w->l20 = fixed_mul(w->l20, w->l40);
         } else if (w->b33 & 1) {
             w->l20 += w->l28;
         }
@@ -623,17 +623,17 @@ void f_8C08AD16(SOBJ *w, SCR *s, unsigned char f)
 }
 
 /* the movement commands, by number */
-long (*g_8C12A9C0[12])(short *p, SOBJ *o, unsigned char n) = {
-    f_8C08A56C,
-    f_8C08A586,
-    f_8C08A604,
-    f_8C08A688,
-    f_8C08A710,
-    f_8C08A7AC,
-    f_8C08A82C,
-    f_8C08A902,
-    f_8C08A98C,
-    f_8C08AA16,
-    f_8C08AAA8,
-    f_8C08AB64,
+long (*g_object_move_commands[12])(short *p, SOBJ *o, unsigned char n) = {
+    object_move_cmd_none,
+    object_move_cmd_stop,
+    object_move_cmd_step,
+    object_move_cmd_speed,
+    object_move_cmd_speed_accel,
+    object_move_cmd_accel,
+    object_move_cmd_speed_to,
+    object_move_cmd_kind4,
+    object_move_cmd_kind8,
+    object_move_cmd_small_step,
+    object_move_cmd_speed_for,
+    object_move_cmd_speed_accel_for,
 };

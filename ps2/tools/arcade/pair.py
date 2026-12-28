@@ -1,7 +1,8 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
 """pairs each arcade function (compiled with mwccps2) with the PS2 function it is most like"""
+from root import ROOT
 import sys,os,glob,struct,collections,math,json,difflib,pickle
-sys.path.insert(0,'/home/claude/kofxi-ps2/tools'); os.chdir('/home/claude/kofxi-ps2')
+sys.path.insert(0,ROOT+'/tools'); os.chdir(ROOT)
 import fmatch as F
 data=open(F.ELF,'rb').read()
 SNK=[(0x12E830,0x1A5908),(0x1A7B70,0x1A7EB8),(0x203C50,0x20ED00),(0x2FD030,0x3583B8)]

@@ -13,6 +13,7 @@
 #include <unistd.h>
 #include "system.h"
 #include "window.h"
+#include "united.h"
 #include "options.h"
 
 typedef unsigned char u8;
@@ -344,6 +345,9 @@ const char *cart_prepare(void)
             roms[i] = 0;
         }
         if (!window_can_pick) return wrong;
+#ifdef KOFXI_UNITED
+        if (united->only_ready) wrong = "That is not the Atomiswave game that is needed, or it is damaged.";        /* NETPLAY asks */
+#endif
         window_error(wrong);
     }
     for (i = 0; i < ROMS; i++) {

@@ -3,7 +3,7 @@
 #include "dbgwin.h"
 
 extern "C" {
-extern unsigned long g_8C35AB38[];      /* the switches */
+extern unsigned long g_debug_bits[];      /* the switches */
 }
 
 /* a switch */
@@ -20,7 +20,7 @@ typedef struct {
 
 const int g_8C10FF4C = 63;
 
-FLAG g_8C126DF8[63] = {
+FLAG g_debug_flag_names[63] = {
     { 0, 0x1, NAME("MUTEKI      :"), -1 },
     { 0, 0x2, NAME("No Life     :"), -1 },
     { 0, 0x4, NAME("Death       :"), -1 },
@@ -120,7 +120,7 @@ DBGFLAGS::DBGFLAGS(NWCONTROL *owner) : NWFORM(owner)
         rect.h = (int)(pGlobal->sy * 12.0f);
         box->SetRect(&rect);
         box->tag = i + 256;
-        box->SetChecked(g_8C35AB38[g_8C126DF8[i].word] & g_8C126DF8[i].bit);
+        box->SetChecked(g_debug_bits[g_debug_flag_names[i].word] & g_debug_flag_names[i].bit);
     }
     unk764 = 0;
     menu.form = this;
@@ -176,9 +176,9 @@ int DBGFLAGS::OnClick(NWPARAM *param)
         if (param->sender == box) {
             on = box->GetChecked();
             if (on) {
-                g_8C35AB38[g_8C126DF8[i].word] |= g_8C126DF8[i].bit;
+                g_debug_bits[g_debug_flag_names[i].word] |= g_debug_flag_names[i].bit;
             } else {
-                g_8C35AB38[g_8C126DF8[i].word] &= ~g_8C126DF8[i].bit;
+                g_debug_bits[g_debug_flag_names[i].word] &= ~g_debug_flag_names[i].bit;
             }
         }
     }
@@ -210,8 +210,8 @@ int DBGFLAGS::OnPaint(NWPARAM *param)
             row = i / 20;
             y = 24.0f * pGlobal->sy + pGlobal->sy * (float)col * 12.0f;
             SetPos((int)(20.0f * pGlobal->sx + (float)(row * 120) * pGlobal->sx), (int)y);
-            Printf("%s", g_8C126DF8[i].name);
-            PrintFlag(g_8C35AB38[g_8C126DF8[i].word] & g_8C126DF8[i].bit);
+            Printf("%s", g_debug_flag_names[i].name);
+            PrintFlag(g_debug_bits[g_debug_flag_names[i].word] & g_debug_flag_names[i].bit);
         }
     }
     return 0;

@@ -3,24 +3,24 @@
 
 #include "game/types.h"
 
-extern s16 D_01DFBE90;
+extern s16 g_task_count;
 
-extern s32 func_00344650();
-extern s32 func_00344CA0();
+extern s32 network_message_wait_or_button();
+extern s32 network_settings_combine_get();
 extern s32 task_set_next(s32 (*)());
-extern void func_00344610(void);
-extern void func_00344C70(void);
+extern void network_message_60_frames(void);
+extern void network_settings_combine_start(void);
 
 /* 0x344610 */
-void func_00344610(void) {
-    D_01DFBE90 = 0x3C;
-    task_set_next(func_00344650);
-    func_00344650();
+void network_message_60_frames(void) {
+    g_task_count = 0x3C;
+    task_set_next(network_message_wait_or_button);
+    network_message_wait_or_button();
 }
 
 /* 0x344C70 */
-void func_00344C70(void) {
-    D_01DFBE90 = 0;
-    task_set_next(func_00344CA0);
-    func_00344CA0();
+void network_settings_combine_start(void) {
+    g_task_count = 0;
+    task_set_next(network_settings_combine_get);
+    network_settings_combine_get();
 }

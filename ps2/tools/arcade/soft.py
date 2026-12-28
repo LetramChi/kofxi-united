@@ -1,7 +1,8 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
 """names the PS2 code calls where the arcade's calls X, from pairs that are only alike"""
+from root import ROOT
 import pickle,sys,os,collections,struct,glob,difflib
-sys.path[:0]=['/tmp/x','/home/claude/kofxi-ps2/tools']; os.chdir('/home/claude/kofxi-ps2')
+sys.path[:0]=['/tmp/x',ROOT+'/tools']; os.chdir(ROOT)
 import elf,fmatch as F
 M=pickle.load(open('/tmp/x/map.pkl','rb')); res=pickle.load(open('/tmp/x/exact.pkl','rb')); out,ps=pickle.load(open('/tmp/x/pair.pkl','rb')); data=open(F.ELF,'rb').read()
 def t(w):

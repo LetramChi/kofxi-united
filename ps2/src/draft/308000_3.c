@@ -22,27 +22,27 @@ typedef struct {
     s8 q[0xA8];
 } E_3088A0;
 
-extern E_3088A0 D_01D37890[];
+extern E_3088A0 g_scene3d_nodes[];
 extern N_3088A0 *D_01D347A8;
-extern s8 D_01D347A0[];
+extern s8 g_scene3d_lists[];
 
-extern s32 func_00307A00(void *, s8 *, s32);
-extern s32 func_003087C0(void *, s8 *);
-extern s32 func_003087D0(s32);
-extern void func_003088A0(void);
+extern s32 scene3d_motion_find(void *, s8 *, s32);
+extern s32 scene3d_object_find(void *, s8 *);
+extern s32 scene3d_node_last(s32);
+extern void scene3d_skins_link(void);
 
 /* 0x3088A0 */
-void func_003088A0(void) {
+void scene3d_skins_link(void) {
     N_3088A0 *n;
     E_3088A0 *e;
     for (n = D_01D347A8; n; n = n->next) {
-        n->o->x = func_003087C0(D_01D347A0, n->o->a);
-        n->o->y = func_003087C0(D_01D347A0, n->o->b);
-        n->o->z = func_003087D0(n->o->x);
+        n->o->x = scene3d_object_find(g_scene3d_lists, n->o->a);
+        n->o->y = scene3d_object_find(g_scene3d_lists, n->o->b);
+        n->o->z = scene3d_node_last(n->o->x);
     }
-    for (e = D_01D37890; e->o; e++) {
-        e->r = func_00307A00(D_01D347A0, e->o, 0);
-        if (func_00307A00(D_01D347A0, e->o, 1)) {
+    for (e = g_scene3d_nodes; e->o; e++) {
+        e->r = scene3d_motion_find(g_scene3d_lists, e->o, 0);
+        if (scene3d_motion_find(g_scene3d_lists, e->o, 1)) {
             *(s32 *)1 = 1;
         }
     }

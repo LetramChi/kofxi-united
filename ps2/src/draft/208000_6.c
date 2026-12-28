@@ -54,34 +54,34 @@ typedef struct {
 } K_1A21D0;
 
 extern K_1A21D0 pads[];
-extern S_208CF0 *D_01C09BF8;
+extern S_208CF0 *g_colorset;
 extern u16 *D_009EB7C8;
-extern u16 D_009BF240[][512];
-extern u8 D_003998A0[];
-extern u8 D_009E9480;
+extern u16 g_character_palettes[][512];
+extern u8 g_colorset_order[];
+extern u8 g_active_pad;
 
-extern s32 func_00208BD0(u8, s32, s32, s32 *);
-extern s32 func_00208C60(s32, s32, s32, s32 *);
-extern s32 func_00342AF0(s32, s32, u16);
-extern s32 func_00342B80(s32, s32, u16);
-extern void func_0014E3F0(s32, s32);
-extern void func_00203E40(s32);
-extern void func_002041D0();
-extern void func_00205250(void);
-extern void func_002052E0(void);
-extern void func_00205410(void);
-extern void func_002054B0(void);
-extern void func_00205750(s32);
-extern void func_00205800(s32, s32);
-extern void func_00205C80(s32, s32, s32, s32);
-extern void func_00205D60(s32, s32);
-extern void func_00205EA0(s32, s32);
-extern void func_00208150(void);
-extern void func_00208190(void);
-extern void func_002081D0(void);
-extern void func_00208770(void);
-extern void func_00208CF0(void);
-extern void func_002094C0(void);
+extern s32 menu_move_up_down(u8, s32, s32, s32 *);
+extern s32 menu_move_left_right(s32, s32, s32, s32 *);
+extern s32 menu_cursor_up_down_wrap(s32, s32, u16);
+extern s32 menu_cursor_left_right_wrap(s32, s32, u16);
+extern void sound_play(s32, s32);
+extern void colorset_motion_start(s32);
+extern void colorset_buttons_reset();
+extern void colorset_color_to_screen(void);
+extern void colorset_line_to_screen(void);
+extern void colorset_presets_to_screen(void);
+extern void colorset_chosen_color_mark(void);
+extern void colorset_row_restore(s32);
+extern void colorset_color_restore(s32, s32);
+extern void colorset_marks_set(s32, s32, s32, s32);
+extern void colorset_range_mark_set(s32, s32);
+extern void colorset_range_colors_change(s32, s32);
+extern void colorset_pick_mode_marks(void);
+extern void colorset_copy_mode_marks(void);
+extern void colorset_modes_clear(void);
+extern void colorset_row_choose(void);
+extern void colorset_edit(void);
+extern void colorset_slider_edit(void);
 extern void task_set(void (*)(void));
 
 static inline s32 lim_208CF0(s32 v) {
@@ -107,11 +107,11 @@ static inline u8 lim3_208CF0(u8 v) {
 }
 
 static inline s32 any_208CF0(u16 k) {
-    return func_00342AF0(2, 0, k);
+    return menu_cursor_up_down_wrap(2, 0, k);
 }
 
 /* 0x208CF0 */
-void func_00208CF0(void) {
+void colorset_edit(void) {
     s32 err;
     s32 rep;
     u16 k;
@@ -125,175 +125,175 @@ void func_00208CF0(void) {
     u16 now;
     u8 n;
     s32 v;
-    held = pads[D_009E9480].k[0];
-    now = pads[D_009E9480].k[1];
-    rep = (*(pads + D_009E9480)).k[3];
+    held = pads[g_active_pad].k[0];
+    now = pads[g_active_pad].k[1];
+    rep = (*(pads + g_active_pad)).k[3];
     err = 0;
-    func_002054B0();
-    if (D_01C09BF8->two) {
-        a = &D_01C09BF8->a66;
-        b = &D_01C09BF8->a67;
-        a2 = &D_01C09BF8->a64;
-        b2 = &D_01C09BF8->a65;
+    colorset_chosen_color_mark();
+    if (g_colorset->two) {
+        a = &g_colorset->a66;
+        b = &g_colorset->a67;
+        a2 = &g_colorset->a64;
+        b2 = &g_colorset->a65;
         n = 12;
     } else {
-        n = D_01C09BF8->n2;
-        a = &D_01C09BF8->a64;
-        b = &D_01C09BF8->a65;
-        a2 = &D_01C09BF8->a66;
-        b2 = &D_01C09BF8->a67;
+        n = g_colorset->n2;
+        a = &g_colorset->a64;
+        b = &g_colorset->a65;
+        a2 = &g_colorset->a66;
+        b2 = &g_colorset->a67;
     }
     oa = *a;
     ob = *b;
-    if (D_01C09BF8->f0 == 3) {
-        if (!(D_01C09BF8->a61 & 2)) {
-            *a = func_00208C60(15, oa, rep, &err);
+    if (g_colorset->f0 == 3) {
+        if (!(g_colorset->a61 & 2)) {
+            *a = menu_move_left_right(15, oa, rep, &err);
         }
-        if (!(D_01C09BF8->a61 & 1)) {
-            *b = func_00208BD0(n, *b, rep, &err);
+        if (!(g_colorset->a61 & 1)) {
+            *b = menu_move_up_down(n, *b, rep, &err);
         }
     } else {
-        if (!(D_01C09BF8->a61 & 2)) {
-            *a = func_00342B80(15, oa, rep);
+        if (!(g_colorset->a61 & 2)) {
+            *a = menu_cursor_left_right_wrap(15, oa, rep);
         }
-        if (!(D_01C09BF8->a61 & 1)) {
-            *b = func_00342AF0(n, *b, rep);
+        if (!(g_colorset->a61 & 1)) {
+            *b = menu_cursor_up_down_wrap(n, *b, rep);
         }
     }
     if (((oa == 0) && ((*a) == 14)) || ((oa == 14) && ((*a) == 0))) {
         err |= 1;
     }
-    if (D_01C09BF8->y) {
+    if (g_colorset->y) {
         k = rep;
-        if (func_00342AF0(2, 0, k)) {
-            func_00205410();
+        if (menu_cursor_up_down_wrap(2, 0, k)) {
+            colorset_presets_to_screen();
         }
-        if ((D_01C09BF8->all && func_00342B80(2, 0, k)) && (D_01C09BF8->f0 != 3)) {
+        if ((g_colorset->all && menu_cursor_left_right_wrap(2, 0, k)) && (g_colorset->f0 != 3)) {
             *a2 = 0;
             *a = 0;
-            if ((D_01C09BF8->two == 0) && (D_01C09BF8->f0 != 3)) {
+            if ((g_colorset->two == 0) && (g_colorset->f0 != 3)) {
                 v = *b;
                 v = (v > 11) ? (11) : (v);
                 *b2 = v;
             }
-            func_00205410();
-            func_00203E40(D_01C09BF8->tab[D_01C09BF8->a65]);
-            D_01C09BF8->two = !D_01C09BF8->two;
+            colorset_presets_to_screen();
+            colorset_motion_start(g_colorset->tab[g_colorset->a65]);
+            g_colorset->two = !g_colorset->two;
             return;
         }
         if (err & 1) {
             *a2 = *a;
             *a = oa;
-            if (D_01C09BF8->two == 0) {
+            if (g_colorset->two == 0) {
                 v = *b;
                 v = (v > 11) ? (11) : (v);
                 *b2 = v;
             }
-            D_01C09BF8->two = !D_01C09BF8->two;
-            func_00205410();
-            func_00203E40(D_01C09BF8->tab[D_01C09BF8->a65]);
+            g_colorset->two = !g_colorset->two;
+            colorset_presets_to_screen();
+            colorset_motion_start(g_colorset->tab[g_colorset->a65]);
         }
     }
-    if ((D_01C09BF8->two == 0) && (ob != (*b))) {
-        func_00203E40(D_01C09BF8->tab[D_01C09BF8->a65]);
+    if ((g_colorset->two == 0) && (ob != (*b))) {
+        colorset_motion_start(g_colorset->tab[g_colorset->a65]);
     }
     if (now & 0x8000) {
-        if (D_01C09BF8->f0 == 3) {
+        if (g_colorset->f0 == 3) {
             return;
         }
-        func_002041D0();
-        func_00205C80((u8)D_01C09BF8->cur, (u8)D_01C09BF8->h20, *a, *b);
+        colorset_buttons_reset();
+        colorset_marks_set((u8)g_colorset->cur, (u8)g_colorset->h20, *a, *b);
         return;
     }
     if (held & 0x8000) {
-        if (D_01C09BF8->f0 == 3) {
-            func_00205D60(*a, *b);
+        if (g_colorset->f0 == 3) {
+            colorset_range_mark_set(*a, *b);
         }
         return;
     }
-    if ((D_01C09BF8->f0 == 3) && (held ^ 0x8000)) {
-        func_00208190();
+    if ((g_colorset->f0 == 3) && (held ^ 0x8000)) {
+        colorset_copy_mode_marks();
         return;
     }
-    if ((now & 0x2000) && D_01C09BF8->f1) {
-        D_01C09BF8->all = 0;
-        D_01C09BF8->u6C = D_009BF240[D_01C09BF8->z5C][((D_01C09BF8->a64 + (D_01C09BF8->h20 * 256)) +
-                                                       (D_01C09BF8->t[D_01C09BF8->a65 + (D_01C09BF8->z5C * 16)] * 16)) +
+    if ((now & 0x2000) && g_colorset->f1) {
+        g_colorset->all = 0;
+        g_colorset->u6C = g_character_palettes[g_colorset->z5C][((g_colorset->a64 + (g_colorset->h20 * 256)) +
+                                                       (g_colorset->t[g_colorset->a65 + (g_colorset->z5C * 16)] * 16)) +
                                                       1];
-        func_002041D0(2);
-        func_0014E3F0(0x126, 0);
-        task_set(func_002094C0);
-        D_01C09BF8->a61 = 0;
+        colorset_buttons_reset(2);
+        sound_play(0x126, 0);
+        task_set(colorset_slider_edit);
+        g_colorset->a61 = 0;
         return;
     }
     if (now & 8) {
-        if (D_01C09BF8->f7 == 9) {
-            D_01C09BF8->y = 1;
-            D_01C09BF8->f7 = 11;
-            D_01C09BF8->f1 = 0;
-            func_00205410();
+        if (g_colorset->f7 == 9) {
+            g_colorset->y = 1;
+            g_colorset->f7 = 11;
+            g_colorset->f1 = 0;
+            colorset_presets_to_screen();
             return;
         }
-        if (D_01C09BF8->y) {
-            func_002081D0();
+        if (g_colorset->y) {
+            colorset_modes_clear();
         }
         return;
     }
     if (now & 1) {
-        if (D_01C09BF8->f8 == 10) {
-            if (D_01C09BF8->all) {
-                func_0014E3F0(0x126, 0);
-                func_00205750(D_01C09BF8->a65);
-                func_002052E0();
+        if (g_colorset->f8 == 10) {
+            if (g_colorset->all) {
+                sound_play(0x126, 0);
+                colorset_row_restore(g_colorset->a65);
+                colorset_line_to_screen();
                 return;
             } else {
-                func_0014E3F0(0x126, 0);
-                func_00205800(D_01C09BF8->a65, D_01C09BF8->a64 + 1);
-                func_00205250();
+                sound_play(0x126, 0);
+                colorset_color_restore(g_colorset->a65, g_colorset->a64 + 1);
+                colorset_color_to_screen();
             }
         }
         return;
     }
     if (now & 0x4000) {
-        func_0014E3F0(0x13E, 0);
-        if (D_01C09BF8->x) {
-            func_00208150();
-        } else if (D_01C09BF8->y) {
-            func_002081D0();
+        sound_play(0x13E, 0);
+        if (g_colorset->x) {
+            colorset_pick_mode_marks();
+        } else if (g_colorset->y) {
+            colorset_modes_clear();
         } else {
-            func_002041D0(0);
-            task_set(func_00208770);
-            D_01C09BF8->a61 = 0;
-            D_01C09BF8->all = 0;
-            D_01C09BF8->a64 = 0;
-            D_01C09BF8->a65 = 0;
-            func_00203E40(D_009EB7C8[D_003998A0[D_01C09BF8->cur] * 16]);
+            colorset_buttons_reset(0);
+            task_set(colorset_row_choose);
+            g_colorset->a61 = 0;
+            g_colorset->all = 0;
+            g_colorset->a64 = 0;
+            g_colorset->a65 = 0;
+            colorset_motion_start(D_009EB7C8[g_colorset_order[g_colorset->cur] * 16]);
         }
         return;
     }
     if (now & 0x800) {
-        if (D_01C09BF8->f5 == 5) {
-            D_01C09BF8->a61 |= 2;
-            D_01C09BF8->f5 = 7;
-            D_01C09BF8->all = 1;
+        if (g_colorset->f5 == 5) {
+            g_colorset->a61 |= 2;
+            g_colorset->f5 = 7;
+            g_colorset->all = 1;
         } else {
-            D_01C09BF8->a61 ^= 2;
-            D_01C09BF8->f5 = 5;
-            D_01C09BF8->all = 0;
+            g_colorset->a61 ^= 2;
+            g_colorset->f5 = 5;
+            g_colorset->all = 0;
         }
         return;
     }
     if (now & 0x400) {
-        if (D_01C09BF8->f6 == 6) {
-            D_01C09BF8->x = 1;
-            D_01C09BF8->f1 = 0;
-            D_01C09BF8->f6 = 7;
-        } else if (D_01C09BF8->x) {
-            func_00208150();
+        if (g_colorset->f6 == 6) {
+            g_colorset->x = 1;
+            g_colorset->f1 = 0;
+            g_colorset->f6 = 7;
+        } else if (g_colorset->x) {
+            colorset_pick_mode_marks();
         }
         return;
     }
     if (now & 0x1000) {
-        func_00205EA0(D_01C09BF8->a64, D_01C09BF8->a65);
+        colorset_range_colors_change(g_colorset->a64, g_colorset->a65);
     }
 }

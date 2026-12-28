@@ -19,7 +19,7 @@
 turns the assembly into C, small rewrites are tried until it compiles to the same bytes, and those that do are gathered
 by address, one file per 4 KB of code (`199000.c`; `199000_2.c` when two functions declare the same thing differently).
 They link like any other C, so the executable stays identical, but they are only a start: fields are offsets
-(`FIELD(p, s16, 0x100)`), names are addresses, and a type may be only one that happens to give the same code. To make them again or try more: clone m2c into
+(`FIELD(p, s16, 0x100)`), many variables are addresses, and a type may be only one that happens to give the same code. To make them again or try more: clone m2c into
 `tools/m2c`, then `tools/draft/draft_first.py`, `draft_sigs.py`, `draft_climb.py MAXSIZE TRIES OUT.json [earlier.json...]` and
 `draft_merge.py build/draft/*.json` (results in `build/draft/`; it needs `clang-format`). When a
 function is understood it moves to a file of its own under `src/game/`, with names and structures.
@@ -92,13 +92,13 @@ it only if no other function of the file is lost):
 - `x > 4` and `x >= 5` give different code (`slti $at` and `slti $v0`).
 - `a += v` and `a = v + a` give different code when `a` is a short.
 - The place of a declaration decides its register. Moving the `unsigned short` variables of a function to the end of the
-  list was enough for `f_8C09BEA0`.
+  list was enough for `script_cmd_owner_action_by_stance`.
 - A variable wider than the one it is copied to leaves an `andi` at the copy: `unsigned short c; unsigned char k = c;`.
 - One struct on the arcade can be several variables here (`backup.c`). A function can match alone and still fail once linked:
   the build is the check that counts.
 - A variable declared `int` and read as `(short)x` is read again after a store through a pointer to the same kind of
-  struct; declared `short` it is not (`func_00151CB0`).
-- Loops over the partners' tasks run to `D_0092F35B == 1 ? 8 : 16`, not to 8.
+  struct; declared `short` it is not (`draw_stage_quad`).
+- Loops over the partners' tasks run to `g_game_settings == 1 ? 8 : 16`, not to 8.
 - `flag = f(); if (flag)` keeps the `andi` that `if (f())` loses when `f` returns an `unsigned char`.
 - **Calls without a prototype.** SNK's PS2 files often call a function without declaring it, and C then passes each `float` as a
   `double`: the code calls `0x1224C0` (`fptodp`) for each one and hands it over in an integer register. The declaration has to
@@ -110,12 +110,12 @@ it only if no other function of the file is lost):
 ## Found on 23 December 2026
 
 - **The size of the file.** The compiler gives some functions other registers when the source file (without what it includes)
-  goes over certain sizes: `func_0017C4C0` matches from 32768 bytes on, `func_0018E810` between some 130 and 390 KB. A good part of
+  goes over certain sizes: `name_entry_side` matches from 32768 bytes on, `character_load` between some 130 and 390 KB. A good part of
   the last functions only match from 160000 bytes on (`gauge.c`, `ribbon.c`, `team.c`...). Where the
   text is does not matter: a comment at the end of the file is enough. SNK's files were longer than ours. `config/source_sizes.txt`
   gives a file a least size, and `tools/build.py` compiles it from a copy with a comment at its end.
 - Early exits written as `if (a || (b && c)) return;` can leave `b; nop` and dead copies of instructions all over the function: the
-  last clean-up is not done. One `if (...) return;` for each test is what the original has (`func_00327240`).
+  last clean-up is not done. One `if (...) return;` for each test is what the original has (`clip_sprite_draw_scaled`).
 - `x -= d; f(x);` does not extend a `short` again before the subtraction, as `f(x - d)` does.
 
 ## The folder it is compiled in

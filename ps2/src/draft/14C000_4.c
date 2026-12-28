@@ -30,31 +30,31 @@ typedef struct {
     s8 p4160[0x20];
 } SN_14C760;
 
-extern SN_14C760 D_00415DC0[];
-extern s32 D_008FE4C0;
+extern SN_14C760 g_sound_players[];
+extern s32 g_music_player;
 extern s8 D_003DCF40[];
 extern s8 D_005072C0[];
 extern u8 D_00415D18;
 extern u8 D_00419F04;
 extern u8 D_0042A504;
 
-extern f32 func_0014D660(s32);
-extern f32 func_0014D7D0(f32);
+extern f32 pan_of(s32);
+extern f32 pan_volume(f32);
 extern s32 ADXT_GetStat(s32);
-extern s32 func_0014C0C0();
+extern s32 music_volume_set();
 extern s32 func_001B4A30(s32, s32);
-extern s32 func_001BB010(s32, s32);
-extern s32 func_001BC0E0(s32, s8 *);
+extern s32 ADXT_Pause(s32, s32);
+extern s32 ADXT_StartMem(s32, s8 *);
 extern s32 printf(s8 *, ...);
-extern u8 func_0014C760(void);
-extern void func_0014CA70(u8);
-extern void func_0014CB20(void);
-extern void func_0014D700(u8, f32);
-extern void func_001BA088(s32, s32);
+extern u8 sound_players_frame(void);
+extern void sound_player_clear(u8);
+extern void music_from_memory_play(void);
+extern void sound_pan_set(u8, f32);
+extern void ADXT_SetOutVol(s32, s32);
 extern void sdShotStop(s32);
 
 /* 0x14C760 */
-u8 func_0014C760(void) {
+u8 sound_players_frame(void) {
     u8 i;
     SN_14C760 *p;
     OB_14C760 *o;
@@ -70,7 +70,7 @@ u8 func_0014C760(void) {
         D_00415D18 = 0;
     }
     for (i = 0; i < 14; i++) {
-        p = &D_00415DC0[i];
+        p = &g_sound_players[i];
         if (p->b0 == 0xAB) {
             cp = &p->cnt;
             if ((*cp) != 0xFF) {
@@ -82,24 +82,24 @@ u8 func_0014C760(void) {
                 printf(D_003DCF40);
             }
             if ((j == 5) || (j == 0)) {
-                func_0014CA70(i);
+                sound_player_clear(i);
             } else {
                 o = p->o;
                 if (o) {
                     switch (p->b4156) {
                     case 1:
                         if (p->src) {
-                            d = func_0014D660(p->src);
+                            d = pan_of(p->src);
                             fp = &p->f4158;
                             if ((*fp) & 0x40000000) {
-                                func_0014D700(i, d);
+                                sound_pan_set(i, d);
                             }
                             if ((*fp) & 0x20000000) {
-                                v = func_0014D7D0(d);
+                                v = pan_volume(d);
                                 if (v) {
                                     j = p->rate;
                                     j += ((u16)(v * 128.0f)) - 128;
-                                    func_001BA088(*hp, j);
+                                    ADXT_SetOutVol(*hp, j);
                                 }
                             }
                         }
@@ -118,16 +118,16 @@ u8 func_0014C760(void) {
                 }
                 if (hit) {
                     sdShotStop(*hp);
-                    func_0014CA70(i);
+                    sound_player_clear(i);
                 }
             }
             if (((*fp) & 0x40000000) && (o->w494 & 1)) {
                 sdShotStop(*hp);
-                func_0014CA70(i);
+                sound_player_clear(i);
             }
             if (((*fp) & 0x20000000) && (o->hEC != p->h4148)) {
                 sdShotStop(*hp);
-                func_0014CA70(i);
+                sound_player_clear(i);
             }
         }
     }
@@ -135,10 +135,10 @@ u8 func_0014C760(void) {
 }
 
 /* 0x14CB20 */
-void func_0014CB20(void) {
-    func_0014C0C0();
-    func_001BB010(D_008FE4C0, 1);
-    func_001B4A30(D_008FE4C0, 0);
-    func_001BC0E0(D_008FE4C0, D_005072C0);
-    func_001BB010(D_008FE4C0, 0);
+void music_from_memory_play(void) {
+    music_volume_set();
+    ADXT_Pause(g_music_player, 1);
+    func_001B4A30(g_music_player, 0);
+    ADXT_StartMem(g_music_player, D_005072C0);
+    ADXT_Pause(g_music_player, 0);
 }

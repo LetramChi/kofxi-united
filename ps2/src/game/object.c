@@ -4,48 +4,48 @@
 
 extern char *strncpy(char *dst, const char *src, int n);
 extern int strcmp(const char *a, const char *b);
-extern void func_0019F580(void *dst, const void *src, int n);    /* memcpy */
-extern void func_0019F590(void *dst, int c, int n);              /* memset, bytes */
-extern void func_0019F5B0(void *dst, int c, int n);              /* memset, words */
-extern void *func_001A4DA0(int n, int size);
-extern void func_001A4DB0(void *);
-extern void func_001A0560(void);                                 /* stops */
-extern unsigned char D_009E9738;       /* only the object called D_003DD248 runs */
+extern void syMemCopy(void *dst, const void *src, int n);    /* memcpy */
+extern void syMemSet(void *dst, int c, int n);              /* memset, bytes */
+extern void syMemSet4(void *dst, int c, int n);              /* memset, words */
+extern void *syCalloc(int n, int size);
+extern void syFree(void *);
+extern void halt(void);                                 /* stops */
+extern unsigned char g_paused;       /* only the object called D_003DD248 runs */
 extern char D_003DD248[];
 
 /* 0x1559E0 */
-Obj *func_001559E0(Obj *obj) {
+Obj *task_parent(Obj *obj) {
     return obj->parent;
 }
 
 /* 0x1559F0: the memory of the parent */
-void *func_001559F0(Obj *obj) {
-    return func_001559E0(obj)->work;
+void *task_parent_work(Obj *obj) {
+    return task_parent(obj)->work;
 }
 
 /* 0x155A10: empties everything: objects, lists and heap */
-void func_00155A10(void) {
+void tasks_clear(void) {
     int i;
     Obj *obj;
     HeapBlock *heap;
 
     for (i = 0; i < OBJ_MAX; i++) {
-        D_009B0BE0[i].name[0] = 0;
-        D_009B07E0[i] = &D_009B0BE0[i];
+        g_tasks[i].name[0] = 0;
+        g_task_pool[i] = &g_tasks[i];
     }
     for (i = 0; i < OBJ_LISTS; i++) {
-        D_009AFFD0[i].head = 0;
-        D_009AFFD0[i].tail = 0;
+        g_task_lists[i].head = 0;
+        g_task_lists[i].tail = 0;
     }
-    func_0019F5B0(heap = D_0092F7C0, 0, 0x20202);
+    syMemSet4(heap = D_0092F7C0, 0, 0x20202);
     heap->next = 0;
     heap->size = 0x80808;
-    D_0092F7B8 = heap;
+    g_heap = heap;
     D_009B07D0 = 0;
 }
 
 /* 0x155B50: makes an object at the end of a list, with size bytes of its own; 0 if there is no room */
-Obj *func_00155B50(ObjFn fn, const char *name, int list, int size, Obj *parent) {
+Obj *task_start(ObjFn fn, const char *name, int list, int size, Obj *parent) {
     Obj *obj;
     Obj *head;
     void *work;
@@ -54,20 +54,20 @@ Obj *func_00155B50(ObjFn fn, const char *name, int list, int size, Obj *parent) 
     if (list >= OBJ_LISTS) {
         return 0;
     }
-    if ((obj = func_00156000()) == 0) {
+    if ((obj = task_take_free()) == 0) {
         return 0;
     }
     if (size) {
-        if ((work = func_00156070(size)) == 0) {
-            func_00156040(obj);
+        if ((work = heap_take(size)) == 0) {
+            task_give_back(obj);
             return 0;
         }
-        func_0019F590(work, 0, size);
+        syMemSet(work, 0, size);
     } else {
         work = 0;
     }
-    head = D_009AFFD0[list].head;
-    tail = D_009AFFD0[list].tail;
+    head = g_task_lists[list].head;
+    tail = g_task_lists[list].tail;
     obj->unk00 = 0;
     obj->fn = fn;
     obj->next_fn = 0;
@@ -86,23 +86,23 @@ Obj *func_00155B50(ObjFn fn, const char *name, int list, int size, Obj *parent) 
         obj->prev = tail;
         tail->next = obj;
     }
-    D_009AFFD0[list].head = head;
-    D_009AFFD0[list].tail = obj;
+    g_task_lists[list].head = head;
+    g_task_lists[list].tail = obj;
     return obj;
 }
 
 /* 0x155CA0: deletes an object */
-void func_00155CA0(Obj *obj) {
+void task_end(Obj *obj) {
     Obj *head;
     Obj *tail;
     int list;
 
     if (obj->frames != -1) {
         list = obj->list;
-        head = D_009AFFD0[list].head;
-        tail = D_009AFFD0[list].tail;
+        head = g_task_lists[list].head;
+        tail = g_task_lists[list].tail;
         if (obj->work) {
-            func_00156140(obj->work);
+            heap_give_back(obj->work);
         }
         if (head == tail) {
             head = 0;
@@ -118,39 +118,39 @@ void func_00155CA0(Obj *obj) {
             obj->next->prev = obj->prev;
         }
         obj->frames = -1;
-        D_009AFFD0[list].head = head;
-        D_009AFFD0[list].tail = tail;
-        func_00156040(obj);
+        g_task_lists[list].head = head;
+        g_task_lists[list].tail = tail;
+        task_give_back(obj);
     } else {
-        func_001A0560();
+        halt();
     }
 }
 
 /* 0x155DA0: what the object runs from the next frame */
-void func_00155DA0(ObjFn fn, Obj *obj) {
+void object_set_function(ObjFn fn, Obj *obj) {
     if (obj) {
         obj->fn = fn;
     }
 }
 
 /* 0x155DC0 */
-void func_00155DC0(Obj *obj) {
+void task_rewind(Obj *obj) {
     obj->fn = obj->next_fn;
 }
 
-/* 0x155DD0: runs every object once, list by list. With D_009E9738 set, only those called D_003DD248 */
-void func_00155DD0(void) {
+/* 0x155DD0: runs every object once, list by list. With g_paused set, only those called D_003DD248 */
+void objects_run(void) {
     int i;
     Obj *obj;
     Obj *next;
 
     D_0092F770 = 0;
     for (i = 0; i < OBJ_LISTS; i++) {
-        obj = D_009AFFD0[i].head;
+        obj = g_task_lists[i].head;
         D_0092F370[i] = 0;
         while (obj) {
             next = obj->next;
-            if (D_009E9738) {
+            if (g_paused) {
                 if (strcmp(obj->name, D_003DD248) != 0) {
                     if (obj->frames != -1 && next != obj->next) {
                         next = obj->next;
@@ -192,30 +192,30 @@ void func_00155DD0(void) {
             }
         }
     }
-    func_00156200();
+    heap_free_blocks_join();
 }
 
 /* 0x155FE0: runs the current task */
-void func_00155FE0(void) {
+void task_run_current(void) {
     D_0092F780.fn(&D_0092F780);
 }
 
 /* 0x156000: takes a free object */
-Obj *func_00156000(void) {
+Obj *task_take_free(void) {
     if (D_009B07D0 < OBJ_MAX) {
-        return D_009B07E0[D_009B07D0++];
+        return g_task_pool[D_009B07D0++];
     }
     return 0;
 }
 
 /* 0x156040: gives an object back */
-void func_00156040(Obj *obj) {
+void task_give_back(Obj *obj) {
     D_009B07D0--;
-    D_009B07E0[D_009B07D0] = obj;
+    g_task_pool[D_009B07D0] = obj;
 }
 
 /* 0x156070: takes memory from the heap: the first free block that is large enough, cut when at least 8 bytes are left */
-void *func_00156070(int size) {
+void *heap_take(int size) {
     HeapBlock *block;
     HeapBlock *rest;
     HeapBlock *prev;
@@ -226,7 +226,7 @@ void *func_00156070(int size) {
         return 0;
     }
     size = words * 4 + sizeof(HeapBlock);
-    prev = D_0092F7B8;
+    prev = g_heap;
     block = prev;
     for (;;) {
         if (size <= block->size) {
@@ -259,14 +259,14 @@ void *func_00156070(int size) {
 }
 
 /* 0x156140: gives memory back, joined with the free blocks before and after it */
-void func_00156140(HeapBlock *block) {
+void heap_give_back(HeapBlock *block) {
     HeapBlock *p;
     HeapBlock *prev;
     HeapBlock *next;
 
     if (block) {
         block--;
-        prev = D_0092F7B8;
+        prev = g_heap;
         p = prev;
         for (;;) {
             if (block == p) {
@@ -297,10 +297,10 @@ void func_00156140(HeapBlock *block) {
 }
 
 /* 0x156200: joins the heap's free blocks that are next to each other */
-void func_00156200(void) {
+void heap_free_blocks_join(void) {
     HeapBlock *block;
 
-    block = D_0092F7B8;
+    block = g_heap;
     while (block->next) {
         if (block->size >= 0) {
             if (block->next->size >= 0) {
@@ -319,14 +319,14 @@ void func_00156200(void) {
 }
 
 /* 0x156280: sets the current task up, with memory of its own (copied from init when given) */
-int func_00156280(ObjFn fn, int unused, int size, const void *init, Obj *parent) {
+int task_setup_current(ObjFn fn, int unused, int size, const void *init, Obj *parent) {
     Obj *task = &D_0092F780;
     void *work;
 
     if (size) {
-        work = func_001A4DA0(1, (size + 0x1F) & ~0x1F);
+        work = syCalloc(1, (size + 0x1F) & ~0x1F);
         if (work == 0) {
-            func_001A4DB0(task);
+            syFree(task);
             return 0;
         }
     } else {
@@ -338,22 +338,22 @@ int func_00156280(ObjFn fn, int unused, int size, const void *init, Obj *parent)
     task->next_fn = 0;
     if (init) {
         if (work) {
-            func_0019F580(work, init, size);
+            syMemCopy(work, init, size);
         }
     }
     return 1;
 }
 
 /* 0x156340: the task after the current one */
-int func_00156340(ObjFn fn) {
+int task_after_current_set(ObjFn fn) {
     D_0092F780.next_fn = fn;
     return 1;
 }
 
 /* 0x156350 */
-int func_00156350(ObjFn fn, ObjFn next) {
+int task_set_with_next(ObjFn fn, ObjFn next) {
     task_set(fn);
-    return func_00156340(next);
+    return task_after_current_set(next);
 }
 
 /* 0x156380 */
@@ -363,7 +363,7 @@ int task_set(ObjFn fn) {
 }
 
 /* 0x156390: the current task's name */
-int func_00156390(const char *name) {
+int scene_set_name(const char *name) {
     strncpy(D_0092F780.name, name, 15);
     D_0092F780.name[15] = 0;
     return 1;

@@ -15,36 +15,36 @@ extern s16 D_009BDA62;
 extern s16 D_009BDA64;
 extern s16 D_01DFBF0A;
 extern s32 D_01DFBEE0;
-extern s32 D_01DFBEE4;
+extern s32 g_challenge_rules;
 extern s32 D_01DFBEE8;
-extern s32 D_01DFBEF4;
-extern u8 D_009E9720;
-extern u8 D_01DFBED2;
+extern s32 g_challenge_count;
+extern u8 g_player_side;
+extern u8 g_challenge_step;
 
-extern s32 func_00355ED0(void);
-extern s8 *func_0018A040(s32);
+extern s32 challenge_check_19(void);
+extern s8 *side_fighter(s32);
 
 /* 0x355ED0 */
-s32 func_00355ED0(void) {
+s32 challenge_check_19(void) {
     s32 i;
-    switch (D_01DFBED2) {
+    switch (g_challenge_step) {
     case 0:
-        D_01DFBEE4 |= 0x40;
+        g_challenge_rules |= 0x40;
         D_01DFBEE8 = 7;
         D_01DFBF0A = -1;
         D_009BDA64 = -1;
         D_009BDA62 = -1;
-        D_01DFBEF4 = 0;
-        D_01DFBED2++;
+        g_challenge_count = 0;
+        g_challenge_step++;
         break;
     case 1:
-        i = D_009E9720 ^ 1;
+        i = g_player_side ^ 1;
         D_009BDB5C[i].y = 0xE0;
         if (D_009BDB5C[i].st & 0x100) {
             D_01DFBEE0 |= 0x20;
             return 0;
         } else {
-            s8 *p = func_0018A040(i);
+            s8 *p = side_fighter(i);
             if (D_01DFBEE0 & 0x20 && *(s32 *)(p + 0x494) & 1) {
                 return 1;
             }

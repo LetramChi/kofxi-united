@@ -14,15 +14,15 @@ static DISP shown;
 static int frame_mode;                      /* whole pictures; 0: the odd lines, then the even ones */
 
 /* sceGsResetGraph */
-void func_00100230(int mode, int inter, int omode, int ff) { if (mode == 0) frame_mode = !inter || ff; }
-void func_001003D0(void) { }                /* sceGsResetPath */
-void func_00102508(int m) { }               /* sceDmaReset */
-void func_00102BE8(void) { }                /* sceDevVu0Reset */
-void func_00103068(void) { }                /* sceDevGifReset */
-u32 func_001024E0(int n) { return REGISTERS + 0x8000 + 0x1000 * n; }                /* sceDmaGetChan */
-int func_00102AB0(void *ch, int mode, int t) { return 0; }                  /* sceDmaSync */
-int func_00101150(int mode, int t) { return 0; }                            /* sceGsSyncPath */
-void *func_00102000(void *f) { return 0; }                                  /* sceGsSyncVCallback: only the sound asks */
+void sceGsResetGraph(int mode, int inter, int omode, int ff) { if (mode == 0) frame_mode = !inter || ff; }
+void sceGsResetPath(void) { }                /* sceGsResetPath */
+void sceDmaReset(int m) { }               /* sceDmaReset */
+void sceDevVu0Reset(void) { }                /* sceDevVu0Reset */
+void sceDevGifReset(void) { }                /* sceDevGifReset */
+u32 sceDmaGetChan(int n) { return REGISTERS + 0x8000 + 0x1000 * n; }                /* sceDmaGetChan */
+int sceDmaSync(void *ch, int mode, int t) { return 0; }                  /* sceDmaSync */
+int sceGsSyncPath(int mode, int t) { return 0; }                            /* sceGsSyncPath */
+void *sceGsSyncVCallback(void *f) { return 0; }                                  /* sceGsSyncVCallback: only the sound asks */
 
 static int zbase(int psm, int w, int h)     /* the picture's size in pages of 8 KB */
 {
@@ -54,8 +54,8 @@ static int draw_env(REG *r, int ctx, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm)
     r[7].v = ztest ? (u64)(ztest & 3) << 17 | 0x10000 : 0x30000, r[7].a = 0x47 + ctx;
     return 8;
 }
-int func_001009E8(REG *r, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm) { return draw_env(r, 0, psm, w, h, ztest, zpsm); }    /* sceGsSetDefDrawEnv */
-int func_001020A0(REG *r, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm) { return draw_env(r, 1, psm, w, h, ztest, zpsm); }    /* ...DrawEnv2 */
+int sceGsSetDefDrawEnv(REG *r, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm) { return draw_env(r, 0, psm, w, h, ztest, zpsm); }    /* sceGsSetDefDrawEnv */
+int sceGsSetDefDrawEnv2(REG *r, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm) { return draw_env(r, 1, psm, w, h, ztest, zpsm); }    /* ...DrawEnv2 */
 
 static int clear_env(REG *r, int ctx, s16 ztest, s16 x, s16 y, s16 w, s16 h, u8 cr, u8 cg, u8 cb, u8 ca, u32 z)
 {
@@ -67,7 +67,7 @@ static int clear_env(REG *r, int ctx, s16 ztest, s16 x, s16 y, s16 w, s16 h, u8 
     r[5].v = ztest ? (u64)(ztest & 3) << 17 | 0x10000 : 0x30000, r[5].a = 0x47 + ctx;
     return 6;
 }
-int func_00102280(REG *r, s16 ztest, s16 x, s16 y, s16 w, s16 h, u8 cr, u8 cg, u8 cb, u8 ca, u32 z)     /* sceGsSetDefClear2 */
+int sceGsSetDefClear2(REG *r, s16 ztest, s16 x, s16 y, s16 w, s16 h, u8 cr, u8 cg, u8 cb, u8 ca, u32 z)     /* sceGsSetDefClear2 */
 {
     return clear_env(r, 1, ztest, x, y, w, h, cr, cg, cb, ca, z);
 }
@@ -80,7 +80,7 @@ static void tag(u64 *t, int n, int flg)     /* the bits the game's own do not us
 
 /* sceGsSetDefDBuffDc: two pictures, what shows each and what draws the other */
 typedef struct { DISP disp[2]; u64 tag0[2]; REG draw0[8], clear0[6]; u64 tag1[2]; REG draw1[8], clear1[6]; } DBUFF;
-void func_00100DC0(DBUFF *d, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear)
+void sceGsSetDefDBuffDc(DBUFF *d, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear)
 {
     int k, page = zbase(psm, w, h) / 2 & 0x1FF;
 
@@ -101,7 +101,7 @@ void func_00100DC0(DBUFF *d, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 cle
 }
 
 /* sceGsPutDrawEnv: a packet of its own */
-int func_00100CD8(u64 *t)
+int sceGsPutDrawEnv(u64 *t)
 {
     gs_packet(t, (t[0] & 0x7FFF) + 1);
     return 0;
@@ -119,19 +119,19 @@ static void blend(int b)
     p[8] = 0, p[9] = 0x4A;                                  /* FBA */
     gs_packet(p, 5);
 }
-void func_001A77F0(void) { blend(1); }
-void func_001A79B0(void) { blend(2); }
+void blend_mode_mix(void) { blend(1); }
+void blend_mode_add(void) { blend(2); }
 
 /* sceGsSwapDBuffDc */
-int func_00101058(DBUFF *d, int n)
+int sceGsSwapDBuffDc(DBUFF *d, int n)
 {
     shown = d->disp[n & 1];
-    return func_00100CD8(n & 1 ? d->tag1 : d->tag0);
+    return sceGsPutDrawEnv(n & 1 ? d->tag1 : d->tag0);
 }
 
 /* sceGsSyncV: waits for the next frame; says which field it is */
 const void *port_caller;
-int func_001010B8(int mode)
+int sceGsSyncV(int mode)
 {
     port_caller = __builtin_return_address(0);
     if (shown.dispfb >> 9 & 63)
@@ -142,7 +142,7 @@ int func_001010B8(int mode)
 }
 
 /* sceGsSetDefLoadImage, sceGsExecLoadImage */
-int func_001014C8(u64 *t, s16 bp, s16 bw, s16 psm, s16 x, s16 y, s16 w, s16 h)
+int sceGsSetDefLoadImage(u64 *t, s16 bp, s16 bw, s16 psm, s16 x, s16 y, s16 w, s16 h)
 {
     int n, bits = psm == 0 ? 32 : psm == 1 ? 24 : psm == 2 || psm == 10 ? 16 : psm == 19 || psm == 27 ? 8 : psm == 20 || psm == 36 || psm == 44 ? 4
                 : psm == 48 ? 32 : psm == 49 ? 24 : 16;
@@ -158,7 +158,7 @@ int func_001014C8(u64 *t, s16 bp, s16 bw, s16 psm, s16 x, s16 y, s16 w, s16 h)
     t[10] = n | 0x8000 | 2ull << 58;
     return 6;
 }
-int func_001017F0(u64 *t, const void *data)
+int sceGsExecLoadImage(u64 *t, const void *data)
 {
     gs_packet(t, 6);
     gs_packet(data, t[10] & 0x7FFF);
@@ -166,7 +166,7 @@ int func_001017F0(u64 *t, const void *data)
 }
 
 /* sceGsSetDefStoreImage, sceGsExecStoreImage: back from the video memory */
-int func_001016B0(u32 *t, s16 bp, s16 bw, s16 psm, s16 x, s16 y, s16 w, s16 h)
+int sceGsSetDefStoreImage(u32 *t, s16 bp, s16 bw, s16 psm, s16 x, s16 y, s16 w, s16 h)
 {
     memset(t, 0, 0x70);
     *(u64 *)(t + 8) = (u64)(u16)bp | (u64)(u16)bw << 16 | (u64)psm << 24;
@@ -174,7 +174,7 @@ int func_001016B0(u32 *t, s16 bp, s16 bw, s16 psm, s16 x, s16 y, s16 w, s16 h)
     *(u64 *)(t + 16) = (u64)(u16)w | (u64)(u16)h << 32;
     return 7;
 }
-int func_00101970(u32 *t, void *to)
+int sceGsExecStoreImage(u32 *t, void *to)
 {
     u64 b = *(u64 *)(t + 8), p = *(u64 *)(t + 12), s = *(u64 *)(t + 16);
 
@@ -183,7 +183,7 @@ int func_00101970(u32 *t, void *to)
 }
 
 /* sceDmaSend: a list of pieces, to the GIF */
-void func_00102810(void *ch, u32 *t)
+void sceDmaSend(void *ch, u32 *t)
 {
     u32 *back[2];
     int depth = 0, n;

@@ -18,19 +18,19 @@ typedef struct {
 } MEMB_134970;
 typedef struct {
     u8 b0;
-    u8 b1;
+    u8 on_floor;
     u8 b2;
     u8 b3;
     u8 b4;
-    u8 b5;
+    u8 members;
     s8 p6[4];
-    u8 bA;
+    u8 played_by;
     s8 pB[0x1D];
-    u8 b28[3];
+    u8 order[3];
     s8 p2B[0x19];
-    s32 l44;
-    s32 l48;
-    s32 l4C;
+    s32 score;
+    s32 combo_bonus;
+    s32 score_total;
     u8 b50;
     s8 p51[0xFB];
     MEMB_134970 m[3];
@@ -50,28 +50,28 @@ typedef struct {
     u8 b30;
 } LNK_134970;
 
-extern LNK_134970 D_01DFBED0;
+extern LNK_134970 g_challenge;
 extern PRE_134970 D_00415AE0[][4][3];
 extern TT_134970 teams[];
-extern s8 D_0035C4A0[][3];
-extern s8 D_009BD9F8;
-extern s8 D_009BDA08;
+extern s8 g_team_lists[][3];
+extern s8 g_stage_number;
+extern s8 g_story_step;
 extern u8 D_0092F35A;
-extern u8 D_009BDAA0;
-extern u8 D_009E9780;
+extern u8 g_sides_count;
+extern u8 game_mode;
 
 extern f32 njRandom(void);
-extern s32 func_00131E40(s32, u16, s32);
-extern s32 func_0013B150(s32);
-extern u8 func_0013B010(s32, u8);
-extern void func_00134970(void);
-extern void func_00137130(s32, s16);
-extern void func_0013B420(s32);
-extern void func_0014AF50(void);
-extern void func_0019FE60(s32);
+extern s32 character_not_allowed(s32, u16, s32);
+extern s32 color_from_buttons(s32);
+extern u8 color_not_taken(s32, u8);
+extern void cpu_leaders_and_order_pick(void);
+extern void team_debug_set(s32, s16);
+extern void cpu_character_deck_start(s32);
+extern void voice_reads_reset(void);
+extern void combo_moves_clear(s32);
 
 /* 0x134970 */
-void func_00134970(void) {
+void cpu_leaders_and_order_pick(void) {
     u8 order[6][3] = {{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}};
     s32 j2;
     s32 i;
@@ -83,8 +83,8 @@ void func_00134970(void) {
     s32 ch;
     s32 k;
     u8 c2;
-    for (i = 0; i < D_009BDAA0; i++) {
-        if ((1 == teams[i].bA) && (!(teams[i].b50 & 8))) {
+    for (i = 0; i < g_sides_count; i++) {
+        if ((1 == teams[i].played_by) && (!(teams[i].b50 & 8))) {
             p = 11.0f * njRandom();
             for (j = 0; j < 3; j++) {
                 m = &teams[i].m[j];
@@ -94,101 +94,101 @@ void func_00134970(void) {
                 case 1:
                     do {
                         c = 48.0f * njRandom();
-                    } while (func_00131E40(i, c, 1));
+                    } while (character_not_allowed(i, c, 1));
                     m->b4 = c;
                     break;
                 case 2:
-                    m->b4 = D_0035C4A0[p][j];
+                    m->b4 = g_team_lists[p][j];
                     break;
                 }
             }
         }
     }
-    for (i = 0; i < D_009BDAA0; i++) {
-        switch (teams[i].bA) {
+    for (i = 0; i < g_sides_count; i++) {
+        switch (teams[i].played_by) {
         case 1:
-            if (teams[i].b5 == 1) {
+            if (teams[i].members == 1) {
                 teams[i].m[1].b4 = teams[i].m[0].b4;
                 teams[i].m[2].b4 = teams[i].m[0].b4;
             }
             if (((teams[i].b50 & 2) && (D_0092F35A == 0)) && (teams[i].b2 & 1)) {
-                teams[i].b1 = teams[i].b5 * njRandom();
+                teams[i].on_floor = teams[i].members * njRandom();
             }
             break;
         case 2:
         default:
-            switch (D_009BDA08) {
+            switch (g_story_step) {
             case 1:
-                teams[i].b5 = 1;
-                func_00137130(i, 0x21);
+                teams[i].members = 1;
+                team_debug_set(i, 0x21);
                 break;
             case 2:
-                teams[i].b5 = 1;
-                func_00137130(i, 0x22);
+                teams[i].members = 1;
+                team_debug_set(i, 0x22);
                 break;
             case 3:
-                teams[i].b5 = 1;
-                func_00137130(i, 0x23);
+                teams[i].members = 1;
+                team_debug_set(i, 0x23);
                 break;
             case 4:
-                teams[i].b5 = 1;
-                func_00137130(i, 0x24);
+                teams[i].members = 1;
+                team_debug_set(i, 0x24);
                 break;
             case 5:
-                teams[i].b5 = 1;
-                func_00137130(i, 0x25);
+                teams[i].members = 1;
+                team_debug_set(i, 0x25);
                 break;
             case 6:
-                teams[i].b5 = 1;
-                func_00137130(i, 0x26);
+                teams[i].members = 1;
+                team_debug_set(i, 0x26);
                 break;
             case 7:
-                teams[i].b5 = 1;
-                func_00137130(i, 0x27);
+                teams[i].members = 1;
+                team_debug_set(i, 0x27);
                 break;
             case 0:
             default:
-                if (D_009E9780 == 13) {
+                if (game_mode == 13) {
                     break;
                 }
                 if (D_0092F35A == 1) {
-                    if ((D_009E9780 == 7) && (D_01DFBED0.b2C != 0xFF)) {
-                        if (D_01DFBED0.b2C == 0xF0) {
-                            teams[i].b5 = 3;
+                    if ((game_mode == 7) && (g_challenge.b2C != 0xFF)) {
+                        if (g_challenge.b2C == 0xF0) {
+                            teams[i].members = 3;
                             D_0092F35A = 0;
                         } else {
-                            teams[i].b5 = 1;
-                            r = D_01DFBED0.b2C;
-                            func_00137130(i, r);
+                            teams[i].members = 1;
+                            r = g_challenge.b2C;
+                            team_debug_set(i, r);
                             break;
                         }
                     } else {
-                        teams[i].b5 = 1;
-                        func_00137130(i, D_00415AE0[D_009BD9F8][i][(u8)(3.0f * njRandom())].a);
+                        teams[i].members = 1;
+                        team_debug_set(i, D_00415AE0[g_stage_number][i][(u8)(3.0f * njRandom())].a);
                         break;
                     }
                 } else if (D_0092F35A == 3) {
-                    if ((D_009E9780 == 7) && (D_01DFBED0.b2C != 0xFF)) {
-                        teams[i].b5 = 1;
-                        func_00137130(i, D_01DFBED0.b2C);
+                    if ((game_mode == 7) && (g_challenge.b2C != 0xFF)) {
+                        teams[i].members = 1;
+                        team_debug_set(i, g_challenge.b2C);
                     } else {
-                        teams[i].b5 = 1;
-                        func_0013B420(i);
+                        teams[i].members = 1;
+                        cpu_character_deck_start(i);
                     }
                     break;
                 } else {
-                    teams[i].b5 = 3;
+                    teams[i].members = 3;
                     if (D_0092F35A == 0) {
-                        if ((D_009E9780 == 7) && (D_01DFBED0.b2C != 0xFF)) {
-                            if (D_01DFBED0.b30 == 1) {
-                                teams[i].b5 = 1;
-                                if (D_01DFBED0.b2C == 0xFE) {
-                                    func_00137130(i, D_00415AE0[D_009BD9F8][i][(u8)(3.0f * njRandom())].a);
+                        if ((game_mode == 7) && (g_challenge.b2C != 0xFF)) {
+                            if (g_challenge.b30 == 1) {
+                                teams[i].members = 1;
+                                if (g_challenge.b2C == 0xFE) {
+                                    team_debug_set(i, D_00415AE0[g_stage_number][i][(u8)(3.0f * njRandom())].a);
                                 } else {
-                                    func_00137130(i, D_01DFBED0.b2C);
+                                    team_debug_set(i, g_challenge.b2C);
                                 }
                             } else {
-                                teams[i].b1 = 0;
+                                teams[i].on_floor = 0;
                                 for (j = 0; j < 3; j++) {
                                     teams[i].m[j].b4 = (teams[i].m[j].b5 = 0xFF);
                                 }
@@ -196,23 +196,23 @@ void func_00134970(void) {
                                     m = &teams[i].m[j2];
                                     m->b0 = 0;
                                     m->b5 = 0xFF;
-                                    ch = D_01DFBED0.b2D[j2];
-                                    r = func_0013B010(ch, func_0013B150(0x100));
+                                    ch = g_challenge.b2D[j2];
+                                    r = color_not_taken(ch, color_from_buttons(0x100));
                                     m->b4 = ch;
                                     m->b5 = r;
                                     m->b6 = r;
                                 }
-                                teams[i].bA = 2;
-                                teams[i].l44 = 0;
-                                teams[i].l48 = 0;
-                                teams[i].l4C = 0;
-                                func_0019FE60(i);
+                                teams[i].played_by = 2;
+                                teams[i].score = 0;
+                                teams[i].combo_bonus = 0;
+                                teams[i].score_total = 0;
+                                combo_moves_clear(i);
                             }
                             break;
                         }
-                        teams[i].b1 = teams[i].b5 * njRandom();
+                        teams[i].on_floor = teams[i].members * njRandom();
                     } else {
-                        teams[i].b1 = 0xFF;
+                        teams[i].on_floor = 0xFF;
                     }
                 }
                 for (j = 0; j < 3; j++) {
@@ -222,72 +222,72 @@ void func_00134970(void) {
                     m = &teams[i].m[j];
                     m->b0 = 0;
                     m->b5 = 0xFF;
-                    ch = D_00415AE0[D_009BD9F8][i][j].a;
-                    r = func_0013B010(ch, func_0013B150(0x100));
+                    ch = D_00415AE0[g_stage_number][i][j].a;
+                    r = color_not_taken(ch, color_from_buttons(0x100));
                     m->b4 = ch;
                     m->b5 = r;
                     m->b6 = r;
                 }
                 break;
             }
-            teams[i].bA = 2;
-            teams[i].l44 = 0;
-            teams[i].l48 = 0;
-            teams[i].l4C = 0;
-            func_0019FE60(i);
+            teams[i].played_by = 2;
+            teams[i].score = 0;
+            teams[i].combo_bonus = 0;
+            teams[i].score_total = 0;
+            combo_moves_clear(i);
             break;
         }
     }
-    for (i = 0; i < D_009BDAA0; i++) {
-        switch (teams[i].bA) {
+    for (i = 0; i < g_sides_count; i++) {
+        switch (teams[i].played_by) {
         case 1:
             if (!D_0092F35A) {
-                teams[i].b1 = 0;
+                teams[i].on_floor = 0;
             } else {
-                teams[i].b1 = 0xFF;
+                teams[i].on_floor = 0xFF;
             }
             break;
         case 2:
             if (D_0092F35A == 0) {
-                teams[i].b1 = teams[i].b5 * njRandom();
+                teams[i].on_floor = teams[i].members * njRandom();
             } else {
-                teams[i].b1 = 0xFF;
+                teams[i].on_floor = 0xFF;
             }
             break;
         }
     }
-    for (i = 0; i < D_009BDAA0; i++) {
-        switch (teams[i].bA) {
+    for (i = 0; i < g_sides_count; i++) {
+        switch (teams[i].played_by) {
         case 1:
-            teams[i].b28[0] = 0;
-            teams[i].b28[1] = 1;
-            teams[i].b28[2] = 2;
+            teams[i].order[0] = 0;
+            teams[i].order[1] = 1;
+            teams[i].order[2] = 2;
             teams[i].m[0].b10 = 0;
             teams[i].m[1].b10 = 1;
             teams[i].m[2].b10 = 2;
             break;
         case 2:
-            if (teams[i].b5 != 1) {
+            if (teams[i].members != 1) {
                 k = ((s32)(6.0f * (6.0f * njRandom()))) % 6;
             } else {
                 k = 0;
             }
-            teams[i].b28[0] = order[k][0];
+            teams[i].order[0] = order[k][0];
             teams[i].m[order[k][0]].b10 = 0;
-            teams[i].b28[1] = order[k][1];
+            teams[i].order[1] = order[k][1];
             teams[i].m[order[k][1]].b10 = 1;
             c2 = order[k][2];
-            teams[i].b28[2] = c2;
+            teams[i].order[2] = c2;
             teams[i].m[c2].b10 = 2;
             break;
         }
     }
-    for (i = 0; i < D_009BDAA0; i++) {
+    for (i = 0; i < g_sides_count; i++) {
         for (j = 0; j < 3; j++) {
             teams[i].m[j].b1 = teams[i].m[j].b4;
             teams[i].m[j].b2 = teams[i].m[j].b5;
             teams[i].m[j].b3 = teams[i].m[j].b6;
         }
     }
-    func_0014AF50();
+    voice_reads_reset();
 }

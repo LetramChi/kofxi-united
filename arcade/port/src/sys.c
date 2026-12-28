@@ -30,9 +30,52 @@ typedef struct CELL {
 } CELL;                                 /* 32 bytes */
 #define USED 0x4B4F4658
 
-static unsigned char arena[ARENA_SIZE] __attribute__((aligned(32)));
+#ifdef _WIN32
+/* Windows can say which of its pages have been written (back.c), if it is asked for so */
+#define API(type) __declspec(dllimport) type __stdcall
+API(void *) VirtualAlloc(void *at, unsigned long n, unsigned long how, unsigned long can);
+API(unsigned) GetWriteWatch(unsigned long flags, void *at, unsigned long n, void **pages, unsigned long *count, unsigned long *size);
+static unsigned char *arena;
+#else
+static unsigned char arena[ARENA_SIZE] __attribute__((aligned(4096)));
+#endif
 static CELL *cells;
 static unsigned long heap_used;
+static unsigned long furthest;          /* of the arena: after it nothing has ever been written */
+static int unknown = 1;
+
+static int arena_make(void)
+{
+#ifdef _WIN32
+    if (!arena && !(arena = VirtualAlloc(0, ARENA_SIZE, 0x203000, 4))) arena = VirtualAlloc(0, ARENA_SIZE, 0x3000, 4);      /* MEM_WRITE_WATCH */
+    return arena != 0;
+#else
+    return 1;
+#endif
+}
+
+unsigned char *sys_heap(unsigned long *n) { *n = furthest; return arena; }
+void sys_unknown(void) { unknown = 1; }
+
+int sys_watched;
+long sys_written(const unsigned long **at)
+{
+#ifdef _WIN32
+    static void *pages[ARENA_SIZE / 4096];
+    static unsigned long places[ARENA_SIZE / 4096];
+    unsigned long n = ARENA_SIZE / 4096, size, i;
+    int was = unknown;
+
+    if (!arena || GetWriteWatch(1, arena, ARENA_SIZE, pages, &n, &size) || size != 4096) return -1;     /* 1: and it counts again from here */
+    unknown = 0;
+    sys_watched = 1;
+    for (i = 0; i < n; i++) places[i] = (unsigned char *)pages[i] - arena;
+    *at = places;
+    return was ? -1 : (long)n;
+#else
+    return -1;
+#endif
+}
 
 void *syMalloc(unsigned long size)
 {
@@ -45,6 +88,7 @@ void *syMalloc(unsigned long size)
     memset(c, 0, sizeof *c + size);
 #else
     if (!cells) {
+        if (!arena_make()) return 0;
         cells = (CELL *)arena;
         cells->room = ARENA_SIZE - sizeof *cells;
     }
@@ -61,6 +105,7 @@ void *syMalloc(unsigned long size)
         c->room = room;
     }
     memset(c + 1, 0, c->room);
+    { unsigned long to = (unsigned char *)(c + 2) + c->room - arena; if (to > furthest) furthest = to > ARENA_SIZE ? ARENA_SIZE : to; }
 #endif
     c->size = size;
     c->used = USED;
@@ -91,7 +136,7 @@ void syFree(void *p)
 
 void sys_restart(void)
 {
-    memset(arena, 0, sizeof *cells);
+    if (cells) memset(arena, 0, sizeof *cells);
     cells = 0;
     heap_used = 0;
 }
@@ -211,7 +256,7 @@ void syMemSet32(void *d, long v, unsigned long n) { syMemSet4(d, v, n * 8); }
 
 /* ---- timer: here a count is a microsecond ----
  * The clock goes by frames, not by the PC's. The game asks how much of the frame is left to know how
- * much to load, and in places it takes for granted that it had time for all of it (demoplay.c, f_8C0D8A08). A
+ * much to load, and in places it takes for granted that it had time for all of it (demoplay.c, demo_texture_tiles). A
  * frame that takes too long on a PC, as when changing to full screen, must not count. */
 int port_clock_step = 10;               /* microseconds a look at the clock takes */
 int port_same_seed;                     /* the same random numbers in every run */
@@ -252,19 +297,25 @@ void sys_random(unsigned long s, unsigned long clock) { seed = s; ahead = clock 
 void srand(unsigned int n) { seed = port_same_seed ? n : n ^ (unsigned long)time(0) * 2654435761UL; }
 
 /* ---- the training point ---- */
-void sys_state(PART *part, int keep)
+void sys_rest(PART *part)
 {
-    static unsigned long used;          /* of the arena, up to the last block given */
     unsigned long now = port_frames + ahead;
-    CELL *c;
 
-    if (keep) for (used = 0, c = cells; c; c = c->next) used = (unsigned char *)(c + 1) - arena + (c->used ? c->room : 0);
-    part(arena, used);
     part(&cells, sizeof cells);
     part(&heap_used, sizeof heap_used);
     part(&seed, sizeof seed);
     part(&now, sizeof now);
     ahead = now - port_frames;
+}
+
+void sys_state(PART *part, int keep)
+{
+    static unsigned long used;          /* of the arena, up to the last block given */
+    CELL *c;
+
+    if (keep) for (used = 0, c = cells; c; c = c->next) used = (unsigned char *)(c + 1) - arena + (c->used ? c->room : 0);
+    part(arena, used);
+    sys_rest(part);
 }
 
 /* ---- what is not replaced yet ---- */

@@ -3,22 +3,22 @@
 
 #include "game/types.h"
 
-extern s8 D_003D0A18[];
+extern s8 g_effect_textures[];
 extern s8 D_00403EC8[];
 extern s8 D_01DC0410[];
 extern s8 D_01DC7010[];
 
-extern s32 func_003215D0(s32);
-extern void func_0018EA60(u8);
-extern void func_0018EFC0(u8, void *, void *, void *, s32);
-extern void func_00303610(void *);
-extern void func_003036D0(void *);
+extern s32 effects_character_load_now(s32);
+extern void character_file_load_now(u8);
+extern void character_textures_make(u8, void *, void *, void *, s32);
+extern void debug_palette_load(void *);
+extern void texture_queue_add(void *);
 
 /* 0x3215D0 */
-s32 func_003215D0(s32 c) {
-    func_0018EA60(c);
-    func_0018EFC0(c, D_003D0A18, D_01DC7010, D_01DC0410, 0x4000);
-    func_003036D0(D_003D0A18);
-    func_00303610(D_00403EC8);
+s32 effects_character_load_now(s32 c) {
+    character_file_load_now(c);
+    character_textures_make(c, g_effect_textures, D_01DC7010, D_01DC0410, 0x4000);
+    texture_queue_add(g_effect_textures);
+    debug_palette_load(D_00403EC8);
     return 1;
 }

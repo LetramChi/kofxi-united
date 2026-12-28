@@ -27,15 +27,15 @@ typedef struct ftr {
     short x;                    /* 0 */
     short y;                    /* 2 */
     char unk4[6];
-    short w10;                  /* 10 */
-    short w12;                  /* 12 */
-    short w14;                  /* 14 */
-    char unk16[2];
-    short w18;                  /* 18 */
+    short last_x;               /* 10 */
+    short last_y;               /* 12 */
+    short motion_x;             /* 14 */
+    char motion_y[2];
+    short cam_x;                /* 18 */
     short w20;                  /* 20 */
     char unk22[2];
-    int l24;                   /* 24 */
-    int l28;                   /* 28 */
+    int vx;                    /* 24 */
+    int vy;                    /* 28 */
     int l32;                   /* 32 */
     char unk36[4];
     int l40;                   /* 40: where it holds who it carries */
@@ -43,30 +43,30 @@ typedef struct ftr {
     unsigned char b48;          /* 48 */
     unsigned char b49;          /* 49 */
     char unk50[10];
-    short w60;                  /* 60 */
-    short w62;                  /* 62 */
-    int l64;                   /* 64 */
-    int l68;                   /* 68 */
+    short base_x;               /* 60 */
+    short base_y;               /* 62 */
+    int push_x;                /* 64 */
+    int push_y;                /* 68 */
     char unk72[8];
     union {
         int l;
         short w;
     } push;                     /* 80: how far it pushes */
     char unk84[56];
-    unsigned char b140;         /* 140 */
+    unsigned char flips;        /* 140 */
     char unk141[79];
-    unsigned int l220;         /* 220: its id */
+    unsigned int id;           /* 220: its id */
     char unk224[10];
-    unsigned short w234;        /* 234: its character */
-    unsigned short w236;        /* 236 */
-    char unk238[2];
-    short w240;                 /* 240: its action */
-    unsigned short w242;        /* 242: the action asked for */
-    char unk244[2];
-    unsigned char b246;         /* 246: a state asked for, 255 none */
-    unsigned char b247;         /* 247 */
+    unsigned short chr;         /* 234: its character */
+    unsigned short action;      /* 236 */
+    char last_action[2];
+    short new_action;           /* 240: its action */
+    unsigned short queued_action; /* 242: the action asked for */
+    char queued_action2[2];
+    unsigned char asked_state;  /* 246: a state asked for, 255 none */
+    unsigned char form;         /* 247 */
     char unk248[268];
-    unsigned char b516;         /* 516 */
+    unsigned char doing;        /* 516 */
     char unk517[99];
     char mot[8];                /* 616 */
     unsigned int l624;         /* 624 */
@@ -87,15 +87,15 @@ typedef struct ftr {
     char unk862;
     unsigned char b863;         /* 863 */
     int l864;                  /* 864 */
-    struct ftr *p868;           /* 868: who it throws */
-    unsigned char b872;         /* 872: the throw's row */
+    struct ftr *throws_who;     /* 868: who it throws */
+    unsigned char throw_row;    /* 872: the throw's row */
     char unk873[3];
-    unsigned char b876;         /* 876: 2 while it is thrown */
+    unsigned char is_thrown;    /* 876: 2 while it is thrown */
     unsigned char b877;         /* 877 */
     unsigned char b878;         /* 878 */
-    unsigned char b879;         /* 879 */
+    unsigned char attack_row;   /* 879 */
     int l880;                  /* 880 */
-    struct ftr *p884;           /* 884: who throws it */
+    struct ftr *thrown_by;      /* 884: who throws it */
     unsigned char b888;         /* 888: its kind */
     char unk889[3];
     short w892;                 /* 892 */
@@ -118,17 +118,17 @@ typedef struct ftr {
     char unk1222[37];
     unsigned char b1259;        /* 1259 */
     char unk1260[4];
-    unsigned char b1264;        /* 1264: 128 out of the round */
+    unsigned char round_flags;  /* 1264: 128 out of the round */
     char unk1265[27];
     short w1292;                /* 1292 */
     char unk1294[2];
     unsigned short *pc;         /* 1296: the script's next word */
     char b1300;                 /* 1300 */
     char unk1301[3];
-    struct ftr *p1304;          /* 1304: who hit it */
-    struct ftr *p1308;          /* 1308 */
+    struct ftr *hit_by;         /* 1304: who hit it */
+    struct ftr *opponent;       /* 1308 */
     HIT h;                      /* 1312: the hit it takes */
-    unsigned int l1328;        /* 1328 */
+    unsigned int throw_flags;  /* 1328 */
     unsigned short w1332;       /* 1332 */
     char unk1334[2];
     unsigned int l1336;        /* 1336 */
@@ -157,13 +157,13 @@ typedef struct ftr {
     struct {
         char unk0[28];
         TASK *t28;              /* 28 */
-    } *p1500;                   /* 1500 */
-    unsigned short w1504;       /* 1504 */
+    } *own_task;                /* 1500 */
+    unsigned short end_flags;   /* 1504 */
     short w1506;                /* 1506 */
-    unsigned char b1508;        /* 1508 */
+    unsigned char slot;         /* 1508 */
     char unk1509[7];
-    short w1516;                /* 1516 */
-    short w1518;                /* 1518 */
+    short offset_x;             /* 1516 */
+    short offset_y;             /* 1518 */
     char b1520;                 /* 1520 */
     char unk1521[7];
     char x1528[4];              /* 1528 */
@@ -184,22 +184,22 @@ typedef struct {
 typedef struct {
     char unk0[5];
     unsigned char members;       /* 5 */
-    unsigned char b6;            /* 6 */
-    unsigned char b7;            /* 7 */
+    unsigned char won;           /* 6 */
+    unsigned char hits;          /* 7 */
     char unk8[4];
     unsigned int flags;          /* 12 */
     char unk10[2];
-    unsigned short w18;          /* 18 */
+    unsigned short script_flags; /* 18 */
     char unk14[20];
     unsigned char order[3];      /* 40 */
     char unk2B[57];
-    TASK *t84;                   /* 84 */ /* +0x64 here */
-    TASK *t88;                   /* 88 */ /* +0x68 here */
-    TASK *t92[3];                /* 92 */ /* +0x6C here */
+    TASK *floor_task;            /* 84 */ /* +0x64 here */
+    TASK *side_task;             /* 88 */ /* +0x68 here */
+    TASK *controls[3];           /* 92 */ /* +0x6C here */
     TASK *tasks[3];              /* 104 */ /* +0x78 here */
     char unk84[36];
-    TASK *t152[6];               /* 152 */ /* +0xA8 here */
-    char unkC0[64];
+    TASK *helpers[6];            /* 152 */ /* +0xA8 here */
+    char bullet_controls[64];
     TASK *t208[8];               /* 208 */ /* +0x100 here */
     char unk120[44];
     MEMBER team[3];              /* 252 */ /* +0x14C here */
@@ -207,17 +207,17 @@ typedef struct {
 } PLAYER;                       /* 0x248 bytes; a field's name carries its place on the arcade */
 extern PLAYER teams[4];
 
-extern unsigned int D_01D4D918;
-FTR *func_0018A010(unsigned int id);
+extern unsigned int g_round_flags;
+FTR *rival_of(unsigned int id);
 
 extern unsigned char D_0092F35A;       /* 1 and 3: one against one, no teams */
 extern char D_009BDA00;
 
-void func_0017DBA0(void)
+void round_pose_reset(void)
 {
 }
 
-void func_0017DBB0(void)
+void rndpose_nothing1(void)
 {
 }
 
@@ -238,16 +238,16 @@ typedef struct {
     short w26;                  /* 26 */
     short w28;                  /* 28 */
 } MEMSTATE;
-extern unsigned char D_009BB838[4];
-extern int D_00363E60[4][3];           /* where the members stand (player.c) */
-extern unsigned char D_009B4820;
-void func_0031F460(int port, int n);
-unsigned char func_0018E400(int n, unsigned int pl, unsigned short ch);
-void func_0017D950(MEMSTATE *w);
-void func_0017DAC0(TASK *t);
+extern unsigned char g_side_pressed[4];
+extern int g_round_places[4][3];           /* where the members stand (player.c) */
+extern unsigned char g_fade_state;
+void side_mark_set(int port, int n);
+unsigned char pose_from_buttons(int n, unsigned int pl, unsigned short ch);
+void members_set_states(MEMSTATE *w);
+void side_wait_round(TASK *t);
 
 /* a side's members take their places for the round's start */
-void func_0017DBC0(TASK *t)
+void members_round_places(TASK *t)
 {
     int i;
     unsigned char side;
@@ -258,8 +258,8 @@ void func_0017DBC0(TASK *t)
 
     w = t->work;
     side = w->side;
-    D_009BB838[side] = 0;
-    func_0031F460(side, 3);
+    g_side_pressed[side] = 0;
+    side_mark_set(side, 3);
     for (i = 0; i < 3; i++) {
         w->next[teams[side].order[i]] = 1;
         m = teams[side].tasks[teams[side].order[i]];
@@ -267,93 +267,93 @@ void func_0017DBC0(TASK *t)
             continue;
         }
         q = m->work;
-        o = func_0018A010(q->l220);
+        o = rival_of(q->id);
         if (D_0092F35A == 0) {
             if (i) {
                 q->b1414 = 1;
-                q->w242 = 261;
+                q->queued_action = 261;
             } else {
                 q->b1414 = 0;
-                q->w242 = 256;
-                q->w242 += func_0018E400(0, q->l220, (unsigned short)q->w234);
+                q->queued_action = 256;
+                q->queued_action += pose_from_buttons(0, q->id, (unsigned short)q->chr);
             }
-            q->x = D_00363E60[side][i];
+            q->x = g_round_places[side][i];
             q->y = 672;
         } else if (D_0092F35A == 2) {
             if (!D_009BDA00) {
                 if (i) {
                     q->b1414 = 1;
-                    q->w242 = 261;
+                    q->queued_action = 261;
                 } else {
                     q->b1414 = 0;
-                    q->w242 = 256;
-                    q->w242 += func_0018E400(0, q->l220, (unsigned short)q->w234);
+                    q->queued_action = 256;
+                    q->queued_action += pose_from_buttons(0, q->id, (unsigned short)q->chr);
                 }
-                q->x = D_00363E60[side][i];
+                q->x = g_round_places[side][i];
                 q->y = 672;
             } else {
                 if (i) {
-                    q->w242 = 87;
-                    q->b246 = 5;
-                    q->x = D_00363E60[side][i];
+                    q->queued_action = 87;
+                    q->asked_state = 5;
+                    q->x = g_round_places[side][i];
                     q->y = 672;
                 } else {
                     q->b1414 = 0;
-                    q->w242 = 256;
-                    q->w242 += func_0018E400(0, q->l220, (unsigned short)q->w234);
-                    q->x = D_00363E60[side][i];
+                    q->queued_action = 256;
+                    q->queued_action += pose_from_buttons(0, q->id, (unsigned short)q->chr);
+                    q->x = g_round_places[side][i];
                     q->y = 672;
                 }
             }
         } else if (D_0092F35A == 1 || D_0092F35A == 3) {
             if (i) {
-                q->w242 = 87;
-                q->b246 = 5;
-                q->x = D_00363E60[side][i];
+                q->queued_action = 87;
+                q->asked_state = 5;
+                q->x = g_round_places[side][i];
                 q->y = 672;
             } else {
                 q->b1414 = 0;
-                q->w242 = 256;
-                q->w242 += func_0018E400(0, q->l220, (unsigned short)q->w234);
-                q->x = D_00363E60[side][i];
+                q->queued_action = 256;
+                q->queued_action += pose_from_buttons(0, q->id, (unsigned short)q->chr);
+                q->x = g_round_places[side][i];
                 q->y = 672;
             }
         }
-        q->w18 = q->x;
+        q->cam_x = q->x;
         q->w20 = q->y;
         switch (side) {
         case 0:
-            q->b140 |= 2;
+            q->flips |= 2;
             break;
         case 1:
-            q->b140 &= 253;
+            q->flips &= 253;
             break;
         }
     }
-    func_0017D950(w);
-    func_0017DAC0(t);
+    members_set_states(w);
+    side_wait_round(t);
 }
 
-void func_0017DF10(TASK *t)
+void side_state_wait_fade(TASK *t)
 {
     unsigned char side;
     MEMSTATE *w;
 
-    if (D_009B4820 & 1) {
+    if (g_fade_state & 1) {
         w = t->work;
         side = w->side;
-        teams[side].w18 |= 1;
-        func_0017DAC0(t);
+        teams[side].script_flags |= 1;
+        side_wait_round(t);
     }
 }
 
-int func_00171AB0(int id);
-unsigned short func_00171B30(int port, int which);
-void func_00160FD0(FTR *p);
-void func_0017D830(MEMSTATE *w);
+int pad_of(int id);
+unsigned short pad_read(int port, int which);
+void movement_clear(FTR *p);
+void members_take_asked(MEMSTATE *w);
 
 /* a side's members wait in their places until a button is pressed */
-void func_0017DF70(TASK *t)
+void side_state_wait_button(TASK *t)
 {
     int i;
     unsigned char side;
@@ -369,8 +369,8 @@ void func_0017DF70(TASK *t)
     c = 1;
     keys = 0;
     for (i = 0; i < 4; i++) {
-        k = func_00171AB0(i);
-        keys |= func_00171B30(k, 2);
+        k = pad_of(i);
+        keys |= pad_read(k, 2);
     }
     w = t->work;
     side = w->side;
@@ -381,9 +381,9 @@ void func_0017DF70(TASK *t)
         }
         p = m->work;
         if (i) {
-            p->b140 |= 60;
+            p->flips |= 60;
         } else {
-            p->b140 &= 195;
+            p->flips &= 195;
         }
     }
     if (keys & 7936) {
@@ -394,30 +394,30 @@ void func_0017DF70(TASK *t)
             }
             p = m->work;
             if (i) {
-                p->w242 = 87;
-                p->b246 = 5;
+                p->queued_action = 87;
+                p->asked_state = 5;
             } else {
-                p->w242 = 0;
-                p->b246 = 2;
+                p->queued_action = 0;
+                p->asked_state = 2;
             }
-            func_00160FD0(p);
-            p->x = D_00363E60[side][i];
+            movement_clear(p);
+            p->x = g_round_places[side][i];
             p->y = 672;
             switch (side) {
             case 0:
-                p->b140 |= 2;
+                p->flips |= 2;
                 break;
             case 1:
-                p->b140 &= 253;
+                p->flips &= 253;
                 break;
             }
         }
-        teams[side].w18 |= 2;
+        teams[side].script_flags |= 2;
     }
-    func_0017D830(w);
-    if (teams[side].w18 & 2) {
-        if (D_009BB838[side]) {
-            if (*(unsigned short *)D_009BB838 == 0xFFFF) {
+    members_take_asked(w);
+    if (teams[side].script_flags & 2) {
+        if (g_side_pressed[side]) {
+            if (*(unsigned short *)g_side_pressed == 0xFFFF) {
                 for (i = 0; i < 3; i++) {
                     m = teams[side].tasks[teams[side].order[i]];
                     if (!m) {
@@ -434,25 +434,25 @@ void func_0017DF70(TASK *t)
                     teams[side].team[i].b24 = 0;
                     teams[side].team[i].b25 = 0;
                 }
-                func_0017D950(w);
-                func_0017DAC0(t);
-                teams[side].w18 = 0;
-                func_0031F460(side, 0);
-                D_01D4D918 |= 2;
+                members_set_states(w);
+                side_wait_round(t);
+                teams[side].script_flags = 0;
+                side_mark_set(side, 0);
+                g_round_flags |= 2;
             }
         } else {
-            D_009BB838[side] = 255;
+            g_side_pressed[side] = 255;
         }
     }
 }
 
 extern short D_009BDA30;
 extern unsigned char sides_in_play;
-void func_0012FE90(unsigned int id, int b);
+void depth_set_row(unsigned int id, int b);
 
 /* the round's end for the side's member on the floor: its pose for the win or the loss */
 /* the round's end for the side's member on the floor: its pose for the win or the loss */
-void func_0017E2D0(TASK *t)
+void side_state_end_pose(TASK *t)
 {
     int i;
     unsigned char side;
@@ -466,56 +466,56 @@ void func_0017E2D0(TASK *t)
     c = 1;
     w = t->work;
     side = w->side;
-    D_009BB838[side] = 0;
-    m = teams[side].t84;
+    g_side_pressed[side] = 0;
+    m = teams[side].floor_task;
     p = m->work;
     p->fl[2] &= ~0x08000000;
     p->l624 &= ~0x2600;
-    func_0017D830(w);
+    members_take_asked(w);
     for (i = 0; i < teams[w->side].members; i++) {
         w->next[i] = w->ask2[i];
         w->ask2[i] = 255;
     }
-    func_0017D950(w);
-    if (!(D_01D4D918 & 32)) {
+    members_set_states(w);
+    if (!(g_round_flags & 32)) {
         return;
     }
-    if (p->b1264 & 128) {
+    if (p->round_flags & 128) {
         if (0) {            /* a bra over nothing: some code left out */
         }
-        if (p->w236 >= 299 && p->w236 <= 301) {
-            D_009BB838[side] = 255;
-            func_0017D950(w);
-            func_0017DAC0(t);
+        if (p->action >= 299 && p->action <= 301) {
+            g_side_pressed[side] = 255;
+            members_set_states(w);
+            side_wait_round(t);
         }
     } else {
-        if (p->w236 == 0 || D_009BDA30 < 0) {
-            o = func_0018A010(p->l220);
-            if (teams[side].b6) {
+        if (p->action == 0 || D_009BDA30 < 0) {
+            o = rival_of(p->id);
+            if (teams[side].won) {
                 c = 1;
             } else {
                 c = 0;
             }
             if (c) {
                 p->b1414 = 2;
-                p->w242 = 262;
-                p->w242 += func_0018E400(2, (int)p->l220, (unsigned short)p->w234);
-                func_0012FE90(p->l220, 0);
+                p->queued_action = 262;
+                p->queued_action += pose_from_buttons(2, (int)p->id, (unsigned short)p->chr);
+                depth_set_row(p->id, 0);
             } else {
                 p->b1414 = 3;
-                p->w242 = 266;
-                p->w242 += func_0018E400(3, p->l220, (unsigned short)p->w234);
+                p->queued_action = 266;
+                p->queued_action += pose_from_buttons(3, p->id, (unsigned short)p->chr);
             }
-            p->b246 = 255;
-            w->next[(p->l220 & 48) >> 4] = 1;
-            func_0017D950(w);
-            func_0017DAC0(t);
+            p->asked_state = 255;
+            w->next[(p->id & 48) >> 4] = 1;
+            members_set_states(w);
+            side_wait_round(t);
         }
     }
 }
 
 /* the side's member waits for a button after its pose */
-void func_0017E540(TASK *t)
+void side_state_end_wait(TASK *t)
 {
     int i;
     unsigned char side;
@@ -535,41 +535,41 @@ void func_0017E540(TASK *t)
     }
     w = t->work;
     side = w->side;
-    m = teams[side].t84;
+    m = teams[side].floor_task;
     p = m->work;
     if (n > 1) {
-        if (!(p->b1264 & 128)) {
-            k = func_00171AB0(side);
-            keys = func_00171B30(k, 2);
+        if (!(p->round_flags & 128)) {
+            k = pad_of(side);
+            keys = pad_read(k, 2);
         }
     } else {
-        k = func_00171AB0(side);
-        keys = func_00171B30(k, 2);
+        k = pad_of(side);
+        keys = pad_read(k, 2);
     }
-    func_0017D830(w);
+    members_take_asked(w);
     if (keys & 7936) {
-        D_01D4D918 |= 64;
+        g_round_flags |= 64;
     }
-    if ((teams[side].w18 & 1) || (teams[side].w18 & 2)) {
-        D_009BB838[side] = 255;
+    if ((teams[side].script_flags & 1) || (teams[side].script_flags & 2)) {
+        g_side_pressed[side] = 255;
     }
-    if (*(unsigned short *)D_009BB838 == 0xFFFF) {
-        D_01D4D918 |= 64;
+    if (*(unsigned short *)g_side_pressed == 0xFFFF) {
+        g_round_flags |= 64;
     }
 }
 
-void func_0017E6D0(TASK *t)
+void side_state_nothing(TASK *t)
 {
 }
 
-TASK *func_00189F20(unsigned int id);
-void func_00186E70(FTR *p);
-short func_00149DF0(FTR *p);
-void func_0016ABF0(FTR *p);
-void func_00185FB0(FTR *p);
+TASK *member_task_of(unsigned int id);
+void fighter_frame_begin(FTR *p);
+short script_wait_action(FTR *p);
+void action_start(FTR *p);
+void fighter_effects_frame(FTR *p);
 
 /* the fighter of a member's task: the action asked for, then its frame */
-void func_0017E6E0(TASK *t)
+void member_state_pose(TASK *t)
 {
     TASK *m;
     FTR *q;
@@ -577,24 +577,24 @@ void func_0017E6E0(TASK *t)
     short r;
 
     q = t->work;
-    m = func_00189F20(q->l220);
+    m = member_task_of(q->id);
     p = m->work;
-    func_00186E70(p);
-    r = func_00149DF0(p);
+    fighter_frame_begin(p);
+    r = script_wait_action(p);
     if (r != -1) {
-        p->w240 = r;
-        func_0016ABF0(p);
+        p->new_action = r;
+        action_start(p);
     }
     if (r == -1) {
-        if (p->w242 != 0xFFFF) {
-            p->w240 = p->w242;
-            func_0016ABF0(p);
-            p->w242 = 0xFFFF;
+        if (p->queued_action != 0xFFFF) {
+            p->new_action = p->queued_action;
+            action_start(p);
+            p->queued_action = 0xFFFF;
         }
     }
-    func_00185FB0(p);
+    fighter_effects_frame(p);
 }
 
-void func_0017E780(TASK *t)
+void fighter_pass_nothing(TASK *t)
 {
 }

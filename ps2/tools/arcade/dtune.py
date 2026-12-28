@@ -1,6 +1,7 @@
 # Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md
 """the second tuner over m2c's drafts: same rewrites as for the arcade's C, over the source with C's own type names"""
-import sys,re,json,glob,os,time,itertools,random; sys.path[:0]=['/tmp/x','/home/claude/kofxi-ps2/tools/draft']; args=sys.argv[1:]; sys.argv=['x']
+from root import ROOT
+import sys,re,json,glob,os,time,itertools,random; sys.path[:0]=['/tmp/x',ROOT+'/tools/draft']; args=sys.argv[1:]; sys.argv=['x']
 import tune2 as T2, tune as T
 import draft_climb as C, draft_first as A
 from concurrent.futures import ProcessPoolExecutor
@@ -13,7 +14,7 @@ def back(s):
     return s
 def comp(src,tag):
     p='/tmp/x/aw/_d_%s.c'%tag; open(p,'w').write(A.HDR+src); o='/tmp/x/_d_%s.o'%tag
-    r=T.subprocess.run(['setarch','x86_64','-R','-L','/home/claude/kofxi-ps2/tools/wibo','./mwccps2.exe','-c']+C.F.DEFAULT_OPTS.split()+[p,'-o',o],cwd=T.fold,capture_output=True,text=True)
+    r=T.subprocess.run(['setarch','x86_64','-R','-L',ROOT+'/tools/wibo','./mwccps2.exe','-c']+C.F.DEFAULT_OPTS.split()+[p,'-o',o],cwd=T.fold,capture_output=True,text=True)
     return None if r.returncode else T.F.functions(o)
 def job(r):
     a,n,c,src,_=r; src=fwd(src); m=re.search(r'(?m)^[^\n;={}]*\b%s\([^;{]*\) \{'%n,src)

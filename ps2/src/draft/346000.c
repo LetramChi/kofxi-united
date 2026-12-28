@@ -3,141 +3,141 @@
 
 #include "game/types.h"
 
-extern s32 *D_003D40A0;
-extern s32 D_003D40A8;
-extern s32 D_01DE4378;
-extern s8 *D_01DDEAB8;
-extern u32 D_01DFBE90;
+extern s32 *g_network_socket;
+extern s32 g_network_interface;
+extern s32 g_network_cursor;
+extern s8 *g_lobby_socket;
+extern u32 g_task_count;
 
-extern s32 func_00156350(s8 *, s8 *);
+extern s32 task_set_with_next(s8 *, s8 *);
 extern s32 func_00221740(s32);
 extern s32 func_00221A58(s32);
 extern s32 func_002245E8(s32 *);
 extern s32 func_00225EE8(void);
-extern s32 func_00343180(void);
-extern s8 func_0020F2A8(s8 *);
-extern u16 func_001A3420(s32, s32, s32);
-extern void func_0014E3F0(s32, s32);
-extern void func_001A39A0(void);
-extern void func_001A48C0(s32);
-extern void func_002099E0(void (*)(void), s32);
-extern void func_0020A1D0();
+extern s32 network_connected(void);
+extern s8 lobby_socket_state(s8 *);
+extern u16 pads_pressed(s32, s32, s32);
+extern void sound_play(s32, s32);
+extern void network_modules_unload(void);
+extern void network_message_picture_load(s32);
+extern void network_draw_task_set(void (*)(void), s32);
+extern void network_logout_start();
 extern void func_00225ED8(void);
-extern void func_00343FF0(void);
-extern void func_00344000(void);
-extern void func_00344380(void);
-extern void func_00346040(void);
-extern void func_003461C0(void);
-extern void func_003462C0(void);
-extern void func_00346390(void);
-extern void func_003463D0(void);
-extern void func_00346460(void);
-extern void func_00346490(void);
-extern void func_003464B0();
-extern void func_00346590(void);
-extern void func_003465E0(void);
-extern void func_00346600();
-extern void func_00346930(void);
-extern void func_003469C0(void);
-extern void func_00346A70(void);
-extern void func_00346F10(void);
-extern void func_00346F20(void);
+extern void network_message_ask(void);
+extern void network_question_ask(void);
+extern void network_top_menu_open_slide(void);
+extern void network_socket_state(void);
+extern void network_failure_message(void);
+extern void network_failure_button(void);
+extern void network_interface_up_wait(void);
+extern void network_interface_down(void);
+extern void network_down_to_top_menu(void);
+extern void network_logout_and_close(void);
+extern void network_sockets_close();
+extern void network_close_done(void);
+extern void network_logout_and_login(void);
+extern void network_login_again();
+extern void network_line_cut_message(void);
+extern void network_retry_ask_connected(void);
+extern void network_retry_choice(void);
+extern void network_failure_hook_none(void);
+extern void lobby_connection_state(void);
 extern void task_set_next(void (*)(void));
 
 /* 0x346040 */
-void func_00346040(void) {
-    func_002245E8(D_003D40A0);
+void network_socket_state(void) {
+    func_002245E8(g_network_socket);
 }
 
 /* 0x3461C0 */
-void func_003461C0(void) {
+void network_failure_message(void) {
     s32 r;
     r = func_00225EE8();
     func_00225ED8();
-    (*(u32 *)(s32)&D_01DFBE90)++;
-    if (r != 0 || *(u32 *)(s32)&D_01DFBE90 >= 60) {
+    (*(u32 *)(s32)&g_task_count)++;
+    if (r != 0 || *(u32 *)(s32)&g_task_count >= 60) {
         switch (r) {
         case -20000:
         case -20001:
-            func_001A48C0(8);
+            network_message_picture_load(8);
             break;
         case -20002:
-            func_001A48C0(0x3C);
+            network_message_picture_load(0x3C);
             break;
         case -20003:
-            func_001A48C0(0x3A);
+            network_message_picture_load(0x3A);
             break;
         case -20004:
-            func_001A48C0(6);
+            network_message_picture_load(6);
             break;
         default:
-            func_001A48C0(8);
+            network_message_picture_load(8);
             break;
         }
-        func_002099E0(func_00343FF0, 1);
-        task_set_next(func_003462C0);
+        network_draw_task_set(network_message_ask, 1);
+        task_set_next(network_failure_button);
     }
 }
 
 /* 0x3462C0 */
-void func_003462C0(void) {
-    if (func_001A3420(3, 0, 0x2000)) {
-        func_0014E3F0(0x126, 0);
-        switch (func_00221A58(D_003D40A8)) {
+void network_failure_button(void) {
+    if (pads_pressed(3, 0, 0x2000)) {
+        sound_play(0x126, 0);
+        switch (func_00221A58(g_network_interface)) {
         case 0:
         case 7:
         case 8:
-            func_00346460();
+            network_down_to_top_menu();
             break;
         case 6:
-            func_003463D0();
+            network_interface_down();
             break;
         default:
-            if (func_00221740(D_003D40A8) == 0) {
-                func_003463D0();
+            if (func_00221740(g_network_interface) == 0) {
+                network_interface_down();
             } else {
-                task_set_next(func_00346390);
+                task_set_next(network_interface_up_wait);
             }
         }
     }
 }
 
 /* 0x346490 */
-void func_00346490(void) {
-    func_00156350((s8 *)func_0020A1D0, (s8 *)func_003464B0);
+void network_logout_and_close(void) {
+    task_set_with_next((s8 *)network_logout_start, (s8 *)network_sockets_close);
 }
 
 /* 0x346590 */
-void func_00346590(void) {
-    s32 r = func_00221A58(D_003D40A8);
+void network_close_done(void) {
+    s32 r = func_00221A58(g_network_interface);
     if (!((r != 8) && (r != 7))) {
-        func_001A39A0();
-        task_set_next(func_00344380);
+        network_modules_unload();
+        task_set_next(network_top_menu_open_slide);
     }
 }
 
 /* 0x3465E0 */
-void func_003465E0(void) {
-    func_00156350((s8 *)func_0020A1D0, (s8 *)func_00346600);
+void network_logout_and_login(void) {
+    task_set_with_next((s8 *)network_logout_start, (s8 *)network_login_again);
 }
 
 /* 0x3469C0 */
-void func_003469C0(void) {
-    if (func_00343180()) {
-        task_set_next(func_00346930);
+void network_retry_ask_connected(void) {
+    if (network_connected()) {
+        task_set_next(network_line_cut_message);
         return;
     }
-    func_001A48C0(0x20);
-    func_002099E0(func_00344000, 1);
-    D_01DE4378 = 0;
-    task_set_next(func_00346A70);
+    network_message_picture_load(0x20);
+    network_draw_task_set(network_question_ask, 1);
+    g_network_cursor = 0;
+    task_set_next(network_retry_choice);
 }
 
 /* 0x346F10 */
-void func_00346F10(void) {
+void network_failure_hook_none(void) {
 }
 
 /* 0x346F20 */
-void func_00346F20(void) {
-    func_0020F2A8(D_01DDEAB8);
+void lobby_connection_state(void) {
+    lobby_socket_state(g_lobby_socket);
 }

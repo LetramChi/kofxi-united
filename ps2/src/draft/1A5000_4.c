@@ -14,14 +14,14 @@ typedef struct E_1A56A0 {
 extern s8 D_009EB8A0[];
 extern s8 D_009EB8A4[];
 
-extern E_1A56A0 *func_001A49D0(void);
-extern void func_001A56A0(E_1A56A0 *, s32);
+extern E_1A56A0 *heap_node_new(void);
+extern void heap_block_split(E_1A56A0 *, s32);
 extern void syMallocMultiDelete(s32 *);
 
 /* 0x1A56A0 */
-void func_001A56A0(E_1A56A0 *e, s32 k) {
+void heap_block_split(E_1A56A0 *e, s32 k) {
     s32 n = e->n - k;
-    E_1A56A0 *f = func_001A49D0();
+    E_1A56A0 *f = heap_node_new();
     f->st = 2;
     f->n = n;
     f->at = e->at + k;

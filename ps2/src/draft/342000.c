@@ -21,98 +21,105 @@ typedef struct {
     u8 left;
 } W_342A40;
 
-extern s32 D_01DDE7E8;
-extern s32 D_01DDEA60;
-extern s32 D_01DDEA64;
-extern s32 D_01DDEA68;
-extern s32 D_01DDEA78;
+extern s32 g_menu_fade;
+extern s32 g_gallery_view;
+extern s32 g_gallery_page;
+extern s32 g_gallery_cursor;
+extern s32 g_gallery_kind;
 extern s32 D_01DE4350;
 extern s32 D_01DE4358;
 extern s32 D_01DE4360;
-extern s32 D_01DE4378;
-extern s32 D_01DEDD90;
+extern s32 g_network_cursor;
+extern s32 g_network_area;
 extern s8 D_003D3F10[];
 extern s8 D_00404F08[];
 extern s8 D_009BDC9D[];
 extern s8 D_009BECB8[];
 extern s8 save_gallery[];
-extern u16 D_009E9718;
+extern u16 g_unlocks_new;
 extern u16 scene;
-extern u8 D_009BDA08;
-extern u8 D_009BDA50;
-extern u8 D_009BDAE0;
+extern u8 g_story_step;
+extern u8 g_round_won_by;
+extern u8 g_credits_hidden;
 extern u8 D_009BDB54;
 extern u8 D_009BDB56;
 extern u8 D_009BDD9C;
-extern u8 D_009E9490;
-extern u8 D_009E94F8;
-extern u8 D_009E9500;
-extern u8 D_01DDE818;
-extern u8 D_01DDE820;
+extern u8 g_network_side;
+extern u8 g_own_level;
+extern u8 g_rival_level;
+extern u8 g_menu_step;
+extern u8 g_menu_which;
 extern u8 D_01DE4308;
 extern u8 game_mode;
 extern u8 sides_in_play;
 
-extern K_342680 *func_00155B50(void (*)(void), s8 *, s32, s32, s32);
-extern s32 func_0020A360(u16 *);
-extern s32 func_003429B0(u16 *, u16 *);
-extern s32 func_00342D30(void);
-extern s32 func_00342E50(void);
-extern s32 func_00342E90(void);
-extern s32 func_00342EB0(void);
-extern s32 func_00342EE0(s32);
-extern s32 func_00342F70(s32);
+extern K_342680 *task_start(void (*)(void), s8 *, s32, s32, s32);
+extern s32 glyphs_length(u16 *);
+extern s32 glyphs_differ(u16 *, u16 *);
+extern s32 network_menu_wheel_angle(void);
+extern s32 network_match_kind(void);
+extern s32 network_match_free(void);
+extern s32 network_match_ranked(void);
+extern s32 network_level_difference(s32);
+extern s32 network_level_handicap(s32);
 extern s32 rand(void);
-extern u8 func_00342A40(W_342A40 *, u8, u16);
-extern u8 func_00342AF0(u8, u8, u16);
-extern u8 func_00342B80(u8, u8, u16);
-extern u8 func_00342C10(u8, u8, u16);
-extern u8 func_00342CA0(u8, u8, u16);
-extern u8 func_00342E60(void);
-extern void func_0014E3F0(s32, s32);
-extern void func_00155A10(void);
-extern void func_00156280(void (*)(void), s32, s32, s32, s32);
-extern void func_0017B040(void);
-extern void func_0017B290(void);
-extern void func_0017B890(void);
-extern void func_001A4B00(void);
-extern void func_00301AE0(s32, s32);
-extern void func_00301FD0(void);
-extern void func_003291D0(void);
-extern void func_00329420(void);
-extern void func_0032C7D0(void);
-extern void func_0032FCD0(void);
-extern void func_00331180(void);
-extern void func_0033F2C0(void);
-extern void func_003424C0(void);
-extern void func_00342680(void);
-extern void func_00342770(void);
-extern void func_00342800(s32, s32);
-extern void func_00342D00(void);
+extern u8 menu_cursor_by_links(W_342A40 *, u8, u16);
+extern u8 menu_cursor_up_down_wrap(u8, u8, u16);
+extern u8 menu_cursor_left_right_wrap(u8, u8, u16);
+extern u8 menu_cursor_left_right_stop(u8, u8, u16);
+extern u8 menu_number_left_right(u8, u8, u16);
+extern u8 network_rule_setting(void);
+extern void sound_play(s32, s32);
+extern void tasks_clear(void);
+extern void task_setup_current(void (*)(void), s32, s32, s32, s32);
+extern void boss_after_start(void);
+extern void boss_before_start(void);
+extern void ending_start(void);
+extern void heap_reset(void);
+extern void menu_page_load(s32, s32);
+extern void menu_pages_forget(void);
+extern void middle_boss_start(void);
+extern void middle_start(void);
+extern void files_forget_all(void);
+extern void menu_screen_begin(void);
+extern void menu_background_task(void);
+extern void gallery_demo_list(void);
+extern void gallery_demo_play(void);
+extern void gallery_demo_back(void);
+extern void gallery_unlock_by_win(void);
+extern void gallery_demo_number(s32, s32);
+extern void network_menu_wheel_reset(void);
 extern void task_set(void (*)(void));
 
+#ifdef KOFXI_PORT
+extern void port_menu_music(int);     /* port/src/mainmenu.c */
+#endif
+
 /* 0x3424C0 */
-void func_003424C0(void) {
-    s32 n = D_01DDEA68 + D_01DDEA64 * 9;
+void gallery_demo_play(void) {
+    s32 n = g_gallery_cursor + g_gallery_page * 9;
+#ifdef KOFXI_PORT
+    port_menu_music(-1);
+#endif
     D_009BDB54 = (s32)(21.0 * rand() / 2147483648.0);
     D_009BDD9C = (s32)(21.0 * rand() / 2147483648.0);
     sides_in_play = 3;
     switch (n) {
     case 0:
-        D_009BDA08 = 10;
-        task_set(func_00329420);
+        g_story_step = 10;
+        task_set(middle_start);
         break;
     case 1:
-        D_009BDA08 = 11;
-        task_set(func_003291D0);
+        g_story_step = 11;
+        task_set(middle_boss_start);
         break;
     case 2:
-        D_009BDA08 = 12;
-        task_set(func_0017B290);
+        g_story_step = 12;
+        task_set(boss_before_start);
         break;
     case 3:
-        task_set(func_0017B040);
-        D_009BDA08 = 13;
+        task_set(boss_after_start);
+        g_story_step = 13;
         break;
     default:
         n -= 4;
@@ -121,57 +128,60 @@ void func_003424C0(void) {
         }
         D_009BDB54 = n;
         D_009BDD9C = n;
-        D_009BDA08 = 14;
+        g_story_step = 14;
         scene = 1;
-        task_set(func_0017B890);
+        task_set(ending_start);
         break;
     }
     D_009BDB56 = 1;
-    func_00301FD0();
+    menu_pages_forget();
 }
 
 /* 0x342680 */
-void func_00342680(void) {
+void gallery_demo_back(void) {
     W_342680 *w;
-    func_001A4B00();
-    func_0032C7D0();
-    func_00301AE0(0, 6);
-    func_00301AE0(2, 12);
-    func_00156280(func_0033F2C0, 0, 0, 0, 0);
-    func_00155A10();
-    D_01DDE7E8 = 0xFF;
-    D_01DDEA60 = 1;
-    D_01DDE820 = 17;
-    w = func_00155B50(func_00331180, D_00404F08, 0, 0x34, 0)->w;
-    w->a = D_01DDEA78;
+#ifdef KOFXI_PORT
+    port_menu_music(1);
+#endif
+    heap_reset();
+    files_forget_all();
+    menu_page_load(0, 6);
+    menu_page_load(2, 12);
+    task_setup_current(gallery_demo_list, 0, 0, 0, 0);
+    tasks_clear();
+    g_menu_fade = 0xFF;
+    g_gallery_view = 1;
+    g_menu_which = 17;
+    w = task_start(menu_background_task, D_00404F08, 0, 0x34, 0)->w;
+    w->a = g_gallery_kind;
     w->c = 90;
     w->b = 1;
     w->c = 0;
     w->d = 0;
-    D_01DDE818 = 0;
-    func_0032FCD0();
-    D_009BDAE0 |= 2;
+    g_menu_step = 0;
+    menu_screen_begin();
+    g_credits_hidden |= 2;
 }
 
 /* 0x342770 */
-void func_00342770(void) {
+void gallery_unlock_by_win(void) {
     s8 temp_a1;
     u8 *temp_a1_2;
 
     if (game_mode == 6) {
-        temp_a1 = *(u8 *)(D_009BDC9D + ((D_009BDA50 ^ 1) * 0x248));
+        temp_a1 = *(u8 *)(D_009BDC9D + ((g_round_won_by ^ 1) * 0x248));
         if (temp_a1 < 0x28) {
             temp_a1_2 = (unsigned char *)(save_gallery + temp_a1);
             if (*temp_a1_2 != 0xFF) {
                 *temp_a1_2 = 0xFF;
-                D_009E9718 |= 0x4000;
+                g_unlocks_new |= 0x4000;
             }
         }
     }
 }
 
 /* 0x342800 */
-void func_00342800(s32 arg0, s32 arg1) {
+void gallery_demo_number(s32 arg0, s32 arg1) {
     s32 var_t1;
     s32 var_t0;
     s8 *var_a3;
@@ -205,14 +215,14 @@ loop_1:
         temp_a1 = D_009BECB8 + var_t0;
         if (*temp_a1 != 0xFF) {
             *temp_a1 = 0xFF;
-            D_009E9718 |= 0x8000;
+            g_unlocks_new |= 0x8000;
         }
     }
 }
 
 /* 0x3429B0 */
-s32 func_003429B0(u16 *a, u16 *b) {
-    if (func_0020A360(a) != func_0020A360(b)) {
+s32 glyphs_differ(u16 *a, u16 *b) {
+    if (glyphs_length(a) != glyphs_length(b)) {
         return 1;
     }
     while (*a != 0xFFFF) {
@@ -224,7 +234,7 @@ s32 func_003429B0(u16 *a, u16 *b) {
 }
 
 /* 0x342A40 */
-u8 func_00342A40(W_342A40 *w, u8 i, u16 k) {
+u8 menu_cursor_by_links(W_342A40 *w, u8 i, u16 k) {
     u8 old = i;
     if (k & 0x10) {
         i = w[i].up;
@@ -237,13 +247,13 @@ u8 func_00342A40(W_342A40 *w, u8 i, u16 k) {
         i = w[i].left;
     }
     if (i != old) {
-        func_0014E3F0(0x125, 0);
+        sound_play(0x125, 0);
     }
     return i;
 }
 
 /* 0x342AF0 */
-u8 func_00342AF0(u8 n, u8 i, u16 k) {
+u8 menu_cursor_up_down_wrap(u8 n, u8 i, u16 k) {
     u8 old = i;
     if (k & 0x10) {
         i = i == 0 ? n - 1 : i - 1;
@@ -251,13 +261,13 @@ u8 func_00342AF0(u8 n, u8 i, u16 k) {
         i = i == n - 1 ? 0 : i + 1;
     }
     if (i != old) {
-        func_0014E3F0(0x125, 0);
+        sound_play(0x125, 0);
     }
     return i;
 }
 
 /* 0x342B80 */
-u8 func_00342B80(u8 n, u8 i, u16 k) {
+u8 menu_cursor_left_right_wrap(u8 n, u8 i, u16 k) {
     u8 old = i;
     if (k & 0x80) {
         i = i == 0 ? n - 1 : i - 1;
@@ -265,13 +275,13 @@ u8 func_00342B80(u8 n, u8 i, u16 k) {
         i = i == n - 1 ? 0 : i + 1;
     }
     if (i != old) {
-        func_0014E3F0(0x125, 0);
+        sound_play(0x125, 0);
     }
     return i;
 }
 
 /* 0x342C10 */
-u8 func_00342C10(u8 n, u8 i, u16 k) {
+u8 menu_cursor_left_right_stop(u8 n, u8 i, u16 k) {
     u8 old = i;
     if (k & 0x80) {
         i = i == 0 ? 0 : i - 1;
@@ -279,13 +289,13 @@ u8 func_00342C10(u8 n, u8 i, u16 k) {
         i = i == n - 1 ? n - 1 : i + 1;
     }
     if (i != old) {
-        func_0014E3F0(0x125, 0);
+        sound_play(0x125, 0);
     }
     return i;
 }
 
 /* 0x342CA0 */
-u8 func_00342CA0(u8 n, u8 i, u16 k) {
+u8 menu_number_left_right(u8 n, u8 i, u16 k) {
     if (k & 0x80) {
         i = i == 0 ? 0 : i - 1;
     } else if (k & 0x20) {
@@ -295,21 +305,21 @@ u8 func_00342CA0(u8 n, u8 i, u16 k) {
 }
 
 /* 0x342D00 */
-void func_00342D00(void) {
+void network_menu_wheel_reset(void) {
     D_01DE4360 = 0;
     D_01DE4358 = 0x10E;
-    D_01DE4350 = D_01DE4378;
+    D_01DE4350 = g_network_cursor;
 }
 
 /* 0x342D30 */
-s32 func_00342D30(void) {
+s32 network_menu_wheel_angle(void) {
     s32 to;
     if (D_01DE4360 < 0x1F) {
         to = D_01DE4360 * 6 + 0x10E;
     } else {
         to = 0x1C2 - (D_01DE4360 - 0x1E) * 6;
     }
-    if (D_01DE4350 != D_01DE4378) {
+    if (D_01DE4350 != g_network_cursor) {
         if (to < D_01DE4358 + 6 && to > D_01DE4358 - 6) {
             D_01DE4360 = D_01DE4360 == 0x3B ? 0 : D_01DE4360 + 1;
             if (D_01DE4360 < 0x1F) {
@@ -318,7 +328,7 @@ s32 func_00342D30(void) {
                 to = 0x1C2 - (D_01DE4360 - 0x1E) * 6;
             }
         }
-        D_01DE4350 = D_01DE4378;
+        D_01DE4350 = g_network_cursor;
     }
     if (to > D_01DE4358) {
         D_01DE4358++;
@@ -329,52 +339,52 @@ s32 func_00342D30(void) {
 }
 
 /* 0x342E50 */
-s32 func_00342E50(void) {
-    return D_01DEDD90;
+s32 network_match_kind(void) {
+    return g_network_area;
 }
 
 /* 0x342E60 */
-u8 func_00342E60(void) {
-    if (D_01DEDD90 == 0) {
+u8 network_rule_setting(void) {
+    if (g_network_area == 0) {
         return 1U;
     }
     return D_01DE4308;
 }
 
 /* 0x342E90 */
-s32 func_00342E90(void) {
-    return D_01DEDD90 == 0;
+s32 network_match_free(void) {
+    return g_network_area == 0;
 }
 
 /* 0x342EB0 */
-s32 func_00342EB0(void) {
-    if (D_01DEDD90 == 0) {
+s32 network_match_ranked(void) {
+    if (g_network_area == 0) {
         return 0;
     }
-    return D_01DEDD90 != 5;
+    return g_network_area != 5;
 }
 
 /* 0x342EE0 */
-s32 func_00342EE0(s32 a) {
+s32 network_level_difference(s32 a) {
     s32 v;
-    if (D_01DEDD90 != 4) {
+    if (g_network_area != 4) {
         return 0;
     }
-    v = (D_009E94F8 - D_009E9500) / 5;
+    v = (g_own_level - g_rival_level) / 5;
     if (v > 9) {
         v = 9;
     } else if (v < -9) {
         v = -9;
     }
-    return a == D_009E9490 ? v : -v;
+    return a == g_network_side ? v : -v;
 }
 
 /* 0x342F70 */
-s32 func_00342F70(s32 a) {
-    if (D_01DEDD90 != 4) {
+s32 network_level_handicap(s32 a) {
+    if (g_network_area != 4) {
         return 3;
     }
-    switch (func_00342EE0(a)) {
+    switch (network_level_difference(a)) {
     case 7:
     case 8:
         return 2;

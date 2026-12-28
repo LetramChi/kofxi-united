@@ -3,32 +3,32 @@
 
 #include "game/types.h"
 
-extern s32 D_009E9708[];
-extern u8 D_009E9700[];
+extern s32 g_preloaded_files[];
+extern u8 g_preloaded_characters[];
 
-extern s32 func_0032D2A0(u8);
-extern s32 func_0032D390(void);
+extern s32 preloaded_find(u8);
+extern s32 preloaded_free_count(void);
 
 /* 0x32D2A0 */
-s32 func_0032D2A0(u8 c) {
+s32 preloaded_find(u8 c) {
     s32 i;
     if (c == 0xFF) {
         return 0;
     }
     for (i = 0; i < 3; i++) {
-        if (D_009E9700[i] == c) {
-            return D_009E9708[i];
+        if (g_preloaded_characters[i] == c) {
+            return g_preloaded_files[i];
         }
     }
     return 0;
 }
 
 /* 0x32D390 */
-s32 func_0032D390(void) {
+s32 preloaded_free_count(void) {
     s32 n = 0;
     s32 i;
     for (i = 0; i < 3; i++) {
-        if (D_009E9700[i] == 0xFF) {
+        if (g_preloaded_characters[i] == 0xFF) {
             n++;
         }
     }

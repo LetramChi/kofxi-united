@@ -3,24 +3,24 @@
 
 #include "game/types.h"
 
-extern s32 D_01DFBE80;
-extern u16 D_01DFBE96;
+extern s32 g_task_shared;
+extern u16 g_task_wait;
 
-extern s32 func_0014E3F0(s32, s32);
-extern u16 func_001A3420(u8, s32, s32);
-extern void func_00343700(s32, s32);
-extern void func_00347A30();
-extern void func_00349D20();
-extern void func_00349EF0(void);
-extern void func_0034A090();
+extern s32 sound_play(s32, s32);
+extern u16 pads_pressed(u8, s32, s32);
+extern void network_return_tasks_set(s32, s32);
+extern void keyboard_open();
+extern void friends_add_ask();
+extern void friends_add_error_button(void);
+extern void friends_list_return();
 extern void task_set_next(s8 *);
 
 /* 0x349EF0 */
-void func_00349EF0(void) {
-    if (func_001A3420(3U, 0, 0) & 0xFFFF & 0x2000) {
-        func_0014E3F0(0x126, 0);
-        func_00343700((s32)func_00349D20, (s32)func_0034A090);
-        D_01DFBE80 = (s32)D_01DFBE96;
-        task_set_next((s8 *)func_00347A30);
+void friends_add_error_button(void) {
+    if (pads_pressed(3U, 0, 0) & 0xFFFF & 0x2000) {
+        sound_play(0x126, 0);
+        network_return_tasks_set((s32)friends_add_ask, (s32)friends_list_return);
+        g_task_shared = (s32)g_task_wait;
+        task_set_next((s8 *)keyboard_open);
     }
 }

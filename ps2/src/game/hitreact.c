@@ -29,15 +29,15 @@ typedef struct ftr {
     short x;                    /* 0 */
     short y;                    /* 2 */
     char unk4[6];
-    short w10;                  /* 10 */
-    short w12;                  /* 12 */
-    short w14;                  /* 14 */
-    char unk16[2];
-    short w18;                  /* 18 */
+    short last_x;               /* 10 */
+    short last_y;               /* 12 */
+    short motion_x;             /* 14 */
+    char motion_y[2];
+    short cam_x;                /* 18 */
     short w20;                  /* 20 */
     char unk22[2];
-    int l24;                   /* 24 */
-    char unk28[4];
+    int vx;                    /* 24 */
+    char vy[4];
     int l32;                   /* 32 */
     char unk36[4];
     int l40;                   /* 40: where it holds who it carries */
@@ -45,30 +45,30 @@ typedef struct ftr {
     unsigned char b48;          /* 48 */
     unsigned char b49;          /* 49 */
     char unk50[10];
-    short w60;                  /* 60 */
-    short w62;                  /* 62 */
-    int l64;                   /* 64 */
-    int l68;                   /* 68 */
+    short base_x;               /* 60 */
+    short base_y;               /* 62 */
+    int push_x;                /* 64 */
+    int push_y;                /* 68 */
     char unk72[8];
     union {
         int l;
         short w;
     } push;                     /* 80: how far it pushes */
     char unk84[56];
-    unsigned char b140;         /* 140 */
+    unsigned char flips;        /* 140 */
     char unk141[79];
-    unsigned int l220;         /* 220: its id */
+    unsigned int id;           /* 220: its id */
     char unk224[10];
-    unsigned short w234;        /* 234: its character */
-    unsigned short w236;        /* 236 */
-    char unk238[2];
-    short w240;                 /* 240: its action */
-    unsigned short w242;        /* 242: the action asked for */
-    char unk244[2];
-    unsigned char b246;         /* 246: a state asked for, 255 none */
-    unsigned char b247;         /* 247 */
+    unsigned short chr;         /* 234: its character */
+    unsigned short action;      /* 236 */
+    char last_action[2];
+    short new_action;           /* 240: its action */
+    unsigned short queued_action; /* 242: the action asked for */
+    char queued_action2[2];
+    unsigned char asked_state;  /* 246: a state asked for, 255 none */
+    unsigned char form;         /* 247 */
     char unk248[268];
-    unsigned char b516;         /* 516 */
+    unsigned char doing;        /* 516 */
     char unk517[99];
     char mot[8];                /* 616 */
     unsigned int l624;         /* 624 */
@@ -87,15 +87,15 @@ typedef struct ftr {
     char unk862;
     unsigned char b863;         /* 863 */
     int l864;                  /* 864 */
-    struct ftr *p868;           /* 868: who it throws */
-    unsigned char b872;         /* 872: the throw's row */
+    struct ftr *throws_who;     /* 868: who it throws */
+    unsigned char throw_row;    /* 872: the throw's row */
     char unk873[3];
-    unsigned char b876;         /* 876: 2 while it is thrown */
+    unsigned char is_thrown;    /* 876: 2 while it is thrown */
     unsigned char b877;         /* 877 */
     unsigned char b878;         /* 878 */
-    unsigned char b879;         /* 879 */
+    unsigned char attack_row;   /* 879 */
     int l880;                  /* 880 */
-    struct ftr *p884;           /* 884: who throws it */
+    struct ftr *thrown_by;      /* 884: who throws it */
     unsigned char b888;         /* 888: its kind */
     char unk889[3];
     short w892;                 /* 892 */
@@ -118,16 +118,16 @@ typedef struct ftr {
     char unk1222[37];
     unsigned char b1259;        /* 1259 */
     char unk1260[4];
-    unsigned char b1264;        /* 1264: 128 out of the round */
+    unsigned char round_flags;  /* 1264: 128 out of the round */
     char unk1265[27];
     short w1292;                /* 1292 */
     char unk1294[2];
     int l1296;                 /* 1296 */
     char unk1300[4];
-    struct ftr *p1304;          /* 1304: who hit it */
-    struct ftr *p1308;          /* 1308 */
+    struct ftr *hit_by;         /* 1304: who hit it */
+    struct ftr *opponent;       /* 1308 */
     HIT h;                      /* 1312: the hit it takes */
-    unsigned int l1328;        /* 1328 */
+    unsigned int throw_flags;  /* 1328 */
     unsigned short w1332;       /* 1332 */
     char unk1334[2];
     unsigned int l1336;        /* 1336 */
@@ -150,10 +150,10 @@ typedef struct ftr {
     struct {
         char unk0[28];
         TASK *t28;              /* 28 */
-    } *p1500;                   /* 1500 */
+    } *own_task;                /* 1500 */
     char unk1504[12];
-    short w1516;                /* 1516 */
-    short w1518;                /* 1518 */
+    short offset_x;             /* 1516 */
+    short offset_y;             /* 1518 */
     char unk1520[8];
     char x1528[4];              /* 1528 */
 } FTR;
@@ -173,19 +173,19 @@ typedef struct {
 typedef struct {
     char unk0[5];
     unsigned char members;       /* 5 */
-    char unk6[1];
-    unsigned char b7;            /* 7 */
+    char won[1];
+    unsigned char hits;          /* 7 */
     char unk8[4];
     unsigned int flags;          /* 12 */
     char unk10[24];
     unsigned char order[3];      /* 40 */
     char unk2B[61];
-    TASK *t88;                   /* 88 */ /* +0x68 here */
-    TASK *t92[3];                /* 92 */ /* +0x6C here */
+    TASK *side_task;             /* 88 */ /* +0x68 here */
+    TASK *controls[3];           /* 92 */ /* +0x6C here */
     TASK *tasks[3];              /* 104 */ /* +0x78 here */
     char unk84[36];
-    TASK *t152[6];               /* 152 */ /* +0xA8 here */
-    char unkC0[64];
+    TASK *helpers[6];            /* 152 */ /* +0xA8 here */
+    char bullet_controls[64];
     TASK *t208[8];               /* 208 */ /* +0x100 here */
     char unk120[44];
     MEMBER team[3];              /* 252 */ /* +0x14C here */
@@ -193,85 +193,85 @@ typedef struct {
 } PLAYER;                       /* 0x248 bytes; a field's name carries its place on the arcade */
 extern PLAYER teams[4];
 
-unsigned char func_00189E50(unsigned int id);
-FTR *func_0018A010(unsigned int id);
-extern short *D_009BB840;               /* the table of reactions */
+unsigned char rival_side_of(unsigned int id);
+FTR *rival_of(unsigned int id);
+extern short *g_reaction_table;               /* the table of reactions */
 
-void func_0033AB40(void);
+void practice_life_after_hit(void);
 
-extern unsigned char D_0092F35B;
+extern unsigned char g_game_settings;
 
-unsigned char func_0033A9B0(FTR *p, HIT *h, unsigned char k);
+unsigned char practice_counter_reaction(FTR *p, HIT *h, unsigned char k);
 
-void func_001800F0(FTR *p)
+void throw_reaction_flags(FTR *p)
 {
     p->fl[2] &= ~0x7E0000;
     p->fl[2] |= 0x60000;
 }
 
-void func_00180120(FTR *p)
+void hitreact_nothing(FTR *p)
 {
     p;
 }
 
 /* the flags of a throw that was escaped */
-void func_00180130(FTR *p)
+void throw_escape_flags(FTR *p)
 {
     FTR *q;
 
-    q = p->p1304;
-    if (p->l1328 & 1024) {
+    q = p->hit_by;
+    if (p->throw_flags & 1024) {
         p->fl[2] |= 5632;
-    } else if (p->l1328 & 2048) {
+    } else if (p->throw_flags & 2048) {
         p->fl[2] |= 6656;
     }
 }
 
-void func_00180170(FTR *p)
+void hit_marks_clear(FTR *p)
 {
     p->b860 = 0;
     p->b861 = 0;
     p->b863 = 0;
-    p->b876 = 0;
+    p->is_thrown = 0;
     p->b877 = 0;
-    p->b879 = 0;
+    p->attack_row = 0;
 }
 
 /* a throw of the commands 28 to 30: escaped (it marks the fighter) or not (kind 2) */
-short func_00180190(FTR *p, HIT *h)
+short reaction_to_throw(FTR *p, HIT *h)
 {
     unsigned char c;
     short r;
     FTR *q;
 
     r = -1;
-    q = p->p1304;
+    q = p->hit_by;
     c = h->kind;
     switch (c -= 28) {
     case 0:
         if (q->b640 & 128) {
             h->kind = 2;
         } else {
-            p->l1328 |= 1024;
+            p->throw_flags |= 1024;
         }
         break;
     case 1:
         if (q->b640 & 64) {
             h->kind = 2;
         } else {
-            p->l1328 |= 1024;
+            p->throw_flags |= 1024;
         }
         break;
     case 2:
-        p->l1328 |= 2048;
+        p->throw_flags |= 2048;
         break;
     }
-    func_0033AB40();
+    practice_life_after_hit();
     return r;
 }
 
 /* 1 if a fighter may escape the throw of the commands 28 to 30 */
-short func_00180230(FTR *p, FTR *q, unsigned char c)
+short throw_can_escape(FTR *p, FTR *q, unsigned char c)
 {
     short r;
 
@@ -299,7 +299,7 @@ int training_counter(int side, const void *who);                /* port/src/trai
 #endif
 
 /* the reaction to a hit: its row in the table, by level (32 to 111), kind and state */
-short func_001802A0(FTR *p, HIT *h)
+short reaction_from_table(FTR *p, HIT *h)
 {
     unsigned short c;
     unsigned char k;
@@ -312,7 +312,7 @@ short func_001802A0(FTR *p, HIT *h)
     u = 0;
     v = 0;
     c = h->lvl;
-    p->l1328 &= ~0x10000;
+    p->throw_flags &= ~0x10000;
     if (c < 32) {
         return -1;
     }
@@ -338,12 +338,12 @@ out:
                 v += 9;
                 break;
             }
-            if (p->b1264 & 128) {
+            if (p->round_flags & 128) {
                 v += 2;
-            } else if (p->b1264 & 64) {
+            } else if (p->round_flags & 64) {
                 v += 1;
             }
-            return D_009BB840[(unsigned short)v];
+            return g_reaction_table[(unsigned short)v];
         }
         if (c >= 11) {
             c = 5;
@@ -353,54 +353,54 @@ out:
     }
     k = c;
     if (k < 5) {
-        func_0033AB40();
-        n = func_0033A9B0(p, h, k);
-        PORT_ONLY(if ((n == 1 || n == 2) && training_counter((p->l220 & 12) >> 2, p)) n += 2;)
+        practice_life_after_hit();
+        n = practice_counter_reaction(p, h, k);
+        PORT_ONLY(if ((n == 1 || n == 2) && training_counter((p->id & 12) >> 2, p)) n += 2;)
         if (n == 3 || n == 4) {
-            p->l1328 |= 0x10000;
-            teams[func_00189E50(p->l220)].flags |= 4;
-            q = p->p1304;
+            p->throw_flags |= 0x10000;
+            teams[rival_side_of(p->id)].flags |= 4;
+            q = p->hit_by;
             q->fl[2] |= 0x400000;
         }
         v += (n - 1) * 15;
-        if (p->b1264 & 128) {
+        if (p->round_flags & 128) {
             v += 5;
-            return D_009BB840[(unsigned short)v];
+            return g_reaction_table[(unsigned short)v];
         }
-        if (p->b1264 & 64) {
+        if (p->round_flags & 64) {
             v += 4;
-            return D_009BB840[(unsigned short)v];
+            return g_reaction_table[(unsigned short)v];
         }
-        if (p->p1304->fl[1] & 4096) {
+        if (p->hit_by->fl[1] & 4096) {
             v += 2;
         }
         if (p->fl[0] & 8) {
             v += 1;
         }
-        return D_009BB840[(unsigned short)v];
+        return g_reaction_table[(unsigned short)v];
     } else {
-        n = func_0033A9B0(p, h, k);
-        PORT_ONLY(if (n == 5 && training_counter((p->l220 & 12) >> 2, p)) n = 6;)
+        n = practice_counter_reaction(p, h, k);
+        PORT_ONLY(if (n == 5 && training_counter((p->id & 12) >> 2, p)) n = 6;)
         if (n == 6) {
             v += 30;
-            p->l1328 |= 0x10000;
-            teams[func_00189E50(p->l220)].flags |= 4;
-            q = p->p1304;
+            p->throw_flags |= 0x10000;
+            teams[rival_side_of(p->id)].flags |= 4;
+            q = p->hit_by;
             q->fl[2] |= 0x400000;
         }
         v += 6;
-        if (p->b1264 & 128) {
+        if (p->round_flags & 128) {
             v += 2;
-        } else if (p->b1264 & 64) {
+        } else if (p->round_flags & 64) {
             v += 1;
         }
-        return D_009BB840[(unsigned short)v];
+        return g_reaction_table[(unsigned short)v];
     }
     return -1;
 }
 
 /* the reaction to a hit: the throws of the commands 27 to 31 first, then the table */
-short func_00180640(FTR *p, HIT *h)
+short reaction_to_hit(FTR *p, HIT *h)
 {
     unsigned char c;
     short r;
@@ -408,44 +408,44 @@ short func_00180640(FTR *p, HIT *h)
     r = -1;
     c = h->kind;
     if (c >= 27 && c <= 31) {
-        r = func_00180190(p, h);
+        r = reaction_to_throw(p, h);
     }
-    if (!(p->l1328 & 3072)) {
-        r = func_001802A0(p, h);
+    if (!(p->throw_flags & 3072)) {
+        r = reaction_from_table(p, h);
     }
     return r;
 }
 
 /* the hit of a fighter that is let go: its member hits it, kind 5 */
-void func_001806C0(FTR *p)
+void hit_by_own_member(FTR *p)
 {
     FTR *m;
     HIT *h;
 
     h = &p->h;
-    m = func_0018A010(p->l220);
+    m = rival_of(p->id);
     h->b0 = 1;
     h->lvl = 53;
     h->b3 = 0;
     h->att = m;
-    h->id = m->l220;
+    h->id = m->id;
     h->kind = 5;
-    if (!p->p1304) {
-        p->p1304 = m;
+    if (!p->hit_by) {
+        p->hit_by = m;
     }
-    if (!p->p1308) {
-        p->p1308 = m;
+    if (!p->opponent) {
+        p->opponent = m;
     }
 }
 
-short func_0018A250(unsigned char side);
-TASK *func_00189F20(unsigned int id);
-TASK *func_00189F60_2(unsigned int id);
-void func_0015C870(int code, int a, ...);   /* send a message to the game */
-void func_0014E3F0(int n, FTR *p);
-int func_00171AB0(int id);
-short func_00171B30(int port, int which);
-int func_0015F070(void *mot, int on);
+short team_life(unsigned char side);
+TASK *member_task_of(unsigned int id);
+TASK *rival_task_of_as2(unsigned int id);
+void effect_code_start(int code, int a, ...);   /* send a message to the game */
+void sound_play(int n, FTR *p);
+int pad_of(int id);
+short pad_read(int port, int which);
+int motion_set_end_flag(void *mot, int on);
 
 /* a slow-down, per side (memstate.c) */
 typedef struct {
@@ -454,12 +454,12 @@ typedef struct {
     int l16;                   /* 16 */
     char unk20[16];
 } SLOWDOWN;
-extern SLOWDOWN D_009B4078[4];
+extern SLOWDOWN g_dark_sides[4];
 extern unsigned char D_0092F35A_2;        /* the board's setting: 1 = the round ends with the last member */
-extern unsigned int D_01D4D918;
+extern unsigned int g_round_flags;
 
 /* the reaction that ends a member (out of the round), a stun, a guard crush or a dizzy */
-short func_00180740(FTR *p)
+short reaction_ending(FTR *p)
 {
     int u12;
     short r;
@@ -468,22 +468,22 @@ short func_00180740(FTR *p)
     int k;
 
     r = -1;
-    if ((p->b1264 & 128)) {
+    if ((p->round_flags & 128)) {
         if (!(p->fl[2] & 0x10000)) {
             if (D_0092F35A_2 == 0) {
-                if (!(func_0018A250((p->l220 & 12) >> 2) + teams[(p->l220 & 12) >> 2].members)) {
-                    D_01D4D918 |= 128;
+                if (!(team_life((p->id & 12) >> 2) + teams[(p->id & 12) >> 2].members)) {
+                    g_round_flags |= 128;
                 }
             } else {
-                D_01D4D918 |= 128;
+                g_round_flags |= 128;
             }
             if (!p->h.att) {
-                func_001806C0(p);
+                hit_by_own_member(p);
             }
             k = 271;
-            D_009B4078[func_00189E50(p->l220)].l16 = k;
-            func_0015C870(262, (int)func_00189F60_2(p->l220), (unsigned short)k >> 16, (unsigned short)k);
-            func_0014E3F0(767, p);
+            g_dark_sides[rival_side_of(p->id)].l16 = k;
+            effect_code_start(262, (int)rival_task_of_as2(p->id), (unsigned short)k >> 16, (unsigned short)k);
+            sound_play(767, p);
             p->fl[2] |= 0x10000;
             if ((p->fl[2] & 3072) && p->y >= 672) {
                 if (p->fl[0] & 28) {
@@ -501,21 +501,21 @@ short func_00180740(FTR *p)
                 }
                 return r;
             }
-            r = func_00180640(p, &p->h);
+            r = reaction_to_hit(p, &p->h);
             p->w1292 = r;
             return r;
         }
     }
-    if ((p->b1264 & 64)) {
+    if ((p->round_flags & 64)) {
         if (!(p->fl[2] & 256)) {
             if (!p->h.att) {
-                func_001806C0(p);
+                hit_by_own_member(p);
             }
-            teams[(p->l220 & 12) >> 2].team[(p->l220 & 48) >> 4].stun = 112;
+            teams[(p->id & 12) >> 2].team[(p->id & 48) >> 4].stun = 112;
             p->w1210 = 240;
             p->w1212 = 0;
             p->fl[2] |= 256;
-            r = func_001802A0(p, &p->h);
+            r = reaction_from_table(p, &p->h);
             p->w1292 = r;
             p->w1410 = 300;
             p->w922 = 600;
@@ -523,25 +523,32 @@ short func_00180740(FTR *p)
         }
     }
     if ((p->fl[2] & 384) == 384) {
-        if (w = func_00171B30(func_00171AB0(p->l220), 2)) {
-            func_0015F070(&p->mot[0], 1);
+#ifdef KOFXI_PORT                       /* PRACTICE, STUN RECOVERY: port/src/practice.c */
+        int port_practice_stun(int side, int left);
+        if ((k = port_practice_stun((p->id & 12) >> 2, p->w1410))) {
+            motion_set_end_flag(&p->mot[0], 1);
+            p->w1410 -= k;
+        }
+#endif
+        if (w = pad_read(pad_of(p->id), 2)) {
+            motion_set_end_flag(&p->mot[0], 1);
             p->w1410 -= 4;
         }
-        if (D_01D4D918 & 0x10100) {
+        if (g_round_flags & 0x10100) {
             p->w1410 = 0;
         }
         if (p->w1410-- < 0) {
             p->w1410 = -1;
-            p->b1264 &= 191;
+            p->round_flags &= 191;
             p->fl[2] &= ~256;
             p->fl[2] &= ~128;
             return 0;
         }
     }
-    if ((p->b1264 & 32)) {
+    if ((p->round_flags & 32)) {
         if (!(p->fl[2] & 32)) {
-            teams[(p->l220 & 12) >> 2].flags |= 1;
-            teams[(p->l220 & 12) >> 2].team[(p->l220 & 48) >> 4].guard = 112;
+            teams[(p->id & 12) >> 2].flags |= 1;
+            teams[(p->id & 12) >> 2].team[(p->id & 48) >> 4].guard = 112;
             p->w1220 = 0;
             if (p->y >= 672) {
                 p->fl[2] |= 32;
@@ -550,8 +557,8 @@ short func_00180740(FTR *p)
                 r = 322;
             }
             p->w1292 = r;
-            p->b1264 &= 223;
-            func_0015C870(257, (int)func_00189F20(p->l220), p->w892, p->w894, p->b897, 1);
+            p->round_flags &= 223;
+            effect_code_start(257, (int)member_task_of(p->id), p->w892, p->w894, p->b897, 1);
             return r;
         }
     }
@@ -577,21 +584,21 @@ typedef struct {
 } MEMSTATE;
 
 /* the state a fighter goes to after a hit (from the member's state, or the one it asked for) */
-unsigned char func_00180BA0(FTR *p)
+unsigned char state_after_hit(FTR *p)
 {
     MEMSTATE *q;
     unsigned char side;
     unsigned char mem;
     unsigned char c;
 
-    side = (p->l220 & 12) >> 2;
-    mem = (p->l220 & 48) >> 4;
-    q = teams[side].t88->work;
-    if (p->b246 == 255) {
+    side = (p->id & 12) >> 2;
+    mem = (p->id & 48) >> 4;
+    q = teams[side].side_task->work;
+    if (p->asked_state == 255) {
         c = q->cur[mem];
     } else {
-        c = p->b246;
-        p->b246 = 255;
+        c = p->asked_state;
+        p->asked_state = 255;
     }
     switch (c) {
     case 0:
@@ -617,12 +624,12 @@ unsigned char func_00180BA0(FTR *p)
 }
 
 /* puts a fighter in the state 0 for a few frames after a hit (or takes it out of it) */
-void func_00180C40(FTR *p, unsigned char a, unsigned char b)
+void hit_stop_set(FTR *p, unsigned char a, unsigned char b)
 {
     switch (a) {
     case 0:
         if (p->fl[2] & 0x08000000) {
-            p->b246 = p->b1407;
+            p->asked_state = p->b1407;
         }
         p->l624 &= ~0x600;
         p->fl[2] &= ~0x08000000;
@@ -644,11 +651,11 @@ void func_00180C40(FTR *p, unsigned char a, unsigned char b)
                 p->l624 |= 1024;
             }
             p->fl[2] |= 0x08000000;
-            p->b1407 = func_00180BA0(p);
+            p->b1407 = state_after_hit(p);
             if (p->b1407 == 0) {
                 p->b1407 = 2;
             }
-            p->b246 = 0;
+            p->asked_state = 0;
             if (!p->b1406) {
                 p->l624 |= 512;
                 p->b1406 = -1;
@@ -657,11 +664,11 @@ void func_00180C40(FTR *p, unsigned char a, unsigned char b)
             p->l624 &= ~0x600;
             p->fl[2] |= 0x08000000;
             p->l624 |= 1024;
-            p->b1407 = func_00180BA0(p);
+            p->b1407 = state_after_hit(p);
             if (p->b1407 == 0) {
                 p->b1407 = 2;
             }
-            p->b246 = 0;
+            p->asked_state = 0;
             if (!p->b1406) {
                 p->l624 |= 512;
                 p->b1406 = -1;
@@ -672,29 +679,29 @@ void func_00180C40(FTR *p, unsigned char a, unsigned char b)
 }
 
 /* character 38's message when it is hit in the state 1 */
-void func_00180E00(FTR *p, unsigned char c)
+void character38_message(FTR *p, unsigned char c)
 {
-    if (p->w234 == 38 && c == 1) {
-        func_0015C870(224, (int)func_00189F20(p->l220), 0, 120);
+    if (p->chr == 38 && c == 1) {
+        effect_code_start(224, (int)member_task_of(p->id), 0, 120);
     }
-    p->b247 = 0;
+    p->form = 0;
 }
 
-void func_001899A0(FTR *p);
-void func_0017EA30(FTR *p);
-void func_001A0E50(FTR *p, int win);
-void func_0012FE90(unsigned int id, int b);
-void func_00185FC0(FTR *p);
-void func_00168240(FTR *p, unsigned short m);
-short func_0017FE30(FTR *p, char a, unsigned char b, unsigned short *out);
-short func_0017FED0(FTR *p, char a, unsigned char b, unsigned short *out);
-void func_00180070(FTR *p);
-void func_001800D0(FTR *p);
-void func_0017F860(FTR *p, unsigned short fl);
+void fighter_voice_clear(FTR *p);
+void fighter_leave(FTR *p);
+void player_count_round(FTR *p, int win);
+void depth_set_row(unsigned int id, int b);
+void fighter_note_entrance(FTR *p);
+void command_becomes(FTR *p, unsigned short m);
+short throw_row(FTR *p, char a, unsigned char b, unsigned short *out);
+short throw_row_of_thrown(FTR *p, char a, unsigned char b, unsigned short *out);
+void throw_state_clear(FTR *p);
+void fighter_mark_flags(FTR *p);
+void fighter_link(FTR *p, unsigned short fl);
 
 /* a throw: the one thrown takes its action from the thrower's table and is linked to it; the
  * thrower takes its own action */
-short func_00180E60(FTR *p)
+short throw_begin(FTR *p)
 {
     unsigned short f;
     short r;
@@ -703,84 +710,84 @@ short func_00180E60(FTR *p)
 
     f = 0;
     r = -1;
-    if (p->b876 == 2) {
-        q = p->p884;
+    if (p->is_thrown == 2) {
+        q = p->thrown_by;
         p->fl2[0] &= ~3072;
-        func_001899A0(p);
-        c = p->b247;
-        func_0017EA30(p);
-        p->w242 = 0xFFFF;
+        fighter_voice_clear(p);
+        c = p->form;
+        fighter_leave(p);
+        p->queued_action = 0xFFFF;
         p->l624 &= ~0x124800;
-        p->p1304 = q;
-        p->p1308 = q;
+        p->hit_by = q;
+        p->opponent = q;
         if (p->w932 & 512) {
             p->w932 |= 256;
         }
-        r = func_0017FED0(p->p1308, 1, p->b877, &f);
+        r = throw_row_of_thrown(p->opponent, 1, p->b877, &f);
         if (!(f & 512)) {
             if (p->b878 & 64) {
-                p->b140 &= 253;
+                p->flips &= 253;
             } else {
-                p->b140 |= 2;
+                p->flips |= 2;
             }
         }
-        p->l1328 &= ~0x100000;
+        p->throw_flags &= ~0x100000;
         if (p->b877 == 1) {
-            p->l1328 |= 0x100000;
+            p->throw_flags |= 0x100000;
         }
         p->w1292 = r;
         if (r != -1) {
-            func_00180120(p);
-            func_00180E00(p, c);
+            hitreact_nothing(p);
+            character38_message(p, c);
         }
-        p->l1328 |= 1;
+        p->throw_flags |= 1;
         p->b1406 = 0;
         p->b1405 = 0;
-        func_00180C40(p, p->b1405, 0);
-        func_00180170(p);
+        hit_stop_set(p, p->b1405, 0);
+        hit_marks_clear(p);
         p->w1332 = f & ~0x40;
-        func_0017F860(p, p->w1332);
-        func_001A0E50(q, 1);
-        func_0012FE90(p->l220, 1);
+        fighter_link(p, p->w1332);
+        player_count_round(q, 1);
+        depth_set_row(p->id, 1);
         p->b650 = 0;
         return r;
     } else if (p->b860 == 2) {
-        q = p->p868;
-        if (!(q->l220 & 768)) {
-            func_00180170(p);
+        q = p->throws_who;
+        if (!(q->id & 768)) {
+            hit_marks_clear(p);
             return -1;
         }
-        func_00185FC0(p);
-        func_00180070(p);
-        p->p1304 = q;
-        p->p1308 = q;
-        func_0012FE90(p->l220, 0);
+        fighter_note_entrance(p);
+        throw_state_clear(p);
+        p->hit_by = q;
+        p->opponent = q;
+        depth_set_row(p->id, 0);
         p->b650 = 0;
-        if ((r = func_0017FE30(p, 1, p->b872, &f)) != -1) {
-            func_001800D0(p);
-            func_00168240(p, r);
+        if ((r = throw_row(p, 1, p->throw_row, &f)) != -1) {
+            fighter_mark_flags(p);
+            command_becomes(p, r);
         }
         p->b1406 = 0;
         p->b1405 = 0;
-        func_00180C40(p, p->b1405, 0);
-        func_00180170(p);
+        hit_stop_set(p, p->b1405, 0);
+        hit_marks_clear(p);
         return r;
     }
     return -1;
 }
 
 void syMemCopy(void *d, void *s, unsigned int n);
-void func_0017E850(void);
-int func_0017FDD0(FTR *p, unsigned char c);
-int func_0017FBA0(FTR *p, int which, int k);
-void func_0018B4F0(FTR *p);
-char func_0018B570(FTR *p);
-void func_0018C780(FTR *p, unsigned char kind);
-void func_0012EFA0(void *a, int b, int c);
-void func_001619D0(void *s, int k);
+void links_clear(void);
+int throw_command_kind(FTR *p, unsigned char c);
+int attack_strength_value(FTR *p, int which, int k);
+void fighter_check_facing(FTR *p);
+char fighter_faces_away(FTR *p);
+void hit_damage(FTR *p, unsigned char kind);
+void palette_request(void *a, int b, int c);
+void shake_start(void *s, int k);
 
 /* a fighter takes the hit kept for it, or ends the throw it makes */
-short func_001810E0(FTR *p)
+short hit_take(FTR *p)
 {
     unsigned short w = 0;
     short r = -1;
@@ -795,50 +802,50 @@ short func_001810E0(FTR *p)
 
     p->b1259 = 0;
     if (p->b860 == 1) {
-        func_00185FC0(p);
+        fighter_note_entrance(p);
     }
-    if (p->b876 == 1) {
-        q = p->p884;
+    if (p->is_thrown == 1) {
+        q = p->thrown_by;
         p->fl2[0] &= ~0xC00;
-        func_001899A0(p);
-        lvl = p->b247;
+        fighter_voice_clear(p);
+        lvl = p->form;
         p->b877 &= 127;
-        syMemCopy(&p->h, &p->b876, 16);
-        p->p1304 = q;
+        syMemCopy(&p->h, &p->is_thrown, 16);
+        p->hit_by = q;
         if (p->b878 & 32) {
             p->b1259 = 1;
         }
         if (p->b877 != 111) {
-            func_0017EA30(p);
-            p->w242 = 0xFFFF;
+            fighter_leave(p);
+            p->queued_action = 0xFFFF;
             p->l624 &= 0xFFEDB7FF;
         }
         switch (p->b878 & 3) {
         case 0:
-            p->l1328 &= ~192;
-            p->b140 &= 127;
+            p->throw_flags &= ~192;
+            p->flips &= 127;
             break;
         case 1:
-            p->l1328 |= 64;
+            p->throw_flags |= 64;
             break;
         case 2:
-            p->l1328 |= 128;
+            p->throw_flags |= 128;
             break;
         case 3:
-            p->b140 |= 128;
+            p->flips |= 128;
             break;
         }
         if (p->b877 != 111) {
             if (p->b878 & 4) {
-                p->l1328 |= 256;
+                p->throw_flags |= 256;
             }
-            s1 = p->b140 & 2;
-            s2 = q->b140 & 2;
+            s1 = p->flips & 2;
+            s2 = q->flips & 2;
             if (s1 == s2) {
-                if (p->b140 & 128) {
-                    p->b140 &= 127;
+                if (p->flips & 128) {
+                    p->flips &= 127;
                 } else {
-                    p->b140 |= 128;
+                    p->flips |= 128;
                 }
             }
             p->b1406 = 1;
@@ -849,147 +856,147 @@ short func_001810E0(FTR *p)
             p->fl2[1] &= ~0x20000000;
         }
         if (p->b877 >= 112) {
-            a = func_0018A010(p->l220);
+            a = rival_of(p->id);
             if (p->b860 == 1) {
                 if (p->l864 == p->l880) {
                     p->b877 = 48;
-                    syMemCopy(&p->h, &p->b876, 16);
-                    func_0017E850();
+                    syMemCopy(&p->h, &p->is_thrown, 16);
+                    links_clear();
                 }
             }
         }
         if (p->b877 >= 112) {
-            p->p1308 = q;
-            switch ((unsigned char)func_0017FDD0(p->p1308, p->b888)) {
+            p->opponent = q;
+            switch ((unsigned char)throw_command_kind(p->opponent, p->b888)) {
             case 0:
-                r = func_0017FED0(p->p1308, 0, p->b877 - 112, &w);
+                r = throw_row_of_thrown(p->opponent, 0, p->b877 - 112, &w);
                 if (!(w & 512)) {
-                    if (p->b140 & 128) {
-                        p->b140 &= 127;
+                    if (p->flips & 128) {
+                        p->flips &= 127;
                     }
                     if (p->b878 & 64) {
-                        p->b140 &= 253;
+                        p->flips &= 253;
                     } else {
-                        p->b140 |= 2;
+                        p->flips |= 2;
                     }
                 }
                 p->w1292 = r;
                 break;
             case 1:
             case 2:
-                p->l1328 |= 1024;
+                p->throw_flags |= 1024;
                 break;
             case 3:
-                p->l1328 |= 2048;
+                p->throw_flags |= 2048;
                 break;
             default:
                 break;
             }
-            p->b1405 = func_0017FBA0(p, 0, 0);
+            p->b1405 = attack_strength_value(p, 0, 0);
             p->w922 += 2;
         } else if (p->b877 == 111) {
             r = -1;
-            p->l1328 |= 4096;
+            p->throw_flags |= 4096;
             p->b1405 = 0;
         } else {
-            r = func_00180640(p, (HIT *)&p->b876);
+            r = reaction_to_hit(p, (HIT *)&p->is_thrown);
             p->w1292 = r;
-            p->b1405 = func_0017FBA0(p, 0, 1);
+            p->b1405 = attack_strength_value(p, 0, 1);
         }
-        if (p->l1328 & 1024) {
-            func_0018B4F0(p);
-            if (func_0018B570(p)) {
-                if (p->b140 & 128) {
-                    p->b140 &= 127;
+        if (p->throw_flags & 1024) {
+            fighter_check_facing(p);
+            if (fighter_faces_away(p)) {
+                if (p->flips & 128) {
+                    p->flips &= 127;
                 } else {
-                    p->b140 |= 128;
+                    p->flips |= 128;
                 }
             }
-            func_00180130(p);
-            func_0018C780(p, 1);
+            throw_escape_flags(p);
+            hit_damage(p, 1);
             p->b1406 = 1;
-            p->b1405 = func_0017FBA0(p, 0, 2);
-            func_00180C40(p, p->b1405, 0);
-            func_00180170(p);
+            p->b1405 = attack_strength_value(p, 0, 2);
+            hit_stop_set(p, p->b1405, 0);
+            hit_marks_clear(p);
             p->w1332 = 0;
-            func_0017F860(p, p->w1332);
+            fighter_link(p, p->w1332);
             if (!(p->b878 & 16)) {
-                func_0015C870(257, (int)func_00189F20(p->l220), p->w892, p->w894, p->b897, 0);
+                effect_code_start(257, (int)member_task_of(p->id), p->w892, p->w894, p->b897, 0);
             }
             return r;
         }
-        if (p->l1328 & 2048) {
-            p->b140 &= 127;
-            func_00180130(p);
-            func_0018C780(p, 2);
+        if (p->throw_flags & 2048) {
+            p->flips &= 127;
+            throw_escape_flags(p);
+            hit_damage(p, 2);
             p->b1406 = 0;
-            p->b1405 = func_0017FBA0(p, 0, 0);
-            func_00180C40(p, p->b1405, 0);
-            func_00180170(p);
+            p->b1405 = attack_strength_value(p, 0, 0);
+            hit_stop_set(p, p->b1405, 0);
+            hit_marks_clear(p);
             if (!(p->b878 & 16)) {
-                if (q->p1500) {
-                    t = (int)q->p1500;
+                if (q->own_task) {
+                    t = (int)q->own_task;
                 } else {
-                    t = (int)func_00189F60_2(p->l220);
+                    t = (int)rival_task_of_as2(p->id);
                 }
-                func_0015C870(257, t, p->w892, p->w894, p->b897, 0);
+                effect_code_start(257, t, p->w892, p->w894, p->b897, 0);
             }
         } else {
             if (r != -1) {
-                func_00180130(p);
-                func_00180E00(p, lvl);
-                teams[(q->l220 & 12) >> 2].b7++;
+                throw_escape_flags(p);
+                character38_message(p, lvl);
+                teams[(q->id & 12) >> 2].hits++;
             }
-            func_001A0E50(q, 0);
-            func_0012FE90(p->l220, 1);
+            player_count_round(q, 0);
+            depth_set_row(p->id, 1);
             p->b650 = 0;
-            if (p->l1328 & 4096) {
-                func_0018C780(p, 0);
+            if (p->throw_flags & 4096) {
+                hit_damage(p, 0);
                 p->b1405 = 0;
-                func_00180C40(p, p->b1405, 0);
-                func_00180170(p);
+                hit_stop_set(p, p->b1405, 0);
+                hit_marks_clear(p);
                 if (n = (unsigned char)((q->b639 & 240) >> 4)) {
-                    func_0012EFA0(&p->x652[0], 1, ((q->b639 & 240) >> 4) + 1);
-                    func_0015C870(258, (int)func_00189F20(p->l220), n);
+                    palette_request(&p->x652[0], 1, ((q->b639 & 240) >> 4) + 1);
+                    effect_code_start(258, (int)member_task_of(p->id), n);
                 } else {
-                    func_0012EFA0(&p->x652[0], 1, 0);
+                    palette_request(&p->x652[0], 1, 0);
                 }
             } else {
-                func_0018C780(p, 0);
-                func_00180C40(p, p->b1405, w);
-                func_00180170(p);
+                hit_damage(p, 0);
+                hit_stop_set(p, p->b1405, w);
+                hit_marks_clear(p);
                 n = (unsigned char)((q->b639 & 240) >> 4);
                 if (p->b1405) {
                     p->w1332 = w;
                 } else {
                     p->w1332 = w & ~0x40;
                 }
-                func_0017F860(p, p->w1332);
+                fighter_link(p, p->w1332);
                 if (!(p->b878 & 8)) {
-                    if (q->p1500) {
-                        t = (int)q->p1500;
+                    if (q->own_task) {
+                        t = (int)q->own_task;
                     } else {
-                        t = (int)func_00189F60_2(p->l220);
+                        t = (int)rival_task_of_as2(p->id);
                     }
-                    func_0015C870(256, t, p->w892, p->w894, p->b897, (q->b638 & 112) >> 4, (unsigned char)n);
+                    effect_code_start(256, t, p->w892, p->w894, p->b897, (q->b638 & 112) >> 4, (unsigned char)n);
                 }
                 if (n = (unsigned char)n) {
-                    func_0012EFA0(&p->x652[0], 1, ((q->b639 & 240) >> 4) + 1);
-                    func_0015C870(258, (int)func_00189F20(p->l220), n);
+                    palette_request(&p->x652[0], 1, ((q->b639 & 240) >> 4) + 1);
+                    effect_code_start(258, (int)member_task_of(p->id), n);
                 } else {
-                    func_0012EFA0(&p->x652[0], 1, 0);
+                    palette_request(&p->x652[0], 1, 0);
                 }
                 if (p->b1405) {
-                    func_001619D0(p->x1528, tbl[p->b897]);
+                    shake_start(p->x1528, tbl[p->b897]);
                 }
             }
             return r;
         }
     }
     if (p->b860 == 1) {
-        q = p->p868;
-        if (!(q->l220 & 768)) {
-            func_00180170(p);
+        q = p->throws_who;
+        if (!(q->id & 768)) {
+            hit_marks_clear(p);
             return -1;
         }
         if (p->b647 & 2) {
@@ -998,56 +1005,56 @@ short func_001810E0(FTR *p)
             p->fl2[1] |= 0x10000000;
         }
         p->l624 &= ~0x600;
-        p->p1304 = q;
-        func_0012FE90(p->l220, 0);
+        p->hit_by = q;
+        depth_set_row(p->id, 0);
         p->b650 = 0;
         p->b1406 = 0;
-        p->b872 &= 127;
-        if (p->b872 != 111) {
-            if (p->b872 >= 112) {
-                p->p1308 = p->p868;
-                switch ((unsigned char)func_0017FDD0(p, p->b861)) {
+        p->throw_row &= 127;
+        if (p->throw_row != 111) {
+            if (p->throw_row >= 112) {
+                p->opponent = p->throws_who;
+                switch ((unsigned char)throw_command_kind(p, p->b861)) {
                 case 0:
-                    r = func_0017FE30(p, 0, p->b872 - 112, &w);
+                    r = throw_row(p, 0, p->throw_row - 112, &w);
                     break;
                 default:
                     break;
                 }
             }
-            func_001800F0(p);
-            if (!func_00180230(p->p868, p, p->b861)) {
+            throw_reaction_flags(p);
+            if (!throw_can_escape(p->throws_who, p, p->b861)) {
                 p->fl[2] |= 0x80000;
-                if (p->b872 >= 112) {
+                if (p->throw_row >= 112) {
                     p->w922++;
                 }
             }
-            p->b1405 = func_0017FBA0(p, 1, 0);
-            func_00180C40(p, p->b1405, 0);
+            p->b1405 = attack_strength_value(p, 1, 0);
+            hit_stop_set(p, p->b1405, 0);
         }
-        func_00180170(p);
+        hit_marks_clear(p);
         return r;
     }
     return -1;
 }
 
 /* turns a fighter and the one it holds round, once */
-short func_00181A20(FTR *p)
+short held_turn_once(FTR *p)
 {
     FTR *q;
 
-    if (p->l1328 & 0x100000) {
-        q = p->p1308;
+    if (p->throw_flags & 0x100000) {
+        q = p->opponent;
         if (q) {
             if (q->fl2[1] & 0x20000) {
-                if (p->b140 & 2) {
-                    p->b140 &= 253;
+                if (p->flips & 2) {
+                    p->flips &= 253;
                 } else {
-                    p->b140 |= 2;
+                    p->flips |= 2;
                 }
-                if (q->b140 & 2) {
-                    q->b140 &= 253;
+                if (q->flips & 2) {
+                    q->flips &= 253;
                 } else {
-                    q->b140 |= 2;
+                    q->flips |= 2;
                 }
                 q->fl2[1] &= ~0x20000;
             }
@@ -1056,90 +1063,90 @@ short func_00181A20(FTR *p)
     return -1;
 }
 
-unsigned char func_0017F730(FTR *p);
-void func_00187060(FTR *p);
-void func_00182D40(FTR *p, int on);
+unsigned char fighter_is_gone(FTR *p);
+void gauges_frame(FTR *p);
+void reaction_script_next(FTR *p, int on);
 
 /* a fighter's frame of reactions: drops who left, turns it round, the throws, the hits */
-short func_00181AC0(FTR *p)
+short reactions_frame(FTR *p)
 {
     FTR *o;
     short r = -1;
     short k;
 
     o = p;
-    if (func_0017F730(o->p1304)) {
-        o->p1304 = 0;
+    if (fighter_is_gone(o->hit_by)) {
+        o->hit_by = 0;
     }
-    if (func_0017F730(o->p1308)) {
-        o->p1308 = 0;
+    if (fighter_is_gone(o->opponent)) {
+        o->opponent = 0;
     }
-    if (o->l1328 & 0x40000) {
-        if (o->b140 & 128) {
-            o->b140 &= 127;
+    if (o->throw_flags & 0x40000) {
+        if (o->flips & 128) {
+            o->flips &= 127;
         } else {
-            o->b140 |= 128;
+            o->flips |= 128;
         }
-        o->l1328 &= ~0x40000;
+        o->throw_flags &= ~0x40000;
     }
-    if (o->l1328 & 0x80000) {
-        if (o->b140 & 2) {
-            o->b140 &= 253;
+    if (o->throw_flags & 0x80000) {
+        if (o->flips & 2) {
+            o->flips &= 253;
         } else {
-            o->b140 |= 2;
+            o->flips |= 2;
         }
-        o->l1328 &= ~0x80000;
+        o->throw_flags &= ~0x80000;
     }
     if (!(o->fl[2] & 0x08000000)) {
-        func_00182D40(o, 1);
+        reaction_script_next(o, 1);
     }
-    if ((k = func_00180E60(o)) != -1) {
+    if ((k = throw_begin(o)) != -1) {
         r = k;
         o->fl2[1] &= ~0x40000000;
-        if (!D_0092F35B) {
+        if (!g_game_settings) {
             if (o->fl[0] & 0x1000000) {
                 o->fl2[1] |= 0x40000000;
             } else if (o->fl[0] & 0x2000000) {
                 o->fl2[1] |= 0x40000000;
-            } else if (o->w236 == 293) {
+            } else if (o->action == 293) {
                 o->fl2[1] |= 0x40000000;
             }
         }
     }
-    if ((k = func_001810E0(o)) != -1) {
+    if ((k = hit_take(o)) != -1) {
         r = k;
     }
-    func_00187060(o);
-    if ((k = func_00180740(o)) != -1) {
+    gauges_frame(o);
+    if ((k = reaction_ending(o)) != -1) {
         r = k;
     }
     return r;
 }
 
-short func_001601A0(void *x);
+short motion_is_over(void *x);
 
-int func_00181CD0(FTR *p)
+int reaction_zero(FTR *p)
 {
     return 0;
 }
 
-int func_00181CE0(FTR *p)
+int step_ends_motion(FTR *p)
 {
-    return func_001601A0(&p->mot[0]);
+    return motion_is_over(&p->mot[0]);
 }
 
-int func_00181D10(FTR *p)
+int step_ends_motion_rival(FTR *p)
 {
     FTR *q;
 
-    q = p->p1308;
+    q = p->opponent;
     if (!q) {
         return 1;
     }
-    return func_001601A0(&q->mot[0]);
+    return motion_is_over(&q->mot[0]);
 }
 
-int func_00181D40(FTR *p)
+int step_ends_hit(FTR *p)
 {
     if (p->fl2[0] & 32) {
         return 1;

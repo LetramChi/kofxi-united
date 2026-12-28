@@ -36,8 +36,8 @@ typedef struct {
     unsigned char b357;         /* 357: 1 done, 2 no memory */
 } SCREEN;
 
-extern SCREEN g_8C369EA0;
-extern unsigned long g_8C27CB94;        /* when the frame started */
+extern SCREEN g_screen;
+extern unsigned long g_frame_start;        /* when the frame started */
 extern char g_8C36A005;                 /* the same byte as the screen's 357 */
 
 void *syMalloc(unsigned long size);
@@ -45,12 +45,12 @@ void *syMallocMulti(void *pool, unsigned long size);
 void syMemSet32(void *p, unsigned long v, long n);
 unsigned long syTmrGetCount(void);
 unsigned long syTmrDiffCount(unsigned long a, unsigned long b);
-TASK *f_8C079918(void (*func)(TASK *t), char *name, long prio, long size, TASK *parent);
-void f_8C079A54(TASK *t);
-void f_8C079B32(void (*func)(TASK *t), TASK *t);
+TASK *task_start(void (*func)(TASK *t), char *name, long prio, long size, TASK *parent);
+void task_end(TASK *t);
+void task_set(void (*func)(TASK *t), TASK *t);
 
-void f_8C0EC3DC(TASK *t);
-void f_8C0ED4DE(TASK *t);
+void unpack_task(TASK *t);
+void unpack_nothing(TASK *t);
 
 /* the lengths of a copy */
 const unsigned char g_8C113758[16] = { 16, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
@@ -62,25 +62,25 @@ PACKED *g_8C1321A8 = 0;
 unsigned char *g_8C1321AC = 0;
 
 /* the file's variables, in the order they have in RAM (8C36A4B0-8C36A4C0) */
-unsigned char *g_8C36A4B0;              /* where each of the two unpackers by calls is */
+unsigned char *g_unpacker_from;              /* where each of the two unpackers by calls is */
 long g_8C36A4B4;
-unsigned char *g_8C36A4B8;
+unsigned char *g_unpacker_pool_from;
 long g_8C36A4BC;
 
-void f_8C0EBED0(void)
+void unpack_stop(void)
 {
     g_8C36A005 = 1;
 }
 
 /* whether it is done */
-char f_8C0EBEDA(void)
+char unpack_is_done(void)
 {
     return g_8C36A005 & 1;
     return;
 }
 
 /* unpack it all at once */
-void *f_8C0EBEEC(PACKED *p)
+void *unpack_lz(PACKED *p)
 {
     void *buf = 0;
     unsigned char *src;
@@ -156,7 +156,7 @@ void *f_8C0EBEEC(PACKED *p)
 }
 
 /* unpack it in a task, in new memory */
-void *f_8C0EC168(PACKED *p, unsigned long limit)
+void *unpack_start(PACKED *p, unsigned long limit)
 {
     UNPACK *w;
     PACKED *head = p;
@@ -168,9 +168,9 @@ void *f_8C0EC168(PACKED *p, unsigned long limit)
     g_8C13219C = 0;
     if (buf) {
         g_8C13219C = 0;
-        s = &g_8C369EA0;
+        s = &g_screen;
         syMemSet32(buf, 0, (unsigned long)((size + 32) & ~31) >> 5);
-        w = f_8C079918(f_8C0EC3DC, "DECORD_TASK", 255, 28, 0)->work;
+        w = task_start(unpack_task, "DECORD_TASK", 255, 28, 0)->work;
         w->b0 = 0;
         w->left = size;
         w->src = head->data;
@@ -186,7 +186,7 @@ void *f_8C0EC168(PACKED *p, unsigned long limit)
 }
 
 /* the same in a pool's memory, calling a function at the end */
-void *f_8C0EC244(PACKED *p, unsigned long limit, void *pool, void (*done)(void))
+void *unpack_start_pool(PACKED *p, unsigned long limit, void *pool, void (*done)(void))
 {
     UNPACK *w;
     PACKED *head = p;
@@ -197,9 +197,9 @@ void *f_8C0EC244(PACKED *p, unsigned long limit, void *pool, void (*done)(void))
     buf = syMallocMulti(pool, (size + 32) & ~31);
     if (buf) {
         g_8C13219C = 0;
-        s = &g_8C369EA0;
+        s = &g_screen;
         syMemSet32(buf, 0, (unsigned long)((size + 32) & ~31) >> 5);
-        w = f_8C079918(f_8C0EC3DC, "DECORD_TASK", 255, 28, 0)->work;
+        w = task_start(unpack_task, "DECORD_TASK", 255, 28, 0)->work;
         w->b0 = 0;
         w->left = size;
         w->src = head->data;
@@ -215,12 +215,12 @@ void *f_8C0EC244(PACKED *p, unsigned long limit, void *pool, void (*done)(void))
 }
 
 /* the task's first step when the screen has what to unpack */
-void f_8C0EC31E(TASK *t)
+void unpack_task_of_screen(TASK *t)
 {
     UNPACK *w = t->work;
     PACKED *head;
     void *buf;
-    SCREEN *s = &g_8C369EA0;
+    SCREEN *s = &g_screen;
 
     head = s->l348;
     s->l348 = 0;
@@ -228,17 +228,17 @@ void f_8C0EC31E(TASK *t)
     buf = syMalloc((head->size + 32) & ~31);
     if (buf == 0) {
         s->b357 |= 2;
-        f_8C079B32(f_8C0ED4DE, t);
+        task_set(unpack_nothing, t);
     } else {
         s->l352 = buf;
         w->dst = buf;
         w->src = head->data;
-        f_8C079B32(f_8C0EC3DC, t);
+        task_set(unpack_task, t);
     }
 }
 
 /* stop it */
-void f_8C0EC3B6(void)
+void unpack_cancel(void)
 {
     g_8C13219C = 1;
     g_8C36A005 |= 1;
@@ -292,7 +292,7 @@ void f_8C0EC3B6(void)
     flags <<= 1;
 
 /* DECORD_TASK */
-void f_8C0EC3DC(TASK *t)
+void unpack_task(TASK *t)
 {
     UNPACK *w;
     unsigned char *src;
@@ -303,13 +303,13 @@ void f_8C0EC3DC(TASK *t)
     unsigned short n;
     SCREEN *s;
     unsigned long limit;
-    unsigned long start = g_8C27CB94;
+    unsigned long start = g_frame_start;
     unsigned long used;
 
-    s = &g_8C369EA0;
+    s = &g_screen;
     if (g_8C13219C) {
         s->b357 |= 1;
-        f_8C079A54(t);
+        task_end(t);
         w->limit = 0;
         w->l20 = 0;
         w->left = 0;
@@ -336,7 +336,7 @@ void f_8C0EC3DC(TASK *t)
             w->dst = dst;
             w->src = src;
             s->b357 |= 1;
-            f_8C079A54(t);
+            task_end(t);
             if (w->done) {
                 w->done();
             }
@@ -357,7 +357,7 @@ void f_8C0EC3DC(TASK *t)
     }
 }
 
-void f_8C0ED4DE(TASK *t)
+void unpack_nothing(TASK *t)
 {
 }
 
@@ -365,58 +365,58 @@ void f_8C0ED4DE(TASK *t)
 #define PIECE \
     if (flags & 128) { \
         code = *g_8C1321A4++; \
-        from = g_8C36A4B0 - (16 - ((code >> 4) & 15)); \
+        from = g_unpacker_from - (16 - ((code >> 4) & 15)); \
         n = g_8C113758[code & 15]; \
         g_8C36A4B4 -= n; \
         switch (n) { \
         case 16: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 15: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 14: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 13: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 12: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 11: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 10: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 9: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 8: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 7: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 6: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 5: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 4: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 3: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 2: \
-            *g_8C36A4B0++ = *from++; \
+            *g_unpacker_from++ = *from++; \
         case 1: \
-            *g_8C36A4B0++ = *from; \
+            *g_unpacker_from++ = *from; \
         } \
     } else { \
-        *g_8C36A4B0++ = *g_8C1321A4++; \
+        *g_unpacker_from++ = *g_8C1321A4++; \
         g_8C36A4B4--; \
     } \
     flags <<= 1;
 
 /* unpack until the time is over: call it again until it does not return 0 */
-void *f_8C0ED4F4(PACKED *p, void **buf, unsigned long limit)
+void *unpack_in_time(PACKED *p, void **buf, unsigned long limit)
 {
     unsigned char *from;
     unsigned char flags;
     unsigned char code;
     long n;
     unsigned long size;
-    unsigned long start = g_8C27CB94;
+    unsigned long start = g_frame_start;
     unsigned long used;
     unsigned long now;
 
@@ -426,7 +426,7 @@ void *f_8C0ED4F4(PACKED *p, void **buf, unsigned long limit)
         size = (g_8C36A4B4 + 32) & ~31;
         *buf = syMalloc(size);
         g_8C1321A4 = &g_8C1321A0->data[0];
-        g_8C36A4B0 = *buf;
+        g_unpacker_from = *buf;
     }
     if (*buf == 0) {
         return 0;
@@ -457,58 +457,58 @@ void *f_8C0ED4F4(PACKED *p, void **buf, unsigned long limit)
 #define PIECE \
     if (flags & 128) { \
         code = *g_8C1321AC++; \
-        from = g_8C36A4B8 - (16 - ((code >> 4) & 15)); \
+        from = g_unpacker_pool_from - (16 - ((code >> 4) & 15)); \
         n = g_8C113758[code & 15]; \
         g_8C36A4BC -= n; \
         switch (n) { \
         case 16: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 15: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 14: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 13: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 12: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 11: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 10: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 9: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 8: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 7: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 6: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 5: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 4: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 3: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 2: \
-            *g_8C36A4B8++ = *from++; \
+            *g_unpacker_pool_from++ = *from++; \
         case 1: \
-            *g_8C36A4B8++ = *from; \
+            *g_unpacker_pool_from++ = *from; \
         } \
     } else { \
-        *g_8C36A4B8++ = *g_8C1321AC++; \
+        *g_unpacker_pool_from++ = *g_8C1321AC++; \
         g_8C36A4BC--; \
     } \
     flags <<= 1;
 
 /* the same in a pool's memory; done says when it is over */
-void *f_8C0EE75C(PACKED *p, void *buf, unsigned long limit, void *pool, char *done)
+void *unpack_in_time_pool(PACKED *p, void *buf, unsigned long limit, void *pool, char *done)
 {
     unsigned char *from;
     unsigned char flags;
     unsigned char code;
     long n;
     unsigned long size;
-    unsigned long start = g_8C27CB94;
+    unsigned long start = g_frame_start;
     unsigned long used;
     unsigned long now;
 
@@ -518,7 +518,7 @@ void *f_8C0EE75C(PACKED *p, void *buf, unsigned long limit, void *pool, char *do
         size = (g_8C36A4BC + 32) & ~31;
         buf = syMallocMulti(pool, size);
         g_8C1321AC = &g_8C1321A8->data[0];
-        g_8C36A4B8 = buf;
+        g_unpacker_pool_from = buf;
     }
     if (buf == 0) {
         *done = 1;

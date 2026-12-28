@@ -34,48 +34,48 @@ typedef struct {
     u16 y;
 } POS_204890;
 
-extern G_206530 *D_01C09BF8;
+extern G_206530 *g_colorset;
 extern POS_204890 D_0039A1D4;
 extern s32 D_00399820[];
 extern s32 D_00399860[];
 extern s8 D_00399EFC[];
 extern s8 D_0039A064[];
-extern u32 D_009BDA70;
+extern u32 g_frame_count;
 
-extern void func_00204480(s32, s32, void *);
-extern void func_00204F50(s32);
-extern void func_00204FA0(s32);
-extern void func_00206530(void);
+extern void colorset_sprite_draw(s32, s32, void *);
+extern void colorset_color_sliders_draw(s32);
+extern void colorset_hsv_sliders_draw(s32);
+extern void colorset_sliders_task(void);
 
 /* 0x206530 */
-void func_00206530(void) {
+void colorset_sliders_task(void) {
     s32 *t;
     s32 x, i;
     u8 a, b;
-    if (D_01C09BF8->f0 == 0) {
+    if (g_colorset->f0 == 0) {
         return;
     }
-    func_00204480(((POS_204890 *)(s32)&D_0039A1D4)->x, ((POS_204890 *)(s32)&D_0039A1D4)->y, D_0039A064);
-    func_00204F50(0);
-    if (D_01C09BF8->f0 == 2) {
-        func_00204FA0(D_01C09BF8->v);
+    colorset_sprite_draw(((POS_204890 *)(s32)&D_0039A1D4)->x, ((POS_204890 *)(s32)&D_0039A1D4)->y, D_0039A064);
+    colorset_color_sliders_draw(0);
+    if (g_colorset->f0 == 2) {
+        colorset_hsv_sliders_draw(g_colorset->v);
     }
-    if (D_01C09BF8->two) {
-        a = D_01C09BF8->a66;
-        b = D_01C09BF8->a67;
+    if (g_colorset->two) {
+        a = g_colorset->a66;
+        b = g_colorset->a67;
         x = 0x3E;
         t = D_00399860;
     } else {
-        a = D_01C09BF8->a64;
-        b = D_01C09BF8->a65;
+        a = g_colorset->a64;
+        b = g_colorset->a65;
         x = 0x150;
         t = D_00399820;
     }
-    if (D_01C09BF8->all) {
+    if (g_colorset->all) {
         for (i = 0; i < 15; i++, x += 16) {
-            func_00204480(x, t[b], D_00399EFC);
+            colorset_sprite_draw(x, t[b], D_00399EFC);
         }
-    } else if (D_009BDA70 % 30 * 255 / 30 > 0x88) {
-        func_00204480(x + a * 16, t[b], D_00399EFC);
+    } else if (g_frame_count % 30 * 255 / 30 > 0x88) {
+        colorset_sprite_draw(x + a * 16, t[b], D_00399EFC);
     }
 }

@@ -70,45 +70,45 @@ typedef struct {
 
 extern FADEDEF g_8C12F440[];
 extern BOXDEF D_003630E0[];
-extern int D_009BA20C[];
+extern int g_debug_bits2[];
 
-TASK *func_00155B50(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
-void func_00155CA0(TASK *t);
-void func_00155DA0(void (*func)(TASK *t), TASK *t);
-char func_00178990(int target, int *cur, int speed);
+TASK *task_start(void (*func)(TASK *t), const char *name, int prio, int size, TASK *parent);
+void task_end(TASK *t);
+void object_set_function(void (*func)(TASK *t), TASK *t);
+char slide_towards(int target, int *cur, int speed);
 void njDrawPolygon2DExStart(int trans);
 void njDrawPolygon2DExSetData(NJS_POLYGON_VTX *p, int n);
 void njDrawPolygon2DExEnd(void);
 
-TASK *f_8C0D15E0(char way, char step, int col, short wait, short hold);
-void f_8C0D1668(TASK *t);
-void f_8C0D175C(TASK *t);
-TASK *func_0016A950(short x, short y, short tx, short ty, int w, int h, int col, short speed,
+TASK *fade_start_of(char way, char step, int col, short wait, short hold);
+void fade_first_frame(TASK *t);
+void fade_frame(TASK *t);
+TASK *fade_box_start(short x, short y, short tx, short ty, int w, int h, int col, short speed,
                  TASK *parent);
-void func_0016AA50(TASK *t);
+void fade_box_task(TASK *t);
 
 /* the file's variables, in the order they have in RAM (8C36897C-8C368980) */
-unsigned char D_009B4820;
+unsigned char g_fade_state;
 
 /* starts the two boxes of number id */
-void func_0016A8B0(unsigned char id, TASK *parent)
+void fade_boxes_start(unsigned char id, TASK *parent)
 {
     BOXDEF *p;
 
     p = &D_003630E0[id];
-    func_0016A950(p->w0, p->w2, p->w4, p->w6, p->l8, p->l12, p->l16, p->w20, parent);
-    func_0016A950(p->w22, p->w24, p->w26, p->w28, p->l32, p->l36, p->l40, p->w44, parent);
+    fade_box_start(p->w0, p->w2, p->w4, p->w6, p->l8, p->l12, p->l16, p->w20, parent);
+    fade_box_start(p->w22, p->w24, p->w26, p->w28, p->l32, p->l36, p->l40, p->w44, parent);
 }
 
 /* starts a box sliding from (x, y) to (tx, ty) */
-TASK *func_0016A950(short x, short y, short tx, short ty, int w, int h, int col, short speed,
+TASK *fade_box_start(short x, short y, short tx, short ty, int w, int h, int col, short speed,
                  TASK *parent)
 {
     TASK *t;
     BOX *b;
 
-    D_009B4820 = 0;
-    t = func_00155B50(func_0016AA50, "", 10, 32, parent);
+    g_fade_state = 0;
+    t = task_start(fade_box_task, "", 10, 32, parent);
     b = t->work;
     b->l0 = x << 16;
     b->l4 = y << 16;
@@ -122,7 +122,7 @@ TASK *func_0016A950(short x, short y, short tx, short ty, int w, int h, int col,
 }
 
 /* the box, a frame: drawn, then moved; both boxes there sets bit 1 */
-void func_0016AA50(TASK *t)
+void fade_box_task(TASK *t)
 {
     BOX *b;
     NJS_POLYGON_VTX v[4];
@@ -134,13 +134,13 @@ void func_0016AA50(TASK *t)
     unsigned char n;
 
     n = 0;
-    if (D_009B4820 & 2) {
-        func_00155CA0(t);
+    if (g_fade_state & 2) {
+        task_end(t);
         return;
     }
     b = t->work;
     trans = 0;
-    if (D_009BA20C[0] & 512) {
+    if (g_debug_bits2[0] & 512) {
         b->l24 = 0;
         trans = 1;
     }
@@ -167,10 +167,10 @@ void func_0016AA50(TASK *t)
     pv->z = 16.0f;
     pv->col = b->l24;
     njDrawPolygon2DExSetData(v, 4);
-    n = func_00178990(b->l8, &b->l0, b->l28);
-    n += func_00178990(b->l12, &b->l4, b->l28);
+    n = slide_towards(b->l8, &b->l0, b->l28);
+    n += slide_towards(b->l12, &b->l4, b->l28);
     if (n == 2) {
-        D_009B4820 |= 1;
+        g_fade_state |= 1;
     }
 }
 BOXDEF D_003630E0[] = {

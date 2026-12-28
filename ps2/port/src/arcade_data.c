@@ -7,7 +7,7 @@
  * touched if it does not say what the console's says. */
 #include "port.h"
 
-extern u8 D_0092F35B;           /* 1: the arcade's rules */
+extern u8 g_game_settings;           /* 1: the arcade's rules */
 
 typedef struct { u16 motion, at; u8 console, arcade; } CHANGE;
 
@@ -28,7 +28,7 @@ void port_character(int ch, void *motions)
     const u32 *where = motions;
     unsigned i, n = 0;
 
-    if (ch != 10 || !D_0092F35B || !where) return;
+    if (ch != 10 || !g_game_settings || !where) return;
     for (i = 0; i < sizeof yuri / sizeof *yuri; i++) {
         u8 *p = (u8 *)motions + where[1 + yuri[i].motion] + yuri[i].at;
         if (yuri[i].motion < where[0] && *p == yuri[i].console) *p = yuri[i].arcade, n++;

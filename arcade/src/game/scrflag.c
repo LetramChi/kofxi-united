@@ -15,12 +15,12 @@ typedef struct {
     unsigned char b1080;        /* 1080: its script's state; 64 runs this frame, 128 */
 } SOBJ2;
 
-extern unsigned long g_8C217FCC;    /* fighters in the list */
-extern SOBJ2 *g_8C217FD0[128];      /* the fighters to draw this frame */
-void f_8C0A4A78(SOBJ2 *o);
-void f_8C0A4B6C(SOBJ2 *o);
+extern unsigned long g_draw_list_count;    /* fighters in the list */
+extern SOBJ2 *g_draw_list[128];      /* the fighters to draw this frame */
+void fighter_check_facing(SOBJ2 *o);
+void fighter_turn_to_rival(SOBJ2 *o);
 
-long f_8C09EB60(SFLAGS *f)
+long flags_apply(SFLAGS *f)
 {
     f->now |= f->set;
     f->set = 0;
@@ -29,22 +29,22 @@ long f_8C09EB60(SFLAGS *f)
     return 0;
 }
 
-void f_8C09EB98(void *unused)
+void fighters_turn_marked(void *unused)
 {
     unsigned long i;
     SOBJ2 *o;
 
-    for (i = 0; i < g_8C217FCC; i++) {
-        o = g_8C217FD0[i];
+    for (i = 0; i < g_draw_list_count; i++) {
+        o = g_draw_list[i];
         if (o->b1080 & 64) {
-            f_8C0A4A78(o);
-            f_8C0A4B6C(o);
+            fighter_check_facing(o);
+            fighter_turn_to_rival(o);
         }
     }
     return;
 }
 
-long f_8C09EBFC(SOBJ2 *o)
+long fighter_is_marked128(SOBJ2 *o)
 {
     if (o->b1080 & 128) {
         return 1;

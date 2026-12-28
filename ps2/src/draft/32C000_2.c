@@ -5,22 +5,22 @@
 
 extern s8 D_01DCF380[];
 
-extern s32 func_001A40D0(s32, s32, s32);
-extern s32 func_001A4F20(s32, s32);
-extern s32 func_0032C8B0(s32, s32);
-extern s32 func_0032CF90(s32, s32);
+extern s32 disc_file_read_checked(s32, s32, s32);
+extern s32 heap_block_shrink(s32, s32);
+extern s32 file_part(s32, s32);
+extern s32 file_load_checked(s32, s32);
 extern s32 syMalloc(s32);
-extern void func_0032C890(s32, s32);
-extern void func_0032C8E0(s32);
+extern void file_slot_set(s32, s32);
+extern void file_slot_free(s32);
 extern void syFree(s32);
 
 /* 0x32C890 */
-void func_0032C890(s32 arg0, s32 arg1) {
+void file_slot_set(s32 arg0, s32 arg1) {
     *(s32 *)(D_01DCF380 + (arg0 * 4)) = arg1;
 }
 
 /* 0x32C8B0 */
-s32 func_0032C8B0(s32 arg0, s32 arg1) {
+s32 file_part(s32 arg0, s32 arg1) {
     s32 temp_v1;
 
     temp_v1 = *(s32 *)(D_01DCF380 + (arg0 * 4));
@@ -28,7 +28,7 @@ s32 func_0032C8B0(s32 arg0, s32 arg1) {
 }
 
 /* 0x32C8E0 */
-void func_0032C8E0(s32 arg0) {
+void file_slot_free(s32 arg0) {
     s32 *temp_s0;
     s32 temp_a0;
 
@@ -41,11 +41,11 @@ void func_0032C8E0(s32 arg0) {
 }
 
 /* 0x32CF90 */
-s32 func_0032CF90(s32 a, s32 n) {
+s32 file_load_checked(s32 a, s32 n) {
     s32 p = syMalloc(n);
     if (p == 0) {
         *(s32 *)1 = 1;
     }
-    func_001A4F20(p, func_001A40D0(a, p, n));
+    heap_block_shrink(p, disc_file_read_checked(a, p, n));
     return p;
 }

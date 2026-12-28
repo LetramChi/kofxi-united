@@ -246,7 +246,7 @@ static void put(BUF b, const char *name, ...)
 }
 
 /* ---- how the files are packed ---- */
-static BUF unpack(BUF b)                /* the game's (f_8C0EBEEC) */
+static BUF unpack(BUF b)                /* the game's (unpack_lz) */
 {
     BUF r = room(g32(b, 0));
     u32 p = 4, n = 0;
@@ -370,7 +370,7 @@ static BUF close_block(const BLOCK *k)
     return r;
 }
 
-/* The frames: the PS2 says them in vertical runs of tiles; the arcade (f_8C08E75E reads them), a mask of each column and the
+/* The frames: the PS2 says them in vertical runs of tiles; the arcade (fighter_draw reads them), a mask of each column and the
  * tiles in order. The smallest of its records that can say it. to 0: only its size */
 static u32 frame(BUF s, u32 p, u8 *to)
 {

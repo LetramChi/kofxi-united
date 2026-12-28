@@ -40,17 +40,17 @@ typedef struct {
     void (*fn)(void);
 } G_31B310;
 
-extern S_31B310 D_01DA4DF0[];
-extern s32 D_01DA29E0;
+extern S_31B310 g_draws[];
+extern s32 g_draws_count;
 
 extern void *memcpy(void *, void *, u32);
-extern void func_00314180(void);
-extern void func_0031B310(V_31B310 *, s32, M_31B310 *, s32);
-extern void func_0031B5E0(void);
-extern void func_0031BDA0(void);
+extern void polygon_2d_draw(void);
+extern void stage_quad_add(V_31B310 *, s32, M_31B310 *, s32);
+extern void stage_quad_draw_4bit(void);
+extern void stage_quad_draw_8bit(void);
 
 /* 0x31B310 */
-void func_0031B310(V_31B310 *v, s32 mode, M_31B310 *m, s32 n) {
+void stage_quad_add(V_31B310 *v, s32 mode, M_31B310 *m, s32 n) {
     S_31B310 *e;
     G_31B310 *g;
     u32 type;
@@ -67,10 +67,10 @@ void func_0031B310(V_31B310 *v, s32 mode, M_31B310 *m, s32 n) {
     if (v[0].y > 324.0f && v[3].y > 324.0f) {
         return;
     }
-    if (D_01DA29E0 >= 400) {
+    if (g_draws_count >= 400) {
         *(s32 *)1 = 1;
     }
-    e = &D_01DA4DF0[D_01DA29E0++];
+    e = &g_draws[g_draws_count++];
     e->z = (u32)(1000.0f * v->z) + 0x80000000;
     if (mode == 0) {
         w = m->d[0];
@@ -83,13 +83,13 @@ void func_0031B310(V_31B310 *v, s32 mode, M_31B310 *m, s32 n) {
         e->px += w & 0xFFFFFF;
         e->type = type;
         memcpy(e->v, v, 0x70);
-        e->fn = func_0031B5E0;
+        e->fn = stage_quad_draw_4bit;
         if (type > 1) {
-            e->fn = func_0031BDA0;
+            e->fn = stage_quad_draw_8bit;
         }
     } else {
         g = (G_31B310 *)e;
-        g->fn = func_00314180;
+        g->fn = polygon_2d_draw;
         g->n = 4;
         g->e[0].x = 320.0f + v[0].x;
         g->e[0].y = 240.0f + v[0].y;

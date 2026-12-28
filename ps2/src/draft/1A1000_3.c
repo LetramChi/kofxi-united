@@ -12,13 +12,13 @@ extern FR_1A0F90 D_009BE6C8;
 extern FR_1A0F90 D_009BE6F0;
 extern FR_1A0F90 D_009BE700;
 extern FR_1A0F90 D_009BE7F0;
-extern s32 D_009BDA28;
-extern s32 D_009BDA70;
+extern s32 g_frame_start;
+extern s32 g_frame_count;
 extern s32 D_009BE470;
 extern s32 D_009BE490;
 extern s32 D_009BE498;
 extern s32 D_009BE680;
-extern s32 D_009BE688;
+extern s32 g_dma_gif;
 extern s8 D_003DF380[];
 extern s8 D_003DF3B8[];
 extern s8 D_003DF3C8[];
@@ -30,53 +30,53 @@ extern s8 D_009BE690[];
 extern u64 D_009BE790;
 extern u64 D_009BE880;
 
-extern s32 func_001003D0();
-extern s32 func_00101058(void *, s32);
-extern s32 func_001010B8(s32);
-extern s32 func_001024E0(s32);
-extern s32 func_00102508(s32);
-extern s32 func_00102BE8();
-extern s32 func_00103068();
-extern s32 func_001A1AB0(void);
-extern s32 func_001A1C70();
-extern s32 func_001A2D00(void);
+extern s32 sceGsResetPath();
+extern s32 sceGsSwapDBuffDc(void *, s32);
+extern s32 sceGsSyncV(s32);
+extern s32 sceDmaGetChan(s32);
+extern s32 sceDmaReset(s32);
+extern s32 sceDevVu0Reset();
+extern s32 sceDevGifReset();
+extern s32 soft_reset_check(void);
+extern s32 game_variables_reset();
+extern s32 progressive_buttons(void);
 extern s32 printf(s8 *, ...);
 extern s32 strcmp(s8 *, s8 *);
 extern s32 syTmrGetCount(void);
-extern void func_00100230(s32, s32, s32, s32);
-extern void func_00100DC0(void *, s32, s32, s32, s32, s32, s32);
-extern void func_00101150(s32, s32);
-extern void func_0010CEE0(s32);
-extern void func_0011CA10(s32 *);
-extern void func_00128EE0(s32);
-extern void func_0014C2E0(void);
-extern void func_001A0F90(void);
-extern void func_001A10A0(s16);
-extern void func_001A11F0(s16);
-extern void func_001A1550(void);
-extern void func_001A1600(s32, s8 **);
-extern void func_001A1D10(void);
-extern void func_001A1D50(void);
-extern void func_001A1F40(void);
-extern void func_001A21D0(void);
-extern void func_001A4B00(void);
+extern void sceGsResetGraph(s32, s32, s32, s32);
+extern void sceGsSetDefDBuffDc(void *, s32, s32, s32, s32, s32, s32);
+extern void sceGsSyncPath(s32, s32);
+extern void ps2_FlushCache(s32);
+extern void sceCdReadClock(s32 *);
+extern void game_srand(s32);
+extern void sound_drivers_start(void);
+extern void gs_environment_make(void);
+extern void gs_environment_effects_make(s16);
+extern void gs_environment_effects_make_2(s16);
+extern void sound_threads_start(void);
+extern void game_main(s32, s8 **);
+extern void hardware_reset(void);
+extern void screen_position_apply(void);
+extern void pads_ports_open(void);
+extern void pads_poll(void);
+extern void heap_reset(void);
 extern void func_001A5908(s32);
-extern void func_001A77F0(void);
-extern void func_001A7B70(void);
-extern void func_00203C50(void);
-extern void func_0020EBB0(void);
-extern void func_00300780(void);
-extern void func_00303440(void);
-extern void func_0030D500(void);
-extern void func_00311A40(void);
-extern void func_003122B0(void);
-extern void func_0031E590(void);
-extern void func_0031E820(void);
-extern void func_0031EEB0(void);
-extern void func_0031F390(void);
-extern void func_0032C790(void);
-extern void func_003431F0(void);
-extern void func_00343980(void);
+extern void blend_mode_mix(void);
+extern void screen_picture_packet_make(void);
+extern void character_palettes_load(void);
+extern void menu_layers_frame(void);
+extern void card_screen_draw(void);
+extern void menu_quads_frame(void);
+extern void scene3d_frame(void);
+extern void command_list_file_load(void);
+extern void command_list_draw(void);
+extern void draw_list_sort_and_draw(void);
+extern void back_color_draw(void);
+extern void fixed_font_draw(void);
+extern void game_frame(void);
+extern void file_slots_clear_all(void);
+extern void network_state_clear(void);
+extern void lobby_packets_receive(void);
 extern void gs_set_mode(void);
 extern void iop_load_modules(void);
 extern void main_loop_tail(s32);
@@ -84,13 +84,13 @@ extern void mc_init(void);
 extern void progressive_check(void);
 
 /* 0x1A1600 */
-void func_001A1600(s32 argc, s8 **argv) {
+void game_main(s32 argc, s8 **argv) {
     s32 t[2];
     s32 i;
     printf(D_003DF3B8);
-    func_001A0F90();
-    func_0011CA10(t);
-    func_00128EE0(t[0] / 256);
+    gs_environment_make();
+    sceCdReadClock(t);
+    game_srand(t[0] / 256);
     func_001A5908(2);
     *((volatile s32 *)0x10000010) = 0x83;
     *((volatile s32 *)0x10000000) = 0;
@@ -107,78 +107,78 @@ void func_001A1600(s32 argc, s8 **argv) {
             D_009BE470 = 2;
         }
     }
-    func_001A1D10();
+    hardware_reset();
     iop_load_modules();
-    D_009BE688 = func_001024E0(2);
-    func_00100230(0, 1, 2, 0);
-    func_00100DC0(D_009BE690, 0, 640, 448, 1, 0x30, 1);
+    g_dma_gif = sceDmaGetChan(2);
+    sceGsResetGraph(0, 1, 2, 0);
+    sceGsSetDefDBuffDc(D_009BE690, 0, 640, 448, 1, 0x30, 1);
     D_009BE6C8.FBP = 0x8C;
     D_009BE6F0.FBP = 0x8C;
     D_009BE700.FBP = 0x118;
     D_009BE7F0.FBP = 0x118;
     D_009BE880 = (D_009BE790 = ((((0 << 8) | 0) | (0 << 16)) | (((u64)0x80) << 24)) | (((u64)0x3F800000) << 32));
-    func_001A4B00();
-    func_001A77F0();
-    func_001A1F40();
+    heap_reset();
+    blend_mode_mix();
+    pads_ports_open();
     D_009BE680 = 0;
-    func_001A1550();
-    func_0014C2E0();
-    while (func_001010B8(0) == 0)
+    sound_threads_start();
+    sound_drivers_start();
+    while (sceGsSyncV(0) == 0)
         ;
     if (D_009BE470) {
         if (strcmp(argv[2], D_003DF3F0) == 0) {
             gs_set_mode();
         }
     } else {
-        while (func_001A2D00()) {
-            func_001010B8(0);
-            func_0010CEE0(0);
-            func_00101150(0, 0);
+        while (progressive_buttons()) {
+            sceGsSyncV(0);
+            ps2_FlushCache(0);
+            sceGsSyncPath(0, 0);
         }
     }
-    func_001A7B70();
+    screen_picture_packet_make();
     progressive_check();
-    D_009BDA28 = syTmrGetCount();
+    g_frame_start = syTmrGetCount();
     D_009BE680 = 0;
-    func_003431F0();
-    func_00203C50();
+    network_state_clear();
+    character_palettes_load();
     mc_init();
-    func_00311A40();
-    func_0032C790();
-    while (func_001010B8(0) == 0)
+    command_list_file_load();
+    file_slots_clear_all();
+    while (sceGsSyncV(0) == 0)
         ;
     for (;; *((volatile s32 *)0x10000000)) {
         do {
-            func_001A21D0();
-            func_00343980();
-        } while (func_001A1AB0());
-        D_009BDA70++;
-        D_009BDA28 = syTmrGetCount();
-        func_0031F390();
+            pads_poll();
+            lobby_packets_receive();
+        } while (soft_reset_check());
+        g_frame_count++;
+        g_frame_start = syTmrGetCount();
+        game_frame();
         while (D_009BE498) {
-            func_001010B8(0);
-            func_001A21D0();
+            sceGsSyncV(0);
+            pads_poll();
             D_009BE498--;
         }
-        func_001010B8(0);
-        func_001A1D50();
-        func_0010CEE0(0);
-        func_0010CEE0(0);
-        func_00101150(0, 0);
-        if (func_00101058(D_009BE690, D_009BE680)) {
+        sceGsSyncV(0);
+        screen_position_apply();
+        ps2_FlushCache(0);
+        ps2_FlushCache(0);
+        sceGsSyncPath(0, 0);
+        if (sceGsSwapDBuffDc(D_009BE690, D_009BE680)) {
             printf(D_003DF380);
         }
-        func_00101150(0, 0);
-        func_0031E820();
-        func_001A11F0(D_009BE680 & 1);
-        func_0030D500();
-        func_001A10A0(D_009BE680 & 1);
-        func_0031E590();
-        func_0031EEB0();
-        func_0020EBB0();
-        func_00303440();
-        func_00300780();
-        func_003122B0();
+        sceGsSyncPath(0, 0);
+        back_color_draw();
+        gs_environment_effects_make_2(D_009BE680 & 1);
+        scene3d_frame();
+        gs_environment_effects_make(D_009BE680 & 1);
+        draw_list_sort_and_draw();
+        fixed_font_draw();
+        menu_layers_frame();
+        menu_quads_frame();
+        card_screen_draw();
+        command_list_draw();
         main_loop_tail(D_009BE680 & 1);
         D_009BE680++;
         D_009BE490 ^= 1;
@@ -186,10 +186,10 @@ void func_001A1600(s32 argc, s8 **argv) {
 }
 
 /* 0x1A1D10 */
-void func_001A1D10(void) {
-    func_00103068();
-    func_00102BE8();
-    func_001003D0();
-    func_00102508(1);
-    func_001A1C70();
+void hardware_reset(void) {
+    sceDevGifReset();
+    sceDevVu0Reset();
+    sceGsResetPath();
+    sceDmaReset(1);
+    game_variables_reset();
 }

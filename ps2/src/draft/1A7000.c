@@ -8,11 +8,11 @@ typedef int __attribute__((mode(TI))) s128_1A0F90;
 extern int D_01BEFCC0[];
 extern int D_01BF31B0[];
 
-extern /* the packet that draws a picture of 640 by 448 in squares of 64 by 32 */ void func_001A7B70(void);
+extern /* the packet that draws a picture of 640 by 448 in squares of 64 by 32 */ void screen_picture_packet_make(void);
 
 /* 0x1A7B70 */
 /* the packet that draws a picture of 640 by 448 in squares of 64 by 32 */
-void func_001A7B70(void) {
+void screen_picture_packet_make(void) {
     int *p;
     int x;
     int y;

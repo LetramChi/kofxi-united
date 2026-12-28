@@ -56,6 +56,7 @@ def modules(data):
         if data[start] != 0x80 or not _ok(data, start):
             continue
         m, p, names, cur = Module(start), start, [], 0
+        pend = b""                              # the exports go on from one record to the next, which can cut one in half
         sizes = []
         while _ok(data, p):
             t, ln = data[p] & 0x7F, data[p + 1]
@@ -71,13 +72,14 @@ def modules(data):
                     sizes.append(struct.unpack(">I", body[q + 5:q + 9])[0])
                     q += 17 + n
             elif t == 0x14:
-                q = 0
-                while q + 8 <= len(body):               # section(2) flag(1) address(4) name
+                body, q = pend + body, 0
+                while q + 8 <= len(body) and q + 8 + body[q + 7] <= len(body):      # section(2) flag(1) address(4) name
                     n = body[q + 7]
                     name = body[q + 8:q + 8 + n].decode("latin-1")
                     m.exports.append(name)
                     m.symbols.append((struct.unpack(">H", body[q:q + 2])[0], struct.unpack(">I", body[q + 3:q + 7])[0], name))
                     q += 8 + n
+                pend = body[q:]
             elif t == 0x1A and len(body) >= 4:
                 cur = struct.unpack(">I", body[:4])[0]
             elif t == 0x1C and len(body) >= 6:

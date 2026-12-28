@@ -17,7 +17,7 @@ typedef struct {
 
 extern HP_1A54F0 D_009EB8A4[];
 
-extern BLK_1A54F0 *func_001A49D0(void);
+extern BLK_1A54F0 *heap_node_new(void);
 extern void *syReallocMulti(s32 *, void *, u32);
 
 /* 0x1A54F0 */
@@ -39,7 +39,7 @@ void *syReallocMulti(s32 *h, void *p, u32 n) {
                     e->next->at -= k;
                     e->next->n += k;
                 } else {
-                    f = func_001A49D0();
+                    f = heap_node_new();
                     f->st = 1;
                     f->n = k;
                     f->at = e->at + n;

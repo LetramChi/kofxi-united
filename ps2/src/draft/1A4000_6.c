@@ -15,14 +15,14 @@ typedef struct {
     N_1A4F20 *p;
 } H_1A4F20;
 
-extern N_1A4F20 *D_009EB8F0;
+extern N_1A4F20 *g_heap_first;
 
-extern N_1A4F20 *func_001A49D0(void);
-extern s32 func_001A4F20(s32, u32);
+extern N_1A4F20 *heap_node_new(void);
+extern s32 heap_block_shrink(s32, u32);
 
 /* 0x1A4F20 */
-s32 func_001A4F20(s32 a, u32 n) {
-    N_1A4F20 *p = D_009EB8F0;
+s32 heap_block_shrink(s32 a, u32 n) {
+    N_1A4F20 *p = g_heap_first;
     N_1A4F20 *q;
     u32 d;
     if (n & 0x3F) {
@@ -39,7 +39,7 @@ s32 func_001A4F20(s32 a, u32 n) {
                     p->next->ptr -= d;
                     p->next->size += d;
                 } else {
-                    q = func_001A49D0();
+                    q = heap_node_new();
                     q->st = 1;
                     q->size = d;
                     q->ptr = p->ptr + n;

@@ -16,21 +16,21 @@ extern Q_20D320 D_0039A880[];
 extern s32 D_01C0A080;
 extern s8 D_0039A390[];
 
-extern s32 func_0020D600(s32);
-extern void func_0020D130(s32, s32, u16, u16, u16, u16, u16);
-extern void func_0020D320(s32, s32, s32);
-extern void func_0020D730(s16 *, u8 *);
-extern void func_0020D910(u16 *, u16 *);
+extern s32 glyph_of_ascii(s32);
+extern void please_wait_tile_draw(s32, s32, u16, u16, u16, u16, u16);
+extern void please_wait_letter_draw(s32, s32, s32);
+extern void glyphs_from_ascii(s16 *, u8 *);
+extern void glyphs_to_sjis(u16 *, u16 *);
 
 /* 0x20D320 */
-void func_0020D320(s32 x, s32 y, s32 i) {
+void please_wait_letter_draw(s32 x, s32 y, s32 i) {
     Q_20D320 *q = &D_0039A880[i];
-    func_0020D130(x, y, q->a, q->b, q->c, q->d, q->e);
+    please_wait_tile_draw(x, y, q->a, q->b, q->c, q->d, q->e);
     D_01C0A080++;
 }
 
 /* 0x20D730 */
-void func_0020D730(s16 *arg0, u8 *arg1) {
+void glyphs_from_ascii(s16 *arg0, u8 *arg1) {
     u16 *var_s1;
     u8 *var_s0;
     u8 var_a0;
@@ -40,7 +40,7 @@ void func_0020D730(s16 *arg0, u8 *arg1) {
     var_s0 = arg1;
     if (var_a0 != 0) {
         do {
-            *var_s1 = func_0020D600((s32)var_a0);
+            *var_s1 = glyph_of_ascii((s32)var_a0);
             var_s0 += 1;
             var_a0 = *var_s0;
             var_s1 += 1;
@@ -50,7 +50,7 @@ void func_0020D730(s16 *arg0, u8 *arg1) {
 }
 
 /* 0x20D910 */
-void func_0020D910(u16 *arg0, u16 *arg1) {
+void glyphs_to_sjis(u16 *arg0, u16 *arg1) {
     u16 *var_a0;
     u16 *var_a1;
     u16 var_v1;

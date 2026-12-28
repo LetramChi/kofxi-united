@@ -42,20 +42,20 @@ typedef struct {
 } VSLINE;
 
 extern VSLINE *g_8C12F54C;
-extern void *g_8C35B158[32];
-extern unsigned char g_8C27CAA4;
-extern unsigned char g_8C27CB5E;
-extern unsigned char g_8C27CB62;
-extern unsigned char g_8C27CB70;
-extern unsigned char g_8C27CB5D;
-extern unsigned char g_8C369E14;
+extern void *g_loaded_files[32];
+extern unsigned char g_scene_ending;
+extern unsigned char g_sides_out;
+extern unsigned char g_credits_new_now;
+extern unsigned char g_sides_count;
+extern unsigned char g_sides_playing;
+extern unsigned char g_language;
 extern char g_8C27CAA2;
-extern unsigned char g_8C27CA89;
-extern unsigned char g_8C27D384[];
-extern unsigned char g_8C27CB6C[];
-extern unsigned char g_8C369644;
-extern unsigned short g_8C27CB64;
-extern unsigned char g_8C369E19;
+extern unsigned char g_join_forbidden;
+extern unsigned char g_name_entry_wanted[];
+extern unsigned char g_player_states[];
+extern unsigned char g_credit_error;
+extern unsigned short g_scene_number;
+extern unsigned char g_setting_switches;
 
 /* this file's data: the movies' settings, the pictures' files and texture lists */
 unsigned long g_8C130458[2] = {
@@ -75,16 +75,16 @@ unsigned long g_8C130460[49] = {
 char *g_8C130524[2] = { "co_000.lz", "co_001.lz" };
 
 /* the file's variables, in the order they have in RAM (8C3695F8-8C369644) */
-long g_8C3695F8;
+long g_continue_count;
 NJS_TEXNAME g_8C3695FC[2];
-void *g_8C369614[2];                    /* the two pictures */
-char g_8C36961C;
-long g_8C369620;
-long g_8C369624;
+void *g_continue_files[2];                    /* the two pictures */
+char g_continue_over;
+long g_continue_count_frames;
+long g_continue_step;
 NJS_TEXNAME g_8C369628[1];
 void *g_8C369634[2];
-char g_8C36963C;
-long g_8C369640;
+char g_service_over;
+long g_service_step;
 
 NJS_TEXLIST g_8C13052C = { g_8C3695FC, 2 };
 unsigned long g_8C130534[1] = {
@@ -112,62 +112,62 @@ char *g_8C1306B4[1] = { "cs_000.lz" };
 char *g_8C1306B8[1] = { "ContinueService_Movie.Mdp" };
 NJS_TEXLIST g_8C1306BC = { g_8C369628, 1 };
 
-TASK *f_8C079918(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
-void f_8C079A54(TASK *t);
-void f_8C079B32(void (*func)(TASK *t), TASK *t);
-void f_8C079850(void);
-void f_8C0950CC(long n);
-void f_8C095854(void);
-void f_8C095800(void);
-void f_8C0A0906(void);
-void f_8C0DB304(void);
-unsigned short f_8C07A47E(long pad, long kind);
+TASK *task_start(void (*func)(TASK *t), const char *name, long prio, long size, TASK *parent);
+void task_end(TASK *t);
+void task_set(void (*func)(TASK *t), TASK *t);
+void tasks_clear(void);
+void scene_number_set(long n);
+void players_give_records(void);
+void join_forbid(void);
+void sounds_cut_all(void);
+void screen_reset(void);
+unsigned short pad_read(long pad, long kind);
 int rand(void);
-void f_8C09576C(unsigned char n);
-void f_8C060FF2(void);
-void f_8C060E54(void);
-void f_8C061388(void);
-void f_8C06154C(long n, long a, long b);
-long f_8C06175A(long n, long a);
-void f_8C0A1D8E(void);
-void f_8C0A2060(long n, long a);
+void join_allow_side(unsigned char n);
+void clips_reset(void);
+void movies_free(void);
+void clips_stop_all(void);
+void clip_play(long n, long a, long b);
+long clip_is_over(long n, long a);
+void music_fade_out(void);
+void sound_play(long n, long a);
 void sxCreditGetSetting(SX_SETTING *s);
 void sxCreditGet(void *c);
 void sxCreditGetInfo(unsigned char port, SX_CREDITINFO *info);
 long sxCreditIsReady(unsigned char port);
-unsigned short f_8C07A52A(long pad, long kind);
+unsigned short pad_read_board(long pad, long kind);
 void njReleaseTexture(NJS_TEXLIST *tl);
-void *f_8C0BD75E(char *name);
-void *f_8C0EBEEC(void *p);
-void f_8C0BEB70(void **pp);
-void f_8C0BEB96(void);
-short f_8C0BEBCA(char **p, long n);
-long f_8C091E82(void);
-void f_8C091F22(NJS_TEXLIST *tl);
-void f_8C060B48(void);
-void f_8C060BF8(void *a, long b, NJS_TEXLIST *tl, void *c, void *d, long e, long f);
+void *file_read(char *name);
+void *unpack_lz(void *p);
+void free_and_clear(void **pp);
+void file_list_clear(void);
+short file_list_load(char **p, long n);
+long textures_are_loaded(void);
+void texture_queue_add(NJS_TEXLIST *tl);
+void movies_clear(void);
+void movie_add(void *a, long b, NJS_TEXLIST *tl, void *c, void *d, long e, long f);
 void njSetTextureName(NJS_TEXNAME *name, void *addr, unsigned long index, unsigned long attr);
-void f_8C079B50(TASK *t);
-void f_8C07A118(void (*func)(TASK *t));
-void f_8C0A9CB8(void);
-void f_8C0DB380(void);
-void f_8C0DB580(void);
-void f_8C0CDB98(TASK *t);
+void task_rewind(TASK *t);
+void scene_set_next(void (*func)(TASK *t));
+void file_slots_clear(void);
+void mode_reset(void);
+void camera_edges(void);
+void scene_after_stage(TASK *t);
 
-void f_8C0D3814(TASK *t);
-void f_8C0D384C(TASK *t);
-void f_8C0D3A32(TASK *t);
-void f_8C0D3A74(TASK *t);
-void f_8C0D3AA8(TASK *t);
-void f_8C0D3CB4(TASK *t);
-void f_8C0D3EE6(void);
-void f_8C0D3F34(TASK *t);
-void f_8C0D414E(TASK *t);
-void f_8C0D44E4(void);
+void continue_wait(TASK *t);
+void continue_end(TASK *t);
+void continue_service_wait(TASK *t);
+void continue_service_end(TASK *t);
+void continue_director(TASK *t);
+void continue_play(TASK *t);
+void continue_free(void);
+void continue_service_director(TASK *t);
+void continue_service_play(TASK *t);
+void continue_service_free(void);
 
 /* the winning pose of character ch over character vs: the one the table gives, the one the
  * buttons held pick (A to D, with E four further), or one of the four at random */
-short f_8C0D3524(long pad, unsigned char ch, unsigned char vs, char fixed)
+short victory_quote_pick(long pad, unsigned char ch, unsigned char vs, char fixed)
 {
     short base;
     short u32;
@@ -212,7 +212,7 @@ short f_8C0D3524(long pad, unsigned char ch, unsigned char vs, char fixed)
                 p++;
             }
         }
-        key = f_8C07A47E(pad, 1);
+        key = pad_read(pad, 1);
         if (key & 0xF00) {
             if (key & 0x100) {
                 sel = 0;
@@ -236,324 +236,324 @@ short f_8C0D3524(long pad, unsigned char ch, unsigned char vs, char fixed)
 }
 
 /* starts the continue screen */
-void f_8C0D36B0(TASK *t)
+void continue_start(TASK *t)
 {
-    f_8C095854();
-    f_8C0DB304();
-    f_8C079850();
-    f_8C0A0906();
+    players_give_records();
+    screen_reset();
+    tasks_clear();
+    sounds_cut_all();
     njSetBackColor(0, 0, 0);
-    f_8C0950CC(772);
-    f_8C095800();
-    g_8C369624 = 0;
-    g_8C36961C = 0;
-    f_8C079918(f_8C0D3AA8, "cntDemoDirector", 9, 0, 0);
-    f_8C079B32(f_8C0D3814, t);
+    scene_number_set(772);
+    join_forbid();
+    g_continue_step = 0;
+    g_continue_over = 0;
+    task_start(continue_director, "cntDemoDirector", 9, 0, 0);
+    task_set(continue_wait, t);
 }
 
-/* the same, going on to f_8C0CDB98 */
-void f_8C0D3754(TASK *t)
+/* the same, going on to scene_after_stage */
+void continue_start_after_stage(TASK *t)
 {
     njSetBackColor(0, 0, 0);
-    f_8C095854();
-    f_8C0DB304();
-    f_8C079850();
-    f_8C0A0906();
-    f_8C0A9CB8();
-    f_8C0950CC(772);
-    f_8C07A118(f_8C0CDB98);
-    f_8C095800();
-    g_8C36961C = 0;
-    g_8C369624 = 0;
-    f_8C079918(f_8C0D3AA8, "cntDemoDirector", 9, 0, 0);
-    f_8C079B32(f_8C0D3814, t);
+    players_give_records();
+    screen_reset();
+    tasks_clear();
+    sounds_cut_all();
+    file_slots_clear();
+    scene_number_set(772);
+    scene_set_next(scene_after_stage);
+    join_forbid();
+    g_continue_over = 0;
+    g_continue_step = 0;
+    task_start(continue_director, "cntDemoDirector", 9, 0, 0);
+    task_set(continue_wait, t);
 }
 
 /* waits for the continue screen to be done */
-void f_8C0D3814(TASK *t)
+void continue_wait(TASK *t)
 {
-    if (g_8C36961C) {
-        f_8C095800();
-        f_8C079B32(f_8C0D384C, t);
+    if (g_continue_over) {
+        join_forbid();
+        task_set(continue_end, t);
     }
 }
 
-void f_8C0D384C(TASK *t)
+void continue_end(TASK *t)
 {
-    g_8C27CAA4 = 255;
-    f_8C0DB380();
-    f_8C0D3EE6();
-    f_8C079B50(t);
+    g_scene_ending = 255;
+    mode_reset();
+    continue_free();
+    task_rewind(t);
 }
 
 /* starts the continue movie */
-void f_8C0D3880(TASK *t)
+void continue_service_start(TASK *t)
 {
     TASK *tk;
     long *w;
 
-    f_8C095854();
-    f_8C0DB304();
-    f_8C079850();
-    f_8C0A0906();
+    players_give_records();
+    screen_reset();
+    tasks_clear();
+    sounds_cut_all();
     njSetBackColor(0, 0, 0);
-    f_8C0950CC(773);
-    g_8C36963C = 0;
-    tk = f_8C079918(f_8C0D3F34, "cntDemoDirector", 9, 4, 0);
+    scene_number_set(773);
+    g_service_over = 0;
+    tk = task_start(continue_service_director, "cntDemoDirector", 9, 4, 0);
     w = tk->work;
-    g_8C369640 = 0;
+    g_service_step = 0;
     *w = -1;
-    f_8C079B32(f_8C0D3A32, t);
+    task_set(continue_service_wait, t);
     return;
 }
 
 /* the same, when the game asks for it and the side is not out of credits */
-void f_8C0D3930(TASK *t)
+void continue_service_start_after_stage(TASK *t)
 {
     unsigned char c;
     TASK *tk;
     long *w;
 
-    f_8C0DB304();
-    f_8C095854();
-    f_8C079850();
-    f_8C0A0906();
+    screen_reset();
+    players_give_records();
+    tasks_clear();
+    sounds_cut_all();
     njSetBackColor(0, 0, 0);
-    f_8C0950CC(773);
-    f_8C07A118(f_8C0CDB98);
-    g_8C36963C = 0;
-    c = g_8C27CB5E;
+    scene_number_set(773);
+    scene_set_next(scene_after_stage);
+    g_service_over = 0;
+    c = g_sides_out;
     c &= 3;
-    f_8C095800();
-    if (g_8C369E19 & 8) {
+    join_forbid();
+    if (g_setting_switches & 8) {
         if (c != 3) {
-            tk = f_8C079918(f_8C0D3F34, "cntDemoDirector", 9, 4, 0);
+            tk = task_start(continue_service_director, "cntDemoDirector", 9, 4, 0);
             w = tk->work;
-            g_8C369640 = 0;
+            g_service_step = 0;
             *w = -1;
-            f_8C079B32(f_8C0D3A32, t);
+            task_set(continue_service_wait, t);
             return;
         }
     }
-    f_8C079B32(f_8C0D3A74, t);
+    task_set(continue_service_end, t);
     return;
 }
 
 /* waits for the movie to be done */
-void f_8C0D3A32(TASK *t)
+void continue_service_wait(TASK *t)
 {
-    if (g_8C36963C) {
-        f_8C095800();
-        f_8C079B32(f_8C0D3A74, t);
+    if (g_service_over) {
+        join_forbid();
+        task_set(continue_service_end, t);
     }
-    f_8C0DB580();
+    camera_edges();
 }
 
-void f_8C0D3A74(TASK *t)
+void continue_service_end(TASK *t)
 {
-    g_8C27CAA4 = 255;
-    f_8C0DB380();
-    f_8C0D44E4();
-    f_8C079B50(t);
+    g_scene_ending = 255;
+    mode_reset();
+    continue_service_free();
+    task_rewind(t);
 }
 
 /* the director: loads the pictures and the movie, then plays it */
-void f_8C0D3AA8(TASK *t)
+void continue_director(TASK *t)
 {
     long i;
     void *p;
     char *names[1] = { "Continue_Movie.Mdp" };
 
-    switch (g_8C369624) {
+    switch (g_continue_step) {
     case 0:
         for (i = 0; i < 2; i++) {
-            g_8C369614[i] = 0;
+            g_continue_files[i] = 0;
         }
-        f_8C060B48();
-        g_8C3695F8 = 20;
-        g_8C369620 = 0;
-        g_8C369624 = 16;
+        movies_clear();
+        g_continue_count = 20;
+        g_continue_count_frames = 0;
+        g_continue_step = 16;
     case 16:
-        p = f_8C0BD75E(g_8C130524[0]);
-        g_8C369614[0] = f_8C0EBEEC(p);
-        f_8C0BEB70(&p);
-        g_8C369624 = 17;
+        p = file_read(g_8C130524[0]);
+        g_continue_files[0] = unpack_lz(p);
+        free_and_clear(&p);
+        g_continue_step = 17;
         break;
     case 17:
-        p = f_8C0BD75E(g_8C130524[1]);
-        g_8C369614[1] = f_8C0EBEEC(p);
-        f_8C0BEB70(&p);
-        g_8C369624 = 32;
+        p = file_read(g_8C130524[1]);
+        g_continue_files[1] = unpack_lz(p);
+        free_and_clear(&p);
+        g_continue_step = 32;
         break;
     case 32:
         for (i = 0; i < 2; i++) {
-            njSetTextureName(&g_8C3695FC[i], g_8C369614[i], i + 16, 0x40800000);
+            njSetTextureName(&g_8C3695FC[i], g_continue_files[i], i + 16, 0x40800000);
         }
-        g_8C369624 = 33;
+        g_continue_step = 33;
     case 33:
-        f_8C091F22(&g_8C13052C);
-        f_8C0A9CB8();
-        g_8C369624 = 34;
+        texture_queue_add(&g_8C13052C);
+        file_slots_clear();
+        g_continue_step = 34;
         for (i = 0; i < 3; i++) {
-            g_8C35B158[i] = 0;
+            g_loaded_files[i] = 0;
         }
         break;
     case 34:
-        if (f_8C091E82()) {
-            g_8C369624 = 48;
+        if (textures_are_loaded()) {
+            g_continue_step = 48;
         }
         break;
     case 48:
-        if (f_8C0BEBCA(names, 1)) {
-            f_8C060BF8(g_8C35B158[0], 0, &g_8C13052C, g_8C130458, g_8C130460, 0, 0);
-            g_8C369624 = 0;
-            f_8C0BEB96();
-            f_8C079B32(f_8C0D3CB4, t);
+        if (file_list_load(names, 1)) {
+            movie_add(g_loaded_files[0], 0, &g_8C13052C, g_8C130458, g_8C130460, 0, 0);
+            g_continue_step = 0;
+            file_list_clear();
+            task_set(continue_play, t);
         }
         break;
     }
 }
 
 /* after the movie: the countdown, the voice and the buttons that buy a continue */
-void f_8C0D3CB4(TASK *t)
+void continue_play(TASK *t)
 {
     long u8;
     unsigned short key;
     unsigned char i;
     long side;
 
-    for (i = 0; i < g_8C27CB70; i++) {
-        if ((1 << i) & g_8C27CB5E) {
+    for (i = 0; i < g_sides_count; i++) {
+        if ((1 << i) & g_sides_out) {
             side = i;
         }
     }
-    switch (g_8C369624) {
+    switch (g_continue_step) {
     case 0:
-        f_8C095800();
-        f_8C09576C(side);
+        join_forbid();
+        join_allow_side(side);
         njSetBackColor(0xFFFFFF, 0xFFFFFF, 0xFFFFFF);
-        f_8C060FF2();
-        f_8C06154C(0, 1, 0);
-        g_8C369624 = 1;
+        clips_reset();
+        clip_play(0, 1, 0);
+        g_continue_step = 1;
         break;
     case 1:
-        if (f_8C06175A(0, 0)) {
-            f_8C061388();
-            g_8C369624 = 16;
+        if (clip_is_over(0, 0)) {
+            clips_stop_all();
+            g_continue_step = 16;
         } else {
             break;
         }
     case 16:
-        key = f_8C07A47E(side, 2);
-        if ((1 << side) & g_8C27CB62) {
-            g_8C369620 = 0;
-            g_8C3695F8 = 20;
+        key = pad_read(side, 2);
+        if ((1 << side) & g_credits_new_now) {
+            g_continue_count_frames = 0;
+            g_continue_count = 20;
         }
-        if ((key & 0x1F00) && g_8C3695F8 <= 17) {
-            g_8C369620 = 0;
-            g_8C3695F8--;
+        if ((key & 0x1F00) && g_continue_count <= 17) {
+            g_continue_count_frames = 0;
+            g_continue_count--;
         }
-        if (g_8C369620 >= 60) {
-            g_8C369620 = 0;
-            g_8C3695F8--;
+        if (g_continue_count_frames >= 60) {
+            g_continue_count_frames = 0;
+            g_continue_count--;
         }
-        if (g_8C3695F8 < 0) {
-            f_8C061388();
-            g_8C369624 = 32;
-            g_8C3695F8 = 0;
+        if (g_continue_count < 0) {
+            clips_stop_all();
+            g_continue_step = 32;
+            g_continue_count = 0;
         } else {
-            if (!g_8C369620) {
-                f_8C061388();
-                f_8C060FF2();
-                f_8C06154C(1, 1, 0);
+            if (!g_continue_count_frames) {
+                clips_stop_all();
+                clips_reset();
+                clip_play(1, 1, 0);
             }
-            g_8C369620++;
+            g_continue_count_frames++;
             break;
         }
     case 32:
-        f_8C0A1D8E();
-        f_8C060FF2();
-        f_8C06154C(2, 1, 0);
-        g_8C369624 = 33;
+        music_fade_out();
+        clips_reset();
+        clip_play(2, 1, 0);
+        g_continue_step = 33;
         break;
     case 33:
-        if (f_8C06175A(2, 0)) {
-            g_8C369624 = 48;
+        if (clip_is_over(2, 0)) {
+            g_continue_step = 48;
         }
         break;
     case 48:
-        g_8C36961C = 1;
+        g_continue_over = 1;
         break;
     }
 }
 
 /* frees the pictures and the movie */
-void f_8C0D3EE6(void)
+void continue_free(void)
 {
-    f_8C079850();
+    tasks_clear();
     njReleaseTexture(&g_8C13052C);
-    f_8C060E54();
-    f_8C0BEB70(&g_8C369614[0]);
-    f_8C0BEB70(&g_8C369614[1]);
+    movies_free();
+    free_and_clear(&g_continue_files[0]);
+    free_and_clear(&g_continue_files[1]);
 }
 
 /* the director of the continue-service movie */
-void f_8C0D3F34(TASK *t)
+void continue_service_director(TASK *t)
 {
     long i;
     void *p;
     long *w;
 
     w = t->work;
-    switch (g_8C369640) {
+    switch (g_service_step) {
     case 0:
         for (i = 0; i < 2; i++) {
             g_8C369634[i] = 0;
         }
-        f_8C060B48();
-        g_8C369640 = 16;
+        movies_clear();
+        g_service_step = 16;
     case 16:
-        p = f_8C0BD75E(g_8C1306B4[0]);
-        g_8C369634[0] = f_8C0EBEEC(p);
-        f_8C0BEB70(&p);
-        g_8C369640 = 32;
+        p = file_read(g_8C1306B4[0]);
+        g_8C369634[0] = unpack_lz(p);
+        free_and_clear(&p);
+        g_service_step = 32;
     case 32:
         for (i = 0; i < 1; i++) {
             njSetTextureName(&g_8C369628[i], g_8C369634[i], i + 16, 0x40800000);
         }
-        g_8C369640 = 33;
+        g_service_step = 33;
     case 33:
-        f_8C091F22(&g_8C1306BC);
-        f_8C0A9CB8();
-        g_8C369640 = 34;
+        texture_queue_add(&g_8C1306BC);
+        file_slots_clear();
+        g_service_step = 34;
         for (i = 0; i < 2; i++) {
-            g_8C35B158[i] = 0;
-            f_8C0BEB70(&g_8C369634[i]);
+            g_loaded_files[i] = 0;
+            free_and_clear(&g_8C369634[i]);
         }
         break;
     case 34:
-        if (f_8C091E82()) {
-            g_8C369640 = 48;
-            f_8C0A9CB8();
-            f_8C0BEB96();
-            f_8C060B48();
+        if (textures_are_loaded()) {
+            g_service_step = 48;
+            file_slots_clear();
+            file_list_clear();
+            movies_clear();
         }
         break;
     case 48:
-        if (f_8C0BEBCA(g_8C1306B8, 1)) {
+        if (file_list_load(g_8C1306B8, 1)) {
             for (i = 0; i < sizeof g_8C1306B8 / sizeof g_8C1306B8[0]; i++) {
-                f_8C060BF8(g_8C35B158[i], 0, &g_8C1306BC, g_8C130534, g_8C130538, 0, 0);
+                movie_add(g_loaded_files[i], 0, &g_8C1306BC, g_8C130534, g_8C130538, 0, 0);
             }
-            f_8C0BEB96();
-            g_8C369640 = 0;
-            f_8C079B32(f_8C0D414E, t);
+            file_list_clear();
+            g_service_step = 0;
+            task_set(continue_service_play, t);
         }
         break;
     }
 }
 
 /* after the continue-service movie: the voices, then a button picks the service */
-void f_8C0D414E(TASK *t)
+void continue_service_play(TASK *t)
 {
     long u96;
     unsigned short key = 0;
@@ -567,7 +567,7 @@ void f_8C0D414E(TASK *t)
     };
 
     w = t->work;
-    switch (g_8C369E14) {
+    switch (g_language) {
     case 0:
         kind = 0;
         break;
@@ -581,45 +581,45 @@ void f_8C0D414E(TASK *t)
         kind = 0;
         break;
     }
-    switch (g_8C369640) {
+    switch (g_service_step) {
     case 0:
         njSetBackColor(0xFFFFFF, 0xFFFFFF, 0xFFFFFF);
-        f_8C060FF2();
+        clips_reset();
         *w = tbl[kind][0];
-        f_8C06154C(*w, 1, 0);
-        g_8C369620 = 60;
-        g_8C3695F8 = 9;
-        g_8C369640 = 1;
+        clip_play(*w, 1, 0);
+        g_continue_count_frames = 60;
+        g_continue_count = 9;
+        g_service_step = 1;
     case 1:
-        if (f_8C06175A(*w, 0)) {
-            f_8C061388();
-            g_8C369640 = 16;
+        if (clip_is_over(*w, 0)) {
+            clips_stop_all();
+            g_service_step = 16;
         } else {
             break;
         }
     case 16:
-        f_8C060FF2();
+        clips_reset();
         *w = tbl[kind][1];
-        f_8C06154C(*w, 1, 0);
-        g_8C369640 = 17;
+        clip_play(*w, 1, 0);
+        g_service_step = 17;
     case 17:
-        if (g_8C27CB5D & 1) {
-            key = f_8C07A47E(0, 2);
-        } else if (g_8C27CB5D & 2) {
-            key = f_8C07A47E(1, 2);
-        } else if (g_8C27CB5D & 4) {
-            key = f_8C07A47E(2, 2);
-        } else if (g_8C27CB5D & 8) {
-            key = f_8C07A47E(3, 2);
+        if (g_sides_playing & 1) {
+            key = pad_read(0, 2);
+        } else if (g_sides_playing & 2) {
+            key = pad_read(1, 2);
+        } else if (g_sides_playing & 4) {
+            key = pad_read(2, 2);
+        } else if (g_sides_playing & 8) {
+            key = pad_read(3, 2);
         }
-        if (g_8C369620 < 0) {
-            g_8C369620 = 60;
-            g_8C3695F8--;
+        if (g_continue_count_frames < 0) {
+            g_continue_count_frames = 60;
+            g_continue_count--;
         }
-        g_8C369620--;
-        if (g_8C3695F8 < 0) {
+        g_continue_count_frames--;
+        if (g_continue_count < 0) {
             key |= 0x800;
-            g_8C3695F8 = 0;
+            g_continue_count = 0;
         }
         if (key & 0x700) {
             if (key & 0x100) {
@@ -632,42 +632,42 @@ void f_8C0D414E(TASK *t)
                 g_8C27CAA2 = 4;
                 *w = tbl[kind][4];
             }
-            g_8C369640 = 32;
+            g_service_step = 32;
         } else if (key & 0x800) {
             g_8C27CAA2 = 0;
             *w = tbl[kind][5];
-            g_8C369640 = 32;
+            g_service_step = 32;
         }
         break;
     case 32:
-        f_8C0A2060(294, 0);
-        f_8C0A1D8E();
-        f_8C06154C(*w, 1, 0);
-        g_8C369640 = 33;
+        sound_play(294, 0);
+        music_fade_out();
+        clip_play(*w, 1, 0);
+        g_service_step = 33;
         break;
     case 33:
-        if (f_8C06175A(*w, 0)) {
+        if (clip_is_over(*w, 0)) {
             njSetBackColor(0, 0, 0);
-            g_8C369640 = 48;
+            g_service_step = 48;
         }
         break;
     case 48:
-        g_8C36963C = 1;
+        g_service_over = 1;
         break;
     }
 }
 
 /* frees the continue-service movie */
-void f_8C0D44E4(void)
+void continue_service_free(void)
 {
-    f_8C079850();
+    tasks_clear();
     njReleaseTexture(&g_8C1306BC);
-    f_8C060E54();
+    movies_free();
 }
 
 /* whether side may continue now: 0 no, 1 or 2 by the first rule, 3 or 4 by the second,
  * 5 or 6 by its start button */
-char f_8C0D4510(unsigned char side)
+char side_may_continue(unsigned char side)
 {
     long r;
     unsigned short key;
@@ -683,17 +683,17 @@ char f_8C0D4510(unsigned char side)
     } else {
         sxCreditGetInfo(side, &info[side]);
     }
-    if (!((1 << side) & g_8C27CA89)) {
-        if (!(g_8C27D384[side] & 3)) {
-            if (g_8C27CB6C[side] == 0 || g_8C27CB6C[side] == 2) {
+    if (!((1 << side) & g_join_forbidden)) {
+        if (!(g_name_entry_wanted[side] & 3)) {
+            if (g_player_states[side] == 0 || g_player_states[side] == 2) {
                 sys = sxInputGetSystem();
-                if (g_8C369644 == 1) {
+                if (g_credit_error == 1) {
                     if (sxCreditIsReady(side) == 1) {
                         return 1;
                     } else {
                         return 2;
                     }
-                } else if (g_8C369644 == 2) {
+                } else if (g_credit_error == 2) {
                     if (sxCreditIsReady(side) == 1) {
                         return 3;
                     } else {
@@ -701,7 +701,7 @@ char f_8C0D4510(unsigned char side)
                     }
                 }
                 if (sys->off & 0x2000) {
-                    key = f_8C07A52A(side, 2);
+                    key = pad_read_board(side, 2);
                     if (sxCreditIsReady(side) == 1) {
                         if (key & 0x2000) {
                             r = sxCreditIsReady(side);
@@ -712,7 +712,7 @@ char f_8C0D4510(unsigned char side)
                             }
                         }
                     } else {
-                        if (g_8C27CB64 != 512 && g_8C27CB64 != 513) {
+                        if (g_scene_number != 512 && g_scene_number != 513) {
                             if (cr[7] != 1 && info[side].b2 && (key & 0x2000)) {
                                 return 6;
                             }
@@ -726,13 +726,13 @@ char f_8C0D4510(unsigned char side)
 }
 
 /* whether side, not playing, has a credit: 1 or 2, else 0 */
-char f_8C0D4720(unsigned char side)
+char side_has_credit(unsigned char side)
 {
     long r;
     long u4;
     long u0;
 
-    if (!g_8C27CB6C[side]) {
+    if (!g_player_states[side]) {
         if (sxCreditIsReady(side) == 1) {
             r = sxCreditIsReady(side);
             if (r == 1) {

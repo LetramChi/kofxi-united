@@ -7,6 +7,7 @@
 #include "system.h"
 #include "options.h"
 #include "over.h"
+#include "curtain.h"
 #include "signs.h"
 #include "gpu.h"
 #include "window.h"
@@ -37,9 +38,9 @@ typedef struct {
     MEMBER team[3];
     char unk348[156];
 } SIDE;
-extern SIDE g_8C27CBA4[4];
-extern unsigned short g_8C27CB64;       /* the scene; 0x303: the fight */
-extern unsigned char g_8C27CB5E;        /* who has lost, a bit each */
+extern SIDE g_teams[4];
+extern unsigned short g_scene_number;       /* the scene; 0x303: the fight */
+extern unsigned char g_sides_out;        /* who has lost, a bit each */
 
 static const char *const names[] = {
     "ASH", "OSWALD", "SHEN WOO", "ELISABETH", "DUO LON", "BENIMARU", "TERRY", "KIM", "DUCK KING", "RYO", "YURI", "KING",
@@ -71,17 +72,17 @@ void over_tick(void)
 {
     static int was, started;
     static char alive[2][3];            /* in this fight: until it begins, the last one's life is there */
-    int fight = g_8C27CB64 == 0x303, i, k;
+    int fight = g_scene_number == 0x303, i, k;
 
     if (!started) { started = 1; over_restart(); }
     if (fight && !was) memset(alive, 0, sizeof alive);
     if (fight && !was) { presses[0] = presses[1] = 0; pressed++; }
     if (was && !fight)                          /* who has lost, and the computer, have no team until the next fight */
-        for (i = 0; i < 2; i++) if (g_8C27CB5E >> i & 1 || g_8C27CBA4[i].plays != 1) memset(seen.team[i], -1, sizeof seen.team[i]);
+        for (i = 0; i < 2; i++) if (g_sides_out >> i & 1 || g_teams[i].plays != 1) memset(seen.team[i], -1, sizeof seen.team[i]);
     was = fight;
     for (i = 0; i < 2; i++) {
         unsigned long now = (port_pad[i] | dummy_pressed[i]) & 0x181FF;
-        const SIDE *s = &g_8C27CBA4[i];
+        const SIDE *s = &g_teams[i];
 
         if ((presses[i] || now) && (!presses[i] || press[i][0].bits != now)) {
             memmove(&press[i][1], &press[i][0], sizeof press[i] - sizeof press[i][0]);
@@ -200,6 +201,7 @@ void over_write(LAYER *l, int x, int y, int k, const char *s, unsigned long c)
 
     for (; *s; s++, x += 6 * k) {
         int ch = *s >= 'a' && *s <= 'z' ? *s - 32 : *s;
+        if (ch == '|') over_box(l, x + 2 * k, y, k, 7 * k, c);
         if (ch <= ' ' || ch > '_') continue;
         for (j = 0; j < 7; j++) for (i = 0; i < 5; i++) if (font[ch - ' '][j] >> (4 - i) & 1) over_box(l, x + i * k, y + j * k, k, k, c);
     }
@@ -499,6 +501,9 @@ void over_frame(int sw, int sh)
     frame_meter(x, y, w, h);
     combo_signs(0, x, y, w, h);
     combo_signs(1, x, y, w, h);
+    event_over(x, y, w, h);
+    bar_over(x, y, w, h);
+    curtain_over(sw, sh);
     sides = options.wide && x >= 60;
     now.sw = sw; now.sh = sh; now.fps = over_fps; now.pressed = options.inputs ? pressed : 0;
     now.labels = options.labels; now.teams = options.teams; now.inputs = options.inputs; now.wide = options.wide;

@@ -30,10 +30,10 @@ extern HP_1A5390 D_009EB8A4[];
 extern H_1A5270 D_009EB8A0[];
 extern s8 D_003E69B0[];
 
-extern N_1A5270 *func_001A49D0(void);
+extern N_1A5270 *heap_node_new(void);
 extern s32 printf(s8 *, ...);
 extern s32 syMallocMulti(s32 *, u32);
-extern void func_001A58D0(void);
+extern void heap_stat_print(void);
 extern void syFreeMulti(s32 *, u32);
 extern void syMallocStat(s32 *, s32 *);
 
@@ -48,7 +48,7 @@ s32 syMallocMulti(s32 *h, u32 n) {
         if (r->st == 1 && r->size >= n) {
             r->st = 2;
             if (r->size >= n) {
-                q = func_001A49D0();
+                q = heap_node_new();
                 q->st = 1;
                 q->size = r->size - n;
                 q->ptr = r->ptr + n;
@@ -117,7 +117,7 @@ void syFreeMulti(s32 *h, u32 p) {
 }
 
 /* 0x1A58D0 */
-void func_001A58D0(void) {
+void heap_stat_print(void) {
     s32 sp1C;
     s32 sp18;
     syMallocStat(&sp1C, &sp18);

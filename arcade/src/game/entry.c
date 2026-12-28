@@ -11,13 +11,13 @@ typedef struct {
 /* a player, as far as this file writes it (504 bytes) */
 typedef struct {
     char unk0[10];
-    unsigned char b10;          /* 10: how the player plays */
+    unsigned char played_by;    /* 10: 1 a human, 2 the CPU */
     char unk11[9];
-    unsigned short w20;         /* 20: the wins in a row */
+    unsigned short wins;        /* 20: the wins in a row */
     char unk22[46];
-    long l68;                   /* 68 */
-    long l72;                   /* 72 */
-    long l76;                   /* 76: the score */
+    long score;                 /* 68 */
+    long combo_bonus;           /* 72 */
+    long score_total;           /* 76: the score */
     char unk80[424];
 } PLAYER;
 
@@ -34,249 +34,249 @@ extern unsigned char g_8C189131;
 extern unsigned char g_8C189132;
 extern unsigned char g_8C189133;
 
-extern long g_8C35AB4C;
-extern unsigned char g_8C27CA89;
-extern unsigned char g_8C27CA8C;
+extern long g_debug_tool_flags;
+extern unsigned char g_join_forbidden;
+extern unsigned char g_join_notices;
 extern long g_8C27CA98;
-extern char g_8C27CA9C;                /* the round's step */
-extern unsigned char g_8C27CA9D;
+extern char g_story_step;                /* the round's step */
+extern unsigned char g_stage_number;
 extern unsigned char g_8C27CA9E;
 extern unsigned char g_8C27CA9F;
 extern unsigned char g_8C27CAA1;
 extern unsigned char g_8C27CAA2;
-extern unsigned char g_8C27CAA4;       /* 255: a screen is already ending */
-extern unsigned char g_8C27CB5C;
-extern unsigned char g_8C27CB5D;       /* the sides playing, a bit each */
-extern unsigned char g_8C27CB5E;
-extern unsigned char g_8C27CB5F;       /* the side that has just joined */
-extern unsigned char g_8C27CB62;
-extern unsigned char g_8C27CB63;       /* the sides with new credits */
-extern unsigned short g_8C27CB64;      /* what the game is showing: kind and screen */
-extern unsigned char g_8C27CB6C[];
-extern unsigned char g_8C27CB70;       /* the sides */
-extern long g_8C27CB98;
-extern PLAYER g_8C27CBA4[4];
-extern unsigned char g_8C36A464[];
-extern unsigned char g_8C36A468[];
+extern unsigned char g_scene_ending;       /* 255: a screen is already ending */
+extern unsigned char g_sides_new;
+extern unsigned char g_sides_playing;       /* the sides playing, a bit each */
+extern unsigned char g_sides_out;
+extern unsigned char g_side_joined;       /* the side that has just joined */
+extern unsigned char g_credits_new_now;
+extern unsigned char g_credits_new;       /* the sides with new credits */
+extern unsigned short g_scene_number;      /* what the game is showing: kind and screen */
+extern unsigned char g_player_states[];
+extern unsigned char g_sides_count;       /* the sides */
+extern long g_round_load_step;
+extern PLAYER g_teams[4];
+extern unsigned char g_score_places[];
+extern unsigned char g_wins_places[];
 
-void f_8C066624(void);
-void f_8C07A118(void (*func)(TASK *t));
-void f_8C07A134(void (*func)(TASK *t));
-void f_8C0948FC(void);
-void f_8C094E9E(void);
-void f_8C0952DA(void);
-void f_8C095324(unsigned char side);
-void f_8C09535C(unsigned char side);
-void f_8C095398(void);
-void f_8C095814(void);
-void f_8C095854(void);
-void f_8C0A1ADC(void);
+void select_timers_default(void);
+void scene_set_next(void (*func)(TASK *t));
+void scene_go(void (*func)(TASK *t));
+void level_from_setting(void);
+void players_reset(void);
+void players_state_keep(void);
+void continue_count(unsigned char side);
+void other_player_mark(unsigned char side);
+void play_time_frame(void);
+void join_forbid_quiet(void);
+void players_give_records(void);
+void sound_cursor(void);
 #ifdef KOFXI_PORT             /* what it is; SHC gives the ROM's code with the other */
-char f_8C0D4510(unsigned char side);
+char side_may_continue(unsigned char side);
 #else
-long f_8C0D4510(unsigned char side);
+long side_may_continue(unsigned char side);
 #endif
 #ifdef KOFXI_PORT             /* what it is; SHC gives the ROM's code with the other */
-char f_8C0D4720(unsigned char side);
+char side_has_credit(unsigned char side);
 #else
-long f_8C0D4720(unsigned char side);
+long side_has_credit(unsigned char side);
 #endif
-void f_8C0D9C38(long a, long b);
-void f_8C0EA068(void);
+void ranking_which(long a, long b);
+void coin_demo_clear(void);
 void sxCreditTakeOne(unsigned char side);
 
 /* the screens to go to, and the ends of the ones being left */
-void f_8C06625C(TASK *t);
-void f_8C0668E4(TASK *t);
-void f_8C06CA7C(TASK *t);
-void f_8C0A5F44(TASK *t);
-void f_8C0CBBAC(TASK *t);
-void f_8C0D1EEC(TASK *t);
-void f_8C0D384C(TASK *t);
-void f_8C0D3930(TASK *t);
-void f_8C0D96C6(TASK *t);
-void f_8C0E98EC(TASK *t);
-void f_8C0E9A6C(TASK *t);
-void f_8C0EA078(TASK *t);
-void f_8C0EA1D0(TASK *t);
-void f_8C0EA218(TASK *t);
-void f_8C0EA364(TASK *t);
-void f_8C0EA498(TASK *t);
-void f_8C0EA618(TASK *t);
-void f_8C0EA7E0(TASK *t);
-void f_8C0EACCC(TASK *t);
+void demo_movie_start_after_round(TASK *t);
+void new_game(TASK *t);
+void order_select_end(TASK *t);
+void part_end(TASK *t);
+void round_free(TASK *t);
+void victory_end(TASK *t);
+void continue_end(TASK *t);
+void continue_service_start_after_stage(TASK *t);
+void ranking_end(TASK *t);
+void opening_end(TASK *t);
+void boss_before_end(TASK *t);
+void coin_demo_start(TASK *t);
+void coin_demo_end(TASK *t);
+void coin_demo2_start(TASK *t);
+void coin_demo2_end(TASK *t);
+void logo_end(TASK *t);
+void middle_end(TASK *t);
+void middle_boss_end(TASK *t);
+void rating_end(TASK *t);
 
-void f_8C0DABC8(unsigned char side);
-void f_8C0DACF4(unsigned char side);
+void side_join(unsigned char side);
+void side_join_free(unsigned char side);
 
 /* the file's variables, in the order they have in RAM (8C369E10-8C369E9C) */
 /* and as the game uses them */
-unsigned char g_8C369E10;
+unsigned char g_game_settings;
 unsigned char g_8C369E11;
 unsigned char g_8C369E12;
-unsigned char g_8C369E13;
-unsigned char g_8C369E14;
-unsigned char g_8C369E15;
+unsigned char g_setting_wins_limit;
+unsigned char g_language;
+unsigned char g_board_area;
 unsigned char g_8C369E16;
 unsigned char g_8C369E17;
 unsigned char g_8C369E18;
-unsigned char g_8C369E19;               /* the switches, a bit each */
+unsigned char g_setting_switches;               /* the switches, a bit each */
 unsigned char g_8C369E1A;
 short g_8C369E1C;
 unsigned char g_8C369E1E[126];          /* nothing refers to it */
 
 /* back to nobody playing */
-void f_8C0D9C58(void)
+void game_reset(void)
 {
     long i;
 
-    g_8C35AB4C = 0;
-    g_8C27CB5D = 0;
-    g_8C27CB5E = 0;
-    g_8C27CB64 = 0;
-    g_8C27CB70 = 2;
-    g_8C27CA9C = 0;
-    g_8C27CA9D = 0;
+    g_debug_tool_flags = 0;
+    g_sides_playing = 0;
+    g_sides_out = 0;
+    g_scene_number = 0;
+    g_sides_count = 2;
+    g_story_step = 0;
+    g_stage_number = 0;
     g_8C27CA98 = 0;
     g_8C27CA9E = 0;
     g_8C27CA9F = 0;
     g_8C27CAA1 = 0;
     g_8C27CAA2 = 0;
     g_8C369E1C = 0;
-    g_8C27CB62 = 0;
-    g_8C27CB63 = 0;
-    g_8C27CAA4 = 0;
+    g_credits_new_now = 0;
+    g_credits_new = 0;
+    g_scene_ending = 0;
     for (i = 0; i < 4; i++) {
-        g_8C36A464[i] = 255;
-        g_8C36A468[i] = 255;
+        g_score_places[i] = 255;
+        g_wins_places[i] = 255;
     }
-    f_8C0D9C38(0, 0);
-    f_8C0948FC();
-    f_8C094E9E();
+    ranking_which(0, 0);
+    level_from_setting();
+    players_reset();
     return;
 }
 
 /* the same, keeping the screen and the credits */
-void f_8C0D9D60(void)
+void game_reset_keep_screen(void)
 {
     long i;
 
-    g_8C35AB4C = 0;
-    g_8C27CB5D = 0;
-    g_8C27CB5E = 0;
-    g_8C27CB70 = 2;
-    g_8C27CA9C = 0;
-    g_8C27CA9D = 0;
+    g_debug_tool_flags = 0;
+    g_sides_playing = 0;
+    g_sides_out = 0;
+    g_sides_count = 2;
+    g_story_step = 0;
+    g_stage_number = 0;
     g_8C27CA9E = 0;
     g_8C27CA9F = 0;
     g_8C27CAA1 = 0;
     g_8C27CAA2 = 0;
     g_8C369E1C = 0;
-    g_8C27CAA4 = 0;
+    g_scene_ending = 0;
     for (i = 0; i < 4; i++) {
-        g_8C36A464[i] = 255;
-        g_8C36A468[i] = 255;
+        g_score_places[i] = 255;
+        g_wins_places[i] = 255;
     }
-    f_8C0948FC();
-    f_8C094E9E();
+    level_from_setting();
+    players_reset();
     return;
 }
 
 /* the same, after a screen of its own */
-void f_8C0D9E30(void)
+void game_reset_after_screen(void)
 {
     long i;
 
-    g_8C35AB4C = 0;
-    g_8C27CB5D = 0;
-    g_8C27CB5E = 0;
-    g_8C27CB64 = 0;
-    g_8C27CB70 = 2;
-    g_8C27CA9C = 0;
-    g_8C27CA9D = 0;
+    g_debug_tool_flags = 0;
+    g_sides_playing = 0;
+    g_sides_out = 0;
+    g_scene_number = 0;
+    g_sides_count = 2;
+    g_story_step = 0;
+    g_stage_number = 0;
     g_8C27CA9E = 0;
     g_8C27CA9F = 0;
     g_8C27CAA1 = 0;
     g_8C27CAA2 = 0;
     g_8C369E1C = 0;
     for (i = 0; i < 4; i++) {
-        g_8C36A464[i] = 255;
-        g_8C36A468[i] = 255;
+        g_score_places[i] = 255;
+        g_wins_places[i] = 255;
     }
-    f_8C0D9C38(0, 0);
-    f_8C0948FC();
-    f_8C094E9E();
+    ranking_which(0, 0);
+    level_from_setting();
+    players_reset();
     return;
 }
 
 /* the game's settings from the operator's and the board's */
-void f_8C0D9F10(void)
+void game_settings_load(void)
 {
     SX_SYSTEM_CONFIG c;
 
     sxConfigGet(&c);
-    g_8C369E10 = g_8C189129;
+    g_game_settings = g_8C189129;
     g_8C369E12 = 1;
     g_8C369E11 = g_8C18912B;
-    g_8C369E13 = g_8C18912C;
+    g_setting_wins_limit = g_8C18912C;
     switch (g_8C189131) {
     case 0:
         break;
     case 1:
-        g_8C369E13 = 4;
+        g_setting_wins_limit = 4;
         break;
     }
-    g_8C369E14 = c.language;
-    g_8C369E15 = c.area;
+    g_language = c.language;
+    g_board_area = c.area;
     g_8C369E16 = c.volume;
     g_8C369E17 = g_8C189132;
     g_8C369E18 = g_8C189133;
-    g_8C369E19 = 0;
+    g_setting_switches = 0;
     switch (g_8C18912F) {
     case 0:
         break;
     case 1:
-        g_8C369E19 |= 1;
+        g_setting_switches |= 1;
         break;
     }
     switch (g_8C189130) {
     case 0:
         break;
     case 1:
-        g_8C369E19 |= 2;
+        g_setting_switches |= 2;
         break;
     }
     switch (g_8C18912D) {
     case 0:
         break;
     case 1:
-        g_8C369E19 |= 4;
+        g_setting_switches |= 4;
         break;
     }
     switch (g_8C18912E) {
     case 0:
         break;
     case 1:
-        g_8C369E19 |= 8;
+        g_setting_switches |= 8;
         break;
     }
     switch (g_8C18912A) {
     case 0:
         break;
     case 1:
-        g_8C369E19 |= 64;
+        g_setting_switches |= 64;
         break;
     }
     switch (c.advertise) {
     case 0:
-        g_8C369E19 |= 32;
+        g_setting_switches |= 32;
         break;
     case 1:
         break;
     }
     switch (c.audio) {
     case 1:
-        g_8C369E19 |= 16;
+        g_setting_switches |= 16;
         break;
     case 0:
         break;
@@ -285,7 +285,7 @@ void f_8C0D9F10(void)
 }
 
 /* once a frame: a side that may join or continue does, from whatever is showing */
-void f_8C0DA0DC(void)
+void joins_frame(void)
 {
     unsigned char i;
     unsigned char other;
@@ -296,13 +296,13 @@ void f_8C0DA0DC(void)
     unsigned short screen;
 
     done = 0;
-    for (i = 0; i < g_8C27CB70; i++) {
-        r = f_8C0D4510(i);
+    for (i = 0; i < g_sides_count; i++) {
+        r = side_may_continue(i);
         if (!r) {
             continue;
         }
-        kind = g_8C27CB64 & 0xFF00;
-        screen = g_8C27CB64;
+        kind = g_scene_number & 0xFF00;
+        screen = g_scene_number;
         switch (kind) {
         case 0:
             switch (screen) {
@@ -315,15 +315,15 @@ void f_8C0DA0DC(void)
                     break;
                 }
                 if (r & 1) {
-                    f_8C07A118(f_8C0EA218);
+                    scene_set_next(coin_demo2_start);
                     done = 1;
                 } else {
-                    f_8C07A118(f_8C0EA078);
+                    scene_set_next(coin_demo_start);
                     done = 2;
                 }
-                if (g_8C27CAA4 != 255) {
-                    f_8C095814();
-                    f_8C07A134(f_8C0A5F44);
+                if (g_scene_ending != 255) {
+                    join_forbid_quiet();
+                    scene_go(part_end);
                 }
                 break;
             case 4:
@@ -331,15 +331,15 @@ void f_8C0DA0DC(void)
                     break;
                 }
                 if (r & 1) {
-                    f_8C07A118(f_8C0EA218);
+                    scene_set_next(coin_demo2_start);
                     done = 1;
                 } else {
-                    f_8C07A118(f_8C0EA078);
+                    scene_set_next(coin_demo_start);
                     done = 2;
                 }
-                if (g_8C27CAA4 != 255) {
-                    f_8C095814();
-                    f_8C07A134(f_8C0EA498);
+                if (g_scene_ending != 255) {
+                    join_forbid_quiet();
+                    scene_go(logo_end);
                 }
                 break;
             case 5:
@@ -351,15 +351,15 @@ void f_8C0DA0DC(void)
                     break;
                 }
                 if (r & 1) {
-                    f_8C07A118(f_8C0EA218);
+                    scene_set_next(coin_demo2_start);
                     done = 1;
                 } else {
-                    f_8C07A118(f_8C0EA078);
+                    scene_set_next(coin_demo_start);
                     done = 2;
                 }
-                if (g_8C27CAA4 != 255) {
-                    f_8C095814();
-                    f_8C07A134(f_8C0EACCC);
+                if (g_scene_ending != 255) {
+                    join_forbid_quiet();
+                    scene_go(rating_end);
                 }
                 break;
             }
@@ -371,18 +371,18 @@ void f_8C0DA0DC(void)
                     break;
                 }
                 if (r & 1) {
-                    f_8C07A118(f_8C0EA218);
+                    scene_set_next(coin_demo2_start);
                     done = 1;
-                    if (g_8C27CAA4 != 255) {
-                        f_8C095814();
-                        f_8C07A134(f_8C0E98EC);
+                    if (g_scene_ending != 255) {
+                        join_forbid_quiet();
+                        scene_go(opening_end);
                     }
                 } else {
-                    f_8C07A118(f_8C0EA078);
+                    scene_set_next(coin_demo_start);
                     done = 2;
-                    if (g_8C27CAA4 != 255) {
-                        f_8C095814();
-                        f_8C07A134(f_8C0E98EC);
+                    if (g_scene_ending != 255) {
+                        join_forbid_quiet();
+                        scene_go(opening_end);
                     }
                 }
                 break;
@@ -391,20 +391,20 @@ void f_8C0DA0DC(void)
                     break;
                 }
                 if (r & 1) {
-                    f_8C07A118(f_8C0EA218);
+                    scene_set_next(coin_demo2_start);
                     done = 1;
-                    if (g_8C27CAA4 != 255) {
-                        g_8C27CB98 = 0;
-                        f_8C095814();
-                        f_8C07A134(f_8C06CA7C);
+                    if (g_scene_ending != 255) {
+                        g_round_load_step = 0;
+                        join_forbid_quiet();
+                        scene_go(order_select_end);
                     }
                 } else {
-                    f_8C07A118(f_8C0EA078);
+                    scene_set_next(coin_demo_start);
                     done = 2;
-                    if (g_8C27CAA4 != 255) {
-                        g_8C27CB98 = 0;
-                        f_8C095814();
-                        f_8C07A134(f_8C06CA7C);
+                    if (g_scene_ending != 255) {
+                        g_round_load_step = 0;
+                        join_forbid_quiet();
+                        scene_go(order_select_end);
                     }
                 }
                 break;
@@ -413,20 +413,20 @@ void f_8C0DA0DC(void)
                     break;
                 }
                 if (r & 1) {
-                    f_8C07A118(f_8C0EA218);
+                    scene_set_next(coin_demo2_start);
                     done = 1;
-                    if (g_8C27CAA4 != 255) {
-                        g_8C27CB98 = 0;
-                        f_8C095814();
-                        f_8C07A134(f_8C0CBBAC);
+                    if (g_scene_ending != 255) {
+                        g_round_load_step = 0;
+                        join_forbid_quiet();
+                        scene_go(round_free);
                     }
                 } else {
-                    f_8C07A118(f_8C0EA078);
+                    scene_set_next(coin_demo_start);
                     done = 2;
-                    if (g_8C27CAA4 != 255) {
-                        g_8C27CB98 = 0;
-                        f_8C095814();
-                        f_8C07A134(f_8C0CBBAC);
+                    if (g_scene_ending != 255) {
+                        g_round_load_step = 0;
+                        join_forbid_quiet();
+                        scene_go(round_free);
                     }
                 }
                 break;
@@ -435,18 +435,18 @@ void f_8C0DA0DC(void)
                     break;
                 }
                 if (r & 1) {
-                    f_8C07A118(f_8C0EA218);
+                    scene_set_next(coin_demo2_start);
                     done = 1;
-                    if (g_8C27CAA4 != 255) {
-                        f_8C095814();
-                        f_8C07A134(f_8C0D96C6);
+                    if (g_scene_ending != 255) {
+                        join_forbid_quiet();
+                        scene_go(ranking_end);
                     }
                 } else {
-                    f_8C07A118(f_8C0EA078);
+                    scene_set_next(coin_demo_start);
                     done = 2;
-                    if (g_8C27CAA4 != 255) {
-                        f_8C095814();
-                        f_8C07A134(f_8C0D96C6);
+                    if (g_scene_ending != 255) {
+                        join_forbid_quiet();
+                        scene_go(ranking_end);
                     }
                 }
                 break;
@@ -457,10 +457,10 @@ void f_8C0DA0DC(void)
                     break;
                 }
                 if (r & 1) {
-                    f_8C07A118(f_8C0EA218);
+                    scene_set_next(coin_demo2_start);
                     done = 1;
                 } else {
-                    f_8C07A118(f_8C0EA078);
+                    scene_set_next(coin_demo_start);
                     done = 2;
                 }
                 break;
@@ -470,36 +470,36 @@ void f_8C0DA0DC(void)
             switch (screen) {
             case 512:
                 if (r & 1) {
-                    f_8C07A118(f_8C0EA218);
-                    if (g_8C27CAA4 != 255) {
-                        f_8C095814();
-                        f_8C07A134(f_8C0EA1D0);
+                    scene_set_next(coin_demo2_start);
+                    if (g_scene_ending != 255) {
+                        join_forbid_quiet();
+                        scene_go(coin_demo_end);
                     }
                 } else {
-                    f_8C0EA068();
+                    coin_demo_clear();
                 }
                 break;
             case 513:
                 if (r == 5) {
-                    if (!((1 << i) & g_8C27CB5D)) {
-                        f_8C0DABC8(i);
-                        if (g_8C369E13 == 4) {
+                    if (!((1 << i) & g_sides_playing)) {
+                        side_join(i);
+                        if (g_setting_wins_limit == 4) {
                             other = (i + 1) & 1;
-                            if (!((1 << other) & g_8C27CB5D)) {
-                                f_8C0DACF4(other);
+                            if (!((1 << other) & g_sides_playing)) {
+                                side_join_free(other);
                             }
                         }
-                        f_8C07A118(f_8C0668E4);
-                        if (g_8C27CAA4 != 255) {
-                            f_8C095814();
-                            f_8C07A134(f_8C0EA364);
+                        scene_set_next(new_game);
+                        if (g_scene_ending != 255) {
+                            join_forbid_quiet();
+                            scene_go(coin_demo2_end);
                         }
                     }
                 } else {
                     if (r & 1) {
-                        f_8C0EA068();
+                        coin_demo_clear();
                     } else {
-                        f_8C0EA068();
+                        coin_demo_clear();
                     }
                 }
                 break;
@@ -512,79 +512,79 @@ void f_8C0DA0DC(void)
                 break;
             case 770:
                 if (r == 5) {
-                    if (!((1 << i) & g_8C27CB5D)) {
-                        f_8C0DABC8(i);
-                        f_8C095324(i);
-                        g_8C27CB5F = 0;
-                        g_8C27CB5F |= 1 << i;
-                        f_8C07A118(f_8C06625C);
-                        if (g_8C27CAA4 != 255) {
-                            g_8C27CB98 = 0;
-                            f_8C095814();
-                            f_8C07A134(f_8C06CA7C);
+                    if (!((1 << i) & g_sides_playing)) {
+                        side_join(i);
+                        continue_count(i);
+                        g_side_joined = 0;
+                        g_side_joined |= 1 << i;
+                        scene_set_next(demo_movie_start_after_round);
+                        if (g_scene_ending != 255) {
+                            g_round_load_step = 0;
+                            join_forbid_quiet();
+                            scene_go(order_select_end);
                         }
                     }
                 }
                 break;
             case 771:
                 if (r == 5) {
-                    if (!((1 << i) & g_8C27CB5D)) {
+                    if (!((1 << i) & g_sides_playing)) {
                         njSetBackColor(0xFF0000, 0xFF0000, 0xFF0000);
-                        f_8C0DABC8(i);
-                        f_8C095324(i);
-                        g_8C27CB5F = 0;
-                        g_8C27CB5F |= 1 << i;
-                        f_8C07A118(f_8C06625C);
-                        if (g_8C27CAA4 != 255) {
-                            g_8C27CB98 = 0;
-                            f_8C095814();
-                            f_8C07A134(f_8C0CBBAC);
+                        side_join(i);
+                        continue_count(i);
+                        g_side_joined = 0;
+                        g_side_joined |= 1 << i;
+                        scene_set_next(demo_movie_start_after_round);
+                        if (g_scene_ending != 255) {
+                            g_round_load_step = 0;
+                            join_forbid_quiet();
+                            scene_go(round_free);
                         }
                     }
                 }
                 break;
             case 775:
                 if (r == 5) {
-                    switch (g_8C27CA9C) {
+                    switch (g_story_step) {
                     case 10:
-                        if (!((1 << i) & g_8C27CB5D)) {
-                            f_8C0DABC8(i);
-                            f_8C095324(i);
-                            g_8C27CB5F = 0;
-                            g_8C27CB5F |= 1 << i;
-                            g_8C27CA9C = 8;
-                            f_8C07A118(f_8C06625C);
-                            if (g_8C27CAA4 != 255) {
-                                f_8C095814();
-                                f_8C07A134(f_8C0EA618);
+                        if (!((1 << i) & g_sides_playing)) {
+                            side_join(i);
+                            continue_count(i);
+                            g_side_joined = 0;
+                            g_side_joined |= 1 << i;
+                            g_story_step = 8;
+                            scene_set_next(demo_movie_start_after_round);
+                            if (g_scene_ending != 255) {
+                                join_forbid_quiet();
+                                scene_go(middle_end);
                             }
                         }
                         break;
                     case 11:
-                        if (!((1 << i) & g_8C27CB5D)) {
-                            f_8C0DABC8(i);
-                            f_8C095324(i);
-                            g_8C27CB5F = 0;
-                            g_8C27CB5F |= 1 << i;
-                            g_8C27CA9C = 6;
-                            f_8C07A118(f_8C06625C);
-                            if (g_8C27CAA4 != 255) {
-                                f_8C095814();
-                                f_8C07A134(f_8C0EA7E0);
+                        if (!((1 << i) & g_sides_playing)) {
+                            side_join(i);
+                            continue_count(i);
+                            g_side_joined = 0;
+                            g_side_joined |= 1 << i;
+                            g_story_step = 6;
+                            scene_set_next(demo_movie_start_after_round);
+                            if (g_scene_ending != 255) {
+                                join_forbid_quiet();
+                                scene_go(middle_boss_end);
                             }
                         }
                         break;
                     case 12:
-                        if (!((1 << i) & g_8C27CB5D)) {
-                            f_8C0DABC8(i);
-                            f_8C095324(i);
-                            g_8C27CB5F = 0;
-                            g_8C27CB5F |= 1 << i;
-                            g_8C27CA9C = 7;
-                            f_8C07A118(f_8C06625C);
-                            if (g_8C27CAA4 != 255) {
-                                f_8C095814();
-                                f_8C07A134(f_8C0E9A6C);
+                        if (!((1 << i) & g_sides_playing)) {
+                            side_join(i);
+                            continue_count(i);
+                            g_side_joined = 0;
+                            g_side_joined |= 1 << i;
+                            g_story_step = 7;
+                            scene_set_next(demo_movie_start_after_round);
+                            if (g_scene_ending != 255) {
+                                join_forbid_quiet();
+                                scene_go(boss_before_end);
                             }
                         }
                         break;
@@ -608,16 +608,16 @@ void f_8C0DA0DC(void)
                 break;
             case 776:
                 if (r == 5) {
-                    if (!((1 << i) & g_8C27CB5D)) {
-                        f_8C0DABC8(i);
-                        f_8C095324(i);
-                        g_8C27CB98 = 0;
-                        g_8C27CB5F = 0;
-                        g_8C27CB5F |= 1 << i;
-                        f_8C07A118(f_8C06625C);
-                        if (g_8C27CAA4 != 255) {
-                            f_8C095814();
-                            f_8C07A134(f_8C0D1EEC);
+                    if (!((1 << i) & g_sides_playing)) {
+                        side_join(i);
+                        continue_count(i);
+                        g_round_load_step = 0;
+                        g_side_joined = 0;
+                        g_side_joined |= 1 << i;
+                        scene_set_next(demo_movie_start_after_round);
+                        if (g_scene_ending != 255) {
+                            join_forbid_quiet();
+                            scene_go(victory_end);
                         }
                     }
                 }
@@ -629,33 +629,33 @@ void f_8C0DA0DC(void)
             case 768:
             case 777:
                 if (r == 5) {
-                    if (!((1 << i) & g_8C27CB5D)) {
-                        f_8C0DABC8(i);
-                        f_8C095324(i);
-                        f_8C095854();
+                    if (!((1 << i) & g_sides_playing)) {
+                        side_join(i);
+                        continue_count(i);
+                        players_give_records();
                     }
                 }
                 break;
             case 769:
                 if (r == 5) {
-                    if (!((1 << i) & g_8C27CB5D)) {
-                        f_8C0DABC8(i);
-                        f_8C095324(i);
-                        f_8C095854();
-                        f_8C066624();
+                    if (!((1 << i) & g_sides_playing)) {
+                        side_join(i);
+                        continue_count(i);
+                        players_give_records();
+                        select_timers_default();
                     }
                 }
                 break;
             case 772:
                 if (r == 5) {
-                    if (!((1 << i) & g_8C27CB5D)) {
-                        f_8C0DABC8(i);
-                        f_8C095324(i);
-                        f_8C09535C(i);
-                        f_8C07A118(f_8C0D3930);
-                        if (g_8C27CAA4 != 255) {
-                            f_8C095814();
-                            f_8C07A134(f_8C0D384C);
+                    if (!((1 << i) & g_sides_playing)) {
+                        side_join(i);
+                        continue_count(i);
+                        other_player_mark(i);
+                        scene_set_next(continue_service_start_after_stage);
+                        if (g_scene_ending != 255) {
+                            join_forbid_quiet();
+                            scene_go(continue_end);
                         }
                     }
                 }
@@ -675,112 +675,112 @@ void f_8C0DA0DC(void)
             break;
         }
     }
-    f_8C095398();
-    f_8C0952DA();
+    play_time_frame();
+    players_state_keep();
 }
 
 /* side joins, taking its credit */
-void f_8C0DABC8(unsigned char side)
+void side_join(unsigned char side)
 {
     sxCreditTakeOne(side);
-    g_8C27CB5D |= 1 << side;
-    g_8C27CB5C |= 1 << side;
-    g_8C27CB6C[side] = 1;
-    g_8C27CA8C &= ~((1 << (side + 2)) | (1 << side));
-    g_8C27CBA4[side].b10 = 1;
-    g_8C27CBA4[side].l68 = 0;
-    g_8C27CBA4[side].l72 = 0;
-    g_8C27CBA4[side].l76 = 0;
-    g_8C27CBA4[side].w20 = 0;
-    g_8C36A464[side] = 255;
-    g_8C36A468[side] = 255;
-    f_8C0D9C38(0, 0);
+    g_sides_playing |= 1 << side;
+    g_sides_new |= 1 << side;
+    g_player_states[side] = 1;
+    g_join_notices &= ~((1 << (side + 2)) | (1 << side));
+    g_teams[side].played_by = 1;
+    g_teams[side].score = 0;
+    g_teams[side].combo_bonus = 0;
+    g_teams[side].score_total = 0;
+    g_teams[side].wins = 0;
+    g_score_places[side] = 255;
+    g_wins_places[side] = 255;
+    ranking_which(0, 0);
     g_8C27CAA2 = 0;
-    f_8C0A1ADC();
+    sound_cursor();
 }
 
 /* side joins with the other's credit */
-void f_8C0DACF4(unsigned char side)
+void side_join_free(unsigned char side)
 {
-    g_8C27CB5D |= 1 << side;
-    g_8C27CB5C |= 1 << side;
-    g_8C27CB6C[side] = 1;
-    g_8C27CA8C &= ~((1 << (side + 2)) | (1 << side));
-    g_8C27CBA4[side].b10 = 1;
-    g_8C27CBA4[side].l68 = 0;
-    g_8C27CBA4[side].l72 = 0;
-    g_8C27CBA4[side].l76 = 0;
-    g_8C27CBA4[side].w20 = 0;
-    g_8C36A464[side] = 255;
-    g_8C36A468[side] = 255;
+    g_sides_playing |= 1 << side;
+    g_sides_new |= 1 << side;
+    g_player_states[side] = 1;
+    g_join_notices &= ~((1 << (side + 2)) | (1 << side));
+    g_teams[side].played_by = 1;
+    g_teams[side].score = 0;
+    g_teams[side].combo_bonus = 0;
+    g_teams[side].score_total = 0;
+    g_teams[side].wins = 0;
+    g_score_places[side] = 255;
+    g_wins_places[side] = 255;
     g_8C27CAA2 = 0;
-    f_8C0A1ADC();
+    sound_cursor();
 }
 
 /* a new credit takes the attract mode to the title */
-void f_8C0DADFC(void)
+void credit_to_title(void)
 {
     long r;
     unsigned short kind;
     unsigned short screen;
     unsigned char i;
 
-    if (g_8C27CB63) {
-        if (!(g_8C27CA89 & 3)) {
-            if (g_8C27CAA4 != 255) {
-                for (i = 0; i < g_8C27CB70; i++) {
-                    r = f_8C0D4720(i);
-                    kind = g_8C27CB64 & 0xFF00;
-                    screen = g_8C27CB64;
+    if (g_credits_new) {
+        if (!(g_join_forbidden & 3)) {
+            if (g_scene_ending != 255) {
+                for (i = 0; i < g_sides_count; i++) {
+                    r = side_has_credit(i);
+                    kind = g_scene_number & 0xFF00;
+                    screen = g_scene_number;
                     switch (kind) {
                     case 0:
                         switch (screen) {
                         case 0:
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         case 1:
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         case 2:
                             if (r & 1) {
-                                f_8C07A118(f_8C0EA218);
+                                scene_set_next(coin_demo2_start);
                             } else {
-                                f_8C07A118(f_8C0EA078);
+                                scene_set_next(coin_demo_start);
                             }
-                            if (g_8C27CAA4 != 255) {
-                                f_8C095814();
-                                f_8C07A134(f_8C0A5F44);
+                            if (g_scene_ending != 255) {
+                                join_forbid_quiet();
+                                scene_go(part_end);
                             }
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         case 4:
                             if (r & 1) {
-                                f_8C07A118(f_8C0EA218);
+                                scene_set_next(coin_demo2_start);
                             } else {
-                                f_8C07A118(f_8C0EA078);
+                                scene_set_next(coin_demo_start);
                             }
-                            if (g_8C27CAA4 != 255) {
-                                f_8C095814();
-                                f_8C07A134(f_8C0EA498);
+                            if (g_scene_ending != 255) {
+                                join_forbid_quiet();
+                                scene_go(logo_end);
                             }
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         case 5:
                         case 6:
                         case 7:
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         case 8:
                             if (r & 1) {
-                                f_8C07A118(f_8C0EA218);
+                                scene_set_next(coin_demo2_start);
                             } else {
-                                f_8C07A118(f_8C0EA078);
+                                scene_set_next(coin_demo_start);
                             }
-                            if (g_8C27CAA4 != 255) {
-                                f_8C095814();
-                                f_8C07A134(f_8C0EACCC);
+                            if (g_scene_ending != 255) {
+                                join_forbid_quiet();
+                                scene_go(rating_end);
                             }
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         }
                         break;
@@ -788,91 +788,91 @@ void f_8C0DADFC(void)
                         switch (screen) {
                         case 256:
                             if (r & 1) {
-                                f_8C07A118(f_8C0EA218);
-                                if (g_8C27CAA4 != 255) {
-                                    f_8C095814();
-                                    f_8C07A134(f_8C0E98EC);
+                                scene_set_next(coin_demo2_start);
+                                if (g_scene_ending != 255) {
+                                    join_forbid_quiet();
+                                    scene_go(opening_end);
                                 }
                             } else {
-                                f_8C07A118(f_8C0EA078);
-                                if (g_8C27CAA4 != 255) {
-                                    f_8C095814();
-                                    f_8C07A134(f_8C0E98EC);
+                                scene_set_next(coin_demo_start);
+                                if (g_scene_ending != 255) {
+                                    join_forbid_quiet();
+                                    scene_go(opening_end);
                                 }
                             }
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         case 260:
                             if (r & 1) {
-                                f_8C07A118(f_8C0EA218);
-                                if (g_8C27CAA4 != 255) {
-                                    g_8C27CB98 = 0;
-                                    f_8C095814();
-                                    f_8C07A134(f_8C06CA7C);
+                                scene_set_next(coin_demo2_start);
+                                if (g_scene_ending != 255) {
+                                    g_round_load_step = 0;
+                                    join_forbid_quiet();
+                                    scene_go(order_select_end);
                                 }
                             } else {
-                                f_8C07A118(f_8C0EA078);
-                                if (g_8C27CAA4 != 255) {
-                                    g_8C27CB98 = 0;
-                                    f_8C095814();
-                                    f_8C07A134(f_8C06CA7C);
+                                scene_set_next(coin_demo_start);
+                                if (g_scene_ending != 255) {
+                                    g_round_load_step = 0;
+                                    join_forbid_quiet();
+                                    scene_go(order_select_end);
                                 }
                             }
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         case 258:
                             if (r & 1) {
-                                f_8C07A118(f_8C0EA218);
-                                if (g_8C27CAA4 != 255) {
-                                    g_8C27CB98 = 0;
-                                    f_8C095814();
-                                    f_8C07A134(f_8C0CBBAC);
+                                scene_set_next(coin_demo2_start);
+                                if (g_scene_ending != 255) {
+                                    g_round_load_step = 0;
+                                    join_forbid_quiet();
+                                    scene_go(round_free);
                                 }
                             } else {
-                                f_8C07A118(f_8C0EA078);
-                                if (g_8C27CAA4 != 255) {
-                                    g_8C27CB98 = 0;
-                                    f_8C095814();
-                                    f_8C07A134(f_8C0CBBAC);
+                                scene_set_next(coin_demo_start);
+                                if (g_scene_ending != 255) {
+                                    g_round_load_step = 0;
+                                    join_forbid_quiet();
+                                    scene_go(round_free);
                                 }
                             }
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         case 259:
                             if (r & 1) {
-                                f_8C07A118(f_8C0EA218);
-                                if (g_8C27CAA4 != 255) {
-                                    f_8C095814();
-                                    f_8C07A134(f_8C0D96C6);
+                                scene_set_next(coin_demo2_start);
+                                if (g_scene_ending != 255) {
+                                    join_forbid_quiet();
+                                    scene_go(ranking_end);
                                 }
                             } else {
-                                f_8C07A118(f_8C0EA078);
-                                if (g_8C27CAA4 != 255) {
-                                    f_8C095814();
-                                    f_8C07A134(f_8C0D96C6);
+                                scene_set_next(coin_demo_start);
+                                if (g_scene_ending != 255) {
+                                    join_forbid_quiet();
+                                    scene_go(ranking_end);
                                 }
                             }
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         case 261:
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         case 262:
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         }
-                        g_8C27CB63 = 0;
+                        g_credits_new = 0;
                         break;
                     case 512:
                         switch (screen) {
                         case 512:
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         case 513:
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         }
-                        g_8C27CB63 = 0;
+                        g_credits_new = 0;
                         break;
                     case 768:
                         switch (screen) {
@@ -892,18 +892,18 @@ void f_8C0DADFC(void)
                         case 781:
                         case 782:
                         case 783:
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         }
-                        g_8C27CB63 = 0;
+                        g_credits_new = 0;
                         break;
                     case 65280:
                         switch (screen) {
                         case 65280:
-                            g_8C27CB63 = 0;
+                            g_credits_new = 0;
                             break;
                         }
-                        g_8C27CB63 = 0;
+                        g_credits_new = 0;
                         break;
                     }
                 }

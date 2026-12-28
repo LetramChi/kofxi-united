@@ -55,6 +55,23 @@ const char *port_where(unsigned at)
     }
     return best < 0 ? "?" : port_functions[best].name;
 }
+/* the same, but in a library (the card's, Windows's) it says which: there the nearest function of the game tells nothing */
+static const char *where_is(unsigned at)
+{
+#ifdef _WIN32
+    static char s[2][100];
+    static int n;
+    char file[MAX_PATH] = "";
+    HMODULE m = 0;
+    if (GetModuleHandleExA(6, (const char *)at, &m) && m != GetModuleHandleA(0) && GetModuleFileNameA(m, file, sizeof file)) {      /* 6: from an address, and not one more user of it */
+        const char *name = strrchr(file, '\\');
+        n = !n;
+        snprintf(s[n], sizeof s[n], "%.60s+%X", name ? name + 1 : file, at - (unsigned)m);
+        return s[n];
+    }
+#endif
+    return port_where(at);
+}
 
 #ifdef _WIN32
 __asm__(".section .ps2,\"bwx\"\n.space 0x1F2F000\n.text\n");
@@ -84,7 +101,7 @@ static DWORD WINAPI watch(void *p)
             if (SuspendThread(game) == (DWORD)-1) continue;
             GetThreadContext(game, &c);
             ResumeThread(game);             /* the log may need what the game holds: a look at the stack while it moves will do */
-            port_log("\nframe %u: nothing new for ten seconds; at %08X %s\n", was, (unsigned)c.Eip, port_where(c.Eip));
+            port_log("\nframe %u: nothing new for ten seconds; at %08X %s\n", was, (unsigned)c.Eip, where_is(c.Eip));
             trail((unsigned *)c.Esp);
         }
     }
@@ -97,12 +114,13 @@ static LONG WINAPI crash(EXCEPTION_POINTERS *e)
     char text[300];
 
     if (ip >= CODE && ip < DATA + 1) snprintf(text, sizeof text, "frame %u: func_%08X is not written yet; from %s", port_frames, ip - 1, port_where(s[0]));
-    else snprintf(text, sizeof text, "frame %u: error %08lX at %08X in %s (address %08lX)", port_frames, e->ExceptionRecord->ExceptionCode, ip, port_where(ip), (unsigned long)e->ExceptionRecord->ExceptionInformation[1]);
+    else snprintf(text, sizeof text, "frame %u: error %08lX at %08X in %s (address %08lX)", port_frames, e->ExceptionRecord->ExceptionCode, ip, where_is(ip), (unsigned long)e->ExceptionRecord->ExceptionInformation[1]);
     port_log("\n%s\n", text);
+    if (port_elsewhere) port_log("   in the arcade version\n");
     trail(s);
     fflush(stderr);
     if (!port_last_frame) window_error(text);
-    ExitProcess(3);
+    TerminateProcess(GetCurrentProcess(), 3);           /* not ExitProcess: it asks each library to put things away, and one may be waiting for what was under way */
 }
 #else
 static void crash(int sig, siginfo_t *si, void *u)
@@ -123,6 +141,16 @@ static void crash(int sig, siginfo_t *si, void *u)
     (void)bp;
     _exit(3);
 }
+#endif
+
+/* The last thing of all when the program ends: it does not go through what each library does then. An Intel card's fell there, with the game already over and everything
+ * written, after a match online: this one and the arcade version have had a card each */
+int port_ends_with;
+#ifdef _WIN32
+static void ends(void) { fflush(0); TerminateProcess(GetCurrentProcess(), port_ends_with); }
+void port_ends(void) { atexit(ends); }      /* before any other, so that it is the last one */
+#else
+void port_ends(void) { }
 #endif
 
 /* the memory as it is when the console starts the program */

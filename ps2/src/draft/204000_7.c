@@ -7,31 +7,31 @@ typedef struct {
     s32 k;
 } G_204B10;
 
-extern G_204B10 *D_01C09BF8;
+extern G_204B10 *g_colorset;
 extern s8 D_0039A13C[];
-extern u32 D_009BDA70;
-extern u8 D_003998A0[];
+extern u32 g_frame_count;
+extern u8 g_colorset_order[];
 extern u8 D_003998F0[][19];
 extern u8 D_0039A148[];
 
-extern s32 func_0012A0F8(s8 *);
-extern void func_00204480(u32, s32, s8 *);
-extern void func_002049C0(u32, s32, s8 *, u32);
-extern void func_00204BE0(s32, u32);
+extern s32 game_strlen(s8 *);
+extern void colorset_sprite_draw(u32, s32, s8 *);
+extern void colorset_text_draw(u32, s32, s8 *, u32);
+extern void colorset_name_with_arrows_draw(s32, u32);
 
 /* 0x204BE0 */
-void func_00204BE0(s32 x, u32 y) {
+void colorset_name_with_arrows_draw(s32 x, u32 y) {
     s32 w8037;
     s32 w5423;
-    s8 *s = D_003998F0[D_003998A0[D_01C09BF8->k]];
-    w8037 = func_0012A0F8(s);
+    s8 *s = D_003998F0[g_colorset_order[g_colorset->k]];
+    w8037 = game_strlen(s);
     w5423 = x - ((w8037 / 2) * 18);
     if (((s32)w8037) % 2) {
         w5423 -= 8;
     }
-    if ((((D_009BDA70 % 60) * 255) / 60) > 136) {
-        func_00204480(w5423 - 20, y, D_0039A13C);
-        func_00204480((w5423 + (w8037 * 16)) + 4, y, D_0039A148);
+    if ((((g_frame_count % 60) * 255) / 60) > 136) {
+        colorset_sprite_draw(w5423 - 20, y, D_0039A13C);
+        colorset_sprite_draw((w5423 + (w8037 * 16)) + 4, y, D_0039A148);
     }
-    func_002049C0(w5423, y, s, 0x80);
+    colorset_text_draw(w5423, y, s, 0x80);
 }

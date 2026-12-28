@@ -21,8 +21,8 @@ typedef struct {
 } PSLOT;                       /* 0x248 bytes; a field's name carries its place on the arcade */
 extern PSLOT teams[2];
 
-void func_001A0560();
-void func_0012FE90(unsigned int a, int b);
+void halt();
+void depth_set_row(unsigned int a, int b);
 
 /* the depth of each kind of thing, by row */
 float D_0035C320[6][11] = {
@@ -35,14 +35,14 @@ float D_0035C320[6][11] = {
 };
 
 /* the file's variables, in the order they have in RAM (8C217F2C-8C217FCC) */
-unsigned char D_004155B0[4][3];         /* each slot's row */
+unsigned char g_depth_rows[4][3];         /* each slot's row */
 unsigned char D_004155A0[4][3];         /* each slot's row before it was raised */
 unsigned char D_00415598;               /* rows changed */
-unsigned char D_00415510[6][11][2];     /* how many depths handed out, by row, kind, side */
+unsigned char g_depth_counts[6][11][2];     /* how many depths handed out, by row, kind, side */
 unsigned char D_00415508;
 
 /* clear the counts and put the six members in rows 0-5 */
-void func_0012F7F0(void)
+void depths_reset(void)
 {
     int i;
     int j;
@@ -51,13 +51,13 @@ void func_0012F7F0(void)
     for (i = 0; i < 6; i++) {
         for (j = 0; j < 11; j++) {
             for (k = 0; k < 2; k++) {
-                D_00415510[i][j][k] = 0;
+                g_depth_counts[i][j][k] = 0;
             }
         }
     }
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            D_004155B0[i][j] = 128;
+            g_depth_rows[i][j] = 128;
             D_004155A0[i][j] = 128;
         }
     }
@@ -65,15 +65,15 @@ void func_0012F7F0(void)
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 3; j++) {
             k = teams[i].m[j].b16 * 2 + i;
-            D_004155B0[i][j] = k;
+            g_depth_rows[i][j] = k;
             D_004155A0[i][j] = k;
         }
     }
     k = 6;
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
-            if (D_004155B0[i][j] == 128) {
-                D_004155B0[i][j] = k;
+            if (g_depth_rows[i][j] == 128) {
+                g_depth_rows[i][j] = k;
                 D_004155A0[i][j] = k++;
             }
         }
@@ -83,7 +83,7 @@ void func_0012F7F0(void)
 }
 
 /* clear the counts for a new frame */
-void func_0012F960(void)
+void depths_clear(void)
 {
     int i;
     int j;
@@ -92,7 +92,7 @@ void func_0012F960(void)
     for (i = 0; i < 6; i++) {
         for (j = 0; j < 11; j++) {
             for (k = 0; k < 2; k++) {
-                D_00415510[i][j][k] = 0;
+                g_depth_counts[i][j][k] = 0;
             }
         }
     }
@@ -101,7 +101,7 @@ void func_0012F960(void)
 }
 
 /* the next depth for kind b (bit 7: the far side) of slot a */
-float func_0012F9C0(unsigned int a, unsigned char b)
+float depth_next(unsigned int a, unsigned char b)
 {
     unsigned char row;
     unsigned char kind;
@@ -116,9 +116,9 @@ float func_0012F9C0(unsigned int a, unsigned char b)
     } else if (kind == 9) {
         row = 0;
     } else {
-        row = D_004155B0[(a & 12) >> 2][(a & 48) >> 4];
+        row = g_depth_rows[(a & 12) >> 2][(a & 48) >> 4];
     }
-    n = D_00415510[row][kind][side]++;
+    n = g_depth_counts[row][kind][side]++;
     if (side) {
         z = n * 0.00100000005f;
         z = D_0035C320[row][kind] - z;
@@ -130,7 +130,7 @@ float func_0012F9C0(unsigned int a, unsigned char b)
 }
 
 /* the same, for things that belong to a slot; anything else keeps its depth */
-float func_0012FB50(unsigned int a, unsigned char b, float z0)
+float depth_next_or(unsigned int a, unsigned char b, float z0)
 {
     unsigned char row;
     unsigned char kind;
@@ -162,9 +162,9 @@ float func_0012FB50(unsigned int a, unsigned char b, float z0)
         } else if (kind == 9) {
             row = 0;
         } else {
-            row = D_004155B0[(a & 12) >> 2][(a & 48) >> 4];
+            row = g_depth_rows[(a & 12) >> 2][(a & 48) >> 4];
         }
-        n = D_00415510[row][kind][side]++;
+        n = g_depth_counts[row][kind][side]++;
         if (side) {
             z = D_0035C320[row][kind] - n * 0.00100000005f;
             return z;
@@ -177,29 +177,29 @@ float func_0012FB50(unsigned int a, unsigned char b, float z0)
         return z0;
         break;
     default:
-        func_001A0560();
+        halt();
         break;
     }
     PORT_ONLY(return 0.0f;)
 }
 
 /* raise slot a to the front row, or put it back */
-void func_0012FDF0(unsigned int a, int b)
+void depth_to_front(unsigned int a, int b)
 {
     unsigned char n;
 
     if (b) {
-        n = D_004155B0[(a & 12) >> 2][(a & 48) >> 4];
+        n = g_depth_rows[(a & 12) >> 2][(a & 48) >> 4];
         D_004155A0[(a & 12) >> 2][(a & 48) >> 4] = n;
-        func_0012FE90(a, n - 2);
+        depth_set_row(a, n - 2);
     } else {
-        func_0012FE90(a, n = D_004155A0[(a & 12) >> 2][(a & 48) >> 4]);
+        depth_set_row(a, n = D_004155A0[(a & 12) >> 2][(a & 48) >> 4]);
     }
     return;
 }
 
 /* move slot a to row b, shifting the rows between */
-void func_0012FE90(unsigned int a, int b)
+void depth_set_row(unsigned int a, int b)
 {
     int i;
     int j;
@@ -207,7 +207,7 @@ void func_0012FE90(unsigned int a, int b)
     unsigned char cur;
     unsigned char to;
 
-    cur = D_004155B0[(a & 12) >> 2][(a & 48) >> 4];
+    cur = g_depth_rows[(a & 12) >> 2][(a & 48) >> 4];
     to = b;
     if (b < 0) {
         to = 0;
@@ -215,16 +215,16 @@ void func_0012FE90(unsigned int a, int b)
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 3; j++) {
             if (cur > to) {
-                if (D_004155B0[i][j] >= to && D_004155B0[i][j] < cur) {
-                    D_004155B0[i][j]++;
-                } else if (D_004155B0[i][j] == cur) {
-                    D_004155B0[i][j] = to;
+                if (g_depth_rows[i][j] >= to && g_depth_rows[i][j] < cur) {
+                    g_depth_rows[i][j]++;
+                } else if (g_depth_rows[i][j] == cur) {
+                    g_depth_rows[i][j] = to;
                 }
             } else if (cur < to) {
-                if (D_004155B0[i][j] <= to && D_004155B0[i][j] > cur) {
-                    D_004155B0[i][j]--;
-                } else if (D_004155B0[i][j] == cur) {
-                    D_004155B0[i][j] = to;
+                if (g_depth_rows[i][j] <= to && g_depth_rows[i][j] > cur) {
+                    g_depth_rows[i][j]--;
+                } else if (g_depth_rows[i][j] == cur) {
+                    g_depth_rows[i][j] = to;
                 }
             }
         }
@@ -233,13 +233,13 @@ void func_0012FE90(unsigned int a, int b)
     for (i = 0; i < 6; i++) {
         for (j = 0; j < 9; j++) {
             for (k = 0; k < 2; k++) {
-                D_00415510[i][j][k] = 0;
+                g_depth_counts[i][j][k] = 0;
             }
         }
     }
 }
 
-void func_0012FFF0(void)
+void depth_flag_clear(void)
 {
     D_00415598 = 0;
 }

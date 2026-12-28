@@ -21,7 +21,7 @@ void *syMalloc(unsigned long size);
 void syFree(void *p);
 void *memcpy(void *d, const void *s, unsigned long n);
 
-void f_8C0DB424(void)
+void sound_library_init(void)
 {
     SDMEMBLK h = 0;
     void *buf;
@@ -40,7 +40,7 @@ void f_8C0DB424(void)
     syFree(buf);
 }
 
-void f_8C0DB4CC(void)
+void sound_library_exit(void)
 {
     sdSndStopAll();
     sdSndClearFxPrg();
