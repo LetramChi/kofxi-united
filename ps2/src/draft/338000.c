@@ -132,6 +132,9 @@ extern void practice_setting_correct(void);
 #ifdef KOFXI_PORT
 extern int port_practice_input(int, int, int, int);
 extern int port_practice_page(void);
+extern void port_practice_change(int, int);
+extern void port_practice_default(void);
+extern int port_practice_item(int, int, s8 **);
 extern void music_stop(void);
 extern void menu_curtain_task(void);
 extern s8 D_00404B90[];
@@ -181,6 +184,9 @@ void practice_setting_input_task(V_30B980 *t) {
     }
     if (k & 1) {
         practice_setting_defaults();
+#ifdef KOFXI_PORT
+        port_practice_default();
+#endif
         sound_play(0x126, 0);
     }
     if (g_pause_cursor == 0) {
@@ -190,6 +196,11 @@ void practice_setting_input_task(V_30B980 *t) {
     } else {
         g_pause_cursor = menu_cursor_up_down_of(g_pause_cursor, 15, s);
     }
+#ifdef KOFXI_PORT       /* GUARD, POWER and SKILL are the port's */
+    if (k & 0xA0 && (k & 0x50) == 0 && (g_pause_cursor == 5 || g_pause_cursor == 7 || g_pause_cursor == 8)) {
+        port_practice_change(g_pause_cursor, k);
+    } else
+#endif
     if (k & 0xA0 && (k & 0x50) == 0) {
         switch (g_pause_cursor) {
         case 0:
@@ -328,6 +339,17 @@ void practice_setting_item_task(K_331CA0 *t) {
     w = t->w;
     x = w->x;
     y = w->y;
+#ifdef KOFXI_PORT
+    {
+        s8 *s;
+        if (port_practice_item(w->id, x, &s)) {
+            if (s != 0) {
+                menu_text_draw_centered_small(x, y, (S_338B80 *)s);
+            }
+            return;
+        }
+    }
+#endif
     switch (w->id) {
     case 0:
         menu_part_draw_sized(&D_003D270C, x, y, -0x57DC, 0x20, 0x20, 0xA0);

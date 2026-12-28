@@ -42,7 +42,7 @@ what the game gets: `NEUTRAL` (as it comes), neither; `UP WINS`, up when it is w
 `LAST ONE WINS`, the one pressed last. `STICK DEAD ZONE` is how far an analog stick has to go to count, 50% as it comes: less,
 if it is slow to answer; more, if it moves by itself.
 
-- **F1**: the options. The game waits. **Esc** and the gamepad's **GUIDE** (the Xbox button) open them too; in
+- **F1**: the options. The game waits. The gamepad's **GUIDE** (the Xbox button) opens them too; in
   `CONTROLS`, `MENU BUTTON` the gamepad's can be changed to **START + BACK** or to none.
 - **F11** or **Alt + Enter**: full screen.
 - **F2** and **F3**: the operator's two switches inside the cabinet, TEST and SERVICE. In play SERVICE gives a credit.
@@ -68,7 +68,7 @@ they stay when the game is closed.
 
 ## The menu
 
-F1 opens it; Esc too, and GUIDE on a gamepad (`CONTROLS`, `MENU BUTTON` changes the last). The game waits behind it. On the left what can be
+F1 opens it, and GUIDE on a gamepad (`CONTROLS`, `MENU BUTTON` changes the last). The game waits behind it. On the left what can be
 done and the groups of options; on the right the options, and below what the one that is marked does. Arrows, Enter and
 Esc; the stick, A and B; or the mouse. All of it is kept in `kofxi.ini`. It opens where it was left. `RESET THIS PAGE` asks twice, and
 `HELP`, `HOTKEYS` has this table:
@@ -104,22 +104,40 @@ Esc; the stick, A and B; or the mouse. All of it is kept in `kofxi.ini`. It open
 
 ### PRACTICE
 
-It is in the main menu, in the PlayStation 2 version, and serves for both: `GAME VERSION`, in its third page, has the rules of either. START opens its menu; L1 and R1 go from a page to another. The
-first page is the game's own. What is chosen in the other two is kept in `kofxi.ini`.
+It is in the main menu, in the PlayStation 2 version, and serves for both: `GAME VERSION`, in its last page, has the rules of either. START opens its menu; L1 and R1 go from a page to another.
+What is chosen is kept in `kofxi.ini`.
+
+**PRACTICE:** the game's own page, with three rows that are new:
+
+| | |
+|---|---|
+| GUARD | `GUARD`, only as it stands; `ALL GUARD`, high or low, everything that can be guarded; `RANDOM`, half of the attacks; `1HIT`, `2HIT` and `3HIT-GUARD`, everything once it has been hit that many times: if it guards, the combo was not one, and it says how many frames there were to guard; `CRASH`, the first hit it guards crushes it. It cannot guard throws, nor in the air |
+| POWER, SKILL | the bars of the supers and of the shifts. `RECOVERY`: spent as in any fight, and full again shortly after the combo; `FULL`; `EMPTY`; or always the same stocks |
 
 **DUMMY**
 
 | | |
 |---|---|
-| GUARD TYPE | `NORMAL`: as GUARD, in the first page. `GUARD`, only as it stands; `ALL GUARD`, high or low, everything that can be guarded; `RANDOM` and `ALL RANDOM`, half of the attacks; `AFTER FIRST HIT`, everything once it has been hit: if it guards, the combo was not one, and it says how many frames there were to guard. It cannot guard throws, nor in the air |
 | THROW ESCAPE | `ALWAYS`, or `RANDOM`, half of them: it escapes the throws that the game lets escape, in the first frame it can |
 | UKEMI | the roll of A + B as it falls: `BACK`, `FORWARD`, or `RANDOM` (either, or none). Only when the game allows it: after some moves nobody can |
 | STUN RECOVERY | how soon it comes out of a stun: `NORMAL`, 5 seconds; `FAST`, 2.5, as who presses without rest; `INSTANT` |
-| SLOT | which of the four recordings. They stay in `saves` |
+| WAKING UP, AFTER GUARD, AFTER A HIT | what it does in the first frame it can act: a `SLOT`, once, or `RANDOM`, any of them by its `CHANCE`. Record only the move: its button has to come in the first second. It says in which frame the move came out |
+| F-GC, B-GC | of AFTER GUARD: a guard cancel, to the front or to the back. It costs power |
+| S-SHIFT | of AFTER A HIT: another one of its team comes. It costs skill |
+| DELAY | frames it waits before a slot, up to 30, in the three of them |
+
+AFTER GUARD needs a dummy that guards: that is GUARD, in the first page.
+
+**RECORDING**
+
+| | |
+|---|---|
+| SLOT | which of the eight recordings, and how long it is. They stay in `saves` |
 | RECORDING STARTS | with the `FIRST MOVE`, or after a count: then what is not pressed is recorded too |
 | RECORD | your controls move the dummy, up to 20 seconds. START or F6 ends it. In the fight, F6 records too, and so does one button of the gamepad (R3, `CONTROLS`, `CHANGE BUTTONS` changes it): held half a second it records, a touch ends or plays |
-| PLAYBACK, PLAY | `ONCE`; `REPEATS`, until F9; `RANDOM`, any of the four each time |
-| REVERSAL | the dummy plays the slot once in the first frame it can act: `WAKING UP`, `AFTER GUARD`, `AFTER A HIT`, or `ALWAYS`. Record only the move: its button has to come in the first second. It says in which frame the move came out, from the first one it could |
+| PLAYBACK, PLAY | `ONCE`; `REPEATS`, until F9; `RANDOM`, any of them each time |
+| CHANCE | of this slot, when it is `RANDOM` that chooses: one with 100 % comes twice as much as one with 50 %. With less than 100 % in all, WAKING UP and the others do nothing the rest of the times |
+| REPEAT PAUSE | between one time and the next |
 
 **FIGHT**
 
@@ -127,9 +145,12 @@ first page is the game's own. What is chosen in the other two is kept in `kofxi.
 |---|---|
 | GAME VERSION | `ARCADE` or `ARRANGE`. It changes at the character select |
 | LIFE OF 1P, LIFE OF 2P | what each one begins with, and comes back to after a combo |
-| POWER, SKILL, GUARD GAUGE | the bars of the supers, of the shifts, and the one that crushes the guard. `RECOVERS`: spent as in any fight, and full again shortly after the combo |
+| AUTO CHARACTER | who comes after a K.O. Only with LIFE, in the first page, in `0-LIFE` |
+| GUARD GAUGE | the one that crushes the guard |
 | STUN | `OFF`: nobody is ever stunned, to practise long combos; or only one of the two |
 | LEADER DESPERATION | who may do it. It costs the same power |
+| COMBO RECORD | the last combo and the best one: hits, damage and stun |
+| GUARD GAPS | how many frames the dummy was free between two hits it guarded |
 
 ### Around the picture
 
@@ -194,7 +215,6 @@ What is seldom changed is not in the menu, only in `kofxi.ini`. Change it with t
 | `time_to_choose` | in the event mode: `10 SECONDS`, 20 or 30 |
 | `reverb` | `OFF`: without the board's, in some shouts and big hits |
 | `gamepads` | `XINPUT ONLY`, if DS4Windows or Steam show the same gamepad twice; `ALL` as it comes |
-| `esc_key` | `OFF`: Esc does not open the menu |
 | `console` | `ON`: a window with the port's messages. Without it they go to `kofxi.log` |
 
 ### Of the match

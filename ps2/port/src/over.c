@@ -79,6 +79,13 @@ typedef struct { unsigned long bits; int frames; } PRESS;
 static PRESS press[2][ROWS];            /* the newest one first */
 static int presses[2], pressed;         /* pressed: counts the changes */
 
+/* the game's own menu is over the fight (START, or the skill list): what is pressed is not of the fight */
+extern unsigned char g_paused;
+static int stopped(void) { return g_paused && g_scene_number == 0x303; }
+/* and what the port draws on the picture is seen only in the fight: not over that menu, nor in what comes after */
+extern unsigned char g_fade_state;       /* 3: the boxes that uncover the fight have gone; 0: those that cover it come */
+static int fights(void) { return g_scene_number == 0x303 && !g_paused && g_fade_state == 3; }
+
 void over_restart(void)
 {
     memset(&seen, 0, sizeof seen);
@@ -91,7 +98,8 @@ void over_tick(void)
 {
     static int was, started;
     static char alive[2][3];            /* in this fight: until it begins, the last one's life is there */
-    int fight = g_scene_number == 0x303, i, k;
+    static unsigned long held[2];       /* the buttons that were down in the menu: until they are let go they are not of the fight */
+    int fight = g_scene_number == 0x303, stop = stopped(), i, k;
 
     if (!started) { started = 1; over_restart(); }
     if (fight && !was) memset(alive, 0, sizeof alive);
@@ -103,13 +111,16 @@ void over_tick(void)
         unsigned long now = inputs_now[i];
         const SIDE *s = TEAM(i);
 
-        if ((presses[i] || now) && (!presses[i] || press[i][0].bits != now)) {
+        held[i] = stop ? now & ~15UL : held[i] & now;
+        now &= ~held[i];
+        if (stop) {}                    /* it stays as it was */
+        else if ((presses[i] || now) && (!presses[i] || press[i][0].bits != now)) {
             memmove(&press[i][1], &press[i][0], sizeof press[i] - sizeof press[i][0]);
             press[i][0].bits = now;
             press[i][0].frames = 0;
             if (presses[i] < ROWS) presses[i]++;
         }
-        if (presses[i] && press[i][0].frames < 999) { press[i][0].frames++; pressed++; }
+        if (!stop && presses[i] && press[i][0].frames < 999) { press[i][0].frames++; pressed++; }
         if (!fight) continue;
         seen.plays[i] = s->plays;
         for (k = 0; k < 3; k++) {
@@ -266,7 +277,7 @@ static void hitboxes(int gx, int gy, int gw, int gh)
     LAYER *l = &over[OVER_BOXES];
     int k = gh < 480 ? 1 : gh / 480, i, kind, crt = 0;
 
-    if (!options.boxes || !(shown.boxes + shown.crosses)) {
+    if (!options.boxes || !fights() || !(shown.boxes + shown.crosses)) {
         if (l->dots) over_none(l);
         return;
     }
@@ -296,78 +307,6 @@ static void hitboxes(int gx, int gy, int gw, int gh)
         bent(l, crt, shown.cross[i][0], shown.cross[i][1], &x, &y);
         over_box(l, x - 5, y, 11, 1, C_WHITE);
         over_box(l, x, y - 5, 1, 11, C_WHITE);
-    }
-}
-
-/* the frame meter: a row of cells for each one, and over or under it its last move in numbers. At the end of each
- * run of cells, how many they are, without those in which a hit stops it */
-static void move_says(char *s, const MOVE *v)
-{
-    int i;
-
-    *s = 0;
-    if (!v->there) return;
-    if (v->startup) s += sprintf(s, "STARTUP %d", v->startup); else s += sprintf(s, "STARTUP -");
-    s += sprintf(s, "   ACTIVE ");
-    if (!v->hits) s += sprintf(s, v->thrown ? "SHOT" : "-");
-    for (i = 0; i < v->hits; i++) {
-        s += sprintf(s, "%d", v->active[i]);
-        if (i + 1 < v->hits) s += sprintf(s, "(%d)", v->gap[i]);
-    }
-    if (v->cancelled) s += sprintf(s, "   CANCELLED"); else s += sprintf(s, "   RECOVERY %d", v->recovery);
-    if (!v->contact) return;
-    s += sprintf(s, v->contact == DOES_GUARD ? "   GUARDED" : v->down ? "   DOWN" : "   HIT");
-    if (v->known) sprintf(s, " %+d", v->advantage);
-}
-
-static void frame_meter(int gx, int gy, int gw, int gh)
-{
-    static const unsigned long look[DOES_KINDS] = { 0xFF2A2D36UL, 0xFF6A7C96UL, 0xFF18B090UL, 0xFFE83838UL, 0xFF3A78E8UL, 0xFFF0C828UL, 0xFFE88020UL };
-    enum { WIDE = CELLS * 7 + 7, HIGH = 45, ROW1 = 12, ROW2 = 23 };
-    static METER before;
-    static int bw, bh, bx, was;
-    LAYER *l = &over[OVER_METER];
-    int i, k, n;
-    char s[160];
-
-    if (!options.meter || !(meter.cells + meter.move[0].there + meter.move[1].there)) {
-        if (l->dots) over_none(l);
-        return;
-    }
-    if (l->dots && bw == gw && bh == gh && bx == gx && was == options.meter && !memcmp(&before, &meter, sizeof meter)) return;
-    before = meter;
-    bw = gw; bh = gh; bx = gx; was = options.meter;
-    l->times = gh < 960 ? 1 : gh / 480;
-    if (!over_size(l, WIDE, HIGH)) return;
-    l->x = gx + (gw - WIDE * l->times) / 2;
-    l->y = gy + (options.meter == 1 ? gh * 427 / 480 - HIGH * l->times : gh * 104 / 480);
-    over_box(l, 0, 0, WIDE, HIGH, 0xA60E0F13UL);
-    for (i = 0; i < 2; i++) {
-        int y = i ? ROW2 : ROW1;
-
-        move_says(s, &meter.move[i]);
-        over_write(l, 4, i ? ROW2 + 13 : 2, 1, i ? "2P" : "1P", i ? 0xFF70A0FFUL : 0xFFFF6078UL);
-        over_write(l, 28, i ? ROW2 + 13 : 2, 1, s, C_WHITE);
-        for (k = 0; k < CELLS; k++) {
-            int c = k < meter.cells ? meter.cell[i][k] : 0;
-            unsigned long color = look[c & DOES];
-
-            if (c & CELL_STOP) color = 0xFF000000UL | (color >> 1 & 0x7F7F7F);
-            over_box(l, 4 + k * 7, y, 6, 10, k < meter.cells ? (color & 0xFFFFFF) | 0xE6000000UL : 0x462A2D36UL);
-            if (c & CELL_SHOT) over_box(l, 4 + k * 7, y + 8, 6, 2, look[DOES_ACTIVE]);
-        }
-        for (k = n = 0; k < meter.cells; k++) {
-            int c = meter.cell[i][k] & DOES, end = k + 1 == meter.cells || (meter.cell[i][k + 1] & DOES) != c, d;
-
-            if (!(meter.cell[i][k] & CELL_STOP)) n++;
-            if (!end) continue;
-            d = sprintf(s, "%d", n);
-            if (c && n >= d) while (d--) {
-                char one[2] = { s[d], 0 };
-                over_write(l, 4 + (k - ((int)strlen(s) - 1 - d)) * 7 + 1, y + 2, 1, one, c == DOES_HIT ? 0xFF101010UL : C_WHITE);
-            }
-            n = 0;
-        }
     }
 }
 
@@ -462,7 +401,7 @@ static void combo_signs(int i, int gx, int gy, int gw, int gh)
     char s[2][16];
 
     if (options.combo) signs_prepare(size[0] * dot, size[1] * dot);
-    if (!options.combo || !c->left || c->hidden || (options.combo == 1 && c->times < 2)) {
+    if (!options.combo || !fights() || !c->left || c->hidden || (options.combo == 1 && c->times < 2)) {
         if (before[i].gw) over_none(l);
         before[i].gw = 0;
         return;
@@ -506,7 +445,7 @@ static void combo_signs(int i, int gx, int gy, int gw, int gh)
 
 void over_frame(int sw, int sh, int fps)
 {
-    static struct { int sw, sh, fps, pressed, labels, teams, inputs, wide; } before, now;
+    static struct { int sw, sh, fps, pressed, labels, teams, inputs, wide, fights; } before, now;
     static __typeof__(seen) team;
     int x, y, w, h, sides, k, column;
     char s[16];
@@ -514,7 +453,7 @@ void over_frame(int sw, int sh, int fps)
     over_place(sw, sh, &x, &y, &w, &h);
     art(x, w, sw, sh);
     hitboxes(x, y, w, h);
-    frame_meter(x, y, w, h);
+    meter_draw(x, y, w, h, fights());
     combo_signs(0, x, y, w, h);
     combo_signs(1, x, y, w, h);
     netplay_over(x, y, w, h);
@@ -523,11 +462,11 @@ void over_frame(int sw, int sh, int fps)
     curtain_over(sw, sh);
     sides = options.wide && x >= 60;
     now.sw = sw; now.sh = sh; now.fps = fps; now.pressed = options.inputs ? pressed : 0;
-    now.labels = options.labels; now.teams = options.teams; now.inputs = options.inputs; now.wide = options.wide;
+    now.labels = options.labels; now.teams = options.teams; now.inputs = options.inputs; now.wide = options.wide; now.fights = fights();
     if (before.sw && !memcmp(&before, &now, sizeof now) && !memcmp(&team, &seen, sizeof seen)) return;
     before = now;
     team = seen;
-    if (!sides && options.inputs < 2 && fps < 0) { over_none(info); return; }
+    if (!sides && (options.inputs < 2 || !now.fights) && fps < 0) { over_none(info); return; }
     /* a window wider than 16:9 does not make the letters bigger: they are as at 16:9, in columns beside the game */
     column = sh * 2 / 9 < x - 4 ? sh * 2 / 9 : x;
     k = sides ? (column + 38) / 80 : sh / 360;
@@ -538,7 +477,7 @@ void over_frame(int sw, int sh, int fps)
         int right = (x + w + k - 1) / k, wide = column / k;
         side(0, x / k - wide, wide, 0);
         side(1, right, column < x ? wide : info->w - right, 0);
-    } else if (options.inputs == 2) {
+    } else if (options.inputs == 2 && now.fights) {
         side(0, x / k, 0, 1);
         side(1, (x + w) / k - 70, 0, 1);
     }

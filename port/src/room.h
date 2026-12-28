@@ -26,7 +26,7 @@ int room_call(const char *code, const char *name);      /* after room_look: to t
 int room_frame(void);                   /* in each frame of the menu. What there is: ROOM_* */
 int room_hosts(void);                   /* this one is of here */
 extern void (*room_note)(const char *line);     /* for the log, if there is one: what happens, without addresses */
-void room_close(void);                  /* the other player is told */
+void room_close(void);                  /* and after the match: the router shuts the port. The other player is told */
 const ROOM *room_mine(void);            /* the one created, or the one called */
 int room_list(ROOM *to, int most);      /* those of this network that wait */
 const char *room_rival(void);           /* found: who */

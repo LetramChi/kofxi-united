@@ -18,16 +18,20 @@
 #include "about.h"
 #include "point.h"
 #include "practice.h"
+#include "update.h"
+#include "curtain.h"
+
+int port_exit_escape(void);             /* mainmenu.c */
 
 /* the left column. page: of the table of options, or one of these */
-enum { RESUME = -1, HELP = -2, ARCADE = -3, RESTART = -4, QUIT = -5, NETPLAY = -6 };
+enum { RESUME = -1, HELP = -2, ARCADE = -3, RESTART = -4, QUIT = -5 };
 static const struct { const char *name; int page; const char *help; const char *really; } list[] = {
     { "RESUME", RESUME, "BACK TO THE GAME" },
     { "TRAINING", TRAINING, "WHAT IS SEEN OF THE FIGHT. THE DUMMY, LIFE AND GAUGES ARE IN PRACTICE" },
     { "GAME", GAME, "CHARACTERS, MATCHES AND THE BUTTONS OF THE MENUS" },
-    { "NETPLAY", NETPLAY, "NOT READY YET" },
     { "CONTROLS", CONTROLS, "THE KEYBOARD, THE GAMEPADS AND THEIR BUTTONS" },
     { "VIDEO & SOUND", VIDEO, "THE WINDOW, THE PICTURE AND THE VOLUMES" },
+    { "UPDATES", UPDATES, "NEW VERSIONS OF THIS PROGRAM. THE ONE BEFORE IS KEPT" },
     { "HELP", HELP, "THE HOTKEYS, AND WHO MADE THIS" },
     { "ARCADE VERSION", ARCADE, "THE ATOMISWAVE'S, FROM ITS INTRO", "GO NOW?" },
     { "RESTART GAME", RESTART, "AS IF THE CONSOLE WERE TURNED OFF AND ON", "REALLY RESTART?" },
@@ -78,7 +82,7 @@ void menu_notice(const char *what, const char *value)
 }
 
 /* the rows on the right: of the table, or less than 0. BIND - d: the key and the button of DO_ d. TITLE - i: the title of option i */
-enum { PLAYER = -1, FACTORY = -2, QUICK = -3, TRY = -5, HOTKEYS = -7, ABOUT = -8, DEVICE = -11, CHANGE = -12, LAYOUT = -14, BIND = -50, TITLE = -100 };
+enum { PLAYER = -1, FACTORY = -2, QUICK = -3, TRY = -5, HOTKEYS = -7, ABOUT = -8, DEVICE = -11, CHANGE = -12, LAYOUT = -14, LOOK = -15, BIND = -50, TITLE = -100 };
 #define IS_BIND(r) ((r) <= BIND && (r) > TITLE)
 
 static int is_device(const OPTION *o) { return o->value == &options.device[0] || o->value == &options.device[1]; }
@@ -119,6 +123,7 @@ static int rows(int *row)
         if (option_table[i].title) row[n++] = TITLE - i;
         row[n++] = i;
     }
+    if (page == UPDATES) { row[n++] = LOOK; return n; }
     row[n++] = FACTORY;
     return n;
 }
@@ -128,6 +133,97 @@ static const char *idle(const OPTION *o)
 {
     if (o->value == &options.swap && training_people() == 1) return "ONLY WITH TWO PLAYERS";
     return 0;
+}
+
+/* ---- a new version (update.c): a row of the menu, and a box by itself as soon as it is known, over whatever there is but a fight ---- */
+static int news_x, news_y;                      /* the box's place in its layer, that covers the window to darken it */
+static int news, news_at, news_for, news_said;      /* the box is seen; which of its three; pictures since it came; it has been seen, or its end was said */
+
+static const char *look_says(char *s, int size)
+{
+    int u = update_state();
+
+    *s = 0;
+    if (u == UPDATE_THERE || u == UPDATE_READY) snprintf(s, size, "V%s", update_version());
+    if (u == UPDATE_LOADS) snprintf(s, size, "%d%%", update_done());
+    if (u == UPDATE_LATEST) snprintf(s, size, "YOU HAVE THE LAST");
+    return u == UPDATE_ASKS ? "LOOKING..." : u == UPDATE_THERE ? "UPDATE NOW" : u == UPDATE_LOADS ? "DOWNLOADING" : u == UPDATE_READY ? "START IT NOW" : u == UPDATE_FAILED ? "TRY AGAIN" : "LOOK NOW";
+}
+static const char *look_helps(void)
+{
+    int u = update_state();
+    return u == UPDATE_FAILED ? update_why() : u == UPDATE_READY ? "THE PROGRAM STARTS AGAIN. IF NOT, IT IS THERE THE NEXT TIME" : u == UPDATE_THERE || u == UPDATE_LOADS ?
+           "THIS VERSION GOES TO BACKUP/KOFXI.EXE.OLD" : "ASKS GITHUB FOR THE LAST RELEASE";
+}
+
+#define NEWS_W 300
+#define NEWS_H 118
+static void news_draw(LAYER *l)
+{
+    static const char *const what[] = { "UPDATE NOW", "SKIP THIS VERSION", "REMIND ME LATER" };
+    static const char *const help[] = { "THE GAME STARTS AGAIN WITH IT", "UNTIL THERE IS ANOTHER ONE", "THE NEXT TIME IT STARTS" };
+    int u = update_state(), i;
+    char s[60];
+
+    over_box(l, 0, 0, NEWS_W, NEWS_H, 0xF40E0F13UL);
+    over_box(l, 0, 0, NEWS_W, 2, C_ORANGE);
+    over_write(l, 12, 12, 1, "NEW UPDATE AVAILABLE", C_ORANGE);
+    snprintf(s, sizeof s, "V%s   YOU HAVE V" RELEASE, update_version());
+    over_write(l, 12, 26, 1, s, C_WHITE);
+    over_box(l, 10, 38, NEWS_W - 20, 1, 0xFF34363EUL);
+    if (u == UPDATE_THERE) for (i = 0; i < 3; i++) {
+        if (i == news_at) over_box(l, 8, 45 + i * 14, NEWS_W - 16, 13, C_ORANGE);
+        over_write(l, 14, 48 + i * 14, 1, what[i], i == news_at ? 0xFF101010UL : C_GREY);
+    } else if (u == UPDATE_LOADS) {
+        snprintf(s, sizeof s, "DOWNLOADING   %d%%", update_done());
+        over_write(l, 14, 50, 1, s, C_WHITE);
+        over_box(l, 14, 64, NEWS_W - 28, 6, 0xFF34363EUL);
+        over_box(l, 14, 64, (NEWS_W - 28) * update_done() / 100, 6, C_ORANGE);
+    } else over_write(l, 14, 50, 1, u == UPDATE_READY ? "READY: IT STARTS AGAIN" : update_why(), C_WHITE);
+    over_box(l, 10, NEWS_H - 26, NEWS_W - 20, 1, 0xFF34363EUL);
+    over_write(l, 12, NEWS_H - 16, 1, u == UPDATE_THERE ? help[news_at] : u == UPDATE_LOADS ? "ESC: GO ON PLAYING MEANWHILE" : u == UPDATE_READY ? "" : "ESC: BACK. F1, UPDATES: TRY AGAIN", C_DIM);
+}
+
+/* 1: the box is there and the game waits */
+static int news_frame(int key, unsigned long fresh, const MOUSE *m)
+{
+    const LAYER *l = &over[OVER_MENU];
+    int u = update_state(), ok, back;
+
+    if (!news) {
+        if (u == UPDATE_READY && news_said < 2) {       /* it came while the game went on */
+            char s[60];
+            news_said = 2;
+            snprintf(s, sizeof s, "V%s IS READY: IT STARTS THE NEXT TIME", update_version());
+            menu_notice(s, 0);
+        }
+        if (news_said || u != UPDATE_THERE || options.updates != UPDATES_ASK || options.skipped == update_number()) return 0;
+        if (port_playing() || curtain > 0 || port_frames < 2) return 0;         /* a fight ends first; and there has to be a window to see it in */
+        news = news_said = 1, news_at = news_for = 0, dirty = 1;
+        window_cursor(1);
+    }
+    dirty = 1;
+    ok = key == KEY_ENTER || fresh & (PAD_A | PAD_START), back = key == KEY_ESC || fresh & PAD_B || m->right;
+    if (u == UPDATE_READY) {
+        news_said = 2;
+        if (++news_for > 60) news = 0, window_cursor(0), window_other();       /* it only comes back if it could not */
+        return 1;
+    }
+    if (u == UPDATE_THERE) {
+        if (key == KEY_UP || fresh & PAD_UP || m->wheel > 0) news_at = (news_at + 2) % 3;
+        if (key == KEY_DOWN || fresh & PAD_DOWN || m->wheel < 0) news_at = (news_at + 1) % 3;
+        if (m->moved || m->left) {
+            int x = (m->x - l->x) / l->times - news_x, y = (m->y - l->y) / l->times - news_y - 45;
+            if (x >= 8 && x < NEWS_W - 8 && y >= 0 && y < 42) { news_at = y / 14; if (m->left) ok = 1; }
+        }
+        if (++news_for < 30) return 1;          /* who was pressing for something else does not choose here */
+        if (ok && !news_at) { news_for = 0, update_load(); return 1; }
+        if (ok && news_at == 1) options.skipped = update_number(), options_save();
+        if (!ok && !back) return 1;
+    } else if (!back && !(ok && u == UPDATE_FAILED)) return 1;
+    news = 0;
+    window_cursor(0);
+    return 1;
 }
 
 /* ---- drawing ---- */
@@ -311,6 +407,7 @@ static void menu(LAYER *l)
         if (row[i] == PLAYER) strcpy(s, player ? "2" : "1");
         if (row[i] == DEVICE) { device_name(player, s, sizeof s); s[17] = 0; }
         if (row[i] == LAYOUT) { static const char *const types[] = { "TYPE A", "TYPE B", "CUSTOM" }; strcpy(s, types[port_buttons_type(player)]); }
+        if (row[i] == LOOK) { look_says(s, sizeof s); dirty |= update_state() == UPDATE_ASKS || update_state() == UPDATE_LOADS; }
         if (o && o->kind == 'P' && *o->value) {
             const char *name = pads_button(options.device[player] - 1, *o->value, 0);
             if (name) strcpy(s, name);
@@ -337,12 +434,12 @@ static void menu(LAYER *l)
                 over_write(l, PAD_AT, y, 1, d < DO_A ? "D-PAD, STICK" : name, d < DO_A || !options.device[player] ? C_DIM : c);
             }
         } else {
-            over_write(l, LEFT + 2, y, 1, o ? o->label : row[i] == PLAYER ? "PLAYER" : row[i] == DEVICE ? "DEVICE" : row[i] == LAYOUT ? "BUTTON LAYOUT" : row[i] == CHANGE ? "CHANGE BUTTONS..." : 
+            over_write(l, LEFT + 2, y, 1, o ? o->label : row[i] == LOOK ? look_says((char[24]){ 0 }, 24) : row[i] == PLAYER ? "PLAYER" : row[i] == DEVICE ? "DEVICE" : row[i] == LAYOUT ? "BUTTON LAYOUT" : row[i] == CHANGE ? "CHANGE BUTTONS..." : 
                        row[i] == TRY ? "TEST CONTROLLER" : row[i] == QUICK ? "QUICK REMAP" : 
                        row[i] == HOTKEYS ? "HOTKEYS" : row[i] == ABOUT ? "ABOUT" : here && sure ? "REALLY RESET THIS PAGE?" : "RESET THIS PAGE", c);
             if (here && waiting) over_write(l, VALUE, y, 1, "PRESS A BUTTON", C_GOLD);
             else over_write(l, VALUE, y, 1, s, c);
-            if (here && s[0] && !(o && (o->kind || idle(o)))) {
+            if (here && s[0] && row[i] != LOOK && !(o && (o->kind || idle(o)))) {
                 over_write(l, VALUE - 10, y, 1, "<", C_ORANGE);
                 over_write(l, VALUE + 6 * (int)strlen(s) + 4, y, 1, ">", C_ORANGE);
             }
@@ -353,6 +450,7 @@ static void menu(LAYER *l)
                row[i] == CHANGE ? "EACH KEY AND EACH BUTTON OF THIS PLAYER" : 
                
                IS_BIND(row[i]) ? BIND - row[i] > DO_R2 ? "OF THE GAMEPAD, FOR TRAINING. THE KEYS ARE ALWAYS THOSE" : "A KEY OR A BUTTON OF ITS GAMEPAD: EACH GOES TO ITS PLACE" : "";
+        if (row[i] == LOOK) help = look_helps();
         if (row[i] == PLAYER && under_controls && pads_name(options.device[player] - 1)) help = pads_name(options.device[player] - 1);
         if (o && o->value == &options.renderer) {
             help = window_card() ? window_card() : "SOFTWARE: THE PROCESSOR DRAWS THE GAME";
@@ -387,7 +485,21 @@ void menu_draw(int sw, int sh)
     dirty = 0;
     w0 = sw; h0 = sh;
     over_place(sw, sh, &gx, &gy, &gw, &gh);
-    if (open) {
+    if (news) {
+        k = gw / (NEWS_W + 60) < gh / (NEWS_H + 60) ? gw / (NEWS_W + 60) : gh / (NEWS_H + 60);
+        l->times = k < 1 ? 1 : k;
+        k = l->times;
+        if (!over_size(l, (sw + k - 1) / k, (sh + k - 1) / k)) return;
+        over_box(l, 0, 0, l->w, l->h, 0x900A0A12UL);
+        news_x = (gx + (gw - NEWS_W * k) / 2) / k, news_y = (gy + (gh - NEWS_H * k) / 2) / k;
+        if (news_x >= 0 && news_y >= 0 && news_x + NEWS_W <= l->w && news_y + NEWS_H <= l->h) {
+            LAYER box = *l;
+            box.dots += news_y * l->w + news_x;
+            box.h = NEWS_H;
+            news_draw(&box);
+        }
+        l->x = l->y = 0;
+    } else if (open) {
         k = gw / W < gh / H ? gw / W : gh / H;          /* inside the game's picture, whatever the window's shape */
         l->times = k < 1 ? 1 : k;
         if (!over_size(l, W, H)) return;
@@ -479,6 +591,11 @@ static void change(int row, int by, int ok)
     else if (row == LAYOUT && (by || ok)) { int type = port_buttons_type(player); port_buttons_set(player, type == 2 ? by < 0 : !type); }
     else if (row == CHANGE && ok) { under_controls = BUTTONS_PAGE; line = 0; }
     else if (IS_BIND(row)) waiting = ok;
+    else if (row == LOOK && ok) {
+        if (update_state() == UPDATE_READY) { open_it(0); window_other(); }
+        else if (update_state() == UPDATE_THERE) update_load();
+        else if (update_state() != UPDATE_LOADS) news_said = 1, update_look();        /* the answer is in this page, and not in the box too */
+    }
     else if (row == TRY && ok) { trying = 1; leaving = 0; }
     else if ((row == HOTKEYS || row == ABOUT) && ok) reading = row;
     else if (row == FACTORY && ok) {
@@ -582,13 +699,15 @@ int menu_frame(void)
         else if (++again > 24 && again % 5 == 0) now |= pads & 15;
     }
     held = pads;
+    if (!open && !netplay_on() && news_frame(key, now, &m)) return 1;
     toggle = key == KEY_F1 || (options.menu_button == BY_GUIDE && now & PAD_GUIDE);
     if (!open) {
         if (netplay_on() && !toggle) {
             netplay_input(key, as_the_game(now), m.moved || m.left ? m.x : -1, m.y, m.left, m.right);
             return 0;
         }
-        if (toggle || (key == KEY_ESC && options.menu_esc) ||
+        if (key == KEY_ESC && !port_exit_escape()) menu_notice("F1", "MENU");
+        if (toggle ||
             (options.menu_button == BY_BOTH && now & (PAD_START | PAD_BACK) && pads & PAD_START && pads & PAD_BACK)) {
             open_it(1);
             return 1;

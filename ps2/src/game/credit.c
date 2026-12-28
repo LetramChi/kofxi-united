@@ -164,6 +164,19 @@ void credits_display(SX_SETTING *set, SX_CREDIT *cr)
 
 /* the notice under each side: insert coin, press start or free play */
 extern POSF D_003636F0[];
+#ifdef KOFXI_PORT
+/* the port shows the opening without its black frame, 640/592 larger: the notice is drawn that much smaller, to be where it is in the title */
+void port_cell_scaled(void *spr, void *tex, float x, float y, float z, int col, float times);     /* picture.c */
+static void notice_draw(void *spr, void *tex, float x, float y, int a, int b, float z, float w, int col, int back)
+{
+    if (scene == 0x100) {
+        port_cell_scaled(spr, tex, 25.0f + x * 0.925f, 18.0f + y * 0.925f, z, col, 0.915f);   /* measured: the pieces go to whole dots */
+    } else {
+        draw_cell(spr, tex, x, y, a, b, z, w, col, back);
+    }
+}
+#define draw_cell notice_draw
+#endif
 void draw_side_notices(SX_SETTING *set, SX_CREDIT *cr)
 {
     int i;
@@ -200,6 +213,9 @@ void draw_side_notices(SX_SETTING *set, SX_CREDIT *cr)
         draw_cell(g_cell_free_play, g_fixed_font, 250.0f, 328.0f, 0, 1, 17.0f, 512.0f, -1, 0);
     }
 }
+#ifdef KOFXI_PORT
+#undef draw_cell
+#endif
 
 /* the notices in versus mode, one for each side */
 void draw_versus_notices(SX_SETTING *set, SX_CREDIT *cr)

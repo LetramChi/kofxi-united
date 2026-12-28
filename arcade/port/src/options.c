@@ -45,14 +45,13 @@ static const char *const lives[] = { "NORMAL", "ALWAYS FULL", "FULL FOR 1P", "FU
 static const char *const recovers[] = { "NORMAL", "RECOVERS", "RECOVERS FOR 1P", "RECOVERS FOR 2P", 0 };
 static const char *const gauges[] = { "NORMAL", "RECOVERS", "RECOVERS FOR 1P", "RECOVERS FOR 2P", "ALWAYS FULL", "FULL FOR 1P", "FULL FOR 2P", 0 };
 static const char *const dummies[] = { "OFF", "STANDS", "CROUCHES", "JUMPS", "JUMPS FORWARD", "JUMPS BACK", 0 };
-static const char *const dummy_guards[] = { "OFF", "GUARD", "ALL GUARD", "RANDOM", "AFTER FIRST HIT", "ALL RANDOM", 0 };
+static const char *const dummy_guards[] = { "OFF", "GUARD", "ALL GUARD", "RANDOM", "1HIT-GUARD", "2HIT-GUARD", "3HIT-GUARD", "CRASH", 0 };
 static const char *const escapes[] = { "OFF", "ALWAYS", "RANDOM", 0 };
 static const char *const delays[] = { "FIRST MOVE", "IN 1 SECOND", "IN 2 SECONDS", "IN 3 SECONDS", 0 };
 static const char *const amounts[] = { "100%", "75%", "50%", "25%", "ONE HIT", 0 };
 static const char *const ukemis[] = { "OFF", "BACK", "FORWARD", "RANDOM", 0 };
 static const char *const playbacks[] = { "ONCE", "REPEATS", "RANDOM", 0 };
 static const char *const meters[] = { "OFF", "BELOW", "ABOVE", 0 };
-static const char *const reversals[] = { "OFF", "WAKING UP", "AFTER GUARD", "AFTER A HIT", "ALWAYS", 0 };
 static const char *const leads[] = { "LEADER", "ANYBODY", "ANYBODY OF 1P", "ANYBODY OF 2P", 0 };
 static const char *const stuns[] = { "ON", "OFF", "OFF FOR 1P", "OFF FOR 2P", 0 };
 static const char *const combos[] = { "OFF", "COMBOS", "EVERY HIT", 0 };
@@ -103,14 +102,13 @@ const OPTION table[] = {
     { TRAINING, "input_history", "INPUT HISTORY", &options.inputs, 0, 2, 1, where, 0, "WHAT EACH ONE PRESSES, AND FOR HOW MANY FRAMES" },
     { TRAINING, "speed", "GAME SPEED", &options.speed, 0, 3, 0, speeds_of_all, 0, "SLOWER, AND WITHOUT SOUND. NOT SAVED", "THE FIGHT" },
     { DUMMY, "dummy", "DUMMY", &options.dummy, 0, 5, 0, dummies, 0, "WHAT THE OTHER ONE DOES. WITH TWO PLAYERS IT IS 2P", "WHAT IT DOES" },
-    { DUMMY, "dummy_guard", "GUARD", &options.dummy_guard, 0, 5, 0, dummy_guards, 0, "ALL: HIGH AND LOW, AS NEEDED. THE OTHERS, ONLY AS IT STANDS" },
+    { DUMMY, "dummy_guard", "GUARD", &options.dummy_guard, 0, 7, 0, dummy_guards, 0, "ALL: HIGH AND LOW, AS NEEDED. THE OTHERS, ONLY AS IT STANDS" },
     { DUMMY, "dummy_throw_escape", "THROW ESCAPE", &options.throws, 0, 2, 0, escapes, 0, "OF THE THROWS THAT CAN BE ESCAPED" },
     { DUMMY, "dummy_ukemi", "UKEMI", &options.ukemi, 0, 3, 0, ukemis, 0, "HOW IT ROLLS AS IT FALLS. RANDOM: BACK, FORWARD OR NONE" },
     { DUMMY, "dummy_counter", "COUNTER HIT", &options.dummy_counter, 0, 1, 0, off_on, 0, "THE FIRST HIT OF EACH COMBO ENTERS AS A COUNTER!" },
-    { DUMMY, "dummy_recording", "SLOT", &options.tape, 1, 4, 1, 0, 0, "F6: YOU MOVE THE DUMMY AND IT LEARNS. F6 AGAIN: END", "RECORDING" },
+    { DUMMY, "dummy_recording", "SLOT", &options.tape, 1, 8, 1, 0, 0, "F6: YOU MOVE THE DUMMY AND IT LEARNS. F6 AGAIN: END", "RECORDING" },
     { DUMMY, "recording_begins", 0, &options.record_delay, 0, 3, 0, delays, 0, "AFTER F6: WITH WHAT YOU PRESS FIRST, OR AFTER A COUNT" },
-    { DUMMY, "dummy_playback", "PLAYBACK", &options.plays, 0, 2, 0, playbacks, 0, "F9 PLAYS THE SLOT. RANDOM: ANY OF THE FOUR EACH TIME" },
-    { DUMMY, "dummy_reversal", "REVERSAL", &options.dummy_reversal, 0, 4, 0, reversals, 0, "PLAYS THE SLOT IN THE FIRST FRAME IT CAN" },
+    { DUMMY, "dummy_playback", "PLAYBACK", &options.plays, 0, 2, 0, playbacks, 0, "F9 PLAYS THE SLOT. RANDOM: ANY OF THEM EACH TIME" },
     { TRAINING, "swap_controls", "SWAP CONTROLS", &options.swap, 0, 1, 0, off_on, 0, "1P'S CONTROLS MOVE 2P, AND 2P'S MOVE 1P. NOT SAVED", "WHO PLAYS" },
     { PRACTICE, "life", "LIFE", &options.life, 0, 3, 0, recovers, 0, "RECOVERS: HITS TAKE IT, NOBODY IS BEATEN, AND IT COMES BACK" },
     { PRACTICE, "life_of_1p", "LIFE OF 1P", &options.life_of[0], 0, 4, 0, amounts, 0, "OF THE WHOLE TEAM, FROM NOW AND IN EACH FIGHT" },
@@ -152,7 +150,6 @@ const OPTION table[] = {
     { CONTROLS, "stick_dead_zone", "STICK DEAD ZONE", &options.dead_zone, 0, 4, 3, zones, 0, "HOW FAR AN ANALOG STICK HAS TO GO TO COUNT AS A DIRECTION" },
     { CONTROLS, "gamepads", 0, &options.only_xinput, 0, 1, 0, readers, 0, "XINPUT ONLY: IF DS4WINDOWS OR STEAM SHOW ONE TWICE" },
     { CONTROLS, "gamepad_button", "MENU BUTTON", &options.menu_button, 0, 2, BY_GUIDE, openers, 0, "OF THE GAMEPAD, TO OPEN THIS MENU. F1 ALWAYS DOES" },
-    { CONTROLS, "esc_key", 0, &options.menu_esc, 0, 1, 1, off_on, 0, "F1 ALWAYS OPENS IT TOO" },
     { VIDEO, "fullscreen", "FULL SCREEN", &options.fullscreen, 0, 1, 0, off_on, 0, "F11 AND ALT + ENTER TOO", "WINDOW" },
     { VIDEO, "window_shape", "WINDOW SHAPE", &options.wide, 0, 1, 0, shapes, 0, "4:3: ONLY THE GAME. 16:9: WITH INFORMATION AT THE SIDES" },
     { VIDEO, "side_art", "SIDE PANELS", &options.art, 0, 2, 0, arts, 0, "PNG: OVERLAYS/KOFXI.PNG OR THE FIRST ONE IN THAT FOLDER" },

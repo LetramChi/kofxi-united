@@ -166,7 +166,7 @@ They are the arcade port's (`arcade/port`), so that both programs are one game t
 `over.c`, `pads.c` and their headers come from there and have the same names, colours, order and values. What changes there should be
 brought here, and the other way round. A new option is a line of the table in options.c.
 
-- The game waits in `window_frame` while the menu is open (F1, Esc, or the gamepad's Guide). F10 pauses, F12 goes one frame on.
+- The game waits in `window_frame` while the menu is open (F1, or the gamepad's Guide). ESC goes back: in the main menu it is EXIT GAME's question (`port_exit_escape`), and where there is nothing to go back from it says F1: MENU. F10 pauses, F12 goes one frame on.
 - The picture is the arcade's, dot by dot, but for what moves and the edges of the fighters. Compared with the arcade port in the same fights,
   in stages 0, 1, 3, 4 and 6. For that: 16-bit colours go from 0 to 255 (`wide15`; the console's end at 248); the fighters, their shadows and
   reflections are 16 lines lower than in the console, which cut 16 lines at the bottom; the snow knows of the camera; the last line of the ice.
@@ -196,8 +196,11 @@ and its team at 0x14C. The table was made by comparing both sources function by 
   files and the training. About 10 ms. 600 frames after going back, the memory and the picture are those of a game that never left
   (`--point 6000,7000`). What is asked of the PC's memory goes through `port_alloc`, so that it can go back too.
 - What the combos take is written with the port's letters; the arcade port uses the game's.
-- PRACTICE has three pages (`practice.c`, 27 Dec 2026): the game's own, with nothing changed but the tabs, and two of the port's, DUMMY and FIGHT. L1 and R1 go
-  from one to another, and so do left and right on GAME START. What they change are the options DUMMY and PRACTICE of the table, that were in F1 until 27 Dec 2026
+- PRACTICE has four pages (`practice.c`, 28 Dec 2026): the game's own, and three of the port's, DUMMY, RECORDING and FIGHT. L1 and R1 go
+  from one to another, and so do left and right on GAME START. Each thing is in one place. In the game's page GUARD is the port's (`dummy.c`), and POWER and SKILL take the rows of GAUGE and
+  AUTO CHARACTER, that is in FIGHT now: `port_practice_item`, `port_practice_change`. The game's own `g_practice_life` (its GUARD) and `g_practice_gauges` are always 0; what a memory card has in them goes
+  to the port's, once (`take_over`): DOWN is UKEMI, F-GC and B-GC are AFTER GUARD, S-SHIFT is AFTER A HIT, LEADER MAX is LEADER DESPERATION. When the port lets go of the dummy it gives it a frame with nothing pressed (`mine`):
+  the game's own does not, and it went on walking back and guarding. What they change are the options DUMMY and PRACTICE of the table, that were in F1 until 27 Dec 2026
   and are not in either version's now, nor in its part of kofxi.ini (`of_practice` in options.c): they are off in any other fight, change places with the pages' values when PRACTICE begins
   and ends, and are kept as `practice_...`. While GAME EXIT or CHARACTER SELECT ask YES or NO the page stays as it was (`port_practice_asking`). The dummy goes on doing ACTION; dummy.c only takes the controls to guard, roll, play a
   recording or answer. GAME VERSION goes back to the character select, without HOW TO PLAY.
@@ -313,7 +316,8 @@ depth a place of their own after the console's 4 MB (`placed`), of 480 lines, an
 tints the 448 from side to side does it with the 480. The game's code is not touched, and what comes out is its own full picture: the score, the
 floor, the feet and the proportions. The hitboxes, that were in the arcade's 480, now fall where they should.
 
-- SNK's logo and the title's pictures are of 592 x 444 (4:3) in a black frame: they are shown without it (`view`, scenes 0 and 0x100).
+- SNK's logo and the opening's pictures are of 592 x 444 (4:3) in a black frame: they are shown without it (`view`, scenes 0 and 0x100). The title keeps it. PRESS START BUTTON is drawn
+  smaller in the opening (`notice_draw`, credit.c), so that it stays in its place, and of its size, from one to the other.
 - The selects draw from line 24 to 459: a black strip above and below, that is in the game's own drawing.
 - `resolution` is now in times 640 x 480.
 - STAGE 01, the time attack's and NEOGEO's line: the console's version had them 16 dots higher and with wider steps between letters. They are where the arcade

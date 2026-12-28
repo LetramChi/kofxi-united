@@ -96,6 +96,7 @@ void sound_start(int i, const u8 *adx, u32 size);
 void sound_echo(int i, int steps);      /* that voice goes to the board's echo too: how much, in steps of 3 decibels from its own level */
 void sound_start_plain(int i, const short *pcm, u32 n, u32 rate, float gain);    /* one channel of plain samples, that are kept */
 void sound_stop(int i);
+void sound_effects_end(void);
 void sound_pause(int i, int on);
 void sound_level(int i, int vol, const int pan[2]);
 void sound_music(int i, int is);
@@ -116,6 +117,7 @@ extern u64 port_titles_sum;                 /* 0: they are the game's */
 unsigned port_confirm(int player, unsigned pad);    /* the pad with cross and circle as CONFIRM BUTTON says */
 void window_frame(void);                    /* shows gs_picture, waits for the next frame's time and fills port_pad */
 void window_error(const char *text);
+void window_crashed(const char *text);     /* the game is over: its windows go, and only this is seen */
 void window_text(const char *text);         /* the help: where it was asked, or in a box */
 int window_arcade_first(void);              /* before the game starts, when its files are not there. 0: there is no arcade version */
 int window_ask(const char *text);           /* yes or no */

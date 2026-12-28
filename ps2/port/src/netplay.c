@@ -10,6 +10,7 @@
 #include "window.h"
 #include "room.h"
 #include "netplay.h"
+#include "router.h"
 #include "watch.h"
 
 void sound_play(s32 sound, s32 how);
@@ -41,6 +42,7 @@ static void load(void)
         if (*s == '[') here = !strncmp(s, "[netplay]", 9);
         if (!here) continue;
         if (!strncmp(s, "netplay_name = ", 15)) s[15 + strcspn(s + 15, "\r\n")] = 0, snprintf(name, sizeof name, "%s", s + 15);
+        if (!strncmp(s, "netplay_open_port = OFF", 23)) router_may = 0;
         if (!strncmp(s, "netplay_set = ", 14)) for (int i = 0; i < 4; i++) if (!strncmp(s + 14, sets[i], strlen(sets[i]))) set = i;
     }
     fclose(f);
@@ -50,7 +52,7 @@ static void keep(void)
 {
     FILE *f = fopen("kofxi.new", "w");
     if (!f) return;
-    fprintf(f, "[netplay]\nnetplay_name = %s\nnetplay_set = %s\n", name, sets[set]);
+    fprintf(f, "[netplay]\nnetplay_name = %s\nnetplay_set = %s\nnetplay_open_port = %s\n", name, sets[set], router_may ? "ON" : "OFF");
     fclose(f);
     ini_save("kofxi.new");
 }

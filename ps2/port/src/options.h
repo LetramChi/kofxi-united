@@ -17,14 +17,15 @@ typedef struct {
     int renderer, card, filter, present;    /* BY_...; auto, integrated or dedicated; none to CRT; v-sync: 0 on, 1 with less lag, 2 off */
     int music, effects;                     /* 0 to 10 */
     int reverb;                             /* the arcade board's echo, when its files are there */
-    int boxes, meter, speed, time_stop, dummy, dummy_guard, tape, plays, dummy_reversal, dummy_counter, ukemi, stun_recovery, throws, record_delay, swap;
+    int boxes, meter, speed, time_stop, dummy, dummy_guard, tape, plays, react[3], react_delay, chance[8], dummy_counter, ukemi, stun_recovery, throws, record_delay, play_rest, gaps, records_shown, swap;
     int life, life_of[2], guard_gauge, power, skill, no_stun, combo;    /* training.c */
     int same, select_time, stage;
     int hidden, bosses, gallery, challenges;        /* unlock.c */
     int all_lead;                           /* training.c */
     int language, how_to_play, scenes;              /* language.c */
+    int updates, skipped;                   /* update.c: UPDATES_*, and the version that is not wanted */
     int confirm;                            /* 0 circle, as in Japan; 1 cross */
-    int menu_button, menu_esc;              /* what opens the menu besides F1 */
+    int menu_button;              /* what opens the menu besides F1 */
     int only_xinput;                        /* the gamepads: 0 of any kind, 1 only those of XInput */
     int socd, dead_zone;
     int key[2][DO_COUNT];                   /* the system's codes; 0: none */
@@ -35,7 +36,7 @@ typedef struct {
 extern OPTIONS options;
 
 /* the options, as the file and the menu see them. Those of a page go together */
-enum { TRAINING, DUMMY, PRACTICE, GAME, CONTROLS, VIDEO, SOUND, KEYS1, KEYS2, PAD1, PAD2, PAGES };
+enum { TRAINING, DUMMY, PRACTICE, GAME, CONTROLS, VIDEO, SOUND, UPDATES, KEYS1, KEYS2, PAD1, PAD2, PAGES };
 enum { BY_NONE, BY_BOTH, BY_GUIDE };        /* options.menu_button */
 typedef struct {
     int page;

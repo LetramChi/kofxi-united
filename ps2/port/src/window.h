@@ -14,6 +14,7 @@ extern unsigned window_pressed[2];          /* what each player presses, the con
 unsigned long window_pad(int n);            /* what is held on gamepad n: PAD_* */
 void window_apply(void);                    /* the options about the window have changed */
 void window_again(void);                    /* the game starts from the beginning, in the same window */
+void window_other(void);                    /* the program that is now in this one's place (update.c) starts, and this one ends with it. It only comes back if it could not */
 void window_arcade(void);                   /* the arcade version: this program ends */
 int window_png(unsigned long *dots, int w, int h);  /* the picture in overlays, over all of it; 0: there is none */
 const char *window_card(void);              /* which one draws; 0: the processor */

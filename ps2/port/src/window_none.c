@@ -22,6 +22,7 @@ int window_arcade_first(void) { return 0; }
 int window_progress(int percent) { return 1; }
 int window_restart(void) { return 0; }
 void window_quit(void) { port_log("EXIT GAME\n"); exit(0); }
+void window_other(void) { }
 void window_arcade(void) { port_log("to the arcade version\n"); }
 int window_pick(char *path, int size) { return 0; }
 void window_match(const NETLINE *line, const char *name, int set) { NETLINE l = *line; line_close(&l.doors); port_log("a match: %s, %s, %d\n", l.host ? "host" : "joins", name, set); netplay_back(getenv("SAID") ? getenv("SAID") : ""); }

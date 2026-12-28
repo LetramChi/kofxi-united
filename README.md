@@ -3,24 +3,22 @@
 **The King of Fighters XI, arcade (Atomiswave) and PlayStation 2: both versions rebuilt from C, and one native program for Windows
 that plays the two.** It is not an emulator.
 
-- **One program, two versions.** The PlayStation 2 version's main menu has an `ATOMISWAVE` entry that goes to the arcade version, and
-  both share the options, the training tools and the controls.
-- **The same picture and sound in both,** with the best of each: the arcade's 480 lines, and the disc's 48,000 Hz music.
-- **HD text,** redrawn sharp, up to 3840 x 2880.
-- **Training in any fight:** frame meter, hitboxes, damage and stun; and in PRACTICE, a dummy that records.
-- **Netplay with rollback,** by internet or at home, with a six letter code: no account, no VPN, no ports to open by hand.
-- **Event mode** in the arcade version, with sets to 3, 5 or 10 and REMATCH after each match, and **replays** you can take over.
+- **One program, two versions.** `ATOMISWAVE`, in the PlayStation 2 version's main menu, goes to the arcade version. They share the
+  options, the controls and the training tools, and look and sound the same.
+- **Netplay with rollback,** by internet or at home, with a six letter code. No account, no VPN, no ports to open by hand.
+- **HD:** texts, menus and faces redrawn sharp, up to 3840 x 2880.
+- **PRACTICE for serious training:** a dummy that guards, reacts and plays eight recordings; and frame meter, hitboxes, damage and stun in any fight.
+- **The seven fighters of the PlayStation 2 version, in the arcade one.**
+- **Event mode** with sets to 3, 5 or 10 and REMATCH, and **replays** you can take over.
 - **Two matching decompilations:** the C gives back SNK's own programs, byte for byte.
 
-| PlayStation 2 | Its main menu, with `ATOMISWAVE` |
+![The same frames, original and in HD](docs/images/hd-text.jpg)
+
+| PlayStation 2 | Arcade, with Mr. Big and Mai |
 |---|---|
-| ![A fight of the PlayStation 2 version](docs/images/ps2-fight.jpg) | ![The main menu](docs/images/ps2-menu.jpg) |
+| ![A fight of the PlayStation 2 version](docs/images/ps2-fight.jpg) | ![The arcade's character select, with fighters of the PlayStation 2 version](docs/images/arcade-select.jpg) |
 
-The arcade version in 16:9, with the hitboxes, the frame meter and what each player presses:
-
-![Training tools in the arcade version](docs/images/arcade-training.jpg)
-
-[All the features](#features) are below.
+[Play](#play) · [Play online](#play-online) · [Features](#features) · [Build](#build) · [Credits](#credits)
 
 > **No ROMs, disc, graphics, music or voices are included. You need your own copy of the game.**
 >
@@ -54,26 +52,27 @@ The program is not signed, so Windows may show a warning.
 | START | 1 | START | OPTIONS |
 | Coin (arcade), SELECT (PlayStation 2) | 5 | BACK | SHARE |
 | Options | F1 | GUIDE | PS |
+| Back | Esc | B | circle |
 
 In the menus of the PlayStation 2 version, A (cross) accepts and B (circle) goes back; `CONFIRM BUTTON` in F1, `GAME`, makes it the other way, as in the console.
-All of them can be changed in F1, `CONTROLS`. F1, `HELP`, `HOTKEYS` has the rest. [arcade/PLAYING.md](arcade/PLAYING.md) is the whole
+Esc asks to leave the game in the PlayStation 2 version's main menu; and in the arcade version, while nobody plays, Esc or B (circle) asks to go back to that menu.
+All of them can be changed in F1, `CONTROLS`, but Esc. F1, `HELP`, `HOTKEYS` has the rest. [arcade/PLAYING.md](arcade/PLAYING.md) is the whole
 guide; it is written for the arcade version, and most of it is the same in the other.
 
 ### Play online
 
-In the main menu, `NETPLAY`. It is the arcade version, in event mode, so both players need the disc image and `kofxi.zip`, and the same release of this program.
+In the main menu, `NETPLAY`. It is the arcade version, in event mode: both players need the files of the two versions ([Play](#play)) and the same release of this program.
 
 | One creates the room | The other one enters the code |
 |---|---|
 | `CREATE ROOM`, with left and right for the set. The code is copied by itself: send it | `ENTER CODE`: type it or paste it |
 
-![A room, with its code](docs/images/netplay.jpg)
-
 - The fight starts by itself. While you wait you can go to `PRACTICE`: the room stays open.
 - `WHO CAN JOIN` has to say `ANYONE WITH THE CODE`. If it says `ONLY THIS NETWORK`, that PC has not reached the code server.
 - If Windows asks about the firewall, allow it in both.
 - The two PCs talk directly to each other, ciphered. The code server only introduces them. As in any direct connection, each one could find out the other's IP address; the game never shows it.
-- Some networks do not let two PCs connect directly, mobile data above all. The game says so. Try with the other one creating the room, or with another connection.
+- The game asks your router to open the port, by UPnP or NAT-PMP, and to shut it when you leave (`netplay_open_port = OFF` in `kofxi.ini` does not). If one of the two routers does it, nearly any two networks connect.
+- If neither does, some networks do not let two PCs connect directly, mobile data above all. The game says so. Try with another connection.
 
 ### For frontends
 
@@ -96,56 +95,80 @@ program.
 
 ## Features
 
-| The F1 menu | The event mode, after a match |
+### Training
+
+In any fight of the two versions, in F1, `TRAINING`: frame meter, hitboxes, the damage and stun of each combo, what each player presses,
+slow motion, frame by frame, and a point to go back to. This is the arcade version in 16:9:
+
+![Training tools in the arcade version](docs/images/arcade-training.jpg)
+
+### PRACTICE
+
+The PlayStation 2 version's PRACTICE has four pages. L1 and R1 go from one to another:
+
+![The four pages of PRACTICE](docs/images/practice.jpg)
+
+| Page | |
 |---|---|
-| ![The options](docs/images/f1-menu.jpg) | ![REMATCH, order, leader, characters or exit](docs/images/arcade-event.jpg) |
+| `PRACTICE` | The game's own, with a better `GUARD` (all, random, after 1, 2 or 3 hits, or crushed), and `POWER` and `SKILL`: full, empty, at the stocks you want, or back after each combo |
+| `DUMMY` | Throw escapes, ukemi and stun recovery; and what it does `WAKING UP`, `AFTER GUARD` and `AFTER A HIT`: one of your recordings, any of them, a guard cancel or a saving shift, at once or some frames later |
+| `RECORDING` | Eight slots that are kept, each with its chance of being played |
+| `FIGHT` | The rules of either version, life, guard gauge, stun and leader; the last combo and the best one; and the gaps in the guard |
 
-PRACTICE, with its new pages:
+### Netplay, event mode and replays
 
-![The page DUMMY of PRACTICE](docs/images/practice.jpg)
+They are in the arcade version.
 
-The original texts (FILTER OFF) and the HD ones:
+| A room | After a match |
+|---|---|
+| ![A room, with its code](docs/images/netplay.jpg) | ![REMATCH, order, leader, characters or exit](docs/images/arcade-event.jpg) |
 
-![The same frame with the original texts and with the HD ones](docs/images/hd-text.jpg)
-
-**In both versions**
-
-- The same F1 menu, with the options shared: language, characters, resolution and training.
-- Picture by the graphics card (Direct3D 12, Vulkan or OpenGL) at up to 3840 x 2880, or as the window asks. 4:3, or 16:9 with
-  panels at the sides for the teams and what each player presses.
-- HD text: the fight's signs, names, menus, small letters, winners' phrases, HOW TO PLAY, the challenges, the gallery and the skill list redrawn sharp, with straight lines and curves.
-- HD faces in the select screen, and the logo: made from your own files, on your PC, the first time (a minute or two, in the background; 71 MB in `data/hd`).
-- The best sound of each version in the two: the disc's 48,000 Hz music, the cartridge's effects of the fighters and the board's echo.
-- English and Spanish, by Vans, besides Japanese.
-- Training in any fight: a frame meter, hitboxes, the damage and stun of each combo, input history, slow motion and frame by frame,
-  and a point to go back to.
-- Hidden and boss characters from the start, a team with repeated characters, and the stage you choose.
-- Xbox, PlayStation and Switch gamepads and sticks, with a quick remap and a tester. TYPE A or TYPE B for the buttons, or your own. Gamepads and headphones can be plugged and unplugged while you play.
-- One window for the two versions: going from one to the other does not close it.
-
-**Arcade (Atomiswave)**
-
-- **Netplay** with rollback (GekkoNet), in event mode: rooms by code, in one network or by internet, the delay chosen from the ping, sets to 3, 5 or 10 and rematches without leaving, and PRACTICE while you wait. Every fight is kept as a replay.
+- **Netplay** with rollback (GekkoNet): rooms by code, the delay chosen from the ping, rematches without leaving, and PRACTICE while you
+  wait.
 - **Event mode**, for tournaments and for two friends: no coins, sets to 3, 5 or 10, and after each match both choose between REMATCH,
   the order, the leader, other characters or EXIT.
-- The seven fighters of the PlayStation 2 version, when its disc is there: Mai, Robert, Mr. Big, Geese, Tung, Hotaru and EX Kyo.
-- REPLAYS, in the main menu: the fights of NETPLAY, by sets, and the ones offline if you want. Back and forward, and you can take the controls in the middle of one.
-- Free play, and the board's most used settings in the menu.
+- **Replays**, in the main menu: every fight of NETPLAY, by sets, and the ones offline if you want. Back and forward, and you can take
+  the controls in the middle of one.
 
-**PlayStation 2**
+### Picture and sound
 
-- **The picture of the arcade:** its 480 lines whole. The console drew 448 and lost the 16 at the top and the 16 at the bottom.
-- PRACTICE with two more pages: a dummy that guards, escapes throws, rolls, comes out of a stun as fast as you want and hits back, with four
-  recordings; and life, power, skill and stun as you want them, with the rules of either version.
-- The skill list in the language you choose, with the names players use; and what each challenge asks for, in English and Spanish.
-- EXIT GAME in the main menu, and CONFIRM BUTTON: cross, as it comes, or circle.
-- The arcade's Yuri when GAME VERSION is ARCADE, and the arcade's HOW TO PLAY.
-- It starts after SNK's logo and loads your save without asking. The gallery is open from the start.
-- The hits at 24,000 Hz, which are on the disc and the console did not use.
+- By the graphics card (Direct3D 12, Vulkan or OpenGL), at up to 3840 x 2880 or as the window asks. 4:3, or 16:9 with panels at the
+  sides for the teams and what each player presses.
+- HD texts, with straight lines and curves: the fight's signs, names, menus, winners' phrases, HOW TO PLAY, the challenges, the
+  gallery and the skill list.
+- HD faces and logo, made from your own files, on your PC, the first time (a minute or two, in the background; 71 MB in `data/hd`).
+- The PlayStation 2 version has the arcade's 480 lines whole. The console drew 448, without the 16 at the top and the 16 at the bottom.
+- The best sound of each version in the two: the disc's 48,000 Hz music, the cartridge's effects of the fighters and the board's echo.
+
+### Everything else
+
+| The main menu | The F1 menu |
+|---|---|
+| ![The main menu, with ATOMISWAVE](docs/images/ps2-menu.jpg) | ![The options](docs/images/f1-menu.jpg) |
+
+- English and Spanish, by Vans, besides Japanese. The skill list and the challenges too, with the names players use for the moves.
+- Hidden and boss characters from the start, a team with repeated characters, the stage you choose, and the gallery open.
+- The seven fighters in the arcade version, when the disc is there: Mai, Robert, Mr. Big, Geese, Tung, Hotaru and EX Kyo.
+- Xbox, PlayStation and Switch gamepads and sticks, with a quick remap and a tester. `TYPE A` or `TYPE B` for the buttons, or your own.
+  Gamepads and headphones can be plugged and unplugged while you play.
+- Free play, and the arcade board's most used settings in the menu.
+- The arcade's Yuri and HOW TO PLAY in the PlayStation 2 version too. It loads your save without asking.
+
+### Updates
+
+The program can update itself. In F1, `UPDATES`, in the PlayStation 2 version:
+
+| | |
+|---|---|
+| `ASK ME` | As it comes. When there is a new release, it tells you as soon as the game opens |
+| `AUTOMATIC` | It gets it by itself, for the next time you play |
+| `OFF` | It never looks |
+
+The version you had stays in `backup/kofxi.exe.old`. To go back, delete `kofxi.exe`, move that one to its place and take the `.old` off its name.
 
 ### Not there yet
 
-- Netplay for networks that do not allow a direct connection, and spectators.
+- Netplay for networks that do not allow any direct connection, and spectators.
 - The event mode and the replays in the PlayStation 2 version.
 - Systems other than Windows.
 

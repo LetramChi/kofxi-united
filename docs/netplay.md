@@ -143,11 +143,28 @@ What is easy to do wrong:
 - Without internet the room still works at home: a code of its own, and the page says ONLY THIS NETWORK.
 - `localhost` tests say nothing of this. See 8, "Two homes".
 
-When it cannot be: with a strict router (many mobile networks, some companies) the port seen by STUN is not the one used for the other player. Tried: with one strict and the other an ordinary one, or both
-strict, there is no way in, and after 25 s it says THE TWO NETWORKS DO NOT LET YOU CONNECT. The log says how each PC is seen and by where they met, without addresses (`room_note`). IPv6 (written, not tried yet), a port opened by itself in the router, and a relay are the ways out.
+**A strict router** (many mobile networks, some companies and homes) uses for the other player another port than the one STUN has seen: nobody knows where to call. If one of the two is ordinary it is not enough: it
+only lets in who it has called. What is done is to **ask the router to open the port**, as players did by hand, by NAT-PMP and by UPnP at once (`router.c`):
 
-*Here:* `port/src/line.c` (the port, the addresses and the keys, over `port/monocypher`), `meet.c` (STUN and the code server), `room.c` (the room, that joins it all), `link_take` in `arcade/port/src/link.c`. For another
-game: those three files and Monocypher as they are, and in `room.c` its `VERSION`, that begins with the game's name.
+- One of the two that opens it is enough, whichever it is, even if both are strict. The open port goes to the code server as one more of `pub`, before those of STUN.
+- If it is the one who joins: the host's notes come in by a port that he did not know. They are signed with the code, and he calls back there.
+- It is asked for when the room opens, or the page to write a code, and shut when it is left, after the match and when the program ends. It is asked for two hours, so that a PC that goes off leaves nothing.
+- Where the router does not answer the code takes one second more. Where it does, less than a tenth.
+- What the router says is not believed: only one of this network, by number, with limits. If its own address outside is not of internet there is another router after it (the company's), and the port is of no use.
+- `netplay_open_port = OFF`, in kofxi.ini, does not ask.
+
+**One strict, one ordinary, and no port open** (28 Dec 2026): it is done with many ports, by itself, five seconds after the two know of each other and still do not hear (`hard` in `room.c`).
+
+- The strict side opens 200 ports more, and from each one calls the other side: its router gives 200 ports outside, that nobody knows, and each one lets that side in.
+- The ordinary side calls the strict one's address at ports at random, 16 a frame, up to 3000 (and as many again at 14 s). With 200 of 64,512 open, one of 3000 is right 999 times of 1000.
+- The port that hears a note signed with the code is the room's from then on, and goes to the match as any other. The rest are closed.
+- Who does which is known: STUN has said if this router is strict. Only the address that the code server gave is called, and only until they meet.
+- It takes 5 to 8 s more. Two ordinary routers, or an open port, never get to it.
+
+If both are strict it cannot be done: there would be 4000 million pairs. After 25 s it says THE TWO NETWORKS DO NOT LET YOU CONNECT. Left are IPv6 (written, not tried yet) and a relay.
+
+*Here:* `port/src/line.c` (the port, the addresses and the keys, over `port/monocypher`), `meet.c` (STUN and the code server), `router.c`, `room.c` (the room, that joins it all), `link_take` in `arcade/port/src/link.c`. For another
+game: those four files and Monocypher as they are, and in `room.c` its `VERSION`, that begins with the game's name.
 
 ## 5. Two ways of playing in one match
 
@@ -250,7 +267,10 @@ What has to pass, and what came out on 27 December 2026:
 | Desync on purpose in frame 2,500 | found, both told: frame 2,500 |
 | Two homes, by code, 3,000 frames | in; 0 different |
 | The same home by code, with internet and without it | in; 0 different |
-| One router strict, or both | not in, and it says so |
+| One router strict, the host's or the guest's, and none opens ports | in, with many ports, in 5 to 8 s; 1,480 frames, 0 different |
+| Both strict, and none opens ports | not in, and it says so |
+| The same, and the router of any of the two opens them (miniupnpd, by NAT-PMP and by UPnP) | in; 0 different; the port is shut at the end |
+| A router that answers rubbish | the code comes all the same; ASan finds nothing |
 | A code that is not there; no internet | it says so, in 3 and in 6 seconds |
 | One copy killed | the other says so after 12 s |
 | Nobody touches anything until EXIT | both end in the same frame |
@@ -276,7 +296,7 @@ change the fight, how to go straight to the character select, and the checksum.
 ## 10. Not done yet
 
 - By hand, in one network, there is also `kofxi-dev.exe --net-host` and `kofxi-dev.exe --net-join ADDRESS:7845` (test builds only).
-- A port opened by itself in the router (UPnP, NAT-PMP), for when one of the two is strict; IPv6 tried; spectators and the queue; the list of open rooms, and with it the players' addresses hidden (a relay).
+- IPv6 tried; a relay, for two that cannot; spectators and the queue; the list of open rooms, and with it the players' addresses hidden (a relay).
 - Reconnection. The players' names in the fight. While one waits, PRACTICE.
 
 ## Waiting for a rival

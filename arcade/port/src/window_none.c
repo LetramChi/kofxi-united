@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include "window.h"
 
-int window_paused;
+int window_paused, window_passes;
 
 int window_open(void) { return 0; }
 void window_show(void) {}

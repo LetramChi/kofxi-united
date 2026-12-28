@@ -452,7 +452,10 @@ void united_leave(void)
     static const short silence[2][1024];
     const char *wrong;
 
-    for (; curtain < 1; curtain += 1 / 16.0f) {         /* what was seen, to black. With EXIT, online, it is already */
+    int still;
+
+    for (still = 0; still < 3; still += curtain >= 1) {             /* what was seen, to black, and black in all the pictures Windows may keep. With EXIT, online, it is already */
+        curtain = curtain < 1 ? curtain + 1 / 16.0f : 1;
         window_sound(silence[0], 735);
         window_show();
         window_input();

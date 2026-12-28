@@ -10,6 +10,7 @@
 #endif
 #include "port.h"
 #include "release.h"
+#include "update.h"
 #include "options.h"
 #include "practice.h"
 #include "skills.h"
@@ -410,6 +411,9 @@ int main(int argc, char **argv)
     if (cli.resolution >= 0) options_once(&options.resolution, cli.resolution);
     if (cli.data) data_once = cli.data;
     if (!port_last_frame || port_windowed) with_window = window_open();
+#ifdef _WIN32
+    if (with_window && !port_last_frame) update_begin();        /* before the files: the answer is there when the game is seen */
+#endif
     if (disc && port_last_frame) { if (!disc_open(disc)) port_fail("%s: not the disc", disc); }     /* tests: the image itself */
     else find_files(disc);
     window_took("the game's files");

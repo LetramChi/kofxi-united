@@ -12,7 +12,7 @@ typedef struct {
     int fresh;                          /* it has changed since who shows it took it */
     int x, y, times;                    /* its place in the window, and how many of the window's dots each one is */
 } LAYER;
-enum { OVER_ART, OVER_BOXES, OVER_METER, OVER_INFO, OVER_COMBO1, OVER_COMBO2, OVER_SCORE, OVER_EVENT, OVER_REPLAY, OVER_MENU, OVER_CURTAIN, OVERS }; /* the first one goes behind the game */
+enum { OVER_ART, OVER_BOXES, OVER_METER, OVER_INFO, OVER_COMBO1, OVER_COMBO2, OVER_SCORE, OVER_EVENT, OVER_REPLAY, OVER_LEAVE, OVER_MENU, OVER_CURTAIN, OVERS }; /* the first one goes behind the game */
 extern LAYER over[OVERS];
 extern int over_fps;                    /* to be shown, or -1 */
 

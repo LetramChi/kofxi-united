@@ -10,13 +10,13 @@ typedef struct {
     int window_w, window_h, maximized;  /* as it was left; 0: as `scale` says */
     int fullscreen, wide, scale, art, console;  /* wide: 16:9, with the sides; scale: which height; over.h */
     int labels, teams, inputs, show_fps;        /* inputs: 1 only at the sides, 2 over the game too */
-    int boxes, meter, speed, socd, dead_zone, time_stop, dummy, dummy_guard, tape, plays, dummy_reversal, dummy_counter, ukemi, throws, record_delay, life, life_of[2], guard_gauge, power, skill, no_stun, all_lead, same, ps2, stage;   /* training.c */
+    int boxes, meter, speed, socd, dead_zone, time_stop, dummy, dummy_guard, tape, plays, react[3], react_delay, chance[8], dummy_counter, ukemi, throws, record_delay, play_rest, gaps, records_shown, life, life_of[2], guard_gauge, power, skill, no_stun, all_lead, same, ps2, stage;   /* training.c */
     int combo;                          /* what they take: 1 of the combos, 2 of every hit */
     int select_time, swap;              /* no time to choose; the players change sides */
     int resolution;                     /* of the picture the card draws: times 640 x 480; 0: as the window asks (gpu_times) */
     int renderer, card, present, filter;        /* gpu.h; auto, integrated or dedicated; vsync, mailbox or immediate;
                                                  * off, pixel (off, but for what the game asks to smooth) and those of show.src */
-    int menu_button, menu_esc;          /* what opens the menu besides F1 */
+    int menu_button;          /* what opens the menu besides F1 */
     int only_xinput;                    /* the gamepads: 0 of any kind, 1 only those of XInput */
     int music, effects;                 /* 0 to 10 */
     int music_version;                  /* 0 the original tunes, 1 the arranged ones: the PS2 version's, when its files are there */

@@ -96,6 +96,11 @@ void sound_volumes(void)                    /* the options have changed */
     for (i = 0; i < VOICES; i++) if (voices[i].on) sound_level(i, voices[i].vol, voices[i].pan);
 }
 void sound_stop(int i) { voices[i].on = 0; }
+void sound_effects_end(void)                /* what was sounding, but the music */
+{
+    int i;
+    for (i = 0; i < VOICES; i++) if (!voices[i].music) voices[i].on = 0;
+}
 void sound_pause(int i, int on) { voices[i].paused = on; }
 
 /* the next samples of each channel; 0: it is over */

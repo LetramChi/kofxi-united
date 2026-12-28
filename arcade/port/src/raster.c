@@ -532,8 +532,9 @@ static void look(const STRIP *s)
 void gfx_forget(TEX *t)
 {
     int i;
-    for (i = 0; i < ns; i++) if (strips[i].tex == t) strips[i].n = 0;
-    for (i = 0; i < changed_n; i++) if (changed[i].s.tex == t) changed[i].at->n = 0;    /* those that have a larger one now, and would have this again */
+    /* the frame may be drawn again before there is another (the first ones after a restart), and it is asked for its texture even if it has nothing left to draw */
+    for (i = 0; i < ns; i++) if (strips[i].tex == t) strips[i].n = 0, strips[i].tex = 0;
+    for (i = 0; i < changed_n; i++) if (changed[i].s.tex == t) changed[i].at->n = 0, changed[i].s.tex = 0;    /* those that have a larger one now, and would have this again */
     if (t == signs_from) signs_from = 0;
     gpu_forget(t);
 }

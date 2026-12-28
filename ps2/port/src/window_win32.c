@@ -11,10 +11,12 @@
 #include "options.h"
 #include "over.h"
 #include "menu.h"
+#include "update.h"
 #include "pads.h"
 #include "window.h"
 #include "portraits.h"
 #include "curtain.h"
+#include "hd.h"
 #include "netplay.h"
 #include "watch.h"
 #include "place.h"
@@ -52,6 +54,7 @@ static int sdl, chosen, drawing;                    /* Vulkan or Direct3D 12 dra
 static int holding, released = 1;           /* the game waits; what was pressed in the menu has been let go */
 static WINDOWPLACEMENT place = { sizeof place };
 static volatile LONG change;                /* to the other version */
+static int behind;                          /* back from it: pictures to show under its window, before it goes */
 
 static void toggle(void)
 {
@@ -131,6 +134,17 @@ static int until_it_ends(HANDLE process)
     WaitForSingleObject(process, INFINITE);
     GetExitCodeProcess(process, &code);
     return code;
+}
+void window_other(void)
+{
+    STARTUPINFOW s = { sizeof s };
+    PROCESS_INFORMATION p;
+
+    options_save();
+    if (!CreateProcessW(update_program(), GetCommandLineW(), 0, 0, 0, 0, 0, port_from[0] ? port_from : 0, &s, &p)) { port_log("the new version does not start: %lu\n", GetLastError()); return; }
+    fclose(stderr);                             /* the log is the other one's now */
+    ShowWindow(win, SW_HIDE);
+    ExitProcess(until_it_ends(p.hProcess));
 }
 static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b)
 {
@@ -409,6 +423,11 @@ int window_sound(const short *data, int n)
 
     if (!wave || n > SOUND_MOST || placing || port_frames < port_fast || port_to_menu) return 0;
     if (options.speed) data = 0;            /* slower, there is not enough for all the time there is */
+    if (data && curtain > 0 && !change) {   /* back from the other version: the music comes with the picture */
+        static short low[SOUND_MOST][2];
+        for (i = 0; i < n * 2; i++) low[0][i] = data[i] * (curtain < 1 ? 1 - curtain : 0);
+        data = low[0];
+    }
     for (i = 0; i < QUEUE; i++) if (!(head[i].dwFlags & WHDR_DONE)) waiting++;
     if (!waiting) for (i = 0, sound_gaps++; i < AHEAD - 1; i++) sound_put(0, n);
     if (waiting < AHEAD * 2 + 2) sound_put(data, n);
@@ -793,6 +812,7 @@ static void controls(void)
     }
     /* what was pressed in the menu is not for the game: not until all is let go */
     if (holding) released = 0; else if (!any) released = 1;
+    if (curtain > 0.5f) released = 0;       /* nor what was pressed in the other version: a gamepad opened again takes a while to say that it is held */
     if (!released) port_pad[0] = port_pad[1] = dummy_held = place_held = point_held = 0;
 }
 
@@ -830,8 +850,8 @@ static const char *window_arcade_go(void)
     if (pads_on) pads_close(), pads_on = 0;
     at.length = sizeof at;
     if (full) at = place; else GetWindowPlacement(win, &at);
-    u.net = match.now ? &match.line : 0, u.name = match.name, u.set = match.set, u.only_ready = match.ready, u.replay = match.replay ? match.file : 0, u.said[0] = 0;
-    u.place = &at, u.full = full, u.shown = it_is_there, u.find = disc_place, u.read = disc_as_it_was, u.people = with_files, u.save = ini_save;
+    u.net = match.now ? &match.line : 0, u.name = match.name, u.set = match.set, u.only_ready = match.ready, u.replay = match.replay ? match.file : 0, u.said[0] = 0, u.window = 0;
+    u.place = &at, u.full = full, u.shown = it_is_there, u.find = disc_place, u.read = disc_as_it_was, u.people = with_files, u.circle = !options.confirm, u.save = ini_save;
     options_save();
     port_log("to the arcade version\n");
     port_elsewhere = 1;
@@ -841,16 +861,30 @@ static const char *window_arcade_go(void)
     if (gl) wglMakeCurrent(dc, gl);
     return wrong;
 }
-/* this one's window is seen again */
+static void hide_it(HWND w, int yes)     /* it is there for Windows, and it is not seen: from Windows 8 on */
+{
+    static HRESULT (WINAPI *set)(HWND, DWORD, const void *, DWORD);
+    BOOL how = yes;
+
+    if (!set) set = (void *)GetProcAddress(LoadLibraryA("dwmapi.dll"), "DwmSetWindowAttribute");
+    if (set) set(w, 13, &how, sizeof how);  /* DWMWA_CLOAK */
+}
+/* This one's window is there again, but under the other's, that is all black: what Windows had kept of it, the menu as it was, is not seen, nor
+ * how it opens; nor by the task bar, that has only one. The other goes when this one has shown some pictures (one_frame) */
 static void window_arcade_back(const char *wrong)
 {
+    int hides = !IsWindowVisible(win);
+
+    at_once(win);
+    if (hides) hide_it(win, 1);
     options_load();
     port_buttons_loaded();
     if (full && !u.full) SendMessageA(win, WM_APP + 1, 0, 0);
     if (full) place = at; else SetWindowPlacement(win, &at);
     if (!full && u.full) SendMessageA(win, WM_APP + 1, 1, 0);
     SendMessageA(win, WM_APP + 4, !full && at.showCmd == SW_SHOWMAXIMIZED ? SW_SHOWMAXIMIZED : SW_SHOW, 0);
-    SetForegroundWindow(win);
+    if (hides && u.window && !(wrong && *wrong)) SetWindowPos(win, u.window, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE), behind = 8;
+    if (!behind) { if (hides) hide_it(win, 0); window_gone(), SetForegroundWindow(win); }
     window_apply();
     if (wrong && *wrong) window_error(wrong);
 }
@@ -858,7 +892,7 @@ int window_arcade_first(void)
 {
     with_files = 0;
     window_arcade_back(window_arcade_go());
-    window_gone();
+    behind = 0, hide_it(win, 0), window_gone(), SetForegroundWindow(win);
     with_files = 1;
     return !closing;
 }
@@ -873,15 +907,14 @@ static const char *window_arcade_go(void) { return "This build does not have the
 static void window_arcade_back(const char *wrong) { window_error(wrong); }
 #endif
 
+#define DARK_MOST 45
+static int dark;                        /* frames it may still be in black: a few until the game has drawn, and then until the HD that it asks for is there */
 static void window_seen_again(const char *wrong)
 {
+    curtain = 1;                        /* the arcade version has left in black: this one comes from it. It was left in black too (one_frame): Windows shows what it had until there is another picture */
+    dark = DARK_MOST;
     window_arcade_back(wrong);
-    curtain = 1;                        /* the arcade version has left in black: this one comes from it */
     show();
-#ifdef WITH_ARCADE
-    window_gone();
-#endif
-    if (GetForegroundWindow() != win) SendMessageA(win, WM_APP + 4, SW_SHOW, 0);
 }
 
 static void one_frame(void)
@@ -894,6 +927,16 @@ static void one_frame(void)
     QueryPerformanceCounter(&t0);
     if (port_frames <= 1 && !drawn_in) window_took("the game, to its first frame");
     show();
+#ifdef WITH_ARCADE
+    if (behind && --behind == 2) {          /* it is black already: over the other, that is black too */
+        hide_it(win, 0);
+        SetWindowPos(win, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+    } else if (behind == 1) {
+        behind = 0;
+        window_gone();
+        if (GetForegroundWindow() != win) SendMessageA(win, WM_APP + 4, SW_SHOW, 0);
+    }
+#endif
     if (gs_width && gs_height) {
         if (!drawn_in) port_log("the first picture: frame %u, %.0f ms after the window\n", port_frames, window_clock() - opened);
         drawn_in = win;
@@ -945,11 +988,20 @@ static void one_frame(void)
     }
     QueryPerformanceCounter(&t0);
     if (closing) options_save(), exit(0);
-    if (change) {                           /* to the other version, and back: nothing of the time between is this one's */
+    if (change && gs_width && port_frames > 1 && curtain < 1) {     /* first to black: the game goes on under it, with its sound. A match or a replay is not kept waiting by its menu: only the picture */
+        do {
+            curtain += 1 / 12.0f;
+            if (curtain > 0.99f) curtain = 1;
+            if (curtain == 1 || match.now || match.ready || match.replay) show();
+            if (match.now || match.ready || match.replay) window_sound(0, SOUND_RATE / 60), Sleep(16);
+        } while (curtain < 1 && (match.now || match.ready || match.replay));
+    }
+    if (change && (curtain >= 1 || !gs_width || port_frames <= 1)) {        /* to the other version, and back: nothing of the time between is this one's */
         const char *wrong;
         char why[160] = "";
         change = 0;
         wrong = window_arcade_go();
+        sound_effects_end();                /* the one of choosing it was cut as this one stopped: its end is not to be heard now */
         released = 0, next = second = began = work = showing = worst = shown = 0;
         if (match.now || match.replay) snprintf(why, sizeof why, "%s", wrong && *wrong ? wrong : match_said());
         if (match.now || match.ready || match.replay) wrong = 0, match.ready = 0;        /* netplay.c says it */
@@ -960,6 +1012,7 @@ static void one_frame(void)
         if (match.replay) match.replay = 0, watch_back(why);
     }
     controls();
+    if (change) port_pad[0] = port_pad[1] = 0, released = 0;
     QueryPerformanceCounter(&t), began = t.QuadPart;
     if (t.QuadPart - t0.QuadPart > away) away = t.QuadPart - t0.QuadPart;
 }
@@ -1038,7 +1091,9 @@ void window_frame(void)
         if (closing) options_save(), exit(0);
         return;
     }
-    if (curtain > 0) curtain -= 1 / 20.0f;
+    if (change) {}                          /* it goes to black: one_frame */
+    else if (curtain >= 1 && dark > 0 && (behind || dark > DARK_MOST - 10 || hd_busy())) dark--;
+    else if (curtain > 0) curtain -= curtain > 0.9f ? 1 / 60.0f : 1 / 30.0f;           /* softly: some 0.6 s */
     one_frame();
     while (menu_frame()) {                  /* the game waits here: in the menu or in the pause */
         static double rest;
@@ -1053,6 +1108,19 @@ void window_frame(void)
 
 int window_ask(const char *text) { return MessageBoxA(win, text, TITLE, MB_YESNO | MB_ICONQUESTION) == IDYES; }
 void window_error(const char *text) { MessageBoxA(win, text, TITLE, MB_ICONERROR); }
+static BOOL CALLBACK hide_ours(HWND w, LPARAM process)
+{
+    DWORD whose = 0;
+    GetWindowThreadProcessId(w, &whose);
+    if (whose == (DWORD)process && IsWindowVisible(w)) ShowWindowAsync(w, SW_HIDE);
+    return 1;
+}
+/* the game is over: only this is seen, and neither its window nor the arcade version's */
+void window_crashed(const char *text)
+{
+    EnumWindows(hide_ours, GetCurrentProcessId());
+    MessageBoxA(0, text, TITLE, MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
+}
 
 /* the player says which one is the disc */
 int window_pick(char *path, int size)

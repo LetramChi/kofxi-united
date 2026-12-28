@@ -36,6 +36,8 @@ void hd_early(int which, int w, int h, int times);
 int hd_ready(int which, int times);
 /* those that hd_keep has and were not asked for yet: the game takes its pictures from their files some time before it draws them. In each frame */
 void hd_ahead(int times);
+/* a sheet is being drawn or read: what is on the screen may still have the game's own */
+int hd_busy(void);
 /* the new one: ARGB, w * times by h * times. made: a number that changes each time */
 typedef struct { unsigned *dots; int w, h, times, made; } HD;
 extern HD hd[HD_SHEETS];                         /* times 0: it has been thrown away, for others to have room */

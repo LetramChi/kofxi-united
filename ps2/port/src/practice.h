@@ -1,5 +1,5 @@
 /* Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md */
-/* practice.h - the pages that the port adds to the menu of the game's own PRACTICE: DUMMY and FIGHT. The first page is the game's, as it was. */
+/* practice.h - the pages that the port adds to the menu of the game's own PRACTICE: DUMMY, RECORDING and FIGHT. The first page is the game's, with GUARD, POWER and SKILL of the port's. */
 #ifndef PORT_PRACTICE_H
 #define PORT_PRACTICE_H
 

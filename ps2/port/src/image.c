@@ -119,7 +119,7 @@ static LONG WINAPI crash(EXCEPTION_POINTERS *e)
     if (port_elsewhere) port_log("   in the arcade version\n");
     trail(s);
     fflush(stderr);
-    if (!port_last_frame) window_error(text);
+    if (!port_last_frame) window_crashed(text);
     TerminateProcess(GetCurrentProcess(), 3);           /* not ExitProcess: it asks each library to put things away, and one may be waiting for what was under way */
 }
 #else

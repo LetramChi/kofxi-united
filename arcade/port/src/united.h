@@ -20,6 +20,8 @@ typedef struct {
     const char *replay;                 /* a fight that is kept, to be seen: then the player goes back. 0: there is none */
     int only_ready;                     /* it only gets its files, if they are not there */
     int people;                         /* the PS2 version's files are there */
+    void *window;                       /* its window, while it goes: all in black, until window_gone */
+    int circle;                         /* its CONFIRM BUTTON: circle says yes, and cross goes back */
 } UNITED;
 
 /* 0: the player goes back to the PS2 version; otherwise why it could not start, and "" is that he did not want to */

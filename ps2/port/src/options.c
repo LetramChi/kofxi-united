@@ -13,6 +13,7 @@
 #define DATA "data/ps2"
 OPTIONS options;
 
+static const char *const updates[] = { "OFF", "ASK ME", "AUTOMATIC", 0 };
 static const char *const off_on[] = { "OFF", "ON", 0 };
 static const char *const release[] = { "BY PLAYING", "UNLOCKED", 0 };
 static const char *const locks[] = { "LOCKED", "UNLOCKED", 0 };
@@ -32,15 +33,22 @@ static const char *const speeds_of_all[] = { "100%", "75%", "50%", "25%", 0 };
 static const char *const recovers[] = { "NORMAL", "RECOVERS", "RECOVERS FOR 1P", "RECOVERS FOR 2P", 0 };
 static const char *const gauges[] = { "NORMAL", "RECOVERS", "RECOVERS FOR 1P", "RECOVERS FOR 2P", "ALWAYS FULL", "FULL FOR 1P", "FULL FOR 2P", 0 };
 static const char *const dummies[] = { "OFF", "STANDS", "CROUCHES", "JUMPS", "JUMPS FORWARD", "JUMPS BACK", 0 };
-static const char *const dummy_guards[] = { "OFF", "GUARD", "ALL GUARD", "RANDOM", "AFTER FIRST HIT", "ALL RANDOM", 0 };
+static const char *const dummy_guards[] = { "OFF", "GUARD", "ALL GUARD", "RANDOM", "1HIT-GUARD", "2HIT-GUARD", "3HIT-GUARD", "CRASH", 0 };
 static const char *const escapes[] = { "OFF", "ALWAYS", "RANDOM", 0 };
+static const char *const powers[] = { "NORMAL", "RECOVERY", "RECOVERY 1P", "RECOVERY 2P", "FULL", "FULL 1P", "FULL 2P", "EMPTY", "1 STOCK", "2 STOCKS", 0 };
+static const char *const skills[] = { "NORMAL", "RECOVERY", "RECOVERY 1P", "RECOVERY 2P", "FULL", "FULL 1P", "FULL 2P", "EMPTY", "1 STOCK", 0 };
+static const char *const rests[] = { "NONE", "HALF A SECOND", "1 SECOND", "2 SECONDS", "3 SECONDS", "RANDOM", 0 };
 static const char *const delays[] = { "FIRST MOVE", "IN 1 SECOND", "IN 2 SECONDS", "IN 3 SECONDS", 0 };
 static const char *const amounts[] = { "100%", "75%", "50%", "25%", "ONE HIT", 0 };
 static const char *const recoveries[] = { "NORMAL", "FAST", "INSTANT", 0 };
 static const char *const ukemis[] = { "OFF", "BACK", "FORWARD", "RANDOM", 0 };
 static const char *const playbacks[] = { "ONCE", "REPEATS", "RANDOM", 0 };
 static const char *const meters[] = { "OFF", "BELOW", "ABOVE", 0 };
-static const char *const reversals[] = { "OFF", "WAKING UP", "AFTER GUARD", "AFTER A HIT", "ALWAYS", 0 };
+/* as dummy.h has them: REACT_ */
+static const char *const wakes[] = { "OFF", "SLOT 1", "SLOT 2", "SLOT 3", "SLOT 4", "SLOT 5", "SLOT 6", "SLOT 7", "SLOT 8", "RANDOM", 0 };
+static const char *const guards[] = { "OFF", "SLOT 1", "SLOT 2", "SLOT 3", "SLOT 4", "SLOT 5", "SLOT 6", "SLOT 7", "SLOT 8", "RANDOM", "F-GC", "B-GC", 0 };
+static const char *const hits[] = { "OFF", "SLOT 1", "SLOT 2", "SLOT 3", "SLOT 4", "SLOT 5", "SLOT 6", "SLOT 7", "SLOT 8", "RANDOM", "S-SHIFT", 0 };
+static const char *const chances[] = { "0 %", "10 %", "20 %", "30 %", "40 %", "50 %", "60 %", "70 %", "80 %", "90 %", "100 %", 0 };
 static const char *const leads[] = { "LEADER", "ANYBODY", "ANYBODY OF 1P", "ANYBODY OF 2P", 0 };
 static const char *const stuns[] = { "ON", "OFF", "OFF FOR 1P", "OFF FOR 2P", 0 };
 static const char *const combos[] = { "OFF", "COMBOS", "EVERY HIT", 0 };
@@ -52,7 +60,7 @@ static const char *const arts[] = { "BUILT-IN", "PNG", "NONE", 0 };
 static const char *const where[] = { "OFF", "AT THE SIDES", "ALWAYS", 0 };
 static const char *const resolutions[] = { "AUTO", "640 X 480", "1280 X 960", "1920 X 1440", "2560 X 1920", "3200 X 2400", "3840 X 2880", 0 };
 
-static const char *const sections[PAGES] = { "training", "dummy", "practice", "ps2_game", "controls", "video", "sound", "player1_keys", "player2_keys", "player1_gamepad", "player2_gamepad" };
+static const char *const sections[PAGES] = { "training", "dummy", "practice", "ps2_game", "controls", "video", "sound", "updates", "player1_keys", "player2_keys", "player1_gamepad", "player2_gamepad" };
 
 #define KEY(p, page, name, label, d, def) { page, name, label, &options.key[p][d], 0, 255, def, 0, 'K', 0 }
 #define KEYS(p, page, u, dn, l, r, a, b, c, d, e, s, sel, l1, l2, r2) \
@@ -78,21 +86,35 @@ const OPTION option_table[] = {
     { TRAINING, "input_history", "INPUT HISTORY", &options.inputs, 0, 2, 1, where, 0, "WHAT EACH ONE PRESSES, AND FOR HOW MANY FRAMES" },
     { TRAINING, "speed", "GAME SPEED", &options.speed, 0, 3, 0, speeds_of_all, 0, "SLOWER, AND WITHOUT SOUND. NOT SAVED", "THE FIGHT" },
     { DUMMY, "dummy", "DUMMY", &options.dummy, 0, 5, 0, dummies, 0, "WHAT THE OTHER ONE DOES. WITH TWO PLAYERS IT IS 2P", "WHAT IT DOES" },
-    { DUMMY, "dummy_guard", "GUARD", &options.dummy_guard, 0, 5, 0, dummy_guards, 0, "ALL: HIGH AND LOW, AS NEEDED. THE OTHERS, ONLY AS IT STANDS" },
+    { DUMMY, "dummy_guard", "GUARD", &options.dummy_guard, 0, 7, 0, dummy_guards, 0, "ALL: HIGH AND LOW, AS NEEDED. THE OTHERS, ONLY AS IT STANDS" },
     { DUMMY, "dummy_throw_escape", "THROW ESCAPE", &options.throws, 0, 2, 0, escapes, 0, "OF THE THROWS THAT CAN BE ESCAPED" },
     { DUMMY, "dummy_ukemi", "UKEMI", &options.ukemi, 0, 3, 0, ukemis, 0, "HOW IT ROLLS AS IT FALLS. RANDOM: BACK, FORWARD OR NONE" },
     { DUMMY, "dummy_stun_recovery", "STUN RECOVERY", &options.stun_recovery, 0, 2, 0, recoveries, 0, "NORMAL: 5 SECONDS. FAST: AS WHO PRESSES 15 TIMES A SECOND" },
     { DUMMY, "dummy_counter", "COUNTER HIT", &options.dummy_counter, 0, 1, 0, off_on, 0, "THE FIRST HIT OF EACH COMBO ENTERS AS A COUNTER!" },
-    { DUMMY, "dummy_recording", "SLOT", &options.tape, 1, 4, 1, 0, 0, "F6: YOU MOVE THE DUMMY AND IT LEARNS. F6 AGAIN: END", "RECORDING" },
+    { DUMMY, "dummy_recording", "SLOT", &options.tape, 1, 8, 1, 0, 0, "F6: YOU MOVE THE DUMMY AND IT LEARNS. F6 AGAIN: END", "RECORDING" },
     { DUMMY, "recording_begins", 0, &options.record_delay, 0, 3, 0, delays, 0, "AFTER F6: WITH WHAT YOU PRESS FIRST, OR AFTER A COUNT" },
-    { DUMMY, "dummy_playback", "PLAYBACK", &options.plays, 0, 2, 0, playbacks, 0, "F9 PLAYS THE SLOT. RANDOM: ANY OF THE FOUR EACH TIME" },
-    { DUMMY, "dummy_reversal", "REVERSAL", &options.dummy_reversal, 0, 4, 0, reversals, 0, "PLAYS THE SLOT IN THE FIRST FRAME IT CAN" },
+    { DUMMY, "dummy_playback", "PLAYBACK", &options.plays, 0, 2, 0, playbacks, 0, "F9 PLAYS THE SLOT. RANDOM: ANY OF THEM EACH TIME" },
+    { DUMMY, "dummy_playback_pause", "REPEAT PAUSE", &options.play_rest, 0, 5, 0, rests, 0, "BETWEEN ONE TIME AND THE NEXT" },
+    { DUMMY, "guard_gaps", "GUARD GAPS", &options.gaps, 0, 1, 1, off_on, 0, "FRAMES FREE BETWEEN TWO HITS" },
+    { DUMMY, "combo_record", "COMBO RECORD", &options.records_shown, 0, 1, 1, off_on, 0, "THE LAST COMBO AND THE BEST ONE" },
+    { DUMMY, "react_waking", "WAKING UP", &options.react[0], 0, 9, 0, wakes, 0, 0 },
+    { DUMMY, "react_guard", "AFTER GUARD", &options.react[1], 0, 11, 0, guards, 0, 0 },
+    { DUMMY, "react_hit", "AFTER A HIT", &options.react[2], 0, 10, 0, hits, 0, 0 },
+    { DUMMY, "react_delay", "DELAY", &options.react_delay, 0, 30, 0, 0, 0, 0 },
+    { DUMMY, "chance_1", 0, &options.chance[0], 0, 10, 10, chances, 0, 0 },
+    { DUMMY, "chance_2", 0, &options.chance[1], 0, 10, 10, chances, 0, 0 },
+    { DUMMY, "chance_3", 0, &options.chance[2], 0, 10, 10, chances, 0, 0 },
+    { DUMMY, "chance_4", 0, &options.chance[3], 0, 10, 10, chances, 0, 0 },
+    { DUMMY, "chance_5", 0, &options.chance[4], 0, 10, 10, chances, 0, 0 },
+    { DUMMY, "chance_6", 0, &options.chance[5], 0, 10, 10, chances, 0, 0 },
+    { DUMMY, "chance_7", 0, &options.chance[6], 0, 10, 10, chances, 0, 0 },
+    { DUMMY, "chance_8", 0, &options.chance[7], 0, 10, 10, chances, 0, 0 },
     { TRAINING, "swap_controls", "SWAP CONTROLS", &options.swap, 0, 1, 0, off_on, 0, "1P'S CONTROLS MOVE 2P, AND 2P'S MOVE 1P. NOT SAVED", "WHO PLAYS" },
     { PRACTICE, "life", "LIFE", &options.life, 0, 3, 0, recovers, 0, "RECOVERS: HITS TAKE IT, NOBODY IS BEATEN, AND IT COMES BACK" },
     { PRACTICE, "life_of_1p", "LIFE OF 1P", &options.life_of[0], 0, 4, 0, amounts, 0, "OF THE WHOLE TEAM, FROM NOW AND IN EACH FIGHT" },
     { PRACTICE, "life_of_2p", "LIFE OF 2P", &options.life_of[1], 0, 4, 0, amounts, 0, "OF THE WHOLE TEAM, FROM NOW AND IN EACH FIGHT" },
-    { PRACTICE, "power", "POWER", &options.power, 0, 6, 0, gauges, 0, "OF THE SUPERS. RECOVERS: SPENT, AND BACK AFTER THE COMBO" },
-    { PRACTICE, "skill", "SKILL", &options.skill, 0, 6, 0, gauges, 0, "FOR QUICK AND SAVING SHIFTS. RECOVERS: AS THE POWER" },
+    { PRACTICE, "power", "POWER", &options.power, 0, 9, 0, powers, 0, "OF THE SUPERS. RECOVERS: SPENT, AND BACK AFTER THE COMBO" },
+    { PRACTICE, "skill", "SKILL", &options.skill, 0, 8, 0, skills, 0, "FOR QUICK AND SAVING SHIFTS. RECOVERS: AS THE POWER" },
     { PRACTICE, "guard_gauge", "GUARD GAUGE", &options.guard_gauge, 0, 6, 0, gauges, 0, "WHEN IT IS EMPTY THE GUARD IS CRUSHED" },
     { PRACTICE, "leader_desperation", "LEADER DESPERATION", &options.all_lead, 0, 3, 0, leads, 0, "WHO MAY DO IT. ITS COST IN POWER IS THE SAME" },
     { PRACTICE, "stun", "STUN", &options.no_stun, 0, 3, 0, stuns, 0, "OFF: NEVER STUNNED, HOWEVER LONG THE COMBO" },
@@ -114,7 +136,6 @@ const OPTION option_table[] = {
     { CONTROLS, "stick_dead_zone", "STICK DEAD ZONE", &options.dead_zone, 0, 4, 3, zones, 0, "HOW FAR AN ANALOG STICK HAS TO GO TO COUNT AS A DIRECTION" },
     { CONTROLS, "gamepads", 0, &options.only_xinput, 0, 1, 0, readers, 0, "XINPUT ONLY: IF DS4WINDOWS OR STEAM SHOW ONE TWICE" },
     { CONTROLS, "gamepad_button", "MENU BUTTON", &options.menu_button, 0, 2, BY_GUIDE, openers, 0, "OF THE GAMEPAD, TO OPEN THIS MENU. F1 ALWAYS DOES" },
-    { CONTROLS, "esc_key", 0, &options.menu_esc, 0, 1, 1, off_on, 0, "F1 ALWAYS OPENS IT TOO" },
     { VIDEO, "fullscreen", "FULL SCREEN", &options.fullscreen, 0, 1, 0, off_on, 0, "F11 AND ALT + ENTER TOO", "WINDOW" },
     { VIDEO, "window_shape", "WINDOW SHAPE", &options.wide, 0, 1, 0, shapes, 0, "4:3: ONLY THE GAME. 16:9: WITH INFORMATION AT THE SIDES" },
     { VIDEO, "side_art", "SIDE PANELS", &options.art, 0, 2, 0, arts, 0, "PNG: OVERLAYS/KOFXI.PNG OR THE FIRST ONE IN THAT FOLDER" },
@@ -132,6 +153,8 @@ const OPTION option_table[] = {
     { SOUND, "music_volume", "MUSIC VOLUME", &options.music, 0, 10, 10, 0, 0, "ONLY THE MUSIC. FROM 0 TO 10", "SOUND" },
     { SOUND, "effects_volume", "EFFECTS VOLUME", &options.effects, 0, 10, 10, 0, 0, "HITS, VOICES AND THE ANNOUNCER. FROM 0 TO 10" },
     { SOUND, "reverb", 0, &options.reverb, 0, 1, 1, off_on, 0, "THE ARCADE BOARD'S OWN, IN SOME SHOUTS AND BIG HITS" },
+    { UPDATES, "new_versions", "NEW VERSIONS", &options.updates, 0, 2, 1, updates, 0, "ASK ME: AS THE GAME OPENS. AUTOMATIC: BY ITSELF, FOR THE NEXT TIME" },
+    { UPDATES, "skipped_version", 0, &options.skipped, 0, 999999, 0, 0, 0, 0 },
     KEYS(0, KEYS1, 0x26, 0x28, 0x25, 0x27, 'A', 'Z', 'S', 'X', 'D', '1', '5', 'F', 'V', 'C'),
     KEYS(1, KEYS2, 0, 0, 0, 0, 0, 0, 0, 0, 0, '2', '6', 0, 0, 0),
     PADS_(0, PAD1),
@@ -187,7 +210,11 @@ static int read_value(const OPTION *o, const char *s)
     } else if (o->kind == 'P') {
         for (i = 0; i < buttons_count; i++) if (!strcasecmp(s, buttons[i].name)) return *o->value = buttons[i].bit, 1;
     } else {
+        static const char *const before[][2] = { { "AFTER FIRST HIT", "1HIT-GUARD" }, { "ALL RANDOM", "RANDOM" }, { "RECOVERS", "RECOVERY" }, { "RECOVERS FOR 1P", "RECOVERY 1P" },
+            { "RECOVERS FOR 2P", "RECOVERY 2P" }, { "ALWAYS FULL", "FULL" }, { "FULL FOR 1P", "FULL 1P" }, { "FULL FOR 2P", "FULL 2P" } };     /* as 0.2.0 wrote them */
         for (i = 0; o->names && o->names[i]; i++) if (!strcasecmp(s, o->names[i])) return *o->value = i + o->min, 1;
+        for (i = 0; i < 8 && strcasecmp(s, before[i][0]); i++) {}
+        if (i < 8 && o->names) { s = before[i][1]; for (i = 0; o->names[i]; i++) if (!strcasecmp(s, o->names[i])) return *o->value = i + o->min, 1; }
         if (*s < '0' || *s > '9') return 0;
         i = atoi(s);
         if (i >= o->min && i <= o->max) return *o->value = i, 1;

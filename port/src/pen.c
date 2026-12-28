@@ -3,7 +3,6 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
-#include "port.h"
 #include "hd.h"
 #include "pen.h"
 
@@ -52,7 +51,7 @@ void shape(float x0, float y0, float x1, float y1, float r, unsigned fill, unsig
             in_line = 0.5f + (far + wide) * k;
             if (in_line < 0) in_line = 0;
             if (in_line > 1) in_line = 1;
-            if (fill >> 24 && in_line < 1) over_dot(&l->dots[y * l->w + x], fill, in_it * (1 - in_line));
+            if (fill >> 24 && in_line < 1) over_dot(&l->dots[y * l->w + x], fill, line >> 24 == 255 ? in_it : in_it * (1 - in_line));       /* under a line that covers it, whole: or what is behind is seen between the two */
             if (in_line > 0 && line >> 24) over_dot(&l->dots[y * l->w + x], line, in_it * in_line);
         }
     }
@@ -124,9 +123,10 @@ void arrow(float x, float y, float r, int way, unsigned fill, unsigned line)
 
 void title(const char *s)
 {
-    shape(26, 30, 502, 114, 42, WHITE, LIGHT, 4, 0, 960);
-    shape(58, 38, 470, 106, 34, LIGHT, 0, 0, 0, 960);
-    text_mid(264, 72, s, 40, WHITE, 0);
+    shape(25.5f, 30, 502.5f, 114, 42, LIGHT, 0, 0, 0, 960);           /* one over another, as the game's own: measured on it at 4x */
+    shape(32.4f, 34.5f, 495.6f, 109.5f, 37.5f, WHITE, 0, 0, 0, 960);
+    shape(57.75f, 39, 470.25f, 105, 33, LIGHT, 0, 0, 0, 960);
+    text_mid(264, 74.3f, s, 45.4f, WHITE, 0);
 }
 
 int pen_part(LAYER *to, int x, int y, int h, float x0, float y0, float x1, float y1)

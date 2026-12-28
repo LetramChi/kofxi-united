@@ -144,13 +144,16 @@ void training_frame(void)
             for (k = 0; k < 3; k++) if (s->team[k].life >= 0) s->team[k].life = s->team[k].may_heal = training_life(i);
             lives[i] = options.life_of[i];
         }
-        if (is_for(options.guard_gauge - 3, i) || (is_for(options.guard_gauge, i) && taking[i].rest >= LIFE_WAITS)) s->team[s->current].guard = 112;
+        if (options.dummy_guard == GUARD_CRASH && i == dummy_side()) s->team[s->current].guard = -1;      /* the first hit it guards crushes it: as the game's own CRASH */
+        else if (is_for(options.guard_gauge - 3, i) || (is_for(options.guard_gauge, i) && taking[i].rest >= LIFE_WAITS)) s->team[s->current].guard = 112;
         for (k = 0; k < 2; k++) {
             int option = k ? options.skill : options.power, full = k ? 224 : 336;
             /* what is spent is so until nobody is held by a hit */
             if (s->gauge[k] < taking[i].had[k]) taking[i].spent[k] = LIFE_WAITS;
             else if (taking[i].spent[k] && taking[0].rest && taking[1].rest) taking[i].spent[k]--;
-            if ((is_for(option - 3, i) || (is_for(option, i) && !taking[i].spent[k])) && s->gauge[k] < full) s->gauge[k] = full;
+            /* or exactly so many stocks, when a combo and what was spent are over */
+            if (option > 6 && game_trains() && !taking[i].spent[k] && taking[0].rest >= LIFE_WAITS && taking[1].rest >= LIFE_WAITS) s->gauge[k] = 112 * (option - 7);
+            else if ((is_for(option - 3, i) || (is_for(option, i) && !taking[i].spent[k])) && s->gauge[k] < full) s->gauge[k] = full;
             taking[i].had[k] = s->gauge[k];
         }
     }

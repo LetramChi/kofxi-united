@@ -1,5 +1,5 @@
 /* Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md */
-/* pen.h - to draw over the game with the shapes, the colours and the letters of its own menus, at the size of the window (netplay.c, practice.c).
+/* pen.h - to draw over the game with the shapes, the colours and the letters of its own menus, at the size of the window (the PS2 version's netplay.c and practice.c, the arcade's leave.c).
  * The places are of a picture of 960 x 720. */
 #ifndef PORT_PEN_H
 #define PORT_PEN_H
@@ -13,6 +13,7 @@
 #define DARK   0xFF3B3B3Bu
 #define GREY   0xB87D7D7Du
 #define EXITS  0xD8646860u
+#define PLATE  0xA06B6B6Bu              /* GAME START and GAME EXIT, when they are not chosen */
 #define PINK   0xFFE6186Eu
 #define BLUE   0xFF3D9BEFu
 

@@ -7,14 +7,15 @@
 #   export KOFXI_MATCH_SERVER=http://203.0.113.1:8787 KOFXI_STUN=203.0.113.1:3478,203.0.113.2:3478
 #   ip netns exec pa kofxi --data data --no-window --net-random 5 --net-frames 3000 --net-sums a.txt --net-room host        (it says the code)
 #   ip netns exec pb kofxi --data data --no-window --net-random 5 --net-frames 3000 --net-sums b.txt --net-room CODE        (in another folder)
+W=${WORLD:-203.0.113}
 for n in ra rb pa pb; do ip netns del $n 2>/dev/null; done; ip link del wa 2>/dev/null; ip link del wb 2>/dev/null; ip link del br9 2>/dev/null; pkill -f '^python3 .*stun.py'
-ip link add br9 type bridge; ip addr add 203.0.113.1/24 dev br9; ip addr add 203.0.113.2/24 dev br9; ip link set br9 up
+ip link add br9 type bridge; ip addr add $W.1/24 dev br9; ip addr add $W.2/24 dev br9; ip link set br9 up
 i=0
 for x in a b; do i=$((i+1)); k=$1; shift
  ip netns add r$x; ip netns add p$x
  ip link add w$x type veth peer name wan netns r$x; ip link set w$x master br9 up
  ip -n r$x link add lan type veth peer name eth netns p$x
- ip -n r$x addr add 203.0.113.1$i/24 dev wan; ip -n r$x addr add 192.168.1.1/24 dev lan
+ ip -n r$x addr add $W.1$i/24 dev wan; ip -n r$x addr add 192.168.1.1/24 dev lan
  ip -n p$x addr add 192.168.1.10/24 brd + dev eth        # both homes have the same numbers, as is usual
  for d in lo wan lan; do ip -n r$x link set $d up; done; ip -n p$x link set lo up; ip -n p$x link set eth up
  ip -n p$x route add default via 192.168.1.1
@@ -25,5 +26,5 @@ for x in a b; do i=$((i+1)); k=$1; shift
  ip netns exec r$x iptables -A FORWARD -i wan -j DROP
  ip netns exec r$x iptables -A INPUT -i wan -p udp -m conntrack ! --ctstate ESTABLISHED,RELATED -j DROP
  done
-python3 $(dirname $0)/stun.py 203.0.113.1 & python3 $(dirname $0)/stun.py 203.0.113.2 &
+python3 $(dirname $0)/stun.py $W.1 & python3 $(dirname $0)/stun.py $W.2 &
 sleep 0.5

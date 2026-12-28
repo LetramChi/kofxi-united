@@ -22,19 +22,19 @@ int training_join(void);                /* only.c: the player that is not there 
 #include "about.h"
 #include "report.h"
 #include "united.h"
+#include "leave.h"
 
 extern unsigned short g_scene_number;       /* the scene; 0x3..: from the choice of the characters on */
 
 int select_ask(void);                   /* event.c */
 
 /* the left column. page: of the table of options, or one of these */
-enum { RESUME = -1, HELP = -2, RESTART = -4, QUIT = -5, NETPLAY = -6, OTHER = -7 };
+enum { RESUME = -1, HELP = -2, RESTART = -4, QUIT = -5, OTHER = -7 };
 static const struct { const char *name; int page; const char *help; const char *really; } list[] = {
     { "RESUME", RESUME, "BACK TO THE GAME" },
     { "TRAINING", TRAINING, "WHAT IS SEEN OF THE FIGHT, ITS SPEED AND WHO MOVES WHOM" },
     { "GAME", GAME, "CHARACTERS, MATCHES AND TOURNAMENTS" },
     { "ARCADE BOARD", BOARD, "THE ATOMISWAVE'S SETTINGS, AND ITS OWN TEST MENU" },
-    { "NETPLAY", NETPLAY, "NOT READY YET" },
 #ifndef KOFXI_UNITED                    /* there it is in the main menu: ps2/port/src/watch.c */
     { "REPLAYS", REPLAYS, "YOUR LAST FIGHTS, TO SEE THEM AGAIN" },
 #endif
@@ -86,7 +86,7 @@ static unsigned long held;
 static char notice[60];
 static int notice_left;                 /* pictures */
 
-int menu_is_open(void) { return open; }
+int menu_is_open(void) { return open || leave_asks(); }
 
 void menu_notice(const char *what, const char *value)
 {
@@ -751,7 +751,16 @@ int menu_frame(void)
     held = pads;
     toggle = key == KEY_F1 || (options.menu_button == BY_GUIDE && now & PAD_GUIDE);
     if (!open) {
-        if (toggle || (key == KEY_ESC && options.menu_esc) ||
+        if (!toggle) switch (leave_frame(key, now)) {
+        case LEAVE_WAITS: return 1;
+        case LEAVE_PLAYS: window_passes = 1; return 0;
+#ifdef KOFXI_UNITED
+        case LEAVE_GOES: united_leave(); return 1;
+#endif
+        }
+        if (key == KEY_ESC && !leave_here()) menu_notice("F1", "MENU");
+        if (toggle) leave_no();
+        if (toggle ||
             (options.menu_button == BY_BOTH && now & (PAD_START | PAD_BACK) && pads & PAD_START && pads & PAD_BACK)) {
             open_it(1);
             return 1;

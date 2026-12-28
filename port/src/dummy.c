@@ -30,21 +30,22 @@
 #define IS_GUARDING 512UL
 #define IS_HELD 0x400UL                 /* by a hit it guarded */
 
-static struct { int hit, free, near, move, guards; } now;
+static struct { int hits, times, free, near, move, guards; } now;     /* hits: since it was last free; times: of the combo, those already counted */
 static int guarding;                    /* it holds the guard */
 static int acts;                        /* what it presses is this file's, and not the game's PRACTICE */
 static int person;                      /* frames left for who took the controls */
 static unsigned long pressing;          /* what it presses in this frame */
 unsigned long dummy_pressed[2];
 
-#define TAPES 4
+#define TAPES 8                         /* there were 4 until 0.2.0, and the file is the same with more after them */
 #define LONGEST 1200                    /* 20 seconds */
 static struct { int n; unsigned short bits[LONGEST]; } tape[TAPES];
-static struct { int plays, at, tape; } play;     /* plays: 2 a reversal, once */
+static struct { int plays, at, tape, rest; } play;     /* plays: 2 a reversal, once */
 static int stun;                        /* what holds it: */
 enum { WAKES = REVERSAL_WAKING, GUARDED = REVERSAL_GUARD, WAS_HIT = REVERSAL_HIT };
 static int falls;                       /* near the ground: 1 it will not roll, 2 back, 3 to the front */
 static int last;                        /* what the computer's port had */
+static int mine;                        /* and it was given from here */
 static int records, tape_waits;         /* it waits for the first thing that is pressed, */
 static int tape_count;                  /* or these frames */
 int dummy_held;
@@ -60,21 +61,25 @@ static int dice(void)
 
 static int guards(const char *me, const char *other, int near)
 {
-    int move = SHORT(other, 236);
+    int move = SHORT(other, 236), times = combo[!(WORD(me, 220) >> 2 & 3)].times;
 
     /* since it was hit, until it has been free for a while */
-    if (WORD(me, 1172) & IS_HIT) { now.hit = 1; now.free = 0; }
+    if (WORD(me, 1172) & IS_HIT) {              /* the first of a combo, and those that the combo adds: two combos with little between them count as one */
+        if (now.free || !now.hits) now.hits++, now.times = times;
+        else if (times > now.times) now.hits += times - now.times, now.times = times;
+        now.free = 0;
+    }
     else if (WORD(me, 1172) & IS_GUARDING) now.free = 0;
-    else if (++now.free > 15) now.hit = 0;
+    else if (++now.free > 15) now.hits = 0;
     if (near && (!now.near || move != now.move)) {      /* once for each attack */
         now.guards = dice() & 1;
     }
     now.near = near;
     now.move = move;
     switch (options.dummy_guard) {
-    case GUARD_AS_IT_IS: case GUARD_ALL: return 1;
-    case GUARD_AFTER: return now.hit;
-    case GUARD_RANDOM: case GUARD_ALL_RANDOM: return now.guards;
+    case GUARD_AS_IT_IS: case GUARD_ALL: case GUARD_CRASH: return 1;
+    case GUARD_AFTER: case GUARD_AFTER2: case GUARD_AFTER3: return now.hits > options.dummy_guard - GUARD_AFTER;
+    case GUARD_RANDOM: return now.guards;
     }
     return 0;
 }
@@ -110,7 +115,7 @@ static int holds(int side)
     if (!me || !other) return 0;
     near = throw_range_any(me, !side) != 0;
     if (guards(me, other, near) && (near || WORD(me, 1172) & IS_GUARDING)) {
-        int how = options.dummy_guard == GUARD_AS_IT_IS || options.dummy_guard == GUARD_RANDOM ? 0 : height(me, !side);
+        int how = options.dummy_guard == GUARD_AS_IT_IS ? 0 : height(me, !side);
         guarding = 1;
         return how == 2 || (low && how != 1) ? DOWN | BACK : BACK;
     }
@@ -188,19 +193,32 @@ static void stop_recording(void)
     records = tape_waits = tape_count = 0;
 }
 
-/* the first one, or the next: 0: there is nothing to play */
-static int choose(void)
-{
-    int i, n = 0, some[TAPES];
+/* frames until it plays again: meanwhile it stands, and guards */
+static int rest(void) { static const int n[] = { 0, 30, 60, 120, 180 }; return options.play_rest == 5 ? 10 + dice() % 170 : n[options.play_rest]; }
 
-    play.at = 0;
-    play.tape = options.tape - 1;
-    if (options.plays == PLAYS_ANY) {
-        for (i = 0; i < TAPES; i++) if (tape[i].n) some[n++] = i;
-        if (n) play.tape = some[dice() % n];
-    }
-    return play.plays = tape[play.tape].n > 0;
+/* any of them, by the chance of each one; -1: there is none. If they do not make 100 and it may, what is left is to do nothing: TAPES */
+static int any(int nothing)
+{
+    int i, all = 0, n;
+
+    for (i = 0; i < TAPES; i++) if (tape[i].n) all += options.chance[i];
+    if (!all) return -1;
+    n = dice() % (nothing && all < 10 ? 10 : all);
+    for (i = 0; i < TAPES; i++) if (tape[i].n && (n -= options.chance[i]) < 0) break;
+    return i;
 }
+
+static int choose_one(int n)
+{
+    play.at = play.rest = 0;
+    if (n >= 0) play.tape = n;
+    return play.plays = n >= 0 && tape[n].n > 0;
+}
+
+/* the first one, or the next: 0: there is nothing to play */
+static int choose(void) { return choose_one(options.plays == PLAYS_ANY ? any(0) : options.tape - 1); }
+
+int dummy_tape(int slot) { load(); return slot < 1 || slot > TAPES ? 0 : tape[slot - 1].n; }
 
 void dummy_record(void)
 {
@@ -272,6 +290,8 @@ static int feed(long port, unsigned long b, int before)
 /* ---- what is said of it ---- */
 /* how the reversal went, and how many frames there were to guard between two hits of what was not a combo */
 static int since;                       /* frames since the reversal began; 0: none */
+static int waits, will;                 /* frames until it begins, and which one it is, + 1 */
+static int gap = -1;                    /* free frames since it last guarded a hit; -1: it did not, or it has done something else */
 static int hole = -1;                        /* since nothing holds it after a hit; -1: it was not hit */
 
 static void look(const char *me)
@@ -286,13 +306,22 @@ static void look(const char *me)
             snprintf(s, sizeof s, "FRAME %d", since);
             menu_notice("REVERSAL", s);
             since = 0;
-        } else if (++since > 30) { menu_notice("REVERSAL", "NOTHING CAME OUT"); since = 0; }
+        } else if (++since > 30 + options.react_delay) { menu_notice("REVERSAL", "NOTHING CAME OUT"); since = 0; }
+    }
+    if (options.gaps) {
+        if (suffers & IS_HELD) {
+            if (gap > 0) snprintf(s, sizeof s, gap == 1 ? "%d FRAME" : "%d FRAMES", gap), menu_notice("GAP IN THE GUARD", s);
+            gap = 0;
+        } else if (suffers & IS_HIT) {
+            if (gap > 0) snprintf(s, sizeof s, gap == 1 ? "%d FRAME: IT WAS HIT" : "%d FRAMES: IT WAS HIT", gap), menu_notice("GAP IN THE GUARD", s);
+            gap = -1;
+        } else if (gap >= 0 && ++gap > 20) gap = -1;    /* it is another attack, and not the same string */
     }
     if (suffers & IS_HIT) hole = suffers & IS_DOWN ? -1 : 0;
     else if (suffers & IS_DOWN || action == 293 || action == 294) hole = -1;
     else if (hole >= 0) {
         if (suffers & IS_HELD) {
-            if (options.dummy_guard == GUARD_AFTER) {
+            if (options.dummy_guard >= GUARD_AFTER || options.gaps) {
                 snprintf(s, sizeof s, hole == 1 ? "%d FRAME TO GUARD" : "%d FRAMES TO GUARD", hole);
                 menu_notice("NOT A COMBO", s);
             }
@@ -311,17 +340,22 @@ static void reversal(const char *me)
 {
     unsigned long suffers = WORD(me, 1172);
     long port = pad_of(WORD(me, 220));
-    int i, up = 0, was = stun, when;
+    int i, up = 0, was = stun, how;
 
     stun = suffers & IS_DOWN || SHORT(me, 236) == 293 || SHORT(me, 236) == 294 ? WAKES :        /* an ukemi, to the front and back */
            suffers & IS_HIT ? was == WAKES ? WAKES : WAS_HIT : suffers & IS_HELD ? GUARDED : 0;
-    if (!was || stun || !options.dummy_reversal || play.plays) return;
-    when = options.dummy_reversal;
-    if (when != REVERSAL_ALWAYS && when != was) return;
-    load();
-    if (!choose()) { menu_notice("REVERSAL", "NOTHING RECORDED"); return; }
+    if (stun) waits = will = 0;
+    if (was && !stun && !play.plays && (how = options.react[was - 1]) && how < REACT_OWN) {
+        load();
+        i = how == REACT_RANDOM ? any(1) : how - 1;
+        if (i == TAPES) return;                 /* this time, nothing */
+        if (i < 0 || !tape[i].n) { menu_notice("REVERSAL", "NOTHING RECORDED"); return; }
+        will = i + 1, waits = options.react_delay, since = 1;
+    } else if (will && waits) waits--;
+    if (!will || waits || play.plays) return;
+    i = will - 1, will = 0;
+    if (!choose_one(i)) return;
     play.plays = 2;
-    since = 1;
     for (i = 0; i < tape[play.tape].n && i < ONE_MOVE && !(tape[play.tape].bits[i] & 0x1F0); i++) {
         if (tape[play.tape].bits[i] & UP) up = 1;
         else if (up) return;
@@ -329,6 +363,17 @@ static void reversal(const char *me)
     if (i == tape[play.tape].n || i == ONE_MOVE) return;
     for (up = 0; up < 30; up++) last = feed(port, 0, up ? 0 : last);     /* what the lever did before does not count */
     for (; play.at < i; play.at++) last = feed(port, turned(me, tape[play.tape].bits[play.at]), last);
+}
+
+/* what it does while it is still held, that needs no recording: the game takes it in some frames only, so it is pressed again and again */
+static unsigned long own(const char *me)
+{
+    static const unsigned long shifts[2] = { 0x30, 0x180 };     /* A + C the second of the team comes, B + D the third */
+    int way = options.react[REVERSAL_GUARD - 1] - REACT_OWN;
+
+    if (WORD(me, 1172) & IS_HELD && way >= 0) return turned(me, way ? BACK : FRONT) | (port_frames & 2 ? 0x90 : 0);
+    if (stun == WAS_HIT && options.react[REVERSAL_HIT - 1] == REACT_OWN && !(port_frames & 1)) return shifts[port_frames >> 1 & 1];
+    return 0;
 }
 
 /* A + B, in the frames that the game takes it; with the lever to the front it goes there */
@@ -368,12 +413,16 @@ void dummy_input(void)
         if (person) { person--; acts = 0; return; }
         look(me);
         reversal(me);
-        if (play.plays) {
+        if (play.plays && !play.rest) {
             pressing = turned(me, tape[play.tape].bits[play.at]);
             if (++play.at >= tape[play.tape].n && (play.plays == 2 || options.plays == PLAYS_ONCE || !choose())) play.plays = 0;
+            else if (!play.at) play.rest = rest();
         } else {
+            if (play.rest) play.rest--;
+            unsigned long is = own(me);
             pressing = ukemi(me, turned(me, holds(side)));
-            if (game_practice()) acts = guarding || falls > 1;
+            if (is) pressing = is;
+            if (game_practice()) acts = guarding || falls > 1 || is || will;
         }
     }
     if (!acts) return;
@@ -397,7 +446,12 @@ int dummy_escapes(long side)
 long dummy_plays(long id)
 {
     if (which() != (id >> 2 & 3) || training_people() == 3) return 0;
-    if (!acts) { last = PORT_SAYS(pad_of(id))[2]; return 0; }
+    if (!acts) {                                /* PRACTICE's own dummy goes on, and it does not let go of what was held here */
+        if (mine) { mine = 0; last = feed(pad_of(id), 0, last); return 1; }
+        last = PORT_SAYS(pad_of(id))[2];
+        return 0;
+    }
+    mine = 1;
     last = feed(pad_of(id), pressing, last);
     return 1;
 }
@@ -427,5 +481,9 @@ void dummy_state(PART *part)
     part(&stun, sizeof stun);
     part(&falls, sizeof falls);
     part(&since, sizeof since);
+    part(&waits, sizeof waits);
+    part(&will, sizeof will);
+    part(&mine, sizeof mine);
     part(&hole, sizeof hole);
+    part(&gap, sizeof gap);
 }

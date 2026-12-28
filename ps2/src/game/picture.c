@@ -332,3 +332,16 @@ int slide_towards(int to, int *p, int n)
     }
     return r;
 }
+
+#ifdef KOFXI_PORT
+/* a cell at another size, from its corner: the game's own way does it from the middle */
+void port_cell_scaled(CELL *c, NJS_TEXLIST *tl, float x, float y, float z, int col, float times)
+{
+    PORTION s;
+
+    portion_whole(&s);
+    portion_size(&s, times, times);
+    x += c->w * (times - 1.0f) * 0.5f, y += c->h * (times - 1.0f) * 0.5f;
+    demo_picture_draw_scaled(c, tl, x, y, 0, 1, z, 512.0f, 512.0f, col, 0, s);
+}
+#endif

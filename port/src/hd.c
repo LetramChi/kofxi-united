@@ -4,10 +4,16 @@
  * colour that has most there; between two, the edge is one new dot wide. So the letters keep their shape, and have no steps.
  *
  * Of the game there is nothing here but where each sign is and which colours it has. It is made once, in a thread: while it is not
- * ready the game's own are drawn. It only changes what is seen: nothing of the match depends on it. */
+ * ready the game's own are drawn. It is kept in data/hd, a file for each sheet and size, and from then on it is only read. It only changes what is seen: nothing of the match depends on it. */
 #include <stdio.h>
+#include <stddef.h>
 #include <math.h>
 #include <pthread.h>
+#include <sys/stat.h>
+#ifdef _WIN32
+#include <direct.h>
+#define mkdir(a, b) _mkdir(a)
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include "hd.h"
@@ -18,6 +24,7 @@
 #include "challenges.h"
 #include "titles.h"
 #include "letters_at.h"
+#include "release.h"
 
 #define WIDE 1024                       /* of the pictures made, before times */
 #define INKS 12                         /* at the most, and one more: nothing */
@@ -2399,12 +2406,81 @@ static int either(int n, int times)
 }
 
 #define DRAWN (which == HD_NAMES || which == HD_WHEEL || (which >= HD_LISTS && which <= HD_FACES))
+static int has_signs(int which) { return which == HD_CHALLENGE || which == HD_RESULTS || which == HD_GALLERY; }
+/* ---- kept in a file, for the next times: in runs, that of flat colours take little ----
+ * LOOKS: one more each time that what is drawn here, or in the headers with its letters, changes. If not, what is seen is what was kept */
+#define LOOKS 1
+typedef struct { char what[4]; int looks, release[4], w, h, n; } KEPT;      /* n: how many numbers of 16 bits come after */
+static const KEPT kept_as = { "KHD", LOOKS, { RELEASE_NUMBERS } };
+
+static void kept_name(char *name, size_t room, int which, int times)
+{
+    unsigned long long sum = 14695981039346656037ull;
+    int i, n = sheet[which].w * sheet[which].h, more = has_signs(which) ? crossed_made : which == HD_CARD ? card_made : which == HD_TITLES ? titles_made : 0;
+
+    for (i = 0; i < n; i++) sum = (sum ^ sheet[which].dots[i]) * 1099511628211ull;
+    sum = (sum ^ more) * 1099511628211ull;
+    snprintf(name, room, "data/hd/sheet-%02d-x%d-%08x.bin", which, times, (unsigned)(sum >> 32 ^ sum));
+}
+
+static unsigned *kept_read(const char *name, int w, int h)
+{
+    FILE *f = fopen(name, "rb");
+    KEPT k;
+    unsigned short *in = 0;
+    unsigned *to = 0;
+    int i = 0, at = 0, all = w * h, n;
+
+    if (!f) return 0;
+    if (fread(&k, sizeof k, 1, f) == 1 && !memcmp(&k, &kept_as, offsetof(KEPT, w)) && k.w == w && k.h == h && k.n > 0 && k.n <= 3 * all && (in = malloc(k.n * 2)) && (int)fread(in, 2, k.n, f) == k.n && (to = malloc(all * 4))) {
+        while (i < k.n && at < all) {
+            n = in[i] & 0x7FFF;
+            if (!n || n > all - at || i + (in[i] >> 15 ? 3 : 1 + 2 * n) > k.n) break;
+            if (in[i] >> 15) { unsigned c; memcpy(&c, in + i + 1, 4); i += 3; while (n--) to[at++] = c; }
+            else memcpy(to + at, in + i + 1, n * 4), at += n, i += 1 + 2 * n;
+        }
+        if (at != all || i != k.n) free(to), to = 0;    /* it is broken: made again */
+    }
+    free(in); fclose(f);
+    return to;
+}
+
+static void kept_write(const char *name, const unsigned *from, int w, int h)
+{
+    int all = w * h, at = 0, n, i = 0, ok;
+    unsigned short *out = malloc(all * 6);
+    char part[80];
+    KEPT k = kept_as;
+    FILE *f;
+
+    if (!out) return;
+    while (at < all) {
+        for (n = 1; at + n < all && n < 0x7FFF && from[at + n] == from[at]; n++) {}
+        if (n > 1) { out[i] = 0x8000 | n; memcpy(out + i + 1, from + at, 4); i += 3; at += n; continue; }
+        while (at + n < all && n < 0x7FFF && (at + n + 1 == all || from[at + n] != from[at + n + 1])) n++;
+        out[i] = n; memcpy(out + i + 1, from + at, n * 4); i += 1 + 2 * n; at += n;
+    }
+    k.w = w; k.h = h; k.n = i;
+    snprintf(part, sizeof part, "%s.%p", name, (void *)out);        /* whole or not at all, as those of portraits.c */
+    mkdir("data", 0755); mkdir("data/hd", 0755);
+    if ((f = fopen(part, "wb"))) {
+        ok = fwrite(&k, sizeof k, 1, f) == 1 && (int)fwrite(out, 2, i, f) == i;
+        ok = !fclose(f) && ok;
+        if (ok) remove(name);           /* Windows does not put one in the place of another */
+        if (!ok || rename(part, name)) remove(part);
+    }
+    free(out);
+}
+
 static void *work(void *p)
 {
+    char name[64];
     int times = (int)(long)p, which = working - 1, i, ok;
 
     crossed_made = crossed;
     new_h = arrange(which);
+    kept_name(name, sizeof name, which, times);
+    if ((new_dots = kept_read(name, WIDE * times, new_h * times))) { __atomic_store_n(&done, times, __ATOMIC_RELEASE); return 0; }
     new_dots = calloc(WIDE * times * new_h * times, sizeof *new_dots);
     ok = new_dots != 0;
     for (i = 0; ok && i < SIGNS; i++) if (sign[i].sheet == which && sign[i].y + sign[i].h <= sheet[which].h) ok = sign[i].how >= SQUARE ? layers(i, times) : which == HD_CARD || which == HD_DONE ? card_piece(i, times) : which == HD_TITLES ? title_piece(i, times) : which == HD_PHRASES || which == HD_NARROW ? phrases(i, times) : sign[i].how == LOCAL ? local(i, times) : sign[i].how == LIGHT ? either(i, times) : sign[i].how ? (sign[i].how != ROUND || (which == HD_SELECT && sign[i].h == 376) ? inked : geometry)(i, times) : DRAWN ? geometry(i, times) : which == HD_RING ? outlines(i, times) : either(i, times);
@@ -2413,10 +2489,12 @@ static void *work(void *p)
         for (y = place[i].y * times; y < (place[i].y + sign[i].h) * times; y++) new_dots[y * WIDE * times + x] &= 0xFFFFFF;
     }
     if (!ok) { free(new_dots); new_dots = 0; }
+    else kept_write(name, new_dots, WIDE * times, new_h * times);
     __atomic_store_n(&done, times, __ATOMIC_RELEASE);
     return 0;
 }
 
+int hd_busy(void) { return working != 0; }
 int hd_kept(int which) { return sheet[which].dots != 0; }
 unsigned hd_game(int which, int x, int y) { return sheet[which].dots && x < sheet[which].w && y < sheet[which].h ? sheet[which].dots[y * sheet[which].w + x] : 0; }
 
@@ -2504,7 +2582,6 @@ void hd_titles(int spanish)
     sheet[HD_TITLES].wanted = 0; hd[HD_TITLES].times = 0;
 }
 
-static int has_signs(int which) { return which == HD_CHALLENGE || which == HD_RESULTS || which == HD_GALLERY; }
 void hd_crossed(int yes)
 {
     int i;

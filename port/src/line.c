@@ -82,6 +82,11 @@ const char *line_open(DOORS *d, int port)
     d->six = a_door(1, port);                   /* not every PC has the new ones */
     return 0;
 }
+int line_more(DOORS *d)                        /* one more port, of the old addresses only, whichever */
+{
+    d->six = -1;
+    return (d->four = a_door(0, 0)) != -1;
+}
 void line_close(DOORS *d)
 {
     if (d->four != -1) closesocket((SOCK)d->four);

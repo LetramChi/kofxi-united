@@ -29,4 +29,7 @@ void meter_frame(const char *const who[2], const int hits[2], const int shots[2]
 void meter_restart(void);
 void meter_state(PART *part);
 
+/* meter_draw.c: over the game's picture, that is at x, y, w, h of the window */
+void meter_draw(int x, int y, int w, int h, int seen);
+
 #endif

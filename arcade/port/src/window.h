@@ -9,6 +9,7 @@ int window_open(void);                  /* 0: this build has none */
 void window_show(void);                 /* gfx_screen, then wait for the next frame's time */
 int window_sound(const short *data, int n);      /* plays n pairs of samples; how many more (or fewer) next time */
 void window_input(void);                /* fills port_pad, port_switch and port_coin; closing it ends the program */
+extern int window_passes;               /* what is held now is for the game, although there was a menu */
 extern int window_paused;               /* the menu is open: what is pressed is for it */
 void window_apply(void);                /* the options about the window have changed */
 

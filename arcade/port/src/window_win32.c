@@ -40,7 +40,7 @@ static int pads_on;                     /* through SDL; if not, only XInput, her
 #endif
 #define STARTING "kofxi-graphics.tmp"    /* guarded_open() */
 static int proving;                     /* frames until the card is taken for good */
-int window_paused;
+int window_paused, window_passes;
 static WINDOWPLACEMENT place = { sizeof place };       /* where it was before the full screen */
 static int replacing;                   /* make() puts a window where another one was */
 static DWORD (WINAPI *xinput)(DWORD, XSTATE *);
@@ -452,12 +452,26 @@ static void console_apply(void)
 
 int window_can_pick;
 
+#ifdef KOFXI_UNITED
+/* The other version's window is still there: this one is for Windows, and shows its pictures, but it is not seen, nor by the task bar (from Windows 8 on) */
+static void unseen(int yes)
+{
+    static HRESULT (WINAPI *set)(HWND, DWORD, const void *, DWORD);
+    BOOL how = yes;
+
+    if (!set) set = (void *)GetProcAddress(LoadLibraryA("dwmapi.dll"), "DwmSetWindowAttribute");
+    if (set) set(win, 13, &how, sizeof how);        /* DWMWA_CLOAK. A message of this window would not be seen either */
+}
+#else
+#define unseen(yes)
+#endif
 FILE *window_pick(int what)
 {
     static WCHAR name[1024];
     OPENFILENAMEW o = { sizeof o };
 
     if (!win) return 0;                 /* a test, without a window */
+    unseen(0);
     name[0] = 0;
     o.hwndOwner = win;
     o.lpstrFilter = what == PICK_ROM ? L"ROM set (kofxi.zip)\0*.zip\0All files\0*.*\0" : L"Disc image (*.iso)\0*.iso\0All files\0*.*\0";
@@ -475,8 +489,8 @@ FILE *window_pick(int what)
 }
 
 void window_rest(void) { Sleep(1); }
-int window_ask(const char *text) { return MessageBoxA(win, text, "The King of Fighters XI", MB_YESNO | MB_ICONQUESTION) == IDYES; }
-void window_error(const char *text) { MessageBoxA(win, text, "The King of Fighters XI", MB_ICONERROR); }
+int window_ask(const char *text) { unseen(0); return MessageBoxA(win, text, "The King of Fighters XI", MB_YESNO | MB_ICONQUESTION) == IDYES; }
+void window_error(const char *text) { unseen(0); MessageBoxA(win, text, "The King of Fighters XI", MB_ICONERROR); }
 
 /* A graphics driver may bring the program down when it starts, every time. While it starts there is a file
  * that says so: if it is there at the beginning, it did, and the processor shows the picture. */
@@ -612,6 +626,7 @@ void window_hide(void)
     if (!full) GetWindowPlacement(win, &place);
     if (united->place) *(WINDOWPLACEMENT *)united->place = place;
     united->full = full;
+    united->window = win;
     if (pads_on) { pads_close(); pads_on = 0; }
     hidden = 1;
     arrived = taking = 0;
@@ -627,6 +642,7 @@ void window_again(void)
     hidden = 0;
     gl_here();
     for (i = 0; i < OVERS; i++) over[i].fresh = 1;
+    unseen(1);
     if (united->place) place = *(WINDOWPLACEMENT *)united->place;
     options.maximized = place.showCmd == SW_SHOWMAXIMIZED;
     if (!full && !united->full) SetWindowPlacement(win, &place);
@@ -651,6 +667,9 @@ static void make(int with_card)
         new_window();
         if (!win) return;
         united_place();
+#ifdef KOFXI_UNITED
+        if (united->place) unseen(1);
+#endif
         if (options.fullscreen) {       /* before it is seen, not to open as a window first */
             toggle_full();
             place.showCmd = options.maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL;
@@ -739,10 +758,13 @@ void window_show(void)
     if (proving && !--proving) remove(STARTING);
     if (!card_on) picture_now();
 #ifdef KOFXI_UNITED
-    if (arrived < 3 && ++arrived == 3) {
-        united->shown();
-        take_keys(win);
-    } else if (arrived == 3 && taking < 30) {
+    if (arrived < 5) {
+        if (++arrived == 3) unseen(0);      /* it has its picture: over the other, and then that goes */
+        if (arrived == 5) {
+            united->shown();
+            take_keys(win);
+        }
+    } else if (taking < 30) {
         taking++;
         take_keys(win);
     }
@@ -882,7 +904,8 @@ void window_input(void)
         port_pad[i] = window_pressed[i] = b;
     }
     /* what was pressed in the menu is not for the game: not until all is let go */
-    if (window_paused) released = 0;
+    if (window_passes) released = 1, window_passes = 0;
+    else if (window_paused) released = 0;
     else if (!any) released = 1;
     port_switch = 0;
     if (here && GetAsyncKeyState(VK_F2) & 0x8000) port_switch |= SWITCH_TEST;

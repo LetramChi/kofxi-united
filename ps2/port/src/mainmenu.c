@@ -87,15 +87,31 @@ void port_menu_name(int which, int x, int y)                /* 6 NETPLAY, 9 ATOM
 int port_replays_here;                  /* the menu is at it: the game believes it is at PRACTICE, over it */
 int port_exit_here;                     /* the menu is at it: the game believes it is at GAME OPTION, over it */
 static int asking, leave;               /* it was chosen; the answer: 1, yes */
+static int escape, in_screens;          /* ESC says no; one of the menu's screens is on */
+extern s32 g_menu_cursor;
 
 int port_exit_asks(void) { return asking; }
-void port_exit_ask(void) { asking = 1, leave = 0; }
+void port_exit_ask(void) { asking = 1, leave = escape = 0; }
 void port_exit_no(void) { asking = port_exit_here = 0; if (!g_menu_step) port_replays_here = 0; }
+
+/* ESC, in the main menu: the question of EXIT GAME, and once it is there, no. 0: it is not in it */
+int port_exit_escape(void)
+{
+    if (*(volatile u16 *)0x9BDAB0 != 0x202 || in_screens || g_menu_step != 2 || netplay_on()) return 0;
+    if (asking) escape = 1;
+    else {
+        port_arcade_here = port_replays_here = 0;
+        main_menu_row = 5, main_menu_column = 1, port_exit_here = 1, g_menu_cursor = 20;
+        sound_play(0x126, 0);
+        port_exit_ask();
+    }
+    return 1;
+}
 
 void port_exit_answer(void)
 {
     leave = menu_cursor_left_right(leave, 2);
-    if (menu_button_held(0x4000, 3)) { sound_play(0x13E, 0); asking = 0; }
+    if (menu_button_held(0x4000, 3) || escape) { sound_play(0x13E, 0); asking = escape = 0; }
     else if (menu_button_held(0x2000, 3)) {
         if (leave) window_quit();
         sound_play(0x13E, 0);
