@@ -33,11 +33,12 @@ int port_complete(void)
     return ((save_unlock_mask & 0x3FFF) == 0x3FFF && gallery_complete()) || (options.hidden && options.bosses && options.gallery && options.challenges);
 }
 
-/* GAME OPTION > GRAPHIC SETTING was for a television: its place, its lines and how sharp the console sent the picture. It is not in the menu,
+/* GAME OPTION > GRAPHIC SETTING was for a television: its place, its lines and how sharp the console sent the picture. It is not in the menu (its CHARACTER is CHARACTERS in F1),
  * and what a save has of it does not count: the picture is the arcade's. DEMO CUT, that was there too, is STORY SCENES in F1. */
 extern u8 g_options_display[7];                    /* screen, character, focus, position across and down, demo cut, load type */
 void port_graphic_setting(void)
 {
     memset(g_options_display, 0, 7);
+    g_options_display[1] = options.sprites ? 5 : 0;     /* CHARACTER: the console's own filter for them had six types, from the softest to none; F1 has the two ends, as the arcade's */
     g_options_display[5] = !options.scenes;
 }

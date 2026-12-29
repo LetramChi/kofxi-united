@@ -167,6 +167,21 @@ void training_frame(void)
 typedef struct { short x, y; unsigned char kind, unk5[2], w, h, unk9; } BOX;
 SHOWN shown;
 
+/* May a blow or something thrown touch it? The game's own test (hitbox.c, body_boxes_pair): of its first four boxes, one of a kind that attacks look
+ * for, and that is on. 927 says which are: a move's script puts some out (script_cmd_b927_off) and they are still in the drawing. Throws are not in
+ * this: they look for the box that pushes. */
+#define TOUCHED(is) (((is) >= 1 && (is) <= 6) || (is) == 9)
+static int touchable(const char *o)
+{
+    const BOX *b = (const BOX *)(o + 788);
+    const unsigned char *flags = (const unsigned char *)o;
+    int i;
+
+    if (*(const unsigned short *)(o + 932) & 128) return 0;     /* it is in none of the tests */
+    for (i = 0; i < 4; i++) if (flags[926] & flags[927] & 1 << i && (b[i].w || b[i].h) && TOUCHED(g_box_kinds[b[i].kind])) return 1;
+    return 0;
+}
+
 /* returns 1 if one of them hits, 2 if it only throws */
 static int boxes(const char *o, int fighter)
 {
@@ -202,7 +217,7 @@ void training_look(void)
 {
     const char *who[2] = { 0, 0 };
     FIGHT_SIGNS sign;
-    int i, k, hits[2] = { 0, 0 }, shots[2] = { 0, 0 };
+    int i, k, hits[2] = { 0, 0 }, shots[2] = { 0, 0 }, safe[2] = { 0, 0 };
 
     memset(&shown, 0, sizeof shown);
     if (g_scene_number != 0x303) { game_signs(0); meter_restart(); return; }
@@ -223,11 +238,12 @@ void training_look(void)
     for (i = 0; i < 2; i++) {
         if (who[i]) {
             hits[i] = boxes(who[i], 1);
+            safe[i] = !touchable(who[i]);
             if (*(const unsigned long *)(who[i] + 1172) & HELD) taking[i].rest = 0; else taking[i].rest++;
         }
         for (k = 0; k < THROWN; k++) if (sides[i].thrown[k] && sides[i].thrown[k]->work) shots[i] |= boxes(sides[i].thrown[k]->work, 0) != 0;
     }
-    meter_frame(who, hits, shots);
+    meter_frame(who, hits, shots, safe);
 }
 
 /* player.c asks when a hit takes more life than there is: it stays at nothing, and goes on */

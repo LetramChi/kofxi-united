@@ -25,7 +25,9 @@ static const char *const renderers[] = { "AUTO", "VULKAN", "DIRECT3D 12", "OPENG
 static const char *const cards[] = { "AUTO", "INTEGRATED", "DEDICATED", 0 };
 static const char *const presents[] = { "ON", "ON, LESS LAG", "OFF", 0 };
 static const char *const filters[] = { "OFF", "PIXEL", "SHARP", "SMOOTH", "SCANLINES", "CRT", 0 };
+static const char *const looks[] = { "SMOOTH", "PIXEL", 0 };
 static const char *const confirms[] = { "CIRCLE", "CROSS", 0 };
+static const char *const icons[] = { "AUTO", "PLAYSTATION", "XBOX", 0 };
 static const char *const opposites[] = { "NEUTRAL", "UP WINS", "LAST ONE WINS", 0 };
 static const char *const layouts[] = { "TYPE A", "TYPE B", "CUSTOM", 0 };
 static const char *const zones[] = { "20%", "30%", "40%", "50%", "60%", 0 };
@@ -122,7 +124,6 @@ const OPTION option_table[] = {
     { GAME, "language", "LANGUAGE", &options.language, 0, 2, 1, languages, 0, "WHAT THEY SAY WHEN THEY WIN, AND THE STORY. AFTER THE FIGHT" },
     { GAME, "how_to_play", "HOW TO PLAY", &options.how_to_play, 0, 1, 1, off_on, 0, "THE ARCADE'S DEMONSTRATION, BEFORE THE CHARACTER SELECT" },
     { GAME, "story_scenes", "STORY SCENES", &options.scenes, 0, 1, 1, off_on, 0, "IN ARCADE PLAY. THE GALLERY HAS THEM ALWAYS" },
-    { GAME, "confirm_button", "CONFIRM BUTTON", &options.confirm, 0, 1, 1, confirms, 0, "IN MENUS AND THE PAUSE. CHOOSING THE TEAM AND FIGHTS STAY AS THEY ARE" },
     { GAME, "hidden_characters", "HIDDEN CHARACTERS", &options.hidden, 0, 1, 1, release, 0, "ALL BUT SHION AND MAGAKI. YOUR SAVE KEEPS WHAT YOU EARN", "CHARACTERS" },
     { GAME, "boss_characters", "BOSS CHARACTERS", &options.bosses, 0, 1, 1, locks, 0, "SHION AND MAGAKI" },
     { GAME, "same_characters", "SAME CHARACTERS", &options.same, 0, 1, 0, off_on, 0, "A TEAM MAY REPEAT A CHARACTER" },
@@ -136,6 +137,8 @@ const OPTION option_table[] = {
     { CONTROLS, "stick_dead_zone", "STICK DEAD ZONE", &options.dead_zone, 0, 4, 3, zones, 0, "HOW FAR AN ANALOG STICK HAS TO GO TO COUNT AS A DIRECTION" },
     { CONTROLS, "gamepads", 0, &options.only_xinput, 0, 1, 0, readers, 0, "XINPUT ONLY: IF DS4WINDOWS OR STEAM SHOW ONE TWICE" },
     { CONTROLS, "gamepad_button", "MENU BUTTON", &options.menu_button, 0, 2, BY_GUIDE, openers, 0, "OF THE GAMEPAD, TO OPEN THIS MENU. F1 ALWAYS DOES" },
+    { CONTROLS, "confirm_button", "CONFIRM BUTTON", &options.confirm, 0, 1, 1, confirms, 0, "IN MENUS AND THE PAUSE. CHOOSING THE TEAM AND FIGHTS STAY AS THEY ARE", "IN THE MENUS" },
+    { CONTROLS, "button_icons", "BUTTON ICONS", &options.icons, 0, 2, 0, icons, 0, "ONLY HOW THEY ARE DRAWN. AUTO: AS THE GAMEPAD IN USE" },
     { VIDEO, "fullscreen", "FULL SCREEN", &options.fullscreen, 0, 1, 0, off_on, 0, "F11 AND ALT + ENTER TOO", "WINDOW" },
     { VIDEO, "window_shape", "WINDOW SHAPE", &options.wide, 0, 1, 0, shapes, 0, "4:3: ONLY THE GAME. 16:9: WITH INFORMATION AT THE SIDES" },
     { VIDEO, "side_art", "SIDE PANELS", &options.art, 0, 2, 0, arts, 0, "PNG: OVERLAYS/KOFXI.PNG OR THE FIRST ONE IN THAT FOLDER" },
@@ -146,10 +149,11 @@ const OPTION option_table[] = {
     { VIDEO, "window_maximized", 0, &options.maximized, 0, 1, 0, off_on, 0, 0 },
     { VIDEO, "resolution", "RESOLUTION", &options.resolution, 0, 6, 0, resolutions, 0, "WHAT THE CARD DRAWS AT. AUTO: AS THE WINDOW ASKS", "PICTURE" },
     { VIDEO, "filter", "FILTER", &options.filter, 0, 5, 2, filters, 0, "OFF: NO SMOOTHING AT ALL. PIXEL: ONLY THE GAME'S OWN" },
+    { VIDEO, "characters", "CHARACTERS", &options.sprites, 0, 1, 0, looks, 0, "SMOOTH: AS THE ARCADE AND THE CONSOLE CAME. PIXEL: SHARP, DOT BY DOT" },
     { VIDEO, "renderer", "RENDERER", &options.renderer, 0, 4, 0, renderers, 0, 0 },
     { VIDEO, "graphics_card", 0, &options.card, 0, 2, 0, cards, 0, "FOR LAPTOPS WITH TWO. WITH OPENGL, WINDOWS DECIDES" },
     { VIDEO, "present", "V-SYNC", &options.present, 0, 2, 0, presents, 0, "LESS LAG: SHOWS EACH PICTURE SOONER. OFF: SOONEST, BUT IT MAY TEAR" },
-    { VIDEO, "show_fps", "SHOW FPS", &options.show_fps, 0, 1, 1, off_on, 0, "IN THE WINDOW'S TITLE OR, IN FULL SCREEN, ON THE PICTURE" },
+    { VIDEO, "show_fps", "SHOW FPS", &options.show_fps, 0, 1, 1, off_on, 0, "IN THE TITLE OR, IN FULL SCREEN, ON THE PICTURE. ONLINE, THE PING TOO" },
     { SOUND, "music_volume", "MUSIC VOLUME", &options.music, 0, 10, 10, 0, 0, "ONLY THE MUSIC. FROM 0 TO 10", "SOUND" },
     { SOUND, "effects_volume", "EFFECTS VOLUME", &options.effects, 0, 10, 10, 0, 0, "HITS, VOICES AND THE ANNOUNCER. FROM 0 TO 10" },
     { SOUND, "reverb", 0, &options.reverb, 0, 1, 1, off_on, 0, "THE ARCADE BOARD'S OWN, IN SOME SHOUTS AND BIG HITS" },

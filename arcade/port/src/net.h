@@ -3,6 +3,7 @@
 #ifndef PORT_NET_H
 #define PORT_NET_H
 #include "line.h"
+#include "hall.h"
 
 typedef struct {
     int port;
@@ -19,6 +20,7 @@ int net_side(void);                     /* whose place is this PC's: 0, 1 */
 int net_gone(void);                     /* it has ended: net_says why */
 void net_leaves(void);                  /* the players have chosen to: out of the fights there are no guesses, so the two of them know */
 int net_on(void);                       /* from the greeting to the end: the player's options and records are not looked at nor written */
+int net_ping(void);                     /* ms, there and back; -1: it does not play */
 int net_plays(void);                    /* the buttons come from here */
 int net_meet(void);                     /* once a frame, or so, while there is nobody. 1: the board can start; -1: it cannot be (net_says) */
 const char *net_says(void);             /* why, or what is going on */
@@ -31,6 +33,7 @@ void net_end(void);
 /* tests */
 extern NETLINE *net_line;                  /* of a room; or 0: peer and port */
 extern const char *net_my_name;
+extern const HALL *net_hall;            /* who watches: only who waits has it; or 0 */
 extern int net_set;                     /* of who waits: options.set, or -1: as it is */
 extern unsigned long net_fault, net_random;        /* the buttons are pressed by chance, from this number */
 extern unsigned long net_frames;        /* it ends after so many */

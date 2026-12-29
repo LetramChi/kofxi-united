@@ -32,7 +32,7 @@ typedef struct {
 /* a strip of triangles, as the game gave it */
 typedef struct {
     TEX *tex;
-    int first, n, trans, src, dst, filter, clamp, bank, joined;
+    int first, n, trans, src, dst, filter, clamp, bank, joined, sprite;
     float z;
 } STRIP;
 
@@ -44,6 +44,7 @@ extern float gfx_fade;                  /* 1: none */
 extern unsigned long gfx_screen[480][640];
 
 void gfx_begin(void);
+void gfx_nothing(void);                 /* the board starts again: nothing of the last picture is left, and it is black until there is one */
 VTX *gfx_strip(int n, TEX *tex, int trans, int src, int dst, int filter, int clamp);
 void gfx_drop(VTX *v);                  /* the last strip is not wanted */
 void gfx_end(int here);                 /* the frame is complete. here: it is wanted in gfx_screen */

@@ -8,11 +8,12 @@
 
 #define WHITE 0xFFFFFFFFUL
 
-/* the frame meter: a row of cells for each one, and over or under it its last move in numbers. At the end of each
- * run of cells, how many they are, without those in which a hit stops it */
+/* the frame meter: a row of cells for each one, and over or under it its last move in numbers, with the advantage at the right end, always in the
+ * same place. At the end of each run of cells, how many they are, without those in which a hit stops it. A white line over a cell: no blow can
+ * touch it in that frame. TOTAL: the first frame that hits is in STARTUP and in ACTIVE, and it is counted once */
 static void says_of(char *s, const MOVE *v)
 {
-    int i;
+    int i, total = v->startup ? v->startup - 1 + v->recovery : v->recovery;
 
     *s = 0;
     if (!v->there) return;
@@ -21,12 +22,12 @@ static void says_of(char *s, const MOVE *v)
     if (!v->hits) s += sprintf(s, v->thrown ? "SHOT" : "-");
     for (i = 0; i < v->hits; i++) {
         s += sprintf(s, "%d", v->active[i]);
+        total += v->active[i] + (i + 1 < v->hits ? v->gap[i] : 0);
         if (i + 1 < v->hits) s += sprintf(s, "(%d)", v->gap[i]);
     }
-    if (v->cancelled) s += sprintf(s, "   CANCELLED"); else s += sprintf(s, "   RECOVERY %d", v->recovery);
+    if (v->cancelled) s += sprintf(s, "   CANCELLED"); else if (v->startup) s += sprintf(s, "   RECOVERY %d   TOTAL %d", v->recovery, total); else s += sprintf(s, "   RECOVERY %d", v->recovery);
     if (!v->contact) return;
-    s += sprintf(s, v->contact == DOES_GUARD ? "   GUARDED" : v->down ? "   DOWN" : "   HIT");
-    if (v->known) sprintf(s, " %+d", v->advantage);
+    sprintf(s, v->contact == DOES_GUARD ? "   GUARDED" : v->down ? "   DOWN" : "   HIT");
 }
 
 /* Everything goes by the dots of the window, and not by whole times of the game's: it takes the same part of the picture, some 82 %, in
@@ -68,13 +69,21 @@ void meter_draw(int gx, int gy, int gw, int gh, int seen)
 
         says_of(s, &meter.move[i]);
         over_write(l, edge, words, big, i ? "2P" : "1P", i ? 0xFF70A0FFUL : 0xFFFF6078UL);
+        k = (wide - 2 * edge) / (6 * big) - 4 - 5;          /* the letters there are, without 1P and the advantage */
+        if (k < (int)strlen(s)) s[k] = 0;
         over_write(l, edge + 24 * big, words, big, s, WHITE);
+        if (meter.move[i].there && meter.move[i].contact && meter.move[i].known) {
+            n = meter.move[i].advantage;
+            k = sprintf(s, n ? "%+d" : "0", n);
+            over_write(l, wide - edge - (6 * k - 1) * big, words, big, s, n > 0 ? 0xFF40D0FFUL : n < 0 ? 0xFFFF5048UL : WHITE);
+        }
         for (k = 0; k < CELLS; k++) {
             int c = k < meter.cells ? meter.cell[i][k] : 0;
             unsigned long color = look[c & DOES];
 
             if (c & CELL_STOP) color = 0xFF000000UL | (color >> 1 & 0x7F7F7F);
             over_box(l, edge + k * each, y, cell, tall, k < meter.cells ? (color & 0xFFFFFF) | 0xE6000000UL : 0x462A2D36UL);
+            if (c & CELL_SAFE) over_box(l, edge + k * each, y, cell, line + (line + 1) / 2, WHITE);
             if (c & CELL_SHOT) over_box(l, edge + k * each, y + tall - 2 * line, cell, 2 * line, look[DOES_ACTIVE]);
         }
         for (k = n = 0; k < meter.cells; k++) {

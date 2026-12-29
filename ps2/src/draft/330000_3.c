@@ -67,6 +67,8 @@ extern void port_menu_move(int, s8 (*)(s8, s8), int);
 /* and EXIT GAME under GAME OPTION, that asks first */
 extern int port_exit_here;
 extern int port_replays_here;           /* and REPLAYS under PRACTICE */
+s32 netplay_comes(void);                /* he has asked for his room from PRACTICE */
+static s32 comes;
 extern int port_exit_asks(void);
 extern void port_exit_ask(void);
 extern void port_exit_answer(void);
@@ -159,6 +161,12 @@ void task_main_menu(void) {
         main_menu_row = menu_cursor_up_down(main_menu_row, 6);
         port_menu_move(k, (s8 (*)(s8, s8))menu_cursor_left_right, pad_missing());
         g_menu_cursor = port_arcade_here || port_exit_here || port_replays_here ? 20 : main_menu_modes[main_menu_column][main_menu_row];
+        if (comes = netplay_comes()) {
+            port_arcade_here = port_exit_here = port_replays_here = 0;
+            main_menu_row = 3;
+            main_menu_column = 1;
+            g_menu_cursor = 12;
+        }
         if (main_menu_row < 3 && pad_missing() && !port_arcade_here) {
 #else
         main_menu_row = menu_cursor_up_down(main_menu_row, 6);
@@ -170,6 +178,11 @@ void task_main_menu(void) {
             g_menu_cursor = main_menu_modes[0][main_menu_row];
         }
         k = 0;
+#ifdef KOFXI_PORT
+        if (comes) {
+            k = 1;
+        } else
+#endif
         if (menu_button_held(0x2000, 1)) {
             k = 1;
         } else if (menu_button_held(0x2000, 2)) {

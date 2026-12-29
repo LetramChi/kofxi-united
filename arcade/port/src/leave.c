@@ -21,7 +21,7 @@ static int nobody(void)
 {
     int n = g_scene_number;
 #ifdef KOFXI_UNITED
-    return united->people && n < 0x300 && n > 1 && n != 5 && n != 6 && !board_testing() && !replay_playing();
+    return united->people && !united->alone && n < 0x300 && n > 1 && n != 5 && n != 6 && !board_testing() && !replay_playing();
 #else
     (void)n;
     return 0;
@@ -36,7 +36,7 @@ static int is_key(int key, int d) { return key && (key == options.key[0][d] || k
 int leave_frame(int key, unsigned long fresh)
 {
 #ifdef KOFXI_UNITED
-    int circle = united->circle, start = fresh & PAD_START || is_key(key, DO_START);
+    int circle = !options.confirm, start = fresh & PAD_START || is_key(key, DO_START);
     int ok = fresh & (circle ? PAD_B : PAD_A) || is_key(key, circle ? DO_D : DO_B), back = fresh & (circle ? PAD_A : PAD_B) || is_key(key, circle ? DO_B : DO_D) || key == KEY_ESC;
 
     if (!nobody()) { quiet = asks = 0; return LEAVE_NOT; }
@@ -76,7 +76,7 @@ void leave_over(int x, int y, int w, int h)
     pen_font(WRITE_ARCHIVO);
     if (now.says == 3) {
 #ifdef KOFXI_UNITED
-        if (pen_part(l, x, y, h, 280, 548, 680, 592)) text_mid(480, 570, united->circle ? "ESC / A : MAIN MENU" : "ESC / B : MAIN MENU", 19, WHITE, 0xFF000000u);
+        if (pen_part(l, x, y, h, 280, 548, 680, 592)) text_mid(480, 570, !options.confirm ? "ESC / A : MAIN MENU" : "ESC / B : MAIN MENU", 19, WHITE, 0xFF000000u);
 #endif
         return;
     }

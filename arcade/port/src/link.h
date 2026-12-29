@@ -7,6 +7,7 @@
 /* peer: "address:port", or 0 to wait for whoever comes. 0: it cannot be */
 int link_open(const char *peer, int port);
 void link_take(NETLINE *l);                /* or one that a room has: closed to others, and with the other player already there */
+void link_give(NETLINE *l);             /* and back to the room, open */
 void link_close(void);
 const char *link_error(void);
 void link_send(int kind, const void *data, int n);      /* to the other player. kind: a letter */

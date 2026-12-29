@@ -11,6 +11,7 @@
 #include "options.h"
 #include "over.h"
 #include "menu.h"
+#include "swap.h"
 #include "update.h"
 #include "pads.h"
 #include "window.h"
@@ -18,6 +19,7 @@
 #include "curtain.h"
 #include "hd.h"
 #include "netplay.h"
+#include "hall.h"
 #include "watch.h"
 #include "place.h"
 #include "dummy.h"
@@ -54,7 +56,12 @@ static int sdl, chosen, drawing;                    /* Vulkan or Direct3D 12 dra
 static int holding, released = 1;           /* the game waits; what was pressed in the menu has been let go */
 static WINDOWPLACEMENT place = { sizeof place };
 static volatile LONG change;                /* to the other version */
-static int behind;                          /* back from it: pictures to show under its window, before it goes */
+#ifdef WITH_ARCADE
+static UNITED u;                            /* the arcade version: it draws in this window, with this card */
+#define ARCADE_LETS_GO() (u.let_go ? u.let_go() : (void)0)      /* before the card goes: it has things of its own there */
+#else
+#define ARCADE_LETS_GO()
+#endif
 
 static void toggle(void)
 {
@@ -73,6 +80,9 @@ static void toggle(void)
         SetWindowPos(win, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
     }
     options.fullscreen = full;
+#ifdef WITH_ARCADE
+    u.full = full;
+#endif
 }
 
 /* Another renderer needs another window: Windows does not let one go from Vulkan or Direct3D to OpenGL. So that it is not seen, what is
@@ -140,16 +150,26 @@ void window_other(void)
     STARTUPINFOW s = { sizeof s };
     PROCESS_INFORMATION p;
 
-    options_save();
+    if (!port_elsewhere) options_save();        /* the arcade version has saved them already, and it knows more of what is of both */
     if (!CreateProcessW(update_program(), GetCommandLineW(), 0, 0, 0, 0, 0, port_from[0] ? port_from : 0, &s, &p)) { port_log("the new version does not start: %lu\n", GetLastError()); return; }
     fclose(stderr);                             /* the log is the other one's now */
     ShowWindow(win, SW_HIDE);
     ExitProcess(until_it_ends(p.hProcess));
 }
+static int pointer_seen(void)
+{
+#ifdef WITH_ARCADE
+    if (port_elsewhere) return u.pointer;
+#endif
+    return menu_shown;
+}
 static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b)
 {
     int first = !(b & 1 << 30);
 
+#ifdef WITH_ARCADE
+    if (port_elsewhere && w == win && u.message && u.message(msg, a, b)) return 0;
+#endif
     switch (msg) {
     case WM_CLOSE: if (closing++) ExitProcess(0); return 0;     /* the game sees it; if it does not, the second time */
     case WM_APP: SetWindowTextA(w, (char *)b); return 0;
@@ -199,7 +219,7 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b)
         else if (first || (a >= VK_LEFT && a <= VK_DOWN) || a == VK_F12 || (a == VK_BACK && netplay_types())) keys[key_in & 15] = a, key_in++;       /* these repeat */
         return 0;
     case WM_CHAR:                           /* what his own keyboard writes: | is not in the same place in all of them */
-        if (netplay_types() && a >= ' ' && a <= '~') keys[key_in & 15] = KEY_TYPED | a, key_in++;
+        if (netplay_types() && ((a >= ' ' && a <= '~') || (a > 0xA0 && a < 256))) keys[key_in & 15] = KEY_TYPED | a, key_in++;
         return 0;
     case WM_SIZE:
         if (!full && a != SIZE_MINIMIZED && LOWORD(b) && HIWORD(b)) {
@@ -207,7 +227,7 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b)
             if (a == SIZE_RESTORED) options.window_w = LOWORD(b), options.window_h = HIWORD(b);
         }
         break;
-    case WM_SETCURSOR: if (LOWORD(b) == HTCLIENT && full && !menu_shown) { SetCursor(0); return 1; } break;
+    case WM_SETCURSOR: if (LOWORD(b) == HTCLIENT && full && !pointer_seen()) { SetCursor(0); return 1; } break;
     case WM_MOUSEMOVE:
         if (mouse.x != (short)LOWORD(b) || mouse.y != (short)HIWORD(b)) mouse.moved = 1;
         mouse.x = (short)LOWORD(b), mouse.y = (short)HIWORD(b);
@@ -303,6 +323,7 @@ static int with_gl(int draw)                /* OpenGL draws the game, or only sh
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1024, 512, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
     while (glGetError()) {}
     gs_card = draw && gl_open(options.resolution ? options.resolution : 1);
+    if (draw && !gs_card) port_log("OpenGL cannot draw the game: error %u\n", (unsigned)glGetError());
     if (gs_card) snprintf(card_name, sizeof card_name, "OPENGL: %s", (const char *)glGetString(GL_RENDERER));
     port_log("%s by OpenGL %s: %s\n", gs_card ? "drawn" : "shown", (const char *)glGetString(GL_VERSION), (const char *)glGetString(GL_RENDERER));
     return 1;
@@ -320,6 +341,7 @@ static void prove(int who)
 }
 
 int window_renderer(void) { return chosen; }
+static int card_was;                        /* options.card, of the one that draws */
 static void card(int stopped)               /* who draws and shows. stopped: Vulkan or Direct3D 12 did, in the middle */
 {
     FILE *f;
@@ -336,7 +358,7 @@ static void card(int stopped)               /* who draws and shows. stopped: Vul
         }
     }
     { static int said; if (!said++) atexit(leaving); }
-    want = chosen = options.renderer;
+    want = chosen = options.renderer, card_was = options.card;
     for (i = BY_VULKAN; !stopped && i <= BY_DIRECT3D && !sdl; i++) if (want == BY_AUTO || want == i) {
         prove(i);
         sdl = sdl_open(win, i == BY_DIRECT3D, want == i, options.resolution ? options.resolution : 1);
@@ -351,19 +373,36 @@ static void card(int stopped)               /* who draws and shows. stopped: Vul
     else if (proving) proving = 0, remove(STARTING);
 }
 
-int window_restart(void)                    /* RESTART GAME: the option RENDERER, if it is another one now */
+static void another_card(void)
 {
     int i;
 
-    if (options.renderer == drawing || (options.renderer == BY_AUTO && drawing == BY_VULKAN)) chosen = options.renderer;     /* it is what draws now */
-    if (options.renderer == chosen) return 0;
     SendMessageA(win, WM_APP + 5, 1, 0), covered = 4;
+    if (proving) proving = 0, remove(STARTING);         /* the one that goes did start */
+    ARCADE_LETS_GO();
     if (sdl) sdl_none(), sdl = 0;
     if (gl) wglMakeCurrent(0, 0), gl = 0;
     gs_card = 0;
     another_window();
     card(0);
     for (i = 0; i < OVERS; i++) over[i].fresh = 1;
+}
+static void card_stopped(void)              /* Vulkan or Direct3D 12, in the middle */
+{
+    int i;
+
+    port_log("the graphics card has stopped\n");
+    ARCADE_LETS_GO();
+    sdl_none(), sdl = gs_card = 0;
+    another_window();
+    card(1);
+    for (i = 0; i < OVERS; i++) over[i].fresh = 1;
+}
+int window_restart(void)                    /* the option RENDERER, if it is another one now. 1: all that the card had is new */
+{
+    if (options.renderer == drawing || (options.renderer == BY_AUTO && drawing == BY_VULKAN)) chosen = options.renderer;     /* it is what draws now */
+    if (options.renderer == chosen) return 0;
+    another_card();
     return 1;
 }
 
@@ -590,43 +629,24 @@ static void layers(int from, int to, int sw, int sh)
     }
 }
 
-/* v-sync. The time is this program's (59.94 a second): waiting for the screen only keeps the picture from tearing. With a screen of less than
- * 59 it would make the game slower, and there is none. Late, where the driver can, the picture goes at once, torn: a slow computer does not fall to 30 */
-static void swap(void)
-{
-    static BOOL (WINAPI *interval)(int);
-    static int was = -1, looked, late, hertz;
-
-    if (!looked) {
-        const char *(WINAPI *has)(HDC);
-        looked = 1;
-        *(PROC *)&interval = wglGetProcAddress("wglSwapIntervalEXT"), *(PROC *)&has = wglGetProcAddress("wglGetExtensionsStringARB");
-        late = has && strstr(has(dc), "WGL_EXT_swap_control_tear");
-        hertz = GetDeviceCaps(dc, VREFRESH);
-    }
-    if (interval && was != options.present) {
-        int n = options.present == 2 || (hertz > 1 && hertz < 59) ? 0 : late ? -1 : 1;
-        interval(n), was = options.present;
-        port_log("v-sync: %s; the screen is of %d Hz\n", !n ? "off" : n < 0 ? "on, but not for a late picture" : "on", hertz);
-    }
-    SwapBuffers(dc);
-    if (options.present == 1) glFinish();   /* the driver does not keep pictures waiting */
-}
+static void swap(void) { swap_picture(dc, options.present, 0); }
 
 /* 4:3, as wide or as high as the window lets it */
 static void show(void)
 {
     RECT r;
     int w, h, x, y;
+    static int lost;
 
     GetClientRect(win, &r);
     if (!r.right || !r.bottom || !gs_width) return;
+    if (!menu_shown && !holding && window_restart()) lost = 2;      /* RENDERER was changed: as the menu goes, for the reason below */
     if (r.right * 3 > r.bottom * 4) h = r.bottom, w = h * 4 / 3; else w = r.right, h = w * 3 / 4;
     x = (r.right - w) / 2, y = (r.bottom - h) / 2;
     over_frame(r.right, r.bottom, options.show_fps && full ? fps_now : -1);
     menu_draw(r.right, r.bottom);
     if (gs_card) {
-        static int seen, lost;
+        static int seen;
         int n = options.resolution ? options.resolution : (h + 479) / 480;
         card_flush();
         n = n < 1 ? 1 : !options.resolution && n > most ? most : n;
@@ -635,15 +655,11 @@ static void show(void)
             card_size(n);
         }
         seen = 1;
-        if (lost) { lost--; return; }
     }
+    if (lost) { lost--; return; }
     if (sdl) {
         if (sdl_show(r.right, r.bottom, x, y, w, h)) return;
-        port_log("the graphics card has stopped\n");
-        sdl_none(), sdl = gs_card = 0;
-        another_window();
-        card(1);
-        for (x = 0; x < OVERS; x++) over[x].fresh = 1;
+        card_stopped();
         return;
     }
     if (gl) {
@@ -786,7 +802,7 @@ static void controls(void)
     static const u16 bits[DO_COUNT] = { 0x10, 0x40, 0x80, 0x20, 0x8000, 0x4000, 0x1000, 0x2000, 0x800, 8, 1, 0x400, 0x100, 0x200, 0, 0, 0 };
     static const u8 ways[4] = { 0x10, 0x40, 0x80, 0x20 };       /* up, down, left, right */
     static int failed, enter = 1;
-    int here = GetForegroundWindow() == win && !(GetAsyncKeyState(VK_MENU) & 0x8000), i, k, any = 0;
+    int here = GetForegroundWindow() == win && !(GetAsyncKeyState(VK_MENU) & 0x8000), i, k, any = 0, esc;
 
     if (pads_on == options.only_xinput) {
         if (pads_on) pads_close(), pads_on = 0;
@@ -805,10 +821,14 @@ static void controls(void)
         if (p & options.pad[i][DO_POINT]) point_held = 1;
         if (p & options.pad[i][DO_TAPE]) dummy_held = 1;
         if (p & options.pad[i][DO_PLACE]) place_held = 1;
-        if (!i && enter && here && GetAsyncKeyState(VK_RETURN) & 0x8000) b |= 8;        /* what one tries first */
         b = lever(i, b);
         any |= b, window_pressed[i] = b;
         port_pad[i] = port_confirm(i, b);
+        if (i) continue;
+        enter = enter && here && GetAsyncKeyState(VK_RETURN) & 0x8000, esc = here && GetAsyncKeyState(VK_ESCAPE) & 0x8000;      /* what one tries first */
+        if (enter) window_pressed[0] |= 8;
+        any |= enter | esc;
+        port_pad[0] = port_keyboard(port_pad[0], enter, esc);
     }
     /* what was pressed in the menu is not for the game: not until all is let go */
     if (holding) released = 0; else if (!any) released = 1;
@@ -816,11 +836,11 @@ static void controls(void)
     if (!released) port_pad[0] = port_pad[1] = dummy_held = place_held = point_held = 0;
 }
 
-/* The arcade version (`arcade/`) is in this same program: its whole port in one object, made by its own Makefile, with a
- * window, a card and controls of its own. It opens its window where this one is, and this one goes when that one has its picture; and the
- * same to come back. This game waits meanwhile, as it was. */
+/* The arcade version (`arcade/`) is in this same program: its whole port in one object, made by its own Makefile, with sound and gamepads of its
+ * own. It draws in this window, with this card's device (or, with OpenGL, a context of its own), and this game waits meanwhile, as it was. */
 void window_arcade(void) { netplay_forget(); change = 1; }
-static struct { NETLINE line; char name[28], file[60]; int set, now, ready, replay; } match;      /* a player waits, the files are asked for, or a fight is to be seen */
+int window_alone;                           /* --arcade */
+static struct { NETLINE line; char name[28], file[60]; int set, now, ready, replay, watch, begins_n; void *begins; HALL_IS room; } match;      /* a player waits, the files are asked for, or a fight is to be seen: one that is kept, or one that is being played */
 #ifdef WITH_ARCADE
 void window_match(const NETLINE *line, const char *name, int set)
 {
@@ -829,62 +849,92 @@ void window_match(const NETLINE *line, const char *name, int set)
     match.set = set, match.now = 1;
     change = 1;
 }
+int window_match_begins(void) { return match.now && change; }
 void window_match_ready(void) { match.ready = 1; change = 1; }
 void window_replay(const char *file)
 {
     snprintf(match.file, sizeof match.file, "replays/%s", file);
     match.replay = change = 1;
 }
+void window_watch(const void *begins, int n, const void *room)
+{
+    free(match.begins);
+    if (!(match.begins = malloc(n))) return;
+    memcpy(match.begins, begins, n), match.begins_n = n;
+    memcpy(&match.room, room, sizeof match.room);
+    match.watch = change = 1;
+}
 static int is_file(const char *name) { return GetFileAttributesA(name) != INVALID_FILE_ATTRIBUTES; }
 int window_match_there(void) { return is_file("data/atomiswave") && is_file("data/atomiswave/guest"); }
-static void it_is_there(void) { ShowWindow(win, SW_HIDE); }
 static int with_files = 1;                  /* the PS2 version's are there */
-static UNITED u;
-static WINDOWPLACEMENT at;
+static void whose(void)                     /* what it draws with */
+{
+    u.window = win, u.full = full, u.drawing = drawing;
+    u.device = sdl ? sdl_device() : 0, u.sdl = sdl ? sdl_window() : 0;
+}
+static void arcade_full(int yes) { SendMessageA(win, WM_APP + 1, yes, 0); }
+static void arcade_shape(int wide) { options.wide = wide; if (!full) SendMessageA(win, WM_APP + 2, 0, 0); }
+static void arcade_title(const char *text) { PostMessageA(win, WM_APP, 0, (LPARAM)text); }
+static int arcade_closing(void) { return closing; }
+static void arcade_present(int how) { options.present = how; if (sdl) sdl_present(); }
+static void arcade_shown(void)
+{
+    drawn_in = win;
+    if (proving && !--proving) remove(STARTING);
+    if (covered && !--covered) SendMessageA(win, WM_APP + 5, 0, 0);
+}
+static void arcade_again(int stopped, int renderer, int which)
+{
+    options.renderer = renderer, options.card = which;
+    if (gl) wglMakeCurrent(dc, gl);
+    if (stopped && sdl) card_stopped();
+    else if (!stopped && which == card_was && (renderer == drawing || (renderer == BY_AUTO && drawing == BY_VULKAN))) chosen = renderer;      /* it is what draws now */
+    else another_card();
+    whose();
+}
+/* what the processor has drawn, all of the window; the first line first */
+static void arcade_dots(const unsigned long *dots, int w, int h)
+{
+    BITMAPINFO b = { { sizeof b.bmiHeader, w, -h, 1, 32, BI_RGB } };
+
+    if (sdl) { sdl_dots((const u32 *)dots, w, h); return; }
+    if (!gl) { SetDIBitsToDevice(dc, 0, 0, w, h, 0, 0, 0, h, dots, &b, DIB_RGB_COLORS); return; }
+    wglMakeCurrent(dc, gl);
+    if (gs_card) { void (APIENTRY *use)(GLuint); if ((*(PROC *)&use = wglGetProcAddress("glUseProgram"))) use(0); }
+    glViewport(0, 0, w, h), glDisable(GL_TEXTURE_2D), glDisable(GL_BLEND), glDisable(GL_DEPTH_TEST);
+    glPixelZoom(1, -1), glRasterPos2f(-1, 1), glDrawPixels(w, h, GL_BGRA, GL_UNSIGNED_BYTE, dots), glPixelZoom(1, 1);
+    swap();
+}
 static const char *match_said(void) { return u.said; }
 /* 0: he comes back from it; otherwise why he could not go */
 static const char *window_arcade_go(void)
 {
     const char *wrong;
 
+    window_restart();                       /* chosen in the menu just before: the arcade version takes the one that draws */
     if (pads_on) pads_close(), pads_on = 0;
-    at.length = sizeof at;
-    if (full) at = place; else GetWindowPlacement(win, &at);
-    u.net = match.now ? &match.line : 0, u.name = match.name, u.set = match.set, u.only_ready = match.ready, u.replay = match.replay ? match.file : 0, u.said[0] = 0, u.window = 0;
-    u.place = &at, u.full = full, u.shown = it_is_there, u.find = disc_place, u.read = disc_as_it_was, u.people = with_files, u.circle = !options.confirm, u.save = ini_save;
+    u.net = match.now ? &match.line : 0, u.name = match.name, u.set = match.set, u.only_ready = match.ready, u.alone = window_alone, u.replay = match.replay ? match.file : 0, u.said[0] = 0;
+    u.hall = &hall_here, u.begins = match.watch ? match.begins : 0, u.begins_n = match.begins_n, u.room = &match.room;
+    u.full_screen = arcade_full, u.shape = arcade_shape, u.title = arcade_title, u.closing = arcade_closing, u.present = arcade_present, u.sized = sdl_sized, u.shown = arcade_shown;
+    u.again = arcade_again, u.dots = arcade_dots, u.pointer = 0, whose();
+    u.find = disc_place, u.read = disc_as_it_was, u.people = with_files, u.save = ini_save, u.news = menu_news, u.news_go = menu_news_go, u.start_new = window_other;
     options_save();
     port_log("to the arcade version\n");
-    port_elsewhere = 1;
+    if (gs_card && !proving) prove(drawing);        /* it brings the driver work it has not done yet */
+    port_elsewhere = portraits_rest = 1;    /* and nothing of this version's works behind the other */
     wrong = atomiswave_run(&u);
-    port_elsewhere = 0;
+    port_elsewhere = portraits_rest = 0;
     port_log("back from the arcade version%s%s\n", wrong && *wrong ? ": " : "", wrong ? wrong : "");
-    if (gl) wglMakeCurrent(dc, gl);
+    if (gl) wglMakeCurrent(dc, gl), swap_again();
     return wrong;
 }
-static void hide_it(HWND w, int yes)     /* it is there for Windows, and it is not seen: from Windows 8 on */
-{
-    static HRESULT (WINAPI *set)(HWND, DWORD, const void *, DWORD);
-    BOOL how = yes;
-
-    if (!set) set = (void *)GetProcAddress(LoadLibraryA("dwmapi.dll"), "DwmSetWindowAttribute");
-    if (set) set(w, 13, &how, sizeof how);  /* DWMWA_CLOAK */
-}
-/* This one's window is there again, but under the other's, that is all black: what Windows had kept of it, the menu as it was, is not seen, nor
- * how it opens; nor by the task bar, that has only one. The other goes when this one has shown some pictures (one_frame) */
+/* The window has the arcade's last picture, all black, until this one shows its own */
 static void window_arcade_back(const char *wrong)
 {
-    int hides = !IsWindowVisible(win);
-
-    at_once(win);
-    if (hides) hide_it(win, 1);
     options_load();
     port_buttons_loaded();
-    if (full && !u.full) SendMessageA(win, WM_APP + 1, 0, 0);
-    if (full) place = at; else SetWindowPlacement(win, &at);
-    if (!full && u.full) SendMessageA(win, WM_APP + 1, 1, 0);
-    SendMessageA(win, WM_APP + 4, !full && at.showCmd == SW_SHOWMAXIMIZED ? SW_SHOWMAXIMIZED : SW_SHOW, 0);
-    if (hides && u.window && !(wrong && *wrong)) SetWindowPos(win, u.window, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE), behind = 8;
-    if (!behind) { if (hides) hide_it(win, 0); window_gone(), SetForegroundWindow(win); }
+    options.fullscreen = full;
+    window_cursor(menu_shown);
     window_apply();
     if (wrong && *wrong) window_error(wrong);
 }
@@ -892,13 +942,14 @@ int window_arcade_first(void)
 {
     with_files = 0;
     window_arcade_back(window_arcade_go());
-    behind = 0, hide_it(win, 0), window_gone(), SetForegroundWindow(win);
     with_files = 1;
     return !closing;
 }
 #else
 int window_arcade_first(void) { return 0; }
-void window_match(const NETLINE *line, const char *name, int set) { NETLINE l = *line; line_close(&l.doors); netplay_back("THIS BUILD DOES NOT HAVE THE ARCADE VERSION"); }
+void window_match(const NETLINE *line, const char *name, int set) { NETLINE l = *line; line_close(&l.doors); netplay_back("THIS BUILD DOES NOT HAVE THE ARCADE VERSION", 0); }
+void window_watch(const void *begins, int n, const void *room) { netplay_watched("THIS BUILD DOES NOT HAVE THE ARCADE VERSION"); }
+int window_match_begins(void) { return 0; }
 void window_match_ready(void) { }
 void window_replay(const char *file) { watch_back("THIS BUILD DOES NOT HAVE THE ARCADE VERSION"); }
 int window_match_there(void) { return 1; }
@@ -927,16 +978,6 @@ static void one_frame(void)
     QueryPerformanceCounter(&t0);
     if (port_frames <= 1 && !drawn_in) window_took("the game, to its first frame");
     show();
-#ifdef WITH_ARCADE
-    if (behind && --behind == 2) {          /* it is black already: over the other, that is black too */
-        hide_it(win, 0);
-        SetWindowPos(win, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-    } else if (behind == 1) {
-        behind = 0;
-        window_gone();
-        if (GetForegroundWindow() != win) SendMessageA(win, WM_APP + 4, SW_SHOW, 0);
-    }
-#endif
     if (gs_width && gs_height) {
         if (!drawn_in) port_log("the first picture: frame %u, %.0f ms after the window\n", port_frames, window_clock() - opened);
         drawn_in = win;
@@ -992,9 +1033,9 @@ static void one_frame(void)
         do {
             curtain += 1 / 12.0f;
             if (curtain > 0.99f) curtain = 1;
-            if (curtain == 1 || match.now || match.ready || match.replay) show();
-            if (match.now || match.ready || match.replay) window_sound(0, SOUND_RATE / 60), Sleep(16);
-        } while (curtain < 1 && (match.now || match.ready || match.replay));
+            if (curtain == 1 || match.now || match.ready || match.replay || match.watch) show();
+            if (match.now || match.ready || match.replay || match.watch) window_sound(0, SOUND_RATE / 60), Sleep(16);
+        } while (curtain < 1 && (match.now || match.ready || match.replay || match.watch));
     }
     if (change && (curtain >= 1 || !gs_width || port_frames <= 1)) {        /* to the other version, and back: nothing of the time between is this one's */
         const char *wrong;
@@ -1003,12 +1044,12 @@ static void one_frame(void)
         wrong = window_arcade_go();
         sound_effects_end();                /* the one of choosing it was cut as this one stopped: its end is not to be heard now */
         released = 0, next = second = began = work = showing = worst = shown = 0;
-        if (match.now || match.replay) snprintf(why, sizeof why, "%s", wrong && *wrong ? wrong : match_said());
-        if (match.now || match.ready || match.replay) wrong = 0, match.ready = 0;        /* netplay.c says it */
-        if (!wrong && *(volatile u16 *)0x9BDAB0 != 0x202) port_to_menu = 1, port_restart();         /* the main menu; the arcade's window is seen until it is ready */
+        if (match.now || match.replay || match.watch) snprintf(why, sizeof why, "%s", wrong && *wrong ? wrong : match_said());
+        if (match.now || match.ready || match.replay || match.watch) wrong = 0, match.ready = 0;        /* netplay.c says it */
+        if (!wrong && *(volatile u16 *)0x9BDAB0 != 0x202) port_to_menu = 1, port_restart();         /* the main menu: black until it is ready */
         window_seen_again(wrong);
-        if (match.now && !match.line.taken) line_close(&match.line.doors);
-        if (match.now) match.now = 0, netplay_back(why);
+        if (match.now) match.now = 0, netplay_back(why, &match.line);
+        if (match.watch) match.watch = 0, netplay_watched(why);
         if (match.replay) match.replay = 0, watch_back(why);
     }
     controls();
@@ -1092,10 +1133,11 @@ void window_frame(void)
         return;
     }
     if (change) {}                          /* it goes to black: one_frame */
-    else if (curtain >= 1 && dark > 0 && (behind || dark > DARK_MOST - 10 || hd_busy())) dark--;
+    else if (curtain >= 1 && dark > 0 && (dark > DARK_MOST - 10 || hd_busy())) dark--;
     else if (curtain > 0) curtain -= curtain > 0.9f ? 1 / 60.0f : 1 / 30.0f;           /* softly: some 0.6 s */
     one_frame();
     while (menu_frame()) {                  /* the game waits here: in the menu or in the pause */
+        if (netplay_wakes()) menu_shut();
         static double rest;
         int n = (int)(rest += SOUND_RATE * 1001 / 60000.0);
         rest -= n, holding = 1;

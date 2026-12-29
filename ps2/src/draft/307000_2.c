@@ -107,9 +107,6 @@ extern void scene3d_materials_read(u8 **);
 extern void scene3d_skins_read(s32 *);
 extern void logo_load(s32);
 extern void logos_show(void);
-#ifdef KOFXI_PORT
-extern int port_skips(void);
-#endif
 extern void syFree(void *);
 
 /* 0x3070A0 */
@@ -164,18 +161,13 @@ void logos_show(void) {
     s32 i, n;
     D_01D11D48 = 0x80;
     g_full_picture = syMalloc(0x140000);
-#ifdef KOFXI_PORT                       /* the PC port: SNK's alone, the last one, and a button takes it away */
-    for (i = 4; i < 5; i++) {
+#ifdef KOFXI_PORT                       /* the PC port: none, straight to the opening, as the arcade version */
+    for (i = 5; i < 5; i++) {
 #else
     for (i = 0; i < 5; i++) {
 #endif
         logo_load(i);
         for (n = 0; n < 0xC2; n++) {
-#ifdef KOFXI_PORT
-            if (n < 0xA0 && port_skips()) {
-                n = n < 0x20 ? 0xC0 - n : 0xA0;     /* it goes out from the light it has */
-            }
-#endif
             sceGsSyncV(0);
             screen_position_apply();
             ps2_FlushCache(0);

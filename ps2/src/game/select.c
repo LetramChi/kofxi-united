@@ -1930,6 +1930,13 @@ void leader_select_load(TASK *t)
             } else {
                 D_00415930[i] = file_part(2, lv[i] + 1);
             }
+#ifdef KOFXI_PORT
+            {       /* green is where there is nothing, and Robert and Geese have a dot of it that is seen */
+                unsigned short *dot = (unsigned short *)((char *)D_00415930[i] + 32);
+                int n;
+                for (n = 0; n < 128 * 128; n++) if ((dot[n] & 0xFC1F) == 0x8000 && (dot[n] >> 5 & 31) >= 30) dot[n] = 0x03E0;
+            }
+#endif
         }
         g_leader_select_step = 32;
         break;

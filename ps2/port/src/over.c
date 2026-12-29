@@ -368,7 +368,7 @@ static void side(int i, int x, int w, int on)
         write(x, y, 1, "INPUTS", C_ORANGE);
         y += 12;
     }
-    for (n = 0; n < presses[i] && n < (on ? 14 : ROWS) && y < info->h - 24; n++, y += 10) {
+    for (n = 0; n < presses[i] && n < (on ? 14 : 20) && y < info->h - 24; n++, y += 10) {
         const PRESS *p = &press[i][n];
         int dx = !!(p->bits & 8) - !!(p->bits & 4), dy = !!(p->bits & 1) - !!(p->bits & 2), at = x + 17, room;
 

@@ -24,9 +24,12 @@ int window_restart(void) { return 0; }
 void window_quit(void) { port_log("EXIT GAME\n"); exit(0); }
 void window_other(void) { }
 void window_arcade(void) { port_log("to the arcade version\n"); }
+int window_alone;
 int window_pick(char *path, int size) { return 0; }
-void window_match(const NETLINE *line, const char *name, int set) { NETLINE l = *line; line_close(&l.doors); port_log("a match: %s, %s, %d\n", l.host ? "host" : "joins", name, set); netplay_back(getenv("SAID") ? getenv("SAID") : ""); }
+void window_match(const NETLINE *line, const char *name, int set) { NETLINE l = *line; line_close(&l.doors); port_log("a match: %s, %s, %d\n", l.host ? "host" : "joins", name, set); netplay_back(getenv("SAID") ? getenv("SAID") : "", 0); }
 void window_replay(const char *file) { port_log("the fight %s\n", file); watch_back(getenv("SAID") ? getenv("SAID") : ""); }
+void window_watch(const void *p, int n, const void *room) { port_log("a fight to be seen, %d bytes\n", n); }
+int window_match_begins(void) { return 0; }
 void window_match_ready(void) { port_log("the arcade version's files are asked for\n"); }
 int window_match_there(void) { return !getenv("NO_ARCADE"); }
 void window_copy(const char *text) { port_log("copied: %s\n", text); }

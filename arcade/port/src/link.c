@@ -76,6 +76,13 @@ void link_take(NETLINE *l)
     seal_start(&seals, l->key, l->host);
 }
 
+void link_give(NETLINE *l)
+{
+    l->doors = doors, l->to = rival, l->taken = 0;
+    doors.four = doors.six = -1;
+    link_close();
+}
+
 void link_close(void)
 {
     line_close(&doors);

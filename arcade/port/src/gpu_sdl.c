@@ -12,6 +12,7 @@
 #include "gpu.h"
 #include "options.h"
 #include "over.h"
+#include "united.h"
 #include "shaders.h"
 
 static SDL_GPUDevice *dev;
@@ -538,10 +539,14 @@ static void sdl_close(void)
         if (corners) SDL_ReleaseGPUBuffer(dev, corners);
         if (load) SDL_ReleaseGPUTransferBuffer(dev, load);
         for (i = 0; i < 2; i++) if (samplers[i]) SDL_ReleaseGPUSampler(dev, samplers[i]);
+#ifndef KOFXI_UNITED                    /* they are the PS2 version's */
         if (win) SDL_ReleaseWindowFromGPUDevice(dev, win);
         SDL_DestroyGPUDevice(dev);
+#endif
     }
+#ifndef KOFXI_UNITED
     if (win) SDL_DestroyWindow(win);
+#endif
     memset(layers, 0, sizeof layers);
     scene_times = 0;
     scene = zbuffer = palette = blank = 0; game_vs = game_fs = 0; corners = 0; load = 0; corners_size = load_size = 0;
@@ -554,8 +559,19 @@ static void sdl_present(void);
 
 static int start(void *window, const char *driver, int any)
 {
-    SDL_PropertiesID p = SDL_CreateProperties();
     const char *card;
+#ifdef KOFXI_UNITED
+    dev = united->device;
+    win = united->sdl;
+    gfx_parts = 1;
+    if (!dev || !win || !make()) {
+        fprintf(stderr, "%s: %s\n", driver, SDL_GetError());
+        sdl_close();
+        return 0;
+    }
+    mixes_early();
+#else
+    SDL_PropertiesID p = SDL_CreateProperties();
 
     SDL_SetStringProperty(p, SDL_PROP_GPU_DEVICE_CREATE_NAME_STRING, driver);
     SDL_SetBooleanProperty(p, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_SPIRV_BOOLEAN, true);
@@ -587,6 +603,7 @@ static int start(void *window, const char *driver, int any)
     mixes_early();
     SDL_SetGPUAllowedFramesInFlight(dev, 1);    /* the newest picture, not one that was waiting */
     sdl_present();
+#endif
     card = SDL_GetStringProperty(SDL_GetGPUDeviceProperties(dev), SDL_PROP_GPU_DEVICE_NAME_STRING, "");
     snprintf(gpu_what, sizeof gpu_what, "%s: %s", strcmp(driver, "vulkan") ? "DIRECT3D 12" : "VULKAN", card);
     return 1;
@@ -594,6 +611,7 @@ static int start(void *window, const char *driver, int any)
 
 static int sdl_open(void *window, int renderer, int any)
 {
+#ifndef KOFXI_UNITED
     static int ready;
 
     if (!ready) {
@@ -605,17 +623,22 @@ static int sdl_open(void *window, int renderer, int any)
         }
         ready = 1;
     }
+#endif
     return start(window, renderer == DRAW_VULKAN ? "vulkan" : "direct3d12", any);
 }
 
 static void sdl_present(void)
 {
+#ifdef KOFXI_UNITED
+    united->present(options.present);
+#else
     static const SDL_GPUPresentMode modes[3] = { SDL_GPU_PRESENTMODE_VSYNC, SDL_GPU_PRESENTMODE_MAILBOX, SDL_GPU_PRESENTMODE_IMMEDIATE };
     SDL_GPUPresentMode m = modes[options.present];
 
     if (!dev || !win) return;
     if (!SDL_WindowSupportsGPUPresentMode(dev, win, m)) m = SDL_GPU_PRESENTMODE_VSYNC;
     SDL_SetGPUSwapchainParameters(dev, win, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, m);
+#endif
 }
 
 static int sdl_show(int w, int h)
@@ -635,7 +658,11 @@ static int sdl_show(int w, int h)
     int x, y, i;
 
     if (!dev) return 0;
+#ifdef KOFXI_UNITED
+    united->sized(w, h);
+#else
     SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);           /* the window has its own (window_win32.c) */
+#endif
     if (!(c = SDL_AcquireGPUCommandBuffer(dev))) goto lost;
     if (!SDL_WaitAndAcquireGPUSwapchainTexture(c, win, &screen, &sw, &sh)) {
         SDL_CancelGPUCommandBuffer(c);

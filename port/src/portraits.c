@@ -30,6 +30,7 @@ typedef unsigned long long KEY;
 static struct { KEY key; int state, soon; unsigned char *own; } face[MOST];
 static int faces, workers, busy;
 volatile int portraits_rest;
+static volatile int not_now = 1;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 
 static void name_of(KEY key, char *name, size_t room) { snprintf(name, room, FOLDER "/%08x%08x.bin", (unsigned)(key >> 32), (unsigned)key); }
@@ -106,7 +107,7 @@ static void *work(void *unused)
     setpriority(PRIO_PROCESS, 0, 19);           /* there it is of this thread alone */
 #endif
     for (;;) {
-        while (portraits_rest) usleep(200000);
+        while (portraits_resting()) usleep(200000);
         unsigned char *own;
         KEY key;
         int ok;
@@ -132,18 +133,29 @@ int portraits_making(void)
     pthread_mutex_unlock(&lock);
     return n;
 }
+static int processors(void)
+{
+#ifdef _WIN32
+    SYSTEM_INFO s;
+    GetSystemInfo(&s);
+    return s.dwNumberOfProcessors;
+#else
+    return sysconf(_SC_NPROCESSORS_ONLN);
+#endif
+}
+int portraits_resting(void) { return portraits_rest || not_now; }
+void portraits_pace(int times, int fights)
+{
+    static int few = -1;
+    if (few < 0) few = processors() < 4, enlarge_rests = portraits_resting;
+    not_now = times < 2 || (few && fights);
+}
 static void hire(void)                          /* with the lock */
 {
     pthread_attr_t how;
     pthread_t t;
-    int cores, most, waiting = 0, i;
+    int cores = processors(), most, waiting = 0, i;
 
-#ifdef _WIN32
-    SYSTEM_INFO s;
-    GetSystemInfo(&s); cores = s.dwNumberOfProcessors;
-#else
-    cores = sysconf(_SC_NPROCESSORS_ONLN);
-#endif
     most = cores / 3 < 1 ? 1 : cores / 3 > 3 ? 3 : cores / 3;           /* the game has the others, and its memory: each takes some 80 MB while it works */
     for (i = 0; i < faces; i++) waiting += face[i].state == WAITS;
     mkdir("data", 0755); mkdir(FOLDER, 0755);
@@ -302,9 +314,9 @@ static const struct { short y, cell, row, size, large, grey, many; float out, in
     { 536, 40, 25, 36, 0, 0, 47, 17.9f, 15.9f }, { 616, 56, 18, 50, 1, 0, 47, 24.7f, 23.0f }, { 808, 40, 25, 36, 0, 1, 40, 17.9f, 15.9f }, { 888, 56, 18, 50, 1, 1, 36, 24.7f, 23.0f },
     { 616, 56, 18, 50, 1, 1, 40, 24.7f, 23.0f } };
 enum { GREY = 36, GREYS = 4, OF_GREY = 47 };      /* the last group: these four, from that place on */
-static struct { int times, many; unsigned *dots; char has[CHARACTERS]; } made;
+static struct { int times, many, own; unsigned *dots; char has[CHARACTERS]; } made;         /* own: 1 the console's sheet is there, 2 the arcade's */
 static char has_small[CHARACTERS];
-static int making_small, small_done, small_many, small_wait;
+static int making_small, small_done, small_many, small_wait, small_own;      /* own: they were made with the game's own beside */
 
 /* what the large one has at u, v from the middle of a small one: the average of the dots that go there, more of those in the middle. Where it has its ring, what is beside it */
 static void from_large(const unsigned *large, const short *at, float u, float v, float each, int r, float *s)
@@ -341,6 +353,28 @@ static void cut(const unsigned *large, int n, const short *at, int times, int gr
         made.dots[(top + y) * LARGE * times + left + x] = (unsigned)((there < 1 ? there : 1) * 255) << 24 | (unsigned)(s[0] + 0.5f) << 16 | (unsigned)(s[1] + 0.5f) << 8 | (unsigned)(s[2] + 0.5f);
     }
 }
+typedef struct { int size, at; float inside, in, out; } CUT;
+static void repaint(const unsigned *large, const unsigned *own, const CUT *c, const short *at, int times, unsigned *to, int wide);
+static int plain(unsigned c);
+/* The large one ends where its circle does, and the small ones show more, some of them a lot (the hair of Terry): there `cut` only goes on with the last
+ * dot. So they are painted as the leader's: what the game's own has in each dot is what these have around it. 0: the game's is not there, or it is not that one */
+static int cut_as_own(const unsigned *large, int g, int i, int cell, int times, int off)
+{
+    CUT c = { group[g].size, 0, group[g].in - 0.9f, group[g].in, group[g].out };
+    int n = c.size, x, y, k, in = 0, from = cell;
+    unsigned own[50 * 50];
+
+    if (g == 4 || !made.own) return 0;
+    if (g == 1 && i >= 40 && made.own == 2) from++;             /* the arcade's has a grey one before them */
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+        unsigned d = own[y * n + x] = hd_game(HD_SELECT, from % group[g].row * group[g].cell + off + x, group[g].y + from / group[g].row * group[g].cell + off + y);
+        float u = x + 0.5f - n / 2.0f, v = y + 0.5f - n / 2.0f;
+        if (u * u + v * v < 100) for (k = 0; k < 24; k += 8) in += d >> k & 255;
+    }
+    if (!in) return 0;                                          /* nothing there */
+    repaint(large, own, &c, small_face[i].at[group[g].large], times, made.dots + (group[g].y - SMALL_TOP + cell / group[g].row * group[g].cell + off) * times * LARGE * times + (cell % group[g].row * group[g].cell + off) * times, LARGE * times);
+    return 1;
+}
 static void *make_small(void *unused)
 {
     unsigned *large = malloc(LARGE * LARGE * sizeof *large);
@@ -358,7 +392,7 @@ static void *make_small(void *unused)
             for (g = 0; g < 5; g++) if (i < group[g].many && (g < 4 || i >= GREY)) {
                 int cell = g < 4 ? i : OF_GREY + i - GREY;
                 int off = (group[g].cell - group[g].size) / 2;
-                cut(large, group[g].size, small_face[i].at[group[g].large], times, group[g].grey, group[g].out, group[g].in, (cell % group[g].row * group[g].cell + off) * times, (group[g].y - SMALL_TOP + cell / group[g].row * group[g].cell + off) * times);
+                if (!cut_as_own(large, g, i, cell, times, off)) cut(large, group[g].size, small_face[i].at[group[g].large], times, group[g].grey, group[g].out, group[g].in, (cell % group[g].row * group[g].cell + off) * times, (group[g].y - SMALL_TOP + cell / group[g].row * group[g].cell + off) * times);
             }
             made.many++;
         }
@@ -380,17 +414,18 @@ void portrait_early(int times)
         if (made.dots && made.many) {
             free(h->dots);
             h->dots = made.dots; h->w = LARGE; h->h = SMALL_HIGH; h->times = made.times; h->made++;
-            memcpy(has_small, made.has, sizeof has_small); small_many = made.many;
+            memcpy(has_small, made.has, sizeof has_small); small_many = made.many; small_own = made.own;
         } else free(made.dots);
         made.dots = 0;
     }
     hd_ahead(times);
     team_ahead(times);
     if (small_wait > 0) small_wait--;
-    if (!making_small && ((h->dots && h->times != times) || ((!h->dots || small_many < CHARACTERS) && !small_wait))) {        /* some were not there yet: again after some seconds */
+    if (!making_small && ((h->dots && h->times != times) || ((!h->dots || small_many < CHARACTERS) && !small_wait) || (h->dots && !small_own && small_wait < 590 && hd_kept(HD_SELECT)))) {        /* some were not there yet: again after some seconds */
         pthread_attr_t how;
         pthread_t t;
         made.times = times;
+        made.own = !hd_kept(HD_SELECT) ? 0 : !hd_game(HD_SELECT, 862, 772) && !hd_game(HD_SELECT, 885, 774) ? 2 : 1;
         pthread_attr_init(&how); pthread_attr_setdetachstate(&how, PTHREAD_CREATE_DETACHED);
         making_small = !pthread_create(&t, &how, make_small, 0);
         pthread_attr_destroy(&how);
@@ -426,7 +461,6 @@ int portrait_small(int times, float x0, float y0, float x1, float y1, float *dx,
  * 128 x 128 the first; 72 x 72 and 32 x 32 the others, in the picture of the signs. They are the large ones too, but painted again: a shade from
  * below, and more contrast. So the large one gives the lines, and the game's own, that is at hand, the colour that there is around each place.
  * CUT: how many dots, which of small_face's measures; to where there is a face, a ring and something, from the middle */
-typedef struct { int size, at; float inside, in, out; } CUT;
 static const CUT order_cut = { 128, 2, 41, 42.2f, 48.2f }, bar_cut = { 72, 3, 30.5f, 31.7f, 34.6f }, partner_cut = { 32, 4, 12, 13.2f, 15.5f };
 enum { TEAM = 128, BAR = 72, PARTNER = 32 };
 static unsigned *team_own[CHARACTERS];
@@ -462,6 +496,25 @@ static void around(float (*a)[4], float (*b)[4], int size)
     }
     for (i = 0; i < size * size; i++) for (k = 0; k < 3; k++) a[i][k] /= a[i][3] + 1e-4f;
 }
+/* where the large one has already ended (from_large only goes on with its last dot, in stripes): the game's own dots, softly */
+static void past_it(const unsigned *own, const CUT *c, const short *at, int times, int x, int y, float *s)
+{
+    float half = c->size / 2.0f, u = (x + 0.5f) / times, v = (y + 0.5f) / times, px = at[1] / 25.0f + (u - half) * at[0] / 25.0f - 512, py = at[2] / 25.0f + (v - half) * at[0] / 25.0f - 512;
+    float much = (sqrtf(px * px + py * py) - 470) / 14, sum[4] = { 0, 0, 0, 0 };
+    int x0 = (int)floorf(u - 0.5f), y0 = (int)floorf(v - 0.5f), i, j, k;
+
+    if (much <= 0) return;
+    if (much > 1) much = 1;
+    for (j = -1; j <= 2; j++) for (i = -1; i <= 2; i++) {
+        int X = x0 + i, Y = y0 + j;
+        float a = X + 0.5f - u, b = Y + 0.5f - v, w = 1.5f - sqrtf(a * a + b * b), d = (X + 0.5f - half) * (X + 0.5f - half) + (Y + 0.5f - half) * (Y + 0.5f - half);
+        if (w <= 0 || X < 0 || Y < 0 || X >= c->size || Y >= c->size || d >= c->inside * c->inside) continue;
+        w *= w;
+        for (k = 0; k < 3; k++) sum[k] += w * (own[Y * c->size + X] >> (16 - 8 * k) & 255);
+        sum[3] += w;
+    }
+    if (sum[3] > 0) for (k = 0; k < 3; k++) s[k] += much * (sum[k] / sum[3] - s[k]);
+}
 /* own: the game's, size x size; to: rows of wide dots */
 static void repaint(const unsigned *large, const unsigned *own, const CUT *c, const short *at, int times, unsigned *to, int wide)
 {
@@ -473,7 +526,7 @@ static void repaint(const unsigned *large, const unsigned *own, const CUT *c, co
     if (dot && a && b) {
         for (y = 0; y < w; y++) for (x = 0; x < w; x++) {
             float u = (x + 0.5f) / times - half, v = (y + 0.5f) / times - half;
-            if (u * u + v * v < all * all) from_large(large, at, u, v, each, (int)(each + 0.999f), dot[y * w + x]);
+            if (u * u + v * v < all * all) from_large(large, at, u, v, each, (int)(each + 0.999f), dot[y * w + x]), past_it(own, c, at, times, x, y, dot[y * w + x]);
         }
         for (pass = 0; pass < 3; pass++) {
             for (y = 0; y < size; y++) for (x = 0; x < size; x++) {

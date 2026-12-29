@@ -124,7 +124,7 @@ $(B)/atomiswave.o: $(B)/gekko.a $(GOBJ) $(B)/port/dbgwin.o $(POBJ) $(SOBJ) $(B)/
 	$(PYTHON) $(ROOT)/tools/portstubs.py --nm $(NM) $(B)/missing $(GOBJ) $(B)/port/dbgwin.o $(POBJ) $(SOBJ)
 	$(CC) $(ARCH) -w -fno-pic -c $(B)/missing.c -o $(B)/missing.o
 	$(CC) $(ARCH) -nostdlib -r -o $(B)/all.o $(LINKORDER) $(B)/missing.o
-	(echo _atomiswave_run; echo _window_gone; cut -f2 $(ROOT)/config/aliases.tsv | grep '^g_' | sort -u | sed 's/^/_/') > $(B)/seen.txt
+	(echo _atomiswave_run; cut -f2 $(ROOT)/config/aliases.tsv | grep '^g_' | sort -u | sed 's/^/_/') > $(B)/seen.txt
 	# config/aliases.tsv is for who links it: missing.ld. The other version has variables of the same names: these get aw_ in front
 	(cat $(B)/seen.txt; cut -f1 $(ROOT)/config/aliases.tsv | sed 's/^/_/') | grep '^_g_' | sort -u | sed 's/.*/& _aw&/' > $(B)/names.txt
 	i686-w64-mingw32-objcopy --keep-global-symbols=$(B)/seen.txt $(B)/all.o $(B)/some.o

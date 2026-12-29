@@ -29,7 +29,7 @@ void hd_titles(int spanish);
 int hd_title_dots(unsigned *to);
 int hd_title_at(int n, int *x, int *y, int *h);
 /* the game has yes in circle and no in cross, in its pictures too; with yes here, the other way */
-void hd_crossed(int yes);
+void hd_buttons(int crossed, int xbox);
 /* made before the game draws it: for those that need nothing of the game's picture (HD_DONE). Each frame until it is there */
 void hd_early(int which, int w, int h, int times);
 /* they are there for a picture that many times larger. If not, a thread starts to make them, and until then the game's own are drawn */

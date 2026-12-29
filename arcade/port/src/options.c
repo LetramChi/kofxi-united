@@ -33,6 +33,7 @@ static const char *const renderers[] = { "AUTO", "VULKAN", "DIRECT3D 12", "OPENG
 static const char *const cards[] = { "AUTO", "INTEGRATED", "DEDICATED", 0 };
 static const char *const presents[] = { "ON", "ON, LESS LAG", "OFF", 0 };
 static const char *const filters[] = { "OFF", "PIXEL", "SHARP", "SMOOTH", "SCANLINES", "CRT", 0 };
+static const char *const looks[] = { "SMOOTH", "PIXEL", 0 };
 static const char *const heights[] = { "480", "720", "960", "1080", "1440", 0 };
 static const char *const shapes[] = { "4:3", "16:9", 0 };
 static const char *const arts[] = { "BUILT-IN", "PNG", "NONE", 0 };
@@ -60,13 +61,15 @@ static const char *const stages[] = { "AS THE GAME", "CAMBODIA", "JAPAN", "AMERI
 static const char *const resolutions[] = { "AUTO", "640 X 480", "1280 X 960", "1920 X 1440", "2560 X 1920", "3200 X 2400", "3840 X 2880", 0 };
 
 #ifdef KOFXI_UNITED
+static const char *const confirms[] = { "CIRCLE", "CROSS", 0 };
+static const char *const updates[] = { "OFF", "ASK ME", "AUTOMATIC", 0 };
 #define OWN "atomiswave_"               /* kofxi.ini is of both versions: what is not common has a name before */
 #define INI "kofxi.new"
 #else
 #define OWN ""
 #define INI "kofxi.ini"
 #endif
-static const char *const sections[PAGES] = { "training", "dummy", "practice", OWN "game", OWN "board", OWN "replays", "controls", "video", "sound", OWN "system",
+static const char *const sections[PAGES] = { "training", "dummy", "practice", OWN "game", OWN "board", OWN "replays", "controls", "video", "sound", "updates", OWN "system",
                                              "player1_keys", "player2_keys", "player1_gamepad", "player2_gamepad" };
 
 #define KEYS(p, page, u, d, l, r, a, b, c, dd, e, s, coin) \
@@ -150,6 +153,9 @@ const OPTION table[] = {
     { CONTROLS, "stick_dead_zone", "STICK DEAD ZONE", &options.dead_zone, 0, 4, 3, zones, 0, "HOW FAR AN ANALOG STICK HAS TO GO TO COUNT AS A DIRECTION" },
     { CONTROLS, "gamepads", 0, &options.only_xinput, 0, 1, 0, readers, 0, "XINPUT ONLY: IF DS4WINDOWS OR STEAM SHOW ONE TWICE" },
     { CONTROLS, "gamepad_button", "MENU BUTTON", &options.menu_button, 0, 2, BY_GUIDE, openers, 0, "OF THE GAMEPAD, TO OPEN THIS MENU. F1 ALWAYS DOES" },
+#ifdef KOFXI_UNITED
+    { CONTROLS, "confirm_button", "CONFIRM BUTTON", &options.confirm, 0, 1, 1, confirms, 0, "OF THIS MENU AND THE PS2 VERSION'S. THE ARCADE'S GAME HAS ITS OWN", "IN THE MENUS" },
+#endif
     { VIDEO, "fullscreen", "FULL SCREEN", &options.fullscreen, 0, 1, 0, off_on, 0, "F11 AND ALT + ENTER TOO", "WINDOW" },
     { VIDEO, "window_shape", "WINDOW SHAPE", &options.wide, 0, 1, 0, shapes, 0, "4:3: ONLY THE GAME. 16:9: WITH INFORMATION AT THE SIDES" },
     { VIDEO, "side_art", "SIDE PANELS", &options.art, 0, 2, 0, arts, 0, "PNG: OVERLAYS/KOFXI.PNG OR THE FIRST ONE IN THAT FOLDER" },
@@ -159,16 +165,20 @@ const OPTION table[] = {
     { VIDEO, "window_maximized", 0, &options.maximized, 0, 1, 0, off_on, 0, 0 },
     { VIDEO, "resolution", "RESOLUTION", &options.resolution, 0, 6, 0, resolutions, 0, "WHAT THE CARD DRAWS AT. AUTO: AS THE WINDOW ASKS", "PICTURE" },
     { VIDEO, "filter", "FILTER", &options.filter, 0, 5, 2, filters, 0, "OFF: NO SMOOTHING AT ALL. PIXEL: ONLY THE ARCADE'S OWN" },
+    { VIDEO, "characters", "CHARACTERS", &options.sprites, 0, 1, 0, looks, 0, "SMOOTH: AS THE ARCADE AND THE CONSOLE CAME. PIXEL: SHARP, DOT BY DOT" },
     { VIDEO, "player_labels", 0, &options.labels, 0, 1, 1, off_on, 0, "AT THE SIDES, WITH THE 16:9 SHAPE" },
     { VIDEO, "team_names", 0, &options.teams, 0, 1, 1, off_on, 0, "AT THE SIDES. GREEN: THE LEADER. >: WHO IS FIGHTING" },
     { VIDEO, "renderer", "RENDERER", &options.renderer, 0, 4, 0, renderers, 0, 0 },
     { VIDEO, "graphics_card", 0, &options.card, 0, 2, 0, cards, 0, "FOR LAPTOPS WITH TWO. WITH OPENGL, WINDOWS DECIDES" },
     { VIDEO, "present", "V-SYNC", &options.present, 0, 2, 0, presents, 0, "LESS LAG: SHOWS EACH PICTURE SOONER. OFF: SOONEST, BUT IT MAY TEAR" },
-    { VIDEO, "show_fps", "SHOW FPS", &options.show_fps, 0, 1, 1, off_on, 0, "IN THE WINDOW'S TITLE OR, IN FULL SCREEN, ON THE PICTURE" },
+    { VIDEO, "show_fps", "SHOW FPS", &options.show_fps, 0, 1, 1, off_on, 0, "IN THE TITLE OR, IN FULL SCREEN, ON THE PICTURE. ONLINE, THE PING TOO" },
     { SOUND, "music_volume", "MUSIC VOLUME", &options.music, 0, 10, 10, 0, 0, "ONLY THE MUSIC. FROM 0 TO 10", "SOUND" },
     { SOUND, "effects_volume", "EFFECTS VOLUME", &options.effects, 0, 10, 10, 0, 0, "HITS, VOICES AND THE ANNOUNCER. FROM 0 TO 10" },
     { SOUND, "music_version", "MUSIC", &options.music_version, 0, 1, 0, musics, 0, "ARRANGED: THE PS2 VERSION'S, WITH ITS FILES" },
     { SOUND, "reverb", 0, &options.reverb, 0, 1, 1, off_on, 0, "THE BOARD'S OWN, IN SOME SHOUTS AND BIG HITS" },
+#ifdef KOFXI_UNITED
+    { UPDATES, "new_versions", "NEW VERSIONS", &options.updates, 0, 2, 1, updates, 0, "ASK ME: AS THE GAME OPENS. AUTOMATIC: BY ITSELF, FOR THE NEXT TIME" },
+#endif
     { SYSTEM, "console", 0, &options.console, 0, 1, 0, off_on, 0, "THE PORT'S MESSAGES. WITHOUT IT THEY GO TO KOFXI.LOG" },
     KEYS(0, KEYS1, 0x26, 0x28, 0x25, 0x27, 'A', 'Z', 'S', 'X', 'D', '1', '5'),
     KEYS(1, KEYS2, 0, 0, 0, 0, 0, 0, 0, 0, 0, '2', '6'),

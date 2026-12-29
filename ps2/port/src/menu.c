@@ -12,6 +12,7 @@
 #include "over.h"
 #include "netplay.h"
 #include "menu.h"
+#include "keys.h"
 #include "training.h"
 #include "dummy.h"
 #include "place.h"
@@ -22,13 +23,14 @@
 #include "curtain.h"
 
 int port_exit_escape(void);             /* mainmenu.c */
+int port_escape_backs(void);
 
 /* the left column. page: of the table of options, or one of these */
 enum { RESUME = -1, HELP = -2, ARCADE = -3, RESTART = -4, QUIT = -5 };
 static const struct { const char *name; int page; const char *help; const char *really; } list[] = {
     { "RESUME", RESUME, "BACK TO THE GAME" },
     { "TRAINING", TRAINING, "WHAT IS SEEN OF THE FIGHT. THE DUMMY, LIFE AND GAUGES ARE IN PRACTICE" },
-    { "GAME", GAME, "CHARACTERS, MATCHES AND THE BUTTONS OF THE MENUS" },
+    { "GAME", GAME, "LANGUAGE, CHARACTERS AND MATCHES" },
     { "CONTROLS", CONTROLS, "THE KEYBOARD, THE GAMEPADS AND THEIR BUTTONS" },
     { "VIDEO & SOUND", VIDEO, "THE WINDOW, THE PICTURE AND THE VOLUMES" },
     { "UPDATES", UPDATES, "NEW VERSIONS OF THIS PROGRAM. THE ONE BEFORE IS KEPT" },
@@ -131,6 +133,7 @@ static int rows(int *row)
 /* why an option does nothing now; 0: it does */
 static const char *idle(const OPTION *o)
 {
+    if (o->value == &options.sprites && !options.filter) return "WITH FILTER OFF, NOTHING IS SMOOTHED";
     if (o->value == &options.swap && training_people() == 1) return "ONLY WITH TWO PLAYERS";
     return 0;
 }
@@ -154,6 +157,20 @@ static const char *look_helps(void)
     int u = update_state();
     return u == UPDATE_FAILED ? update_why() : u == UPDATE_READY ? "THE PROGRAM STARTS AGAIN. IF NOT, IT IS THERE THE NEXT TIME" : u == UPDATE_THERE || u == UPDATE_LOADS ?
            "THIS VERSION GOES TO BACKUP/KOFXI.EXE.OLD" : "ASKS GITHUB FOR THE LAST RELEASE";
+}
+
+/* the same row in the arcade version's menu (united.h) */
+const char *menu_news(char *value, int size, const char **help)
+{
+    *help = look_helps();
+    return look_says(value, size);
+}
+int menu_news_go(void)
+{
+    if (update_state() == UPDATE_READY) return 1;
+    if (update_state() == UPDATE_THERE) update_load();
+    else if (update_state() != UPDATE_LOADS) news_said = 1, update_look();        /* the answer is in this page, and not in the box too */
+    return 0;
 }
 
 #define NEWS_W 300
@@ -454,7 +471,7 @@ static void menu(LAYER *l)
         if (row[i] == PLAYER && under_controls && pads_name(options.device[player] - 1)) help = pads_name(options.device[player] - 1);
         if (o && o->value == &options.renderer) {
             help = window_card() ? window_card() : "SOFTWARE: THE PROCESSOR DRAWS THE GAME";
-            if (window_renderer() != options.renderer) help = "CHANGES WITH RESTART GAME";
+            if (window_renderer() != options.renderer) help = "IT CHANGES AS YOU LEAVE THIS MENU";
         } else if (o && !window_card() && (o->value == &options.resolution || o->value == &options.present)) help = "ONLY WITH A GRAPHICS CARD: THE PROCESSOR DRAWS NOW";
         else if (o && !options.wide && (o->value == &options.art || (o->value == &options.inputs && options.inputs == 1)))
             help = "ONLY SEEN WITH VIDEO & SOUND, WINDOW SHAPE: 16:9";
@@ -562,6 +579,8 @@ static void turn(const OPTION *o, int by)
     changed();
 }
 
+void menu_shut(void) { if (open) open_it(0); }           /* a match begins */
+
 /* what is chosen on the left. 1: the menu is closed */
 static int choose(void)
 {
@@ -592,9 +611,7 @@ static void change(int row, int by, int ok)
     else if (row == CHANGE && ok) { under_controls = BUTTONS_PAGE; line = 0; }
     else if (IS_BIND(row)) waiting = ok;
     else if (row == LOOK && ok) {
-        if (update_state() == UPDATE_READY) { open_it(0); window_other(); }
-        else if (update_state() == UPDATE_THERE) update_load();
-        else if (update_state() != UPDATE_LOADS) news_said = 1, update_look();        /* the answer is in this page, and not in the box too */
+        if (menu_news_go()) { open_it(0); window_other(); }
     }
     else if (row == TRY && ok) { trying = 1; leaving = 0; }
     else if ((row == HOTKEYS || row == ABOUT) && ok) reading = row;
@@ -699,14 +716,14 @@ int menu_frame(void)
         else if (++again > 24 && again % 5 == 0) now |= pads & 15;
     }
     held = pads;
-    if (!open && !netplay_on() && news_frame(key, now, &m)) return 1;
+    if (!open && !netplay_on() && news_frame(key_means(key, !options.confirm), now, &m)) return 1;
     toggle = key == KEY_F1 || (options.menu_button == BY_GUIDE && now & PAD_GUIDE);
     if (!open) {
         if (netplay_on() && !toggle) {
-            netplay_input(key, as_the_game(now), m.moved || m.left ? m.x : -1, m.y, m.left, m.right);
+            netplay_input(netplay_letters() ? key : key_means(key, !options.confirm), as_the_game(now), m.moved || m.left ? m.x : -1, m.y, m.left, m.right);
             return 0;
         }
-        if (key == KEY_ESC && !port_exit_escape()) menu_notice("F1", "MENU");
+        if (key == KEY_ESC && !port_escape_backs() && !port_exit_escape()) menu_notice("F1", "MENU");
         if (toggle ||
             (options.menu_button == BY_BOTH && now & (PAD_START | PAD_BACK) && pads & PAD_START && pads & PAD_BACK)) {
             open_it(1);
@@ -790,10 +807,12 @@ int menu_frame(void)
         return 1;
     }
     if (reading) {
+        key = key_means(key, !options.confirm);
         if (toggle || key == KEY_ESC || key == KEY_ENTER || now & (PAD_A | PAD_B) || m.left || m.right) reading = 0;
         return 1;
     }
     if (toggle) { open_it(0); return paused; }
+    key = key_means(key, !options.confirm);
     up = key == KEY_UP || now & PAD_UP || m.wheel > 0;
     down = key == KEY_DOWN || now & PAD_DOWN || m.wheel < 0;
     less = key == KEY_LEFT || now & PAD_LEFT;

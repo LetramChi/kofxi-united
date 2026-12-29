@@ -13,6 +13,8 @@
 #include "options.h"
 #include "over.h"
 #include "shaders.h"
+#include "swap.h"
+#include "net.h"
 
 #define CALLS \
     X(PFNGLCREATESHADERPROC, CreateShader) X(PFNGLSHADERSOURCEPROC, ShaderSource) X(PFNGLCOMPILESHADERPROC, CompileShader) \
@@ -155,6 +157,7 @@ static void gl_forget(TEX *t) { if (t->card) let_go(t->card); }
 static void gl_close(void)
 {
     if (rc) {
+        wglMakeCurrent(dc, rc);         /* the names of its textures are of nobody else */
         while (textures) let_go(textures);
         wglMakeCurrent(0, 0);
         wglDeleteContext(rc);           /* and all that was made in it */
@@ -165,12 +168,7 @@ static void gl_close(void)
     win = own = 0; dc = 0; rc = 0; list = 0; list_room = 0;
 }
 
-static void gl_present(void)
-{
-    BOOL (WINAPI *interval)(int) = (void *)wglGetProcAddress("wglSwapIntervalEXT");
-
-    if (interval) interval(options.present != 2);       /* OpenGL has no MAILBOX: VSYNC */
-}
+static void gl_present(void) { swap_again(); }
 
 static void *call(const char *name)
 {
@@ -203,7 +201,7 @@ static int gl_open(void *window, int renderer, int any)
         return 0;
     }
     if (window) gpu_took = 2;
-    if (!SetPixelFormat(dc, i, &f) || !(rc = wglCreateContext(dc)) || !wglMakeCurrent(dc, rc)) {
+    if ((!GetPixelFormat(dc) && !SetPixelFormat(dc, i, &f)) || !(rc = wglCreateContext(dc)) || !wglMakeCurrent(dc, rc)) {
         fprintf(stderr, "OpenGL: it does not start (%lu)\n", GetLastError());
         gl_close();
         return 0;
@@ -419,8 +417,7 @@ static int gl_show(int w, int h)
     over_place(sw, sh, &x, &y, &w, &h);
     put(x, y, w, h, sh, 640 * times, 480 * times, options.filter, fade, times);
     for (i = OVER_ART + 1; i < OVERS; i++) layer(i, sh);
-    if (!SwapBuffers(dc)) return 0;
-    glFinish();                                 /* so that the driver does not keep frames waiting */
+    if (!swap_picture(dc, options.present, net_on())) return 0;        /* online, each picture as soon as it can be */
     return glGetError() != GL_OUT_OF_MEMORY;
 }
 

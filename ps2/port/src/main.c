@@ -7,6 +7,8 @@
 #include <string.h>
 #ifdef _WIN32
 #include <windows.h>
+#include "window.h"
+#include "pads.h"
 #endif
 #include "port.h"
 #include "release.h"
@@ -18,6 +20,9 @@ void mainmenu_frame(void);
 #include "netplay.h"
 #include "portraits.h"
 #include "training.h"
+#include "keys.h"
+#include "game.h"
+int port_escape_backs(void);             /* mainmenu.c */
 #include "dummy.h"
 #include "place.h"
 #include "point.h"
@@ -73,16 +78,6 @@ static void picture(const char *name)
     fclose(f);
 }
 
-/* START, or one of the four buttons, has just been pressed by anybody: the start's logo is not waited for. Not one that was held already */
-int port_skips(void)
-{
-    static u16 was = 0xFFFF;
-    u16 now = port_pad[0] | port_pad[1], new = now & ~was & 0xF008;
-
-    was = now;
-    return new != 0;
-}
-
 /* tests: "FRAME:HEX,FRAME:HEX", the first pad's buttons from each frame on, for 4 frames */
 static const char *port_keys;
 static int with_window;
@@ -130,6 +125,22 @@ static void bot(void)
     }
 }
 
+/* BUTTON ICONS. AUTO: as 1P's gamepad, or 2P's if there is not that one; the last one that there was, if there is none now, and at first those of the game.
+ * One without a name is read by XInput alone: it is there when something is held. Switch's letters are in other places: with it, the game's own */
+int port_xbox(void)
+{
+    static int was;
+
+    if (options.icons) return options.icons == 2;
+#ifdef _WIN32
+    for (int i = 0; i < 2; i++) {
+        int n = options.device[i] - 1;
+        if (n >= 0 && (pads_name(n) || window_pad(n))) { was = pads_named(n) == NAMED_XBOX; break; }
+    }
+#endif
+    return was;
+}
+
 /* CONFIRM BUTTON: cross and circle change places in the menus, and only there. From the choice of the characters to the end of the fight
  * (scenes 300 to 303) they are the buttons B and D: the colour, the leader, the order of the team, the kicks; but for what is over a
  * fight that has stopped, the menu of START. While one of the two is held they stay as they were: it is one press, not two */
@@ -141,6 +152,19 @@ unsigned port_confirm(int player, unsigned pad)
 
     if (!(pad & 0x6000)) now[player] = options.confirm && (scene < 0x300 || scene > 0x303 || stopped);
     return now[player] ? (pad & ~0x6000u) | (pad & 0x4000) >> 1 | (pad & 0x2000) << 1 : pad;
+}
+
+/* ENTER and ESC in the game's own screens. ENTER goes on being START, for the title and the fight's pause; in the menus it is also yes, where START does
+ * nothing, and while the characters are chosen, a blow. In PRACTICE's menu it is only yes: START closes it. ESC is no in the screens of the menu and in
+ * PRACTICE's; in the main menu itself it is EXIT GAME (port_exit_escape), and in the rest nothing. cross and circle are here as the game has them: circle, yes */
+unsigned port_keyboard(unsigned pad, int enter, int esc)
+{
+    u16 scene = *(volatile u16 *)0x9BDAB0;
+    int stopped = *(volatile u8 *)0x9E9738 != 0, practice = stopped && game_practice();
+
+    if (enter) pad |= practice ? 0x2000 : enter_picks(0) ? 0x8000 : scene >= 0x200 && scene < 0x300 && !stopped ? 0x2008 : 8;
+    if (esc && (practice || port_escape_backs())) pad |= 0x4000;
+    return pad;
 }
 
 /* ---- BUTTON LAYOUT ----
@@ -169,16 +193,17 @@ static void keys(void)
 {
     const char *p = port_keys;
     static unsigned last;                   /* after them, who is at the keyboard */
+    int enter = 0, esc = 0;
 
     if (last && port_frames > last + 10) return;
     port_pad[0] = 0;
     while (p && *p) {
         unsigned f = strtoul(p, (char **)&p, 10), k = *p == ':' ? strtoul(p + 1, (char **)&p, 16) : 0;
-        if (port_frames >= f && port_frames < f + 4) port_pad[0] = k;
+        if (port_frames >= f && port_frames < f + 4) port_pad[0] = k, enter = k >> 16 & 1, esc = k >> 17 & 1;       /* 10000 is ENTER, 20000 ESC */
         if (f > last) last = f;
         if (*p == ',') p++; else break;
     }
-    port_pad[0] = port_confirm(0, port_pad[0]);
+    port_pad[0] = port_keyboard(port_confirm(0, port_pad[0]), enter, esc);
 }
 
 /* the training, between two frames: what the last one was, and what is pressed for the next, in the board's buttons (arcade.h) */
@@ -294,7 +319,7 @@ static const char usage[] =
     "  --renderer auto|vulkan|d3d12|opengl|software\n"
     "  --gpu auto|dedicated|integrated\n"
     "  --resolution auto|1-6   times the original size\n"
-    "  --arcade                start in the arcade version\n"
+    "  --arcade                the arcade version alone, without the main menu\n"
     "  --help                  this text\n\n"
     "They count for this time only: kofxi.ini stays as it is.";
 
@@ -319,7 +344,7 @@ static int command_line(int argc, char **argv, const char **disc)
         const char *o = argv[i], *v = i + 1 < argc ? argv[i + 1] : 0;
         if (!strcmp(o, "--fullscreen")) port_full = 1;
         else if (!strcmp(o, "--windowed")) port_full = 0;
-        else if (!strcmp(o, "--arcade")) cli.arcade = 1;
+        else if (!strcmp(o, "--arcade")) cli.arcade = window_alone = 1;
 #if defined KOFXI_DEV && defined _WIN32
         else if (!strcmp(o, "--net-host")) cli.arcade = 1, _putenv("KOFXI_NET=host");                  /* arcade/port/src/net.c */
         else if (!strcmp(o, "--net-join") && v) {

@@ -184,6 +184,11 @@ void event_over(int gx, int gy, int gw, int gh)
     /* in the fight: the set's score, under the clock */
     memset(&is, 0, sizeof is);
     if (options.event && n && g_scene_number == 771 && side_fighter(0) && side_fighter(1) && (g_sides_playing & 3) == 3 && !replay_playing()) is.w = gw, is.h = gh, is.won[0] = set.won[0], is.won[1] = set.won[1], is.first = n;
+    {
+        static const int firsts[4] = { 0, 3, 5, 10 };
+        HALL_IS seen;                   /* a fight that others play */
+        if (replay_live_is(&seen) && (n = firsts[seen.set & 3]) && g_scene_number == 771 && side_fighter(0) && side_fighter(1)) is.w = gw, is.h = gh, is.won[0] = seen.won[0], is.won[1] = seen.won[1], is.first = n;
+    }
     if (memcmp(&is, &was, sizeof is)) {
         LAYER *b = &over[OVER_SCORE];
         was = is;

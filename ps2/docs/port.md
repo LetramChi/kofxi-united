@@ -233,7 +233,7 @@ volume, did it in each frame of a fade. `x87_empty` (main.c) looks at it every f
 
 All of it between `#ifdef KOFXI_PORT`, `PORT_ONLY` or in `port/src`: `make` still gives the console's executable.
 
-- The start: only SNK's logo of the five, and START or a button of the four takes it away. A save in `saves/ps2/` is loaded without asking; if it
+- The start: none of the five logos, straight to the opening, as the arcade version. A save in `saves/ps2/` is loaded without asking; if it
   cannot be, the game's own message comes once, and on it goes.
 - `unlock.c`: HIDDEN CHARACTERS and BOSS CHARACTERS (Shion and Magaki), as in the arcade port, GALLERY and CHALLENGES CLEARED, on by default. The
   main menu's green frame and "Complete" come with all four on, or once earned. The game asks `port_unlocked`, `port_gallery` and `port_challenges`
@@ -371,7 +371,7 @@ The disc is looked for next to the program and in `roms` and `rom`, any `.iso` t
 comes only if there is none or none will do. Each version has its own `language`.
 
 GAME OPTION has no GRAPHIC SETTING: it was for a television (the picture's place, its lines, how sharp it went out), and what a save has
-of it does not count. Its DEMO CUT is STORY SCENES in F1, GAME.
+of it does not count. Its DEMO CUT is STORY SCENES in F1, GAME, and its CHARACTER, a filter for the fighters of six types, is CHARACTERS in VIDEO: the first type and the last.
 
 ## The command line
 

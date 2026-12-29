@@ -3,8 +3,11 @@
 #ifndef PORT_MENU_H
 #define PORT_MENU_H
 
+const char *menu_news(char *value, int size, const char **help);    /* UPDATES, for the arcade version's menu too: united.h */
+int menu_news_go(void);
 int menu_frame(void);                   /* after each picture: 1, the game waits (the menu is open, or the pause) */
 int menu_is_open(void);
+void menu_shut(void);
 void menu_notice(const char *what, const char *value);  /* over the game, for a moment */
 void menu_draw(int sw, int sh);         /* in over[OVER_MENU] */
 

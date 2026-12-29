@@ -10,6 +10,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 enum { LAYERS = 18, DEEP = 64, LAST = 48, NUMBERS = 621424, AROUND = 8 };
 
@@ -96,6 +97,9 @@ static void row_sse(const float *in, int line, int from, const float *w8, const 
     }
 }
 
+int (*enlarge_rests)(void);
+static void rests(void) { while (enlarge_rests && enlarge_rests()) usleep(100000); }
+
 /* small: W x H x 3, 0 to 1. big: 4 W x 4 H x 3 */
 static int network(const float *small, int W, int H, float *big)
 {
@@ -117,7 +121,7 @@ static int network(const float *small, int W, int H, float *big)
             if (layer < LAYERS - 1) for (i = 0; i < to; i++) slope[i] = half(*n++); else memcpy(slope, one, sizeof slope);
             for (o = 0; o < to; o += 8) for (k = 0; k < 9; k++) for (i = 0; i < from; i++) for (x = 0; x < 8; x++)
                 w8[(o / 8 * 9 * from + k * from + i) * 8 + x] = weights[((o + x) * from + i) * 9 + k];
-            for (y = 0; y < H; y++) for (o = 0; o < to; o += 8)
+            for (y = 0; y < H; y++) for (rests(), o = 0; o < to; o += 8)
                 row(a + y * in, in, from, w8 + o * 9 * from, add + o, slope + o, b + (y + 1) * (W + 2) * to + to + o, W, to);
             if (!layer) memset(a, 0, room);         /* around there is nothing, at each layer */
             { float *t = a; a = b; b = t; }

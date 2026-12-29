@@ -117,7 +117,7 @@ static const struct { short sheet, x, y, w, h; unsigned ink[INKS]; char how; } s
     { HD_SCREEN, 0, 448, 256, 32 }, { HD_SCREEN, 0, 480, 512, 32 }, { HD_KEYS, 0, 0, 256, 32 }, { HD_KEYS, 0, 32, 256, 32 }, { HD_KEYS, 0, 64, 256, 32 },
     { HD_KEYS, 0, 96, 256, 32 }, { HD_KEYS, 0, 128, 256, 32 }, { HD_KEYS, 0, 160, 256, 32 }, { HD_KEYS, 0, 192, 256, 32 }, { HD_KEYS, 0, 224, 256, 32 },
     { HD_KEYS, 0, 256, 256, 32 }, { HD_KEYS, 0, 288, 256, 32 }, { HD_KEYS, 0, 320, 256, 32 }, { HD_KEYS, 0, 352, 256, 32 }, { HD_KEYS, 0, 384, 256, 32 },
-    { HD_KEYS, 0, 416, 256, 32 }, { HD_KEYS, 0, 480, 256, 32 }, { HD_RANKLIST, 0, 0, 256, 32 }, { HD_RANKLIST, 0, 32, 256, 32 }, { HD_RANKLIST, 0, 64, 256, 32 },
+    { HD_KEYS, 0, 416, 256, 32 }, { HD_KEYS, 0, 448, 32, 32 }, { HD_KEYS, 32, 448, 32, 32 }, { HD_KEYS, 64, 448, 32, 32 }, { HD_KEYS, 96, 448, 32, 32 }, { HD_KEYS, 128, 448, 32, 32 }, { HD_KEYS, 160, 448, 32, 32 }, { HD_KEYS, 192, 448, 32, 32 }, { HD_KEYS, 224, 448, 32, 32 }, { HD_KEYS, 0, 480, 256, 32 }, { HD_RANKLIST, 0, 0, 256, 32 }, { HD_RANKLIST, 0, 32, 256, 32 }, { HD_RANKLIST, 0, 64, 256, 32 },
     { HD_RANKLIST, 0, 96, 256, 32 }, { HD_RANKLIST, 0, 128, 256, 32 }, { HD_RANKLIST, 0, 160, 256, 32 }, { HD_RANKLIST, 0, 192, 256, 32 }, { HD_RANKLIST, 0, 304, 256, 16 },
     { HD_RESULTS, 0, 448, 128, 64 }, { HD_RESULTS, 0, 0, 128, 32 }, { HD_RESULTS, 0, 32, 128, 32 }, { HD_RESULTS, 184, 192, 72, 32 }, { HD_RESULTS, 184, 224, 72, 32 },
     { HD_RESULTS, 0, 256, 256, 32 }, { HD_RESULTS, 0, 288, 256, 32 }, { HD_RESULTS, 128, 448, 128, 32 }, { HD_RESULTS, 128, 480, 128, 32 },
@@ -131,7 +131,7 @@ static const struct { short sheet, x, y, w, h; unsigned ink[INKS]; char how; } s
     { HD_COMMAND, 32, 64, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 64, 64, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 96, 64, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 128, 64, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 160, 64, 32, 32, { 0 }, SQUARE },
     { HD_COMMAND, 192, 64, 64, 32, { 0 }, SQUARE }, { HD_COMMAND, 0, 96, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 32, 96, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 64, 96, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 96, 96, 32, 32, { 0 }, SQUARE },
     { HD_COMMAND, 128, 96, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 160, 96, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 192, 96, 64, 32, { 0 }, SQUARE }, { HD_COMMAND, 160, 240, 96, 32 }, { HD_COMMAND, 0, 272, 128, 32 },
-    { HD_COMMAND, 160, 272, 96, 32 }, { HD_COMMAND, 0, 240, 16, 32, { 0 }, CURVED }, { HD_COMMAND, 16, 240, 112, 32, { 0 }, SQUARE }, { HD_COMMAND, 128, 240, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 128, 272, 32, 16, { 0 }, SQUARE },
+    { HD_COMMAND, 160, 272, 96, 32 }, { HD_COMMAND, 0, 240, 32, 32 }, { HD_COMMAND, 32, 240, 96, 32, { 0 }, SQUARE }, { HD_COMMAND, 128, 240, 32, 32, { 0 }, SQUARE }, { HD_COMMAND, 128, 272, 32, 16, { 0 }, SQUARE },
     { HD_COMMAND, 128, 288, 32, 16, { 0 }, LOCAL }, { HD_COMMAND, 0, 304, 256, 16 }, { HD_COMMAND, 0, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 16, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 32, 128, 16, 16, { 0 }, SQUARE },
     { HD_COMMAND, 48, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 64, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 80, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 96, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 112, 128, 16, 16, { 0 }, SQUARE },
     { HD_COMMAND, 128, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 144, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 160, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 176, 128, 16, 16, { 0 }, SQUARE }, { HD_COMMAND, 192, 128, 16, 16, { 0 }, SQUARE },
@@ -953,10 +953,28 @@ static void cross(PAINT *p, float x, float y, float cx, float cy)
     float a = (fabsf(x - cx) + fabsf(y - cy)) / 2, u = fabsf(x - cx) - (a > 5.4f ? 5.4f : a), v = fabsf(y - cy) - (a > 5.4f ? 5.4f : a), far = hypotf(u, v);
     put(p, far - 4.5f, BLACK); put(p, far - 3.3f, mixed(0xFF004CDB, 0xFF86CCE6, (y - cy + 9) / 18));
 }
-/* where the game has the one of yes and the one of no: with the other CONFIRM BUTTON it is the other way (hd_crossed) */
-static int crossed, crossed_made;
-static void sign_o(PAINT *p, float x, float y, float cx, float cy) { (crossed_made ? cross : circle)(p, x, y, cx, cy); }
-static void sign_x(PAINT *p, float x, float y, float cx, float cy) { (crossed_made ? circle : cross)(p, x, y, cx, cy); }
+/* where the game has the one of yes and the one of no: with the other CONFIRM BUTTON it is the other way (hd_buttons) */
+enum { CROSSED = 1, XBOX = 2 };                             /* XBOX: those of an Xbox gamepad, over_signs */
+static int signs_are, signs_made;
+static int has_signs(int which) { return which == HD_CHALLENGE || which == HD_RESULTS || which == HD_GALLERY || which == HD_COMMAND || which == HD_ORDER || which == HD_KEYS; }
+static int says(int which) { return which == HD_ORDER || which == HD_KEYS ? XBOX : CROSSED | XBOX; }         /* what changes there: in those two it is not of yes and no */
+static void sign_o(PAINT *p, float x, float y, float cx, float cy) { if (!(signs_made & XBOX)) (signs_made & CROSSED ? cross : circle)(p, x, y, cx, cy); }
+static void sign_x(PAINT *p, float x, float y, float cx, float cy) { if (!(signs_made & XBOX)) (signs_made & CROSSED ? circle : cross)(p, x, y, cx, cy); }
+
+/* those of COMMAND, flat and smaller, and the two dots after each */
+#define ROW_EDGE 0xFF686868
+static void command_signs(PAINT *p, float x, float y)
+{
+    int low = y >= 256, i;
+    float cy = low ? 264 : 248, a = x - 8, b = y - cy, u = fabsf(a - b), v = fabsf(a + b), far;
+
+    if (x >= 16) { for (i = 0; i < 2; i++) { float d = box(x, y, 27, 30, cy - (i ? -2 : 5), cy + (i ? 5 : -2)); put(p, d - 1, ROW_EDGE); put(p, d, 0xFFCCCCCC); } return; }
+    if (signs_made & XBOX) return;
+    if (low == !(signs_made & CROSSED)) {
+        far = both((u < v ? u : v) * 0.7071f - 2.2f, both(fabsf(a), fabsf(b)) - 7);
+        put(p, far - 1, ROW_EDGE); put(p, far, 0xFF49D6FF);
+    } else { far = hypotf(a, b); put(p, far - 8, ROW_EDGE); put(p, far - 7, 0xFFFF7878); put(p, far - 3.6f, ROW_EDGE); cut(p, far - 2.6f); }
+}
 
 static void sign_pad(PAINT *p, float x, float y, float cx, float cy)
 {
@@ -978,9 +996,9 @@ static void sign_hole(PAINT *p, float far, float thick, float t, unsigned top, u
 static void sign_triangle(PAINT *p, float x, float y, float cx, float cy)
 {
     float side = (fabsf(x - cx) - 1 - (y - cy + 9) * 0.4444f) * 0.9138f, far = fabsf(y - cy) - 9;
-    sign_hole(p, side > far ? side : far, 3.3f, (y - cy + 9) / 18, 0xFF14B414, 0xFF9CE69C);
+    if (!(signs_made & XBOX)) sign_hole(p, side > far ? side : far, 3.3f, (y - cy + 9) / 18, 0xFF14B414, 0xFF9CE69C);
 }
-static void sign_square(PAINT *p, float x, float y, float cx, float cy) { sign_hole(p, box(x, y, cx - 9, cx + 9, cy - 9, cy + 9), 5, (y - cy + 9) / 18, 0xFF9A28BA, 0xFFDC9CE6); }
+static void sign_square(PAINT *p, float x, float y, float cx, float cy) { if (!(signs_made & XBOX)) sign_hole(p, box(x, y, cx - 9, cx + 9, cy - 9, cy + 9), 5, (y - cy + 9) / 18, 0xFF9A28BA, 0xFFDC9CE6); }
 /* what frames each picture of GALLERY: from cx0 to cx1 */
 static void frame(PAINT *p, float x, float y, float cx0, float cx1, float cy, unsigned out, unsigned line, unsigned in)
 {
@@ -1162,6 +1180,8 @@ static int drawn(int which, float x, float y, PAINT *p)     /* 0: it is not of t
             else if (x < 192) put(p, disc(x, y, 160, 160, 16), 0xFF979797);
             else { for (i = 0; i < 4; i++) put(p, disc(x, y, 224, 160, ring[i].r), ring[i].ink); cut(p, disc(x, y, 224, 160, 14)); }
         }
+        if (which == HD_COMMAND && y >= 240 && y < 272 && x < 32) command_signs(p, x, y);
+        if (which == HD_KEYS && y >= 448 && y < 480 && x < 128 && !(signs_made & XBOX)) sign_square(p, x, y, 16, 464), cross(p, x, y, 48, 464), sign_triangle(p, x, y, 80, 464), circle(p, x, y, 112, 464);
         if (which == HD_CHALLENGE && y >= 448) { sign_o(p, x, y, 138, 457.7f); sign_x(p, x, y, 138, 490.2f); }
         if (which == HD_RESULTS && y >= 64 && y < 128 && x < 64) put(p, -1, 0xFF474A47);
         if (which == HD_RESULTS && y >= 128 && y < 256) {
@@ -1456,15 +1476,40 @@ static int local(int n, int times)
 }
 
 /* each colour by its outline, the darkest first, and each with those that are lighter under it: no line is left between two of them */
+/* COMMAND's row of buttons, that is made of the game's dots, but for its circle and its cross. With XBOX the triangle and the square are left out
+ * and the figure of R1, L1, R2 and L2 is a B or a T, drawn here as the letters beside it are, 3 dots thick and with their edge */
+static unsigned command_dot(const unsigned *all, int wide, int x, int y)
+{
+    static const char *const letter[2][12] = { { "#######.", "########", "###..###", "###..###", "#######.", "#######.", "###..###", "###..###", "###..###", "########", "########", "#######." },
+        { "#########", "#########", "#########", "...###...", "...###...", "...###...", "...###...", "...###...", "...###...", "...###...", "...###...", "...###..." } };
+    int row = (y - 240) & 15, i, j, k = x >= 112, left = k ? 111 : 80, edge = 0;
+
+    if (y < 240 || y >= 272 || x >= 128) return all[y * wide + x];
+    if (!(signs_made & XBOX)) return all[y * wide + x];
+    if (x < 48) return 0;
+    if (x < left - 1 || x > left + 9 || (k ? x > 121 : x > 89)) return all[y * wide + x];
+    for (j = -1; j <= 1; j++) for (i = -1; i <= 1; i++) {
+        int a = x - left + i, b = row - 2 + j;
+        if (a < 0 || b < 0 || b >= 12 || a >= (k ? 9 : 8) || letter[k][b][a] != '#') continue;
+        if (!i && !j) return all[242 * wide + 68];
+        edge = 1;
+    }
+    return edge ? all[241 * wide + 66] : 0;
+}
+static int over_signs(int n, int times, PAINT *on);
 static int layers(int n, int times)
 {
     int w = sign[n].w, h = sign[n].h, W = w * times, H = h * times, i, k, x, y, many = 0, ok, wide = sheet[sign[n].sheet].w;
     const unsigned *from = sheet[sign[n].sheet].dots + sign[n].y * wide + sign[n].x;
-    unsigned *to = new_dots + place[n].y * times * (WIDE * times) + place[n].x * times, of[INKS], last = 0, t;
+    unsigned *to = new_dots + place[n].y * times * (WIDE * times) + place[n].x * times, of[INKS], last = 0, t, *mine = 0;
     unsigned char *mask = malloc(w * h);
     float *part = malloc(W * H * sizeof *part);
     PAINT *on = malloc(W * H * sizeof *on);
 
+    if (sign[n].sheet == HD_COMMAND && sign[n].y == 240 && sign[n].x == 32 && signs_made & XBOX && (mine = malloc(w * h * sizeof *mine))) {
+        for (i = 0; i < w * h; i++) mine[i] = command_dot(sheet[HD_COMMAND].dots, wide, sign[n].x + i % w, sign[n].y + i / w);
+        from = mine, wide = w;
+    }
 #define SHINE(c) (((c) >> 16 & 255) * 3 + ((c) >> 8 & 255) * 6 + ((c) & 255))
     for (i = 0; i < w * h; i++) {                       /* the colours there are; some are nearly another */
         unsigned c = from[i / w * wide + i % w];
@@ -1479,6 +1524,7 @@ static int layers(int n, int times)
         for (i = 0; i < w * h; i++) { unsigned c = from[i / w * wide + i % w]; mask[i] = c && (!k || SHINE(c) * 2 > SHINE(of[k]) + SHINE(of[k - 1])); }
         if ((ok = trace(mask, w, h, times, part, sign[n].how == SQUARE))) for (i = 0; i < W * H; i++) if (part[i] > 0) put(&on[i], (0.5f - part[i]) / times, of[k]);
     }
+    if (ok) ok = over_signs(n, times, on);
     for (y = 0; ok && y < H; y++) for (x = 0; x < W; x++) {
         PAINT *p = &on[y * W + x];
         if (sign[n].sheet == HD_GALLERY) {              /* only the drawing in the middle: what frames it, by its measures */
@@ -1490,7 +1536,7 @@ static int layers(int n, int times)
         }
         to[y * WIDE * times + x] = last = dot_of(p, last);
     }
-    free(mask); free(part); free(on);
+    free(mask); free(part); free(on); free(mine);
     return ok;
 }
 
@@ -1512,14 +1558,14 @@ static int geometry(int n, int times)
         if (ok && name[i].around) ok = (of[many].out = malloc(W * H * sizeof(float))) != 0 && away(of[many].part, W, H, of[many].out, 3 * times);
         many++;
     }
-    if (ok && texts(n, times, 0)) {                     /* they need what is under them first */
+    if (ok && (texts(n, times, 0) || (which == HD_COMMAND && w == 32))) {                     /* they need what is under them first */
         PAINT *on = malloc(W * H * sizeof *on);
         for (y = 0; on && y < H; y++) for (x = 0; x < W; x++) { PAINT p = { 0, 0, 0, 0, times }; on[y * W + x] = p; drawn(which, sign[n].x + (x + 0.5f) / times, sign[n].y + (y + 0.5f) / times, &on[y * W + x]); }
         for (k = 0; on && k < many; k++) for (i = 0; i < W * H; i++) {
             if (of[k].out) put(&on[i], of[k].out[i] / times - 1.9f, of[k].around);
             put(&on[i], (0.5f - of[k].part[i]) / times, of[k].ink ? of[k].ink : WHITE);
         }
-        ok = on && texts(n, times, on);
+        ok = on && (texts(n, times, on) || which == HD_COMMAND) && over_signs(n, times, on);
         for (y = 0; ok && y < H; y++) for (x = 0; x < W; x++) to[y * WIDE * times + x] = last = dot_of(&on[y * W + x], last);
         free(on);
         for (k = 0; k < many; k++) free(of[k].part), free(of[k].out);
@@ -1833,6 +1879,9 @@ static const struct { short sheet, font; float base, high; unsigned ink, low, ar
     { HD_CHALLENGE, ANTON, 343, 14, WHITE, WHITE, 0, 0, "3334353637383940", { 70, 80, 170, 80, 390, 80, 480, 90, 710, 80, 810, 80, 1030, 80, 1130, 80, 1350, 80, 1450, 70, 1670, 80, 1770, 80, 1990, 80, 2090, 80, 2310, 90, 2410, 80 } },
 #define SILVER 0xFF707070, 0xFFDCDCDC, BLACK, 1.2f
 #define CLEAR WHITE, WHITE, BLACK, 1.6f
+#define KEYED WHITE, WHITE, BLACK, 1.2f
+    { HD_KEYS, HEAVY, 473, 15.8f, KEYED, "L1", { 1310, 122, 1464, 82 } }, { HD_KEYS, HEAVY, 473, 15.8f, KEYED, "R1", { 1630, 138, 1782, 82 } },
+    { HD_KEYS, HEAVY, 473, 15.8f, KEYED, "R2", { 1950, 138, 2100, 114 } }, { HD_KEYS, HEAVY, 473, 15.8f, KEYED, "L2", { 2270, 122, 2417, 114 } },
     { HD_CHALLENGE, ARCHIVO, 472, 14.9f, SILVER, "R2", { 10, 135, 148, 118 } }, { HD_CHALLENGE, ARCHIVO, 472, 14.9f, SILVER, "L2", { 650, 105, 768, 118 } },
     { HD_CHALLENGE, REGULAR, 478, 11.6f, CLEAR, "Next", { 270, 342 } }, { HD_CHALLENGE, REGULAR, 478, 11.6f, CLEAR, "Back", { 860, 395 } }, { HD_CHALLENGE, REGULAR, 478, 11.6f, CLEAR, "OK", { 1478, 236 } },
     { HD_CHALLENGE, REGULAR, 509.8f, 11.6f, CLEAR, "CANCEL", { 1498, 706 } },
@@ -1857,6 +1906,54 @@ static const struct { short sheet, font; float base, high; unsigned ink, low, ar
 };
 #define WROTE (int)(sizeof wrote / sizeof *wrote)
 /* the text up to its end or to a |. At x; returns where it ends. across: dots for each unit of the letter */
+/* The letters of Spanish and its neighbours, as Windows numbers them: a letter of the ones there are, with its mark over it. In the fonts of what the port writes */
+enum { ACUTE = 1, TILDE, DOTS, TURNED };
+static int marked(unsigned char c, char *letter)
+{
+    static const char plain[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPsaaaaaaaceeeeiiiidnooooo/ouuuuypy";
+    if (c == 0xBF || c == 0xA1) return *letter = c == 0xBF ? '?' : '!', TURNED;
+    if (c < 0xC0) return *letter = ' ', 0;
+    *letter = plain[c - 0xC0];
+    return strchr("\xC1\xC9\xCD\xD3\xDA\xE1\xE9\xED\xF3\xFA", c) ? ACUTE : c == 0xD1 || c == 0xF1 ? TILDE : c == 0xDC || c == 0xFC ? DOTS : 0;
+}
+/* it, on its head and hanging a little; or an i without its dot */
+static void altered(char *to, int room, const char *o, int turned, int small)       /* small: how high an x is */
+{
+    char *end;
+    int wide = strtol(o, &end, 10), n = snprintf(to, room, "%d", wide), i, skips = 0;
+
+    while (n < room - 24) {
+        int v[4];
+        char how;
+        while (*end == ' ') end++;
+        if (!(how = *end)) break;
+        end++;
+        for (i = 0; i < (how == 'Q' ? 4 : 2); i++) v[i] = strtol(end, &end, 10);
+        if (how == 'M') skips = !turned && v[1] > small + 15;
+        if (skips) continue;
+        n += snprintf(to + n, room - n, " %c", how);
+        for (i = 0; i < (how == 'Q' ? 4 : 2); i++) n += snprintf(to + n, room - n, " %d", !turned ? v[i] : i & 1 ? small - v[i] : wide - v[i]);
+    }
+}
+static void with_mark(PAGE *g, const char *o, int font, int mark, char letter, const SPOT *a, float base, float down)
+{
+    static const char *const marks[] = { 0, "0 M-85 585 L-5 735 L145 735 L20 585 L-85 585",
+        "0 M-160 585 Q-160 705 -72 705 Q-40 705 5 684 Q42 667 60 667 Q86 667 90 705 L165 705 Q160 585 74 585 Q42 585 -5 606 Q-40 622 -58 622 Q-82 622 -86 585 L-160 585",
+        "0 M-140 595 L-25 595 L-25 710 L-140 710 L-140 595 M25 595 L140 595 L140 710 L25 710 L25 595" };
+    char other[1500];
+    float at[5];
+    SPOT m = *a;
+    int k, small = font == WRITE_ANTON ? 733 : 525;
+
+    if (mark == TURNED || letter == 'i') altered(other, sizeof other, o, mark == TURNED, small), o = other;
+    letter_of(g, o, a);
+    if (mark == TURNED) return;
+    base -= down * ((letter < 'a' ? alphabet[font].cap : small + 5) - 525);
+    if (font == WRITE_ANTON) m.across *= 0.68f;
+    for (k = 0; k < 5; k++) at[k] = k == 0 ? base : base - down * alphabet[font].cap;
+    m.left += strtol(o, 0, 10) / 2.0f * a->across, m.y = at;
+    letter_of(g, marks[mark], &m);
+}
 static float text_line(PAGE *g, int font, const char *s, float x, float base, float across, float down)
 {
     float at[5];
@@ -1864,10 +1961,14 @@ static float text_line(PAGE *g, int font, const char *s, float x, float base, fl
     for (k = 0; k < 5; k++) at[k] = k == 0 ? base : base - down * alphabet[font].cap;
     at[4] = base - down * ANTON_DESC;
     while (*s && (*s != '|' || font >= WRITE_ANTON)) {          /* in what the port writes it is a letter like the others: a player's name may have it */
-        const char *o = font == WRITE_OTHER ? hd_letter(&s) : alphabet[font].letter[(unsigned char)*s++];
+        const char *o;
+        char letter = 0;
+        int mark = font != WRITE_OTHER && (unsigned char)*s > 127 ? marked(*s, &letter) : 0;
+        if (font == WRITE_OTHER) o = hd_letter(&s); else o = alphabet[font].letter[letter ? (unsigned char)letter : (unsigned char)*s], s++;
         SPOT a = { x, across, 0, at, 0, 0, 0, 0, alphabet[font].cap, 0 };
         if (!o) continue;
-        if (g) letter_of(g, o, &a);
+        if (g && mark) with_mark(g, o, font, mark, letter, &a, base, down);
+        else if (g) letter_of(g, o, &a);
         x += strtol(o, 0, 10) * across;
     }
     return x;
@@ -1941,7 +2042,9 @@ static int texts_of(int which, int x0, int y0, int w, int h, int times, PAINT *o
             text_line(&g, wrote[i].font, wrote[i].text, wrote[i].at[0] / 10.0f - x0, wrote[i].base - y0, wrote[i].at[1] / 10.0f / wide, down);
         } else for (k = 0; wrote[i].text[k]; k++) {
             char one[2] = { wrote[i].text[k], 0 };
-            text_line(&g, wrote[i].font, one, wrote[i].at[2 * k] / 10.0f - x0, wrote[i].base - y0, wrote[i].at[2 * k + 1] / 10.0f / strtol(alphabet[wrote[i].font].letter[(unsigned char)*one], 0, 10), down);
+            int across = wrote[i].at[2 * k + 1];
+            if (k && signs_made & XBOX && has_signs(which) && (*one == '1' || *one == '2') && (wrote[i].text[0] == 'L' || wrote[i].text[0] == 'R')) *one = *one == '1' ? 'B' : 'T', across = which == HD_KEYS ? 118 : 131;    /* LB, RB, LT and RT */
+            text_line(&g, wrote[i].font, one, wrote[i].at[2 * k] / 10.0f - x0, wrote[i].base - y0, across / 10.0f / strtol(alphabet[wrote[i].font].letter[(unsigned char)*one], 0, 10), down);
         }
         some = 1;
         if (!(ok = inks(&g, on, y0, wrote[i].base - wrote[i].high, wrote[i].high, wrote[i].ink, wrote[i].low, wrote[i].around, wrote[i].edge))) break;
@@ -1950,6 +2053,43 @@ static int texts_of(int which, int x0, int y0, int w, int h, int times, PAINT *o
     return ok && some;
 }
 static int texts(int n, int times, PAINT *on) { return texts_of(sign[n].sheet, sign[n].x, sign[n].y, sign[n].w, sign[n].h, times, on); }
+
+/* ---- the buttons of an Xbox gamepad ----
+ * In the place of each shape of the PlayStation, the one that is there on the other: its letter on a dark disc. is: the shape; o and x, those of yes and no,
+ * that CONFIRM BUTTON changes. r: up to the edge */
+static const struct { short sheet; float x, y, r; char is; } shape[] = {
+    { HD_CHALLENGE, 138, 457.7f, 10.1f, 'o' }, { HD_CHALLENGE, 138, 490.2f, 10.1f, 'x' }, { HD_GALLERY, 10, 74, 10.1f, 'o' }, { HD_GALLERY, 73.5f, 74, 10.1f, 'x' },
+    { HD_RESULTS, 10, 173, 10.1f, 't' }, { HD_RESULTS, 120, 173, 10.1f, 's' }, { HD_RESULTS, 252, 173, 10.1f, 'o' }, { HD_RESULTS, -4, 237, 10.1f, 'o' }, { HD_RESULTS, 98.5f, 237, 10.1f, 'x' },
+    { HD_COMMAND, 8, 248, 7.9f, 'o' }, { HD_COMMAND, 8, 264, 7.9f, 'x' }, { HD_COMMAND, 40, 248, 7.9f, 't' }, { HD_COMMAND, 40, 264, 7.9f, 's' },
+    { HD_KEYS, 16, 464, 10.1f, 's' }, { HD_KEYS, 48, 464, 10.1f, 'c' }, { HD_KEYS, 80, 464, 10.1f, 't' }, { HD_KEYS, 112, 464, 10.1f, 'r' },
+    { HD_ORDER, 224, 577.5f, 21, 's' }, { HD_ORDER, 376, 577.5f, 21, 'c' }, { HD_ORDER, 528, 577.5f, 21, 't' } };
+static int over_signs(int n, int times, PAINT *on)
+{
+    PAGE g = { 0, 0, sign[n].w * times, sign[n].h * times, times, 0 };
+    int i, k, ok = 1, which = sign[n].sheet;
+
+    if (!(signs_made & XBOX)) return 1;
+    for (i = 0; ok && i < (int)(sizeof shape / sizeof *shape); i++) {
+        static const unsigned ink[4][2] = { { 0xFF35B435, 0xFF7BE67B }, { 0xFFEB3C3C, 0xFFFF8C8C }, { 0xFF2F80F5, 0xFF7DB8FF }, { 0xFFF5BE1E, 0xFFFFE16E } };
+        float cx = shape[i].x - sign[n].x, cy = shape[i].y - sign[n].y, r = shape[i].r, cap = r * 1.12f, across, wide, edge = which == HD_ORDER ? 2 : 1.2f;
+        char one[2] = { 0, 0 };
+        int is = shape[i].is;
+        if (shape[i].sheet != which || cx + r < 0 || cx - r > sign[n].w || cy + r < 0 || cy - r > sign[n].h) continue;
+        if (!g.turn && !(g.turn = calloc((g.W + 2) * g.H, sizeof(float)))) return 0;
+        k = is == 's' ? 2 : is == 't' ? 3 : is == 'c' ? 0 : is == 'r' ? 1 : (is == 'x') == !(signs_made & CROSSED) ? 0 : 1;        /* cross is A, circle B, square X and triangle Y: by their place */
+        *one = "ABXY"[k];
+        for (is = 0; is < g.W * g.H; is++) {
+            float far = disc((is % g.W + 0.5f) / times, (is / g.W + 0.5f) / times, cx, cy, r);
+            if (far > 1) continue;
+            put(&on[is], far, which == HD_COMMAND ? 0xFF686868 : BLACK); put(&on[is], far + edge, mixed(0xFF3E414B, 0xFF1C1D22, ((is / g.W + 0.5f) / times - cy + r) / (2 * r)));
+        }
+        across = cap / alphabet[ARCHIVO].cap, wide = text_line(0, ARCHIVO, one, 0, 0, across, across);
+        text_line(&g, ARCHIVO, one, cx - wide / 2, cy + cap / 2, across, across);
+        ok = inks(&g, on, 0, cy - cap / 2, cap, ink[k][0], ink[k][1], 0, 0);
+    }
+    free(g.turn);
+    return ok;
+}
 
 /* ---- what a challenge asks for ----
  * 512 x 192, and in the game's sheet it is turned: it goes up from its last line */
@@ -2345,6 +2485,16 @@ static int inked(int n, int times)
         }
         to[y * WIDE * times + x] = last = dot_of(&p, last);
     }
+    if (ok && how == BUTTON && shape && signs_made & XBOX) {
+        PAINT *on = malloc(W * H * sizeof *on);
+        for (i = 0; on && i < W * H; i++) {             /* the word under it, and then the button */
+            PAINT p = { 0, 0, 0, 0, times };
+            if (sign[n].y + (i / W + 0.5f) / times > 599) put(&p, second[i] / times - edge, paper), put(&p, (0.5f - part[i]) / times, ink);
+            on[i] = p;
+        }
+        if ((ok = on && over_signs(n, times, on))) for (last = 0, y = 0; y < H; y++) for (x = 0; x < W; x++) to[y * WIDE * times + x] = last = dot_of(&on[y * W + x], last);
+        free(on);
+    }
     free(had); free(part); free(second);
     return ok;
 }
@@ -2406,17 +2556,16 @@ static int either(int n, int times)
 }
 
 #define DRAWN (which == HD_NAMES || which == HD_WHEEL || (which >= HD_LISTS && which <= HD_FACES))
-static int has_signs(int which) { return which == HD_CHALLENGE || which == HD_RESULTS || which == HD_GALLERY; }
 /* ---- kept in a file, for the next times: in runs, that of flat colours take little ----
  * LOOKS: one more each time that what is drawn here, or in the headers with its letters, changes. If not, what is seen is what was kept */
-#define LOOKS 1
+#define LOOKS 2
 typedef struct { char what[4]; int looks, release[4], w, h, n; } KEPT;      /* n: how many numbers of 16 bits come after */
 static const KEPT kept_as = { "KHD", LOOKS, { RELEASE_NUMBERS } };
 
 static void kept_name(char *name, size_t room, int which, int times)
 {
     unsigned long long sum = 14695981039346656037ull;
-    int i, n = sheet[which].w * sheet[which].h, more = has_signs(which) ? crossed_made : which == HD_CARD ? card_made : which == HD_TITLES ? titles_made : 0;
+    int i, n = sheet[which].w * sheet[which].h, more = has_signs(which) ? signs_made & says(which) : which == HD_CARD ? card_made : which == HD_TITLES ? titles_made : 0;
 
     for (i = 0; i < n; i++) sum = (sum ^ sheet[which].dots[i]) * 1099511628211ull;
     sum = (sum ^ more) * 1099511628211ull;
@@ -2477,7 +2626,7 @@ static void *work(void *p)
     char name[64];
     int times = (int)(long)p, which = working - 1, i, ok;
 
-    crossed_made = crossed;
+    signs_made = signs_are;
     new_h = arrange(which);
     kept_name(name, sizeof name, which, times);
     if ((new_dots = kept_read(name, WIDE * times, new_h * times))) { __atomic_store_n(&done, times, __ATOMIC_RELEASE); return 0; }
@@ -2582,12 +2731,12 @@ void hd_titles(int spanish)
     sheet[HD_TITLES].wanted = 0; hd[HD_TITLES].times = 0;
 }
 
-void hd_crossed(int yes)
+void hd_buttons(int crossed, int xbox)
 {
-    int i;
-    if (yes == crossed) return;
-    crossed = yes;
-    for (i = 0; i < HD_SHEETS; i++) if (has_signs(i)) sheet[i].wanted = 0, hd[i].times = 0;
+    int i, is = (crossed ? CROSSED : 0) | (xbox ? XBOX : 0), other = is ^ signs_are;
+    if (!other) return;
+    signs_are = is;
+    for (i = 0; i < HD_SHEETS; i++) if (has_signs(i) && other & says(i)) sheet[i].wanted = 0, hd[i].times = 0;
 }
 
 int hd_ready(int which, int times)
@@ -2600,7 +2749,7 @@ int hd_ready(int which, int times)
     if (n) {
         HD *h = &hd[working - 1];
         working = done = 0;
-        if (new_dots && ((h == &hd[HD_CARD] && card_made != card_is) || (h == &hd[HD_TITLES] && titles_made != titles_are) || (has_signs(h - hd) && crossed_made != crossed))) free(new_dots), new_dots = 0;        /* it is another by now */
+        if (new_dots && ((h == &hd[HD_CARD] && card_made != card_is) || (h == &hd[HD_TITLES] && titles_made != titles_are) || (has_signs(h - hd) && (signs_made ^ signs_are) & says(h - hd)))) free(new_dots), new_dots = 0;        /* it is another by now */
         if (new_dots) {
             free(h->dots);
             h->dots = new_dots; h->w = WIDE; h->h = new_h; h->times = n; h->made++;

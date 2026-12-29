@@ -95,6 +95,7 @@ void port_exit_ask(void) { asking = 1, leave = escape = 0; }
 void port_exit_no(void) { asking = port_exit_here = 0; if (!g_menu_step) port_replays_here = 0; }
 
 /* ESC, in the main menu: the question of EXIT GAME, and once it is there, no. 0: it is not in it */
+int port_escape_backs(void) { return *(volatile u16 *)0x9BDAB0 == 0x202 && !netplay_on() && !asking && (in_screens || g_menu_step != 2); }       /* in one of the menu's screens it goes back */
 int port_exit_escape(void)
 {
     if (*(volatile u16 *)0x9BDAB0 != 0x202 || in_screens || g_menu_step != 2 || netplay_on()) return 0;

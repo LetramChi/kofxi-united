@@ -15,13 +15,12 @@ O      := $(B)/win$(if $(DEV),-dev)
 P      := _
 EXE    := $(O)/kofxi-ps2.exe
 LINK   := -Wl,-T,$(O)/windows.ld -Wl,--image-base=0xF0000 -Wl,--large-address-aware -Wl,--disable-dynamicbase -Wl,--disable-reloc-section -Wl,--stack=8388608 -s -static -mwindows -lopengl32 -lgdi32 -lwinmm -lcomdlg32 \
-          $(SDL)/lib/libSDL3.a -ldinput8 -lole32 -loleaut32 -limm32 -lversion -luuid -ladvapi32 -lsetupapi -lshell32 -luser32 -lgdi32 -lwinmm
+          $(SDL)/lib/libSDL3.a -ldinput8 -lole32 -loleaut32 -limm32 -lversion -luuid -ladvapi32 -lsetupapi -lshell32 -luser32 -lgdi32 -lwinmm -lmsimg32 -lws2_32 -lstdc++ -lpthread
 # both versions in one program: the arcade's is beside this folder (ARCADE= without it)
 ARCADE ?= $(patsubst %/port/Makefile,%,$(wildcard $(R)/../arcade/port/Makefile))
 ifneq ($(ARCADE),)
 EXE    := $(O)/kofxi$(if $(DEV),-dev).exe
 UNITED := $(ARCADE)/build/port-united$(if $(DEV),-dev)/atomiswave.o
-LINK   += -lmsimg32 -lws2_32 -lstdc++ -lpthread
 endif
 else
 CC     := gcc

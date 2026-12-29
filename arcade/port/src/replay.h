@@ -3,8 +3,13 @@
 #ifndef PORT_REPLAY_H
 #define PORT_REPLAY_H
 #include "replays.h"
+#include "hall.h"
 
 int replay_open(const char *path);      /* 1: it is the next thing the game does, once the board starts again */
+int replay_live(const void *p, int n, const HALL_IS *who);      /* or a fight that others play now: how it begins, and the rest comes by net_hall */
+int replay_live_is(HALL_IS *who);       /* it is one of those: who play */
+int replay_live_new(void);
+void replay_for(int who);               /* the fight that is being played, for one that has just come to watch */
 const char *replay_wrong(void);         /* why not */
 int replay_playing(void);
 void replay_stop(void);

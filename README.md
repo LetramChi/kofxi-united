@@ -3,7 +3,7 @@
 **The King of Fighters XI, arcade (Atomiswave) and PlayStation 2: both versions rebuilt from C, and one native program for Windows
 that plays the two.** It is not an emulator.
 
-- **One program, two versions.** `ATOMISWAVE`, in the PlayStation 2 version's main menu, goes to the arcade version. They share the
+- **One program, two versions, in one window.** `ATOMISWAVE`, in the PlayStation 2 version's main menu, goes to the arcade version. They share the
   options, the controls and the training tools, and look and sound the same.
 - **Netplay with rollback,** by internet or at home, with a six letter code. No account, no VPN, no ports to open by hand.
 - **HD:** texts, menus and faces redrawn sharp, up to 3840 x 2880.
@@ -41,6 +41,13 @@ Then:
 
 The program is not signed, so Windows may show a warning.
 
+Some antivirus programs may block it by mistake, as they do with new programs that few people have. **Do not turn your antivirus off for it.** Look first at whether your
+zip is the one published here: in the release's page, GitHub shows its `sha256`, and in PowerShell this says what yours is:
+
+    Get-FileHash kofxi-united-X.Y.Z.zip
+
+If they are not the same, delete it. If they are, and it is still blocked, [tell us](https://github.com/LetramChi/kofxi-united/issues) the name of the detection, or [build it](#build) yourself.
+
 ### Keys
 
 | | Keyboard | Xbox | PlayStation |
@@ -52,9 +59,11 @@ The program is not signed, so Windows may show a warning.
 | START | 1 | START | OPTIONS |
 | Coin (arcade), SELECT (PlayStation 2) | 5 | BACK | SHARE |
 | Options | F1 | GUIDE | PS |
-| Back | Esc | B | circle |
+| Accept, in the menus | Enter or Z | A | cross |
+| Back, in the menus | Esc or X | B | circle |
 
-In the menus of the PlayStation 2 version, A (cross) accepts and B (circle) goes back; `CONFIRM BUTTON` in F1, `GAME`, makes it the other way, as in the console.
+In the menus of the PlayStation 2 version, A (cross) accepts and B (circle) goes back; `CONFIRM BUTTON` in F1, `CONTROLS`, makes it the other way, as in the console.
+The buttons that the game draws are those of your gamepad, PlayStation's or Xbox's; `BUTTON ICONS`, in the same page, chooses them by hand.
 Esc asks to leave the game in the PlayStation 2 version's main menu; and in the arcade version, while nobody plays, Esc or B (circle) asks to go back to that menu.
 All of them can be changed in F1, `CONTROLS`, but Esc. F1, `HELP`, `HOTKEYS` has the rest. [arcade/PLAYING.md](arcade/PLAYING.md) is the whole
 guide; it is written for the arcade version, and most of it is the same in the other.
@@ -65,12 +74,16 @@ In the main menu, `NETPLAY`. It is the arcade version, in event mode: both playe
 
 | One creates the room | The other one enters the code |
 |---|---|
-| `CREATE ROOM`, with left and right for the set. The code is copied by itself: send it | `ENTER CODE`: type it or paste it |
+| `CREATE ROOM`, with left and right for the set. The code is copied by itself: send it | `ENTER CODE`: type it or paste it, and `JOIN` |
 
-- The fight starts by itself. While you wait you can go to `PRACTICE`: the room stays open.
+- In the room you see each other, the set and the ping. The match starts when both say `READY`. If the host changes the set, both have to say it again.
+- While you wait you can go to `PRACTICE`: the room stays open, the game tells you when your rival is there, and holding START takes you back to the room.
+- After the match, `EXIT` goes back to the same room, for another set.
+- **To watch**: the same code, and `WATCH`. Up to eight see each fight two or three seconds later, and it stays in their `REPLAYS` if they keep the ones of NETPLAY. The host can take one out, or play with `SPECTATORS OFF`.
+- **Chat**: in the room and between fights, for all. In a fight only the two players write, and nobody else sees it: `T` on the keyboard, or hold BACK on the gamepad for the phrases. Nothing of it is kept.
 - `WHO CAN JOIN` has to say `ANYONE WITH THE CODE`. If it says `ONLY THIS NETWORK`, that PC has not reached the code server.
 - If Windows asks about the firewall, allow it in both.
-- The two PCs talk directly to each other, ciphered. The code server only introduces them. As in any direct connection, each one could find out the other's IP address; the game never shows it.
+- The two PCs talk directly to each other, ciphered. The code server only introduces them. If somebody watches, the fight's buttons, the names and what is said out of the fights go to him through that server, that does not keep them. As in any direct connection, each one could find out the other's IP address; the game never shows it.
 - The game asks your router to open the port, by UPnP or NAT-PMP, and to shut it when you leave (`netplay_open_port = OFF` in `kofxi.ini` does not). If one of the two routers does it, nearly any two networks connect.
 - If neither does, some networks do not let two PCs connect directly, mobile data above all. The game says so. Try with another connection.
 
@@ -80,7 +93,7 @@ In the main menu, `NETPLAY`. It is the arcade version, in event mode: both playe
 
 | Option | |
 |---|---|
-| `--arcade` | starts in the arcade version |
+| `--arcade` | the arcade version alone: without the main menu, nor a way to it |
 | `--fullscreen`, `--windowed` | whatever `kofxi.ini` says |
 | `--renderer NAME` | `auto`, `vulkan`, `d3d12`, `opengl` or `software` |
 | `--gpu NAME` | `auto`, `dedicated` or `integrated`, for laptops with two graphics cards |
@@ -98,13 +111,14 @@ program.
 ### Training
 
 In any fight of the two versions, in F1, `TRAINING`: frame meter, hitboxes, the damage and stun of each combo, what each player presses,
-slow motion, frame by frame, and a point to go back to. This is the arcade version in 16:9:
+slow motion, frame by frame, and a point to go back to. The meter says each move's startup, active, recovery and total, who has the
+advantage after it, and with a white line, when no blow can touch the fighter. This is the arcade version in 16:9:
 
 ![Training tools in the arcade version](docs/images/arcade-training.jpg)
 
 ### PRACTICE
 
-The PlayStation 2 version's PRACTICE has four pages. L1 and R1 go from one to another:
+The PlayStation 2 version's PRACTICE has four pages. L1 and R1 (LB and RB) go from one to another:
 
 ![The four pages of PRACTICE](docs/images/practice.jpg)
 
@@ -121,10 +135,10 @@ They are in the arcade version.
 
 | A room | After a match |
 |---|---|
-| ![A room, with its code](docs/images/netplay.jpg) | ![REMATCH, order, leader, characters or exit](docs/images/arcade-event.jpg) |
+| ![A room: the two players, who watches and the chat](docs/images/netplay.jpg) | ![REMATCH, order, leader, characters or exit](docs/images/arcade-event.jpg) |
 
-- **Netplay** with rollback (GekkoNet): rooms by code, the delay chosen from the ping, rematches without leaving, and PRACTICE while you
-  wait.
+- **Netplay** with rollback (GekkoNet): rooms by code, both say READY, the delay chosen from the ping, rematches without leaving, PRACTICE while you
+  wait, spectators with the same code, chat, and the ping beside the frames per second. The meter and the hitboxes are off in the match, and are there in its replay.
 - **Event mode**, for tournaments and for two friends: no coins, sets to 3, 5 or 10, and after each match both choose between REMATCH,
   the order, the leader, other characters or EXIT.
 - **Replays**, in the main menu: every fight of NETPLAY, by sets, and the ones offline if you want. Back and forward, and you can take
@@ -136,7 +150,8 @@ They are in the arcade version.
   sides for the teams and what each player presses.
 - HD texts, with straight lines and curves: the fight's signs, names, menus, winners' phrases, HOW TO PLAY, the challenges, the
   gallery and the skill list.
-- HD faces and logo, made from your own files, on your PC, the first time (a minute or two, in the background; 71 MB in `data/hd`).
+- HD faces and logo, made from your own files, on your PC, the first time (a minute or two, in the background; 71 MB in `data/hd`). With RESOLUTION at 640 X 480 they are not made, and with less than four processors, not during a fight.
+- `CHARACTERS`, in `VIDEO & SOUND`, for the two versions: `SMOOTH`, as the arcade and the console draw them, or `PIXEL`, sharp. The rest of the picture does not change.
 - The PlayStation 2 version has the arcade's 480 lines whole. The console drew 448, without the 16 at the top and the 16 at the bottom.
 - The best sound of each version in the two: the disc's 48,000 Hz music, the cartridge's effects of the fighters and the board's echo.
 
@@ -151,12 +166,16 @@ They are in the arcade version.
 - The seven fighters in the arcade version, when the disc is there: Mai, Robert, Mr. Big, Geese, Tung, Hotaru and EX Kyo.
 - Xbox, PlayStation and Switch gamepads and sticks, with a quick remap and a tester. `TYPE A` or `TYPE B` for the buttons, or your own.
   Gamepads and headphones can be plugged and unplugged while you play.
+- The buttons on the screen are those of your gamepad:
+
+![KEY SETTING, with a PlayStation gamepad and with an Xbox one](docs/images/button-icons.jpg)
+
 - Free play, and the arcade board's most used settings in the menu.
 - The arcade's Yuri and HOW TO PLAY in the PlayStation 2 version too. It loads your save without asking.
 
 ### Updates
 
-The program can update itself. In F1, `UPDATES`, in the PlayStation 2 version:
+The program can update itself. In F1, `UPDATES`, in both versions:
 
 | | |
 |---|---|
@@ -168,7 +187,7 @@ The version you had stays in `backup/kofxi.exe.old`. To go back, delete `kofxi.e
 
 ### Not there yet
 
-- Netplay for networks that do not allow any direct connection, and spectators.
+- Netplay for networks that do not allow any direct connection, and a list of open rooms.
 - The event mode and the replays in the PlayStation 2 version.
 - Systems other than Windows.
 
@@ -196,6 +215,7 @@ set and Sega's SDK ([arcade/BUILDING.md](arcade/BUILDING.md)), and `make check-p
 
 Each folder has its own README and documents. [ps2/docs/port.md](ps2/docs/port.md) describes the program with both games.
 [docs/netplay.md](docs/netplay.md) explains how the rollback netplay is made, step by step, for other games too.
+[docs/preservation.md](docs/preservation.md) tells how to build each original game again, and each one by itself, and what to keep for it.
 
 ## Contributing
 

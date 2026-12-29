@@ -359,14 +359,19 @@ static void layer(SDL_GPUCommandBuffer *c, SDL_GPURenderPass *pass, int i)
 
 /* 1, and what: the window's picture; 0: the card has stopped; -1: there is nowhere to show it (minimized) */
 extern bool SDL_SendWindowEvent(SDL_Window *window, SDL_EventType type, int a, int b);    /* SDL's own, inside its library */
-static int begin(SDL_GPUCommandBuffer **c, SDL_GPUTexture **screen, int *sw, int *sh)
+/* the messages of the window go to window_win32.c, in another thread, and SDL sees none: it is told the only thing it needs */
+void sdl_sized(int w, int h)
 {
     static int was_w, was_h;
+
+    if (w != was_w || h != was_h) SDL_SendWindowEvent(win, SDL_EVENT_WINDOW_RESIZED, was_w = w, was_h = h);
+    SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+}
+static int begin(SDL_GPUCommandBuffer **c, SDL_GPUTexture **screen, int *sw, int *sh)
+{
     Uint32 w, h;
 
-    /* the messages of the window go to window_win32.c, in another thread, and SDL sees none: it is told the only thing it needs */
-    if (*sw != was_w || *sh != was_h) SDL_SendWindowEvent(win, SDL_EVENT_WINDOW_RESIZED, was_w = *sw, was_h = *sh);
-    SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+    sdl_sized(*sw, *sh);
     if (!(*c = SDL_AcquireGPUCommandBuffer(dev))) return port_log("%s\n", SDL_GetError()), 0;
     if (!SDL_WaitAndAcquireGPUSwapchainTexture(*c, win, screen, &w, &h)) return port_log("%s\n", SDL_GetError()), SDL_CancelGPUCommandBuffer(*c), 0;
     if (!*screen) return SDL_SubmitGPUCommandBuffer(*c) ? -1 : 0;
@@ -417,6 +422,9 @@ int sdl_dots(const u32 *dots, int w, int h)
     if (take(c, &own[OVERS], dots, w, h) && (pass = pass_on(c, screen))) put(c, pass, own[OVERS].t, 0, 0, 0, sw, sh, w, h, 0, 1, 0), SDL_EndGPURenderPass(pass);
     return SDL_SubmitGPUCommandBuffer(c);
 }
+
+void *sdl_device(void) { return dev; }    /* for the arcade version, that draws with them too */
+void *sdl_window(void) { return win; }
 
 void sdl_present(void)
 {

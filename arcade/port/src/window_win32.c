@@ -13,6 +13,8 @@
 #include "window.h"
 #include "options.h"
 #include "net.h"
+#include "talk.h"
+#include "chat.h"
 #include "gpu.h"
 #include "over.h"
 #include "report.h"
@@ -21,41 +23,57 @@
 #include "dummy.h"
 #include "place.h"
 #include "united.h"
+#include "keys.h"
 
 typedef struct { WORD buttons; BYTE lt, rt; SHORT lx, ly, rx, ry; } XPAD;
 typedef struct { DWORD packet; XPAD pad; DWORD more; } XSTATE;      /* more: only with the GUIDE button */
 
 static HWND win;
-static int win_before;                  /* there has been a window before this one */
 static int card_on;                     /* the graphics card shows the picture; if not, Windows does */
-static WNDPROC under;                   /* what gets the messages after proc(): SDL's, or Windows' own */
+#ifdef KOFXI_UNITED
+#define full (united->full)             /* the window is the PS2 version's (united.h) */
+#else
 static int full;
+static int win_before;                  /* there has been a window before this one */
+static WNDPROC under;                   /* what gets the messages after proc(): SDL's, or Windows' own */
+static int proving;                     /* frames until the card is taken for good */
+static int replacing;                   /* make() puts a window where another one was */
+#endif
 static int pads_on;                     /* through SDL; if not, only XInput, here */
 #ifdef KOFXI_UNITED
-#define CLASS L"kofxi-atomiswave"
 #define CONSOLE 0                       /* the PS2 version has the log */
 #else
 #define CLASS L"kofxi"
 #define CONSOLE 1
 #endif
 #define STARTING "kofxi-graphics.tmp"    /* guarded_open() */
-static int proving;                     /* frames until the card is taken for good */
 int window_paused, window_passes;
 static WINDOWPLACEMENT place = { sizeof place };       /* where it was before the full screen */
-static int replacing;                   /* make() puts a window where another one was */
 static DWORD (WINAPI *xinput)(DWORD, XSTATE *);
 
 /* in full screen the pointer is only for the menu */
-static int pointer = 1, menu_up;
+static int menu_up;
+#ifndef KOFXI_UNITED
+static int pointer = 1;
+#endif
 static void show_pointer(void)
 {
+#ifdef KOFXI_UNITED
+    united->pointer = menu_up;
+    PostMessageW(win, WM_SETCURSOR, (WPARAM)win, HTCLIENT);
+#else
     int want = !full || menu_up;
     if (want != pointer) ShowCursor(want);
     pointer = want;
+#endif
 }
 
 static void toggle_full(void)
 {
+#ifdef KOFXI_UNITED
+    united->full_screen(!full);
+    options.fullscreen = full;
+#else
     DWORD style = GetWindowLongW(win, GWL_STYLE);
     MONITORINFO m = { sizeof m };
 
@@ -75,6 +93,7 @@ static void toggle_full(void)
                      same | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
     }
     show_pointer();
+#endif
 }
 
 /* a picture of Windows' own, to draw in; dots 0: it could not be */
@@ -136,7 +155,12 @@ static void paint(HDC to)
             AlphaBlend(dc, l->x, l->y, lw * l->times, lh * l->times, layers[i].dc, 0, 0, lw, lh, mix);
         }
     }
+#ifdef KOFXI_UNITED
+    GdiFlush();
+    united->dots(all.dots, r.right, r.bottom);      /* the window may be OpenGL's or the card's, and not for GDI */
+#else
     BitBlt(to, 0, 0, r.right, r.bottom, dc, 0, 0, SRCCOPY);
+#endif
 }
 
 /* overlays/kofxi.png or, without it, the first .png there is, by Windows' own reader. It covers all of it */
@@ -192,8 +216,47 @@ void window_mouse(MOUSE *m) { *m = mouse; mouse.moved = mouse.left = mouse.right
 
 void window_cursor(int menu) { menu_up = menu; show_pointer(); }
 
-static int keys[16], key_in, key_out;   /* pressed, for the menu */
+static volatile int keys[16], key_in, key_out;   /* pressed, for the menu */
 
+#ifdef KOFXI_UNITED
+/* what Windows says to the window, in its thread. The full screen, and closing it, are of the PS2 version's file */
+static int heard(unsigned msg, unsigned a, long b)
+{
+    int first = !(b & 0x40000000);
+
+    switch (msg) {
+    case WM_SIZE:
+        if (!full && a != SIZE_MINIMIZED && LOWORD(b) && HIWORD(b)) {
+            options.maximized = a == SIZE_MAXIMIZED;
+            if (a == SIZE_RESTORED) { options.window_w = LOWORD(b); options.window_h = HIWORD(b); }
+        }
+        return 0;
+    case WM_KEYDOWN:
+        if (a == VK_F11) return 0;
+        if (talk_types() && (a == VK_SPACE || (a >= '0' && a <= 'Z') || (a >= VK_NUMPAD0 && a <= VK_DIVIDE) || a >= VK_OEM_1)) return 1;     /* it comes as a letter */
+        if (a != VK_F1 && (first || (a >= VK_LEFT && a <= VK_DOWN) || a == VK_F12 || (a == VK_BACK && talk_types()))) {       /* F1: window_input looks at it. These repeat */
+            keys[key_in & 15] = a;
+            key_in++;
+        }
+        return 1;
+    case WM_SYSKEYDOWN:
+        if (a != VK_F10) return 0;
+        if (first) { keys[key_in & 15] = a; key_in++; }
+        return 1;
+    case WM_CHAR:
+        if (talk_types() && ((a >= ' ' && a <= '~') || (a > 0xA0 && a < 256))) keys[key_in & 15] = CHAT_TYPED | a, key_in++;
+        return 1;
+    case WM_MOUSEMOVE:
+        if (mouse.x != (short)LOWORD(b) || mouse.y != (short)HIWORD(b)) mouse.moved = 1;
+        mouse.x = (short)LOWORD(b); mouse.y = (short)HIWORD(b);
+        return 1;
+    case WM_LBUTTONDOWN: mouse.left = 1; return 1;
+    case WM_RBUTTONDOWN: mouse.right = 1; return 1;
+    case WM_MOUSEWHEEL: mouse.wheel += (short)HIWORD(a) > 0 ? 1 : -1; return 1;
+    }
+    return 0;
+}
+#else
 /* SDL takes a window as it finds it, and it finds a full screen one without its frame: then it takes away what lets
  * the window grow. The frame is this file's: it is put back as it has to be */
 static void frame_as_it_is(void)
@@ -273,6 +336,7 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b)
     }
     return CallWindowProcW(under, w, msg, a, b);
 }
+#endif
 
 /* ---- sound: a queue of a frame each ---- */
 #define QUEUE 16
@@ -452,26 +516,12 @@ static void console_apply(void)
 
 int window_can_pick;
 
-#ifdef KOFXI_UNITED
-/* The other version's window is still there: this one is for Windows, and shows its pictures, but it is not seen, nor by the task bar (from Windows 8 on) */
-static void unseen(int yes)
-{
-    static HRESULT (WINAPI *set)(HWND, DWORD, const void *, DWORD);
-    BOOL how = yes;
-
-    if (!set) set = (void *)GetProcAddress(LoadLibraryA("dwmapi.dll"), "DwmSetWindowAttribute");
-    if (set) set(win, 13, &how, sizeof how);        /* DWMWA_CLOAK. A message of this window would not be seen either */
-}
-#else
-#define unseen(yes)
-#endif
 FILE *window_pick(int what)
 {
     static WCHAR name[1024];
     OPENFILENAMEW o = { sizeof o };
 
     if (!win) return 0;                 /* a test, without a window */
-    unseen(0);
     name[0] = 0;
     o.hwndOwner = win;
     o.lpstrFilter = what == PICK_ROM ? L"ROM set (kofxi.zip)\0*.zip\0All files\0*.*\0" : L"Disc image (*.iso)\0*.iso\0All files\0*.*\0";
@@ -489,9 +539,69 @@ FILE *window_pick(int what)
 }
 
 void window_rest(void) { Sleep(1); }
-int window_ask(const char *text) { unseen(0); return MessageBoxA(win, text, "The King of Fighters XI", MB_YESNO | MB_ICONQUESTION) == IDYES; }
-void window_error(const char *text) { unseen(0); MessageBoxA(win, text, "The King of Fighters XI", MB_ICONERROR); }
+int window_ask(const char *text) { return MessageBoxA(win, text, "The King of Fighters XI", MB_YESNO | MB_ICONQUESTION) == IDYES; }
+void window_error(const char *text) { MessageBoxA(win, text, "The King of Fighters XI", MB_ICONERROR); }
 
+#ifdef KOFXI_UNITED
+static void picture_now(void)
+{
+    HDC dc = GetDC(win);
+    paint(dc);
+    ReleaseDC(win, dc);
+}
+
+/* the card goes: what was made in it goes first */
+static void let_go(void)
+{
+    gpu_close();
+    card_on = 0;
+}
+
+/* this one draws with the PS2 version's card, in its window. If it cannot, the processor draws it, and the other shows it */
+static void make(int with_card)
+{
+    int i;
+
+    win = united->window;
+    let_go();
+    for (i = 0; i < OVERS; i++) over[i].fresh = 1;
+    card_on = with_card && united->drawing != DRAW_SOFTWARE && gpu_open(win);
+    if (!card_on) gfx_here();
+}
+
+/* the options say another card, or the one there was has stopped */
+static void another_card(int stopped)
+{
+    let_go();
+    if (stopped && united->drawing == DRAW_OPENGL) { make(0); return; }     /* there is none after it */
+    united->again(stopped, options.renderer, options.card);         /* said here: online, kofxi.ini is not written */
+    make(1);
+}
+
+static int fresh_here;                  /* frames in which what was pressed in the other version may be held still */
+void window_hide(void)
+{
+    if (pads_on) { pads_close(); pads_on = 0; }
+    menu_up = 0;
+}
+
+void window_again(void)
+{
+    void gl_here(void);
+    int i;
+
+    options.fullscreen = full;
+    fresh_here = 3;
+    key_out = key_in;
+    memset(&mouse, 0, sizeof mouse);
+    if (!card_on || win != united->window) make(1);
+    gl_here();
+    gpu_present();                      /* the v-sync is the window's: the other version may have left its own */
+    for (i = 0; i < OVERS; i++) over[i].fresh = 1;
+    show_pointer();
+    window_apply();
+}
+#else
 /* A graphics driver may bring the program down when it starts, every time. While it starts there is a file
  * that says so: if it is there at the beginning, it did, and the processor shows the picture. */
 static void leaving(void) { if (proving) remove(STARTING); }
@@ -588,75 +698,6 @@ static HWND replace_window(void)
     return old;
 }
 
-/* where the other version's window is */
-static void united_place(void)
-{
-#ifdef KOFXI_UNITED
-    BOOL yes = TRUE;
-    HRESULT (WINAPI *set)(HWND, DWORD, const void *, DWORD) = (void *)GetProcAddress(LoadLibraryA("dwmapi.dll"), "DwmSetWindowAttribute");
-
-    if (set) set(win, 3, &yes, sizeof yes);     /* without the animations of one that opens and one that closes */
-    options.fullscreen = united->full;
-    if (!united->place) return;
-    place = *(WINDOWPLACEMENT *)united->place;
-    options.maximized = place.showCmd == SW_SHOWMAXIMIZED;
-    place.showCmd = SW_HIDE;
-    SetWindowPlacement(win, &place);
-    place.showCmd = options.maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL;
-#endif
-}
-#ifdef KOFXI_UNITED
-static int hidden, arrived;             /* arrived: frames shown since it is here */
-static int taking;                      /* and frames it has asked for the keys in */
-/* The other version's window goes, and Windows may give the keys to another one, or to nobody */
-static void take_keys(HWND w)
-{
-    HWND now = GetForegroundWindow();
-    DWORD me = GetCurrentThreadId(), other = now ? GetWindowThreadProcessId(now, 0) : 0;
-
-    if (now == w && GetFocus() == w) return;
-    if (other && other != me) AttachThreadInput(me, other, TRUE);
-    if (now != w) BringWindowToTop(w), SetForegroundWindow(w);
-    SetFocus(w);
-    if (other && other != me) AttachThreadInput(me, other, FALSE);
-}
-
-void window_hide(void)
-{
-    if (!full) GetWindowPlacement(win, &place);
-    if (united->place) *(WINDOWPLACEMENT *)united->place = place;
-    united->full = full;
-    united->window = win;
-    if (pads_on) { pads_close(); pads_on = 0; }
-    hidden = 1;
-    arrived = taking = 0;
-}
-/* it is behind the other one until that has its picture */
-void window_gone(void) { if (hidden) ShowWindow(win, SW_HIDE); }
-
-void window_again(void)
-{
-    void gl_here(void);
-    int i;
-
-    hidden = 0;
-    gl_here();
-    for (i = 0; i < OVERS; i++) over[i].fresh = 1;
-    unseen(1);
-    if (united->place) place = *(WINDOWPLACEMENT *)united->place;
-    options.maximized = place.showCmd == SW_SHOWMAXIMIZED;
-    if (!full && !united->full) SetWindowPlacement(win, &place);
-    ShowWindow(win, options.maximized && !full ? SW_SHOWMAXIMIZED : SW_SHOW);
-    if (full != united->full) {
-        replacing = 1;                  /* `place` is the other window's: it stays */
-        toggle_full();
-        replacing = 0;
-    }
-    options.fullscreen = full;
-    SetForegroundWindow(win);
-}
-#endif
-
 /* Changes who shows the picture. The window stays if it can: what SDL, OpenGL or Windows has drawn in is of
  * no use to the others. */
 static void make(int with_card)
@@ -666,10 +707,6 @@ static void make(int with_card)
     if (!win) {
         new_window();
         if (!win) return;
-        united_place();
-#ifdef KOFXI_UNITED
-        if (united->place) unseen(1);
-#endif
         if (options.fullscreen) {       /* before it is seen, not to open as a window first */
             toggle_full();
             place.showCmd = options.maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL;
@@ -693,7 +730,39 @@ static void make(int with_card)
         DestroyWindow(old);
     }
 }
+#endif
 
+#ifdef KOFXI_UNITED
+void window_apply(void)
+{
+    static int started, renderer, card, present, wide;
+
+    if (started && !fresh_here) {       /* and not what was changed in the other version */
+        if (renderer != options.renderer || card != options.card) another_card(0);
+        if (present != options.present) united->present(options.present), gpu_present();
+        if (wide != options.wide) united->shape(options.wide);
+    }
+    started = 1;
+    renderer = options.renderer; card = options.card; present = options.present; wide = options.wide;
+    if (options.fullscreen != full) toggle_full();
+}
+
+int window_open(void)
+{
+    HMODULE x;
+
+    CloseHandle(CreateThread(0, 65536, sound_open, 0, STACK_SIZE_PARAM_IS_A_RESERVATION, 0));
+    if (!(x = LoadLibraryA("xinput1_4.dll")) && !(x = LoadLibraryA("xinput1_3.dll"))) x = LoadLibraryA("xinput9_1_0.dll");
+    /* the one that also tells the GUIDE button has a number but no name */
+    if (x && !(xinput = (void *)GetProcAddress(x, (LPCSTR)100))) xinput = (void *)GetProcAddress(x, "XInputGetState");
+    timeBeginPeriod(1);
+    united->message = heard;
+    united->let_go = let_go;
+    window_again();
+    window_can_pick = 1;
+    return 1;
+}
+#else
 void window_apply(void)
 {
     static int before = -1, started, renderer, card, present;
@@ -742,32 +811,27 @@ int window_open(void)
     if (CONSOLE) SetUnhandledExceptionFilter(crash);
     return win != 0;
 }
+#endif
 
 void window_show(void)
 {
     static LARGE_INTEGER hz, next, second;
-    static int frames, fps = -1, slow;
+    static int frames, fps = -1, ping = -1, slow;
     LARGE_INTEGER now;
     double from;
     RECT r;
 
     GetClientRect(win, &r);
-    over_fps = options.show_fps && full ? fps : -1;
+    over_fps = options.show_fps && full ? fps : -1, over_ping = ping;
     from = report_clock();
+#ifdef KOFXI_UNITED
+    if (card_on && r.right && r.bottom && !gpu_show(r.right, r.bottom)) another_card(1);        /* minimized, there is nothing to show */
+    if (!card_on) picture_now();
+    united->shown();
+#else
     if (card_on && !gpu_show(r.right, r.bottom)) make(0);
     if (proving && !--proving) remove(STARTING);
     if (!card_on) picture_now();
-#ifdef KOFXI_UNITED
-    if (arrived < 5) {
-        if (++arrived == 3) unseen(0);      /* it has its picture: over the other, and then that goes */
-        if (arrived == 5) {
-            united->shown();
-            take_keys(win);
-        }
-    } else if (taking < 30) {
-        taking++;
-        take_keys(win);
-    }
 #endif
     report_spent(SPENT_CARD, from);
     if (!hz.QuadPart) {
@@ -777,13 +841,19 @@ void window_show(void)
     frames++;
     QueryPerformanceCounter(&now);
     if (now.QuadPart - second.QuadPart >= hz.QuadPart) {
-        WCHAR title[80];
+        static char title[80];
         if (second.QuadPart) {
             fps = (int)((frames * hz.QuadPart + (now.QuadPart - second.QuadPart) / 2) / (now.QuadPart - second.QuadPart));
-            if (*net_says() && !net_plays()) wsprintfW(title, L"The King of Fighters XI - %S", net_says());
-            else if (!options.show_fps || full) wsprintfW(title, L"The King of Fighters XI");
-            else wsprintfW(title, L"The King of Fighters XI - %d fps", fps);
-            SetWindowTextW(win, title);
+            ping = net_ping();
+            if (*net_says() && !net_plays()) snprintf(title, sizeof title, "The King of Fighters XI - %s", net_says());
+            else if (!options.show_fps || full) snprintf(title, sizeof title, "The King of Fighters XI");
+            else if (ping < 0) snprintf(title, sizeof title, "The King of Fighters XI - %d fps", fps);
+            else snprintf(title, sizeof title, "The King of Fighters XI - %d fps, ping %d ms", fps, ping);
+#ifdef KOFXI_UNITED
+            united->title(title);
+#else
+            SetWindowTextA(win, title);
+#endif
             if (card_on && !options.resolution && !options.speed && !window_paused && fps < 57 && gpu_most > 1) {     /* too much for this card */
                 if (++slow >= 3) gpu_most--, slow = 0, fprintf(stderr, "the picture is drawn %d times the board's at most\n", gpu_most);
             } else slow = 0;
@@ -862,6 +932,9 @@ void window_input(void)
         TranslateMessage(&m);
         DispatchMessageW(&m);
     }
+#ifdef KOFXI_UNITED
+    if (united->closing()) { options_save(); exit(0); }
+#endif
     static int failed;
     if (pads_on == options.only_xinput) {
         if (pads_on) { pads_close(); pads_on = 0; }
@@ -869,12 +942,18 @@ void window_input(void)
     }
     if (pads_on && !pads_read()) { pads_on = 0; failed = 1; }
     here = GetForegroundWindow() == win;
+    {                                       /* what is written to the others is not for the game, nor the key that ends it */
+        static int writing;
+        if (talk_types()) writing = 1;
+        else if (writing && !((GetAsyncKeyState(VK_RETURN) | GetAsyncKeyState(VK_ESCAPE)) & 0x8000)) writing = 0;
+        if (writing) here = 0;
+    }
     {                                       /* F1 always opens the menu, whichever window Windows sends the keys to */
         static int f1;
         int now = GetAsyncKeyState(VK_F1);
         if (!here) now = 0;
 #ifdef KOFXI_UNITED
-        if (arrived < 3) now &= 0x8000, f1 = 1;     /* what was pressed in the other version is not for this one */
+        if (fresh_here) fresh_here--, now &= 0x8000, f1 = 1;     /* what was pressed in the other version is not for this one */
 #endif
         if (now && !f1) keys[key_in++ & 15] = VK_F1;
         f1 = (now & 0x8000) != 0;
@@ -896,7 +975,7 @@ void window_input(void)
                 if (k == DO_COIN) { coin = 1; b |= 0x10000; }
             }
         }
-        if (!i && enter) b |= bits[DO_START];           /* what one tries first */
+        if (!i && enter) b |= bits[enter_picks(0) ? DO_A : DO_START];           /* what one tries first */
         b = window_lever(i, b);
         if (b || coin) any = 1;
         if (released && coin && !before[i] && port_coin[i] < 9) port_coin[i]++;

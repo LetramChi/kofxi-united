@@ -24,6 +24,7 @@
 #include "back.h"
 #include "link.h"
 #include "net.h"
+#include "talk.h"
 
 #define PROTO 3
 #define NAME_LONG 24                    /* room.h: ROOM_NAME */
@@ -40,6 +41,7 @@ unsigned long net_random, net_frames, net_fault;
 const char *net_file, *net_my_name;
 NETLINE *net_line;
 int net_set = -1;
+const HALL *net_hall;
 int net_fast = 1;
 
 static enum { OFF, MEETS, STARTS, PLAYS, GONE } state;
@@ -83,6 +85,8 @@ static unsigned long build(void)        /* the same program */
     return sum;
 }
 
+static int is_letter(char c) { return (c >= ' ' && c <= '~') || (unsigned char)c > 0xA0; }       /* what a name may have: those of Spanish too */
+
 /* ---- the greeting ----
  * H hello, from who comes, again and again; W the terms, that come back in R: so the ping is known. With it, S: these are the last ones; A: agreed */
 int net_meet(void)
@@ -105,7 +109,7 @@ int net_meet(void)
         terms.language = options.language;
         terms.event_time = options.event_time;
         terms.set = net_set >= 0 ? net_set : options.set;
-        for (i = k = 0; net_my_name && net_my_name[i] && k < NAME_LONG; i++) if (net_my_name[i] >= ' ' && net_my_name[i] < 127) terms.name[me][k++] = net_my_name[i];
+        for (i = k = 0; net_my_name && net_my_name[i] && k < NAME_LONG; i++) if (is_letter(net_my_name[i])) terms.name[me][k++] = net_my_name[i];
         terms.seed = net_random ? net_random * 2654435761UL : (unsigned long)time(0) * 2654435761UL ^ (unsigned long)(now * 1000);
         state = MEETS;
         sent = n = 0;
@@ -155,7 +159,7 @@ int net_meet(void)
         n = 0;
     }
     link_only();
-    for (i = 0; i < 2; i++) for (k = 0; k < (int)sizeof terms.name[i]; k++) if (k >= NAME_LONG || terms.name[i][k] < ' ' || terms.name[i][k] > '~') terms.name[i][k] = 0;
+    for (i = 0; i < 2; i++) for (k = 0; k < (int)sizeof terms.name[i]; k++) if (k >= NAME_LONG || !is_letter(terms.name[i][k])) terms.name[i][k] = 0;
     {
         static int told_so;
         if (!told_so) told_so = 1, atexit(closes);
@@ -174,6 +178,7 @@ int net_meet(void)
     options.language = terms.language;
     options.event_time = terms.event_time;
     options.set = terms.set & 3;
+    options.meter = options.boxes = 0;      /* they are for training, and there is no menu to take them off. net_end gives the player his own back, and a replay has them */
     if (net_random) options.event_time = 1, options.play_time = 4;          /* a test: many fights */
     state = STARTS;
     board_alone(1);
@@ -210,6 +215,7 @@ int net_begins(void *task)
     at = -1;
     memset(&told, 0, sizeof told);
     state = PLAYS;
+    talk_opens();
     return 1;
 }
 
@@ -230,17 +236,28 @@ static void finish(const char *why)
     snprintf(says, sizeof says, "%s", why);
 }
 
+int net_ping(void)
+{
+    GekkoNetworkStats net_is = { 0 };
+
+    if (state != PLAYS || !session) return -1;
+    gekko_network_stats(session, !me, &net_is);
+    return (int)(net_is.avg_ping + 0.5f);
+}
+
 /* the window is closed: the other one is told */
 static void closes(void) { if (state == PLAYS) finish("THE OTHER PLAYER HAS GONE"); }
 
 void net_end(void)
 {
     portraits_rest = 0;
-    if (state == MEETS) link_close(), state = OFF;
+    if (state == MEETS) { if (net_line) link_give(net_line); link_close(), state = OFF; }
     if (state < STARTS) return;
     while (window_key()) {}             /* what was pressed is not for the menu */
     if (session) gekko_destroy(&session);
+    if (net_line) link_give(net_line);  /* they are in their room again */
     link_close();
+    talk_ends();
     back_stop();
     board_alone(0);
     options = mine;
@@ -288,7 +305,7 @@ static unsigned short my_buttons(void)
     if (!net_random) {
         for (i = 0; i < 4; i++) port_pad[i] = 0;
         window_input();
-        return port_pad[0] & PADS;
+        return talk_holds() ? 0 : port_pad[0] & PADS;
     }
     if (!dice) dice = net_random * 7919 + me * 104729 + 1;
     for (i = 0; i < 3; i++) {

@@ -25,6 +25,7 @@
 #include "point.h"
 #include "replay.h"
 #include "net.h"
+#include "back.h"
 
 
 
@@ -54,11 +55,22 @@ static FRAME_WAS *was_here;
 static unsigned long was_room, session[2], end_at;
 static long began;
 static int online, matches;
+static unsigned long sent;              /* to who watches: up to this frame */
 static NETI info;
 static int alive(void);
 static int taken, waits_for;            /* TAKE OVER: whose place, 1 or 2; frames before it goes on */
 static int shows;                       /* frames that bar.c is still to be seen */
 static char why[80];
+/* a fight that others are playing now, seen as its buttons come */
+static int live, stalls, hurries;
+static unsigned long have;              /* up to this frame they have come */
+static HALL_IS room;                    /* who plays it */
+static void live_out(unsigned long n);
+static void live_dropped(void);
+static void live_leaves(void);
+static int live_waits(void);
+static int live_frame(void);
+static void controls(void);
 
 const char *replay_wrong(void) { return why; }
 int replay_playing(void) { return state >= WAITS; }
@@ -91,12 +103,12 @@ void replay_fight(void)
         state = PLAYS;
         shows = 360;
         at = move = 0;
-        left = moves[0].frames;
+        left = live ? 0 : moves[0].frames;
         return;
     }
     replay_drop();
     online = net_on();
-    if (!(online ? options.net_replays : options.replays) || replay_playing() || (!online && training_changes())) return;
+    if ((!online && !options.replays) || replay_playing() || (!online && training_changes())) return;
     memset(&head, 0, sizeof head);
     facts(0);
     if (!(g_sides_playing & 3)) return;
@@ -112,6 +124,7 @@ void replay_fight(void)
     state = WRITES;
     began = net_at();
     end_at = 0;
+    sent = 0;
 }
 
 /* ---- the buttons ---- */
@@ -132,6 +145,10 @@ int replay_input(void)
     port_switch = 0;
     for (i = 0; i < 2; i++) port_pad[i] = state == WAITS ? head.held[i] : 0;
     if (state != PLAYS) return 1;
+    if (live) {
+        for (i = 0; i < 2 && at <= have; i++) port_pad[i] = was_here[at].pad[i];
+        return 1;
+    }
     if (at < head.frames) {             /* with TAKE OVER it can last longer: then the other side does nothing */
         while (!left && ++move < head.moves) left = moves[move].frames;
         if (left) {
@@ -195,9 +212,9 @@ static void to_disk(void)
     head.check = check();
     if (!(f = fopen(path, "wb"))) { report_note("the replay cannot be written: %s", path); return; }
     n = fwrite(&head, sizeof head, 1, f) == 1 && fwrite(moves, sizeof *moves, head.moves, f) == head.moves &&
-        fwrite(sums, sizeof *sums, head.sums, f) == head.sums && (!online || fwrite(&info, sizeof info, 1, f) == 1);
+        fwrite(sums, sizeof *sums, head.sums, f) == head.sums && ((!online && !live) || fwrite(&info, sizeof info, 1, f) == 1);
     if (fclose(f) || !n) { remove(path); report_note("the replay could not be written: is the disk full?"); return; }
-    report_note("replay kept: %s, %lu frames, %lu changes of buttons", path, head.frames, head.moves);
+    report_note(live ? "replay kept, of others: %s, %lu frames, %lu changes of buttons" : "replay kept: %s, %lu frames, %lu changes of buttons", path, head.frames, head.moves);
     for (n = replay_list(list, REPLAY_KEEP * 2); n > REPLAY_KEEP; ) {
         snprintf(path, sizeof path, REPLAY_FOLDER "/%s", list[--n].file);
         remove(path);
@@ -242,6 +259,26 @@ void replay_opens(void)
     matches = 0;
 }
 
+static void packs(unsigned long end)            /* the buttons of each frame, as the file has them */
+{
+    unsigned long i;
+    FRAME_WAS *w;
+
+    for (head.moves = head.kos = 0, i = 1; i <= end; i++) {
+        MOVE *m = head.moves ? &moves[head.moves - 1] : 0;
+        w = &was_here[i];
+        if (!m || m->frames == 0xFFFF || m->pad[0] != w->pad[0] || m->pad[1] != w->pad[1]) {
+            moves = more(moves, &move_room, head.moves, sizeof *moves);
+            m = &moves[head.moves++];
+            m->frames = 0;
+            m->pad[0] = w->pad[0];
+            m->pad[1] = w->pad[1];
+        }
+        m->frames++;
+        if (i > 1 && w->alive < w[-1].alive && w[-1].alive < 7 && head.kos < 6) head.ko[head.kos++] = i;
+    }
+}
+
 void replay_online(int certain)
 {
     unsigned long n = net_at() - began, i;
@@ -261,23 +298,11 @@ void replay_online(int certain)
     if (ended) end_at = n, who_won();
     else if (n <= end_at) end_at = 0;   /* it was a guess: the fight goes on */
     ended = 0;
-    if (!certain) return;
+    if (!certain) { if (!back_quiet) live_out(n); return; }
     if (end_at) {
         head.frames = end_at;
         head.sums = end_at / 60;
-        for (head.moves = head.kos = 0, i = 1; i <= end_at; i++) {
-            MOVE *m = head.moves ? &moves[head.moves - 1] : 0;
-            w = &was_here[i];
-            if (!m || m->frames == 0xFFFF || m->pad[0] != w->pad[0] || m->pad[1] != w->pad[1]) {
-                moves = more(moves, &move_room, head.moves, sizeof *moves);
-                m = &moves[head.moves++];
-                m->frames = 0;
-                m->pad[0] = w->pad[0];
-                m->pad[1] = w->pad[1];
-            }
-            m->frames++;
-            if (i > 1 && w->alive < w[-1].alive && w[-1].alive < 7 && head.kos < 6) head.ko[head.kos++] = i;
-        }
+        packs(end_at);
         memset(&info, 0, sizeof info);
         memcpy(info.mark, "NET2", 4);
         info.set[0] = session[0];
@@ -293,19 +318,181 @@ void replay_online(int certain)
         info.me = net_side();
         for (i = 0; i < 2; i++) if (net_name(i)) strcpy(info.name[i], net_name(i));
         info.check = replay_check(&info, sizeof info);
-        to_disk();
+        live_out(n);
+        if (options.net_replays) to_disk();
         state = NOTHING;
     } else if (g_scene_number != 0x303) replay_drop();
+    else if (!back_quiet) live_out(n);
+}
+
+/* ---- for who watches ----
+ * The host says how the fight begins, then the buttons of the frames that cannot change any more, a second of them each time, and when it ends all that the file has. Who comes
+ * in the middle gets it from its beginning, and plays it without a picture until he is where the others are: it takes a second or two. */
+#define SURE 24                         /* a frame so far back cannot be a guess: net.window is 7 */
+#define PIECE 10000                     /* frames in each message, at most: 4 bytes each one */
+typedef struct { char letter, pad[3]; REPLAY_HEAD head; } BEGINS;
+typedef struct { char letter, pad[3]; unsigned long from, n; unsigned short pads[][2]; } BUTTONS;
+typedef struct { char letter, pad[3]; REPLAY_HEAD head; NETI info; unsigned long sums[]; } ENDS;
+
+static void buttons_to(int who, unsigned long from, unsigned long to)          /* both are sent */
+{
+    static struct { BUTTONS b; unsigned short room[PIECE][2]; } k;
+    unsigned long i;
+
+    while (from <= to) {
+        k.b.letter = 'M', k.b.from = from, k.b.n = to - from + 1 < PIECE ? to - from + 1 : PIECE;
+        for (i = 0; i < k.b.n; i++) memcpy(k.b.pads[i], was_here[from + i].pad, 4);
+        net_hall->send(who, &k, sizeof k.b + k.b.n * 4);
+        from += k.b.n;
+    }
+}
+static void begins_to(int who)
+{
+    BEGINS b = { 'F' };
+    b.head = head, b.head.frames = b.head.moves = b.head.sums = b.head.kos = 0;
+    net_hall->send(who, &b, sizeof b);
+}
+static int seen_by_some(void) { return net_hall && net_on() && !net_side() && net_hall->people() > 0; }
+
+static int told_begins;                 /* those who were here know that there is a fight */
+static void live_out(unsigned long n)
+{
+    unsigned long to = end_at ? end_at : n > SURE ? n - SURE : 0;
+
+    if (!seen_by_some()) { told_begins = 0, sent = 0; return; }        /* the next one gets it whole */
+    if (!to) return;
+    if (!told_begins) begins_to(0), told_begins = 1, sent = 0;
+    if (to >= sent + 60 || end_at) if (to > sent) buttons_to(0, sent + 1, to), sent = to;
+    if (end_at) {
+        ENDS *e = calloc(1, sizeof *e + head.sums * 4);
+        if (e) {
+            e->letter = 'E', e->head = head, e->info = info;
+            memcpy(e->sums, sums, head.sums * 4);
+            net_hall->send(0, e, sizeof *e + head.sums * 4);
+            free(e);
+        }
+        told_begins = 0;
+    }
+}
+static void live_dropped(void) { if (told_begins && seen_by_some()) net_hall->send(0, "D.", 2); told_begins = 0; }
+void replay_for(int who)                /* he has just come */
+{
+    if (state != WRITES || !online || !told_begins) return;
+    begins_to(who);
+    if (sent) buttons_to(who, 1, sent);
+}
+
+/* and here, he who watches */
+#define KEPT 16
+static struct { int n; unsigned char p[sizeof(HALL_SAYS) + 16]; } kept[KEPT];          /* what was not of the fight: for the menu, when this ends */
+static int kept_n, ends;
+static ENDS *last;
+
+int replay_live(const void *p, int n, const HALL_IS *who)
+{
+    const BEGINS *b = p;
+
+    replay_drop();
+    why[0] = 0;
+    if (n != sizeof *b || memcmp(b->head.mark, REPLAY_MARK, 8) || b->head.format != REPLAY_FORMAT || b->head.people != 3) { strcpy(why, "THE OTHER PLAYERS HAVE ANOTHER VERSION"); return 0; }
+    if (b->head.ps2 && !port_ps2_there()) { strcpy(why, "THIS FIGHT NEEDS THE PS2 CHARACTERS: ADD YOUR DISC"); return 0; }
+    head = b->head;
+    head.frames = 0xFFFFFFF;
+    if (who) room = *who;
+    was_here = more(was_here, &was_room, 0, sizeof *was_here);
+    have = 0, live = 1, stalls = hurries = ends = kept_n = 0;
+    free(last), last = 0;
+    state = WAITS;
+    wrong_at = 0;
+    ended = 0;
+    return 1;
+}
+int replay_live_is(HALL_IS *who) { if (!live || !replay_playing()) return 0; *who = room; return 1; }
+int replay_live_new(void) { return live && state == PLAYS && at < 420 + (hurries ? at : 0); }          /* he has just begun to see it */
+
+static void live_leaves(void)
+{
+    live = 0;
+    if (net_hall) while (kept_n) kept_n--, net_hall->back(kept[kept_n].p, kept[kept_n].n);
+    kept_n = 0;
+    free(last), last = 0;
+}
+
+static void live_hears(void)
+{
+    static unsigned char p[HALL_LONG];
+    int n, line = net_hall->frame();
+
+    if (line > HALL_LOST || line == HALL_OFF) { ends = 1; return; }
+    while (!ends && (n = net_hall->next(0, p, sizeof p)) >= 0) {
+        BUTTONS *b = (BUTTONS *)p;
+        if (*p == 'M' && n >= (int)sizeof *b && b->n <= PIECE && n == (int)(sizeof *b + b->n * 4) && b->from >= 1 && b->from <= have + 1 && b->from + b->n < 40000) {
+            unsigned long i;
+            while (was_room < b->from + b->n + 1) was_here = more(was_here, &was_room, was_room, sizeof *was_here);
+            for (i = 0; i < b->n; i++) memcpy(was_here[b->from + i].pad, b->pads[i], 4);
+            if (b->from + b->n - 1 > have) have = b->from + b->n - 1;
+        } else if (*p == 'E' && n >= (int)sizeof *last && !last && ((ENDS *)p)->head.sums < 1000 && n == (int)(sizeof *last + ((ENDS *)p)->head.sums * 4)) {
+            if (!(last = malloc(n))) { ends = 1; return; }
+            memcpy(last, p, n);
+            if (last->head.frames > have || last->head.seed != head.seed) ends = 1;
+            else head.frames = last->head.frames;
+            return;                     /* what comes after it is of the room, or of the next one */
+        } else if (*p == 'D') ends = 1;
+        else if (*p == 'F') {
+            if (n == sizeof(BEGINS) && ((BEGINS *)p)->head.seed == head.seed && ((BEGINS *)p)->head.clock == head.clock) continue;      /* the line had gone: it is told again */
+            net_hall->back(p, n);
+            ends = 1;
+        } else if (*p == 'S' && n == sizeof room) {
+            memcpy(&room, p, n);
+            if (kept_n < KEPT) memcpy(kept[kept_n].p, p, n), kept[kept_n++].n = n;
+        } else if (*p == 'T' && n <= (int)sizeof kept->p && kept_n < KEPT) memcpy(kept[kept_n].p, p, n), kept[kept_n++].n = n;
+    }
+}
+
+/* between two frames: 1, the game stands still, for there are no more buttons yet */
+static int live_waits(void)
+{
+    if (state != PLAYS) return 0;
+    if (!last) live_hears();
+    if (last || ends) return stalls = 0;
+    if (at + 4 > have) stalls = 1;
+    else if (have > at + 100) stalls = 0;
+    if (stalls) controls();
+    return stalls && state == PLAYS;
+}
+
+static int live_frame(void)
+{
+    unsigned long i, behind = have > at ? have - at : 0;
+
+    if ((at - 1) % 60 == 0) sums = more(sums, &sum_room, (at - 1) / 60, sizeof *sums), sums[(at - 1) / 60 - 1] = same_sum();
+    if (at < was_room) was_here[at - 1].alive = alive();
+    hurries = !last && behind > (hurries ? 140u : 300u);        /* too far from the others: without a picture until it is near */
+    if (ended || at > head.frames || (ends && !last)) {
+        if (last) {
+            for (i = 0; i < last->head.sums && !wrong_at; i++) if (sums[i] != last->sums[i]) wrong_at = 60 * (i + 1);
+            if (at - 1 != last->head.frames) wrong_at = at - 1;
+            report_note("watched: %lu frames of %lu, %s", at - 1, last->head.frames, wrong_at ? "NOT THE SAME FIGHT" : "the same fight");
+            head = last->head, info = last->info;
+            packs(head.frames);
+            if (options.net_replays && !wrong_at) to_disk();
+        } else report_note("watched: %lu frames, and it was left", at - 1);
+        state = SEEN;
+        ended = 0;
+        return 1;
+    }
+    controls();
+    return state == SEEN;
 }
 
 /* ---- the fight ---- */
 void replay_drop(void)
 {
-    if (state == WRITES) state = NOTHING;
+    if (state == WRITES) state = NOTHING, live_dropped();
 }
 
 static void forget(void);
-void replay_stop(void) { forget(); state = NOTHING; }
+void replay_stop(void) { forget(); state = NOTHING; if (live) live_leaves(); }
 
 int replay_begins(void *task)
 {
@@ -447,6 +634,13 @@ static void jump(void)
 /* after each frame that is seen */
 static void controls(void)
 {
+    if (live) {
+        static unsigned long was;
+        unsigned long is = window_pressed[0] | window_pressed[1];
+        if (is & ~was & 0x8080) state = SEEN;
+        was = is;
+        return;
+    }
     if (shows) shows--;
     if ((window_pressed[0] | window_pressed[1]) && shows < 180) shows = 180;
     static unsigned long before;
@@ -470,7 +664,7 @@ static void controls(void)
     else if (now & 0x80) take(1);
 }
 
-int replay_waits(void) { return waits_for > 0 && waits_for--; }
+int replay_waits(void) { return live ? live_waits() : waits_for > 0 && waits_for--; }
 
 int replay_frame(void)
 {
@@ -502,6 +696,7 @@ int replay_frame(void)
         controls();
         return 0;
     }
+    if (live) return live_frame();
     if ((at - 1) % 60 == 0 && (at - 1) / 60 <= head.sums && !wrong_at && (sum = same_sum()) != sums[(at - 1) / 60 - 1]) {
         wrong_at = at - 1;
         report_note("the replay is not the same fight from second %lu", wrong_at / 60);
@@ -529,6 +724,7 @@ int replay_skips(void)
 {
     if (!replay_playing()) return 0;
     if (state != PLAYS) return state == WAITS;
+    if (live) return hurries && at % 60 != 0;
     if (goal) return at % 40 != 0;
     return !taken && (window_pressed[0] | window_pressed[1]) & 8 ? at % 5 != 0 : 0;
 }
@@ -538,7 +734,7 @@ int replay_is(REPLAY_IS *is)
 {
     int i;
 
-    if (state != PLAYS) return 0;
+    if (state != PLAYS || live) return 0;
     if (taken ? !waits_for && at >= took.at + 300 : !goal && !wrong_at && !shows) return 0;
     is->says = waits_for ? IS_READY : taken ? IS_SEEN : wrong_at ? IS_WRONG : goal ? IS_GOING : IS_SEEN;
     is->taken = taken;

@@ -609,6 +609,7 @@ void njWaitVBlank(void) { port_frame_end(); }
 void ninja_restart(void)
 {
     while (all) drop(all);
+    gfx_nothing();                  /* its bars and skies, that have no texture, were seen for a frame on coming back to this version */
     list = 0;
     top = filter = clamp = trans = 0;
     src = 8;

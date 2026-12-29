@@ -118,6 +118,10 @@ void cell_quads_draw(O_32F4B0 *o) {
                 cell_quad_shadow(x, y, x1, y1, u0, v0, u1, v1, 0x80, 0x80, 0x80, a);
                 break;
             }
+#ifdef KOFXI_PORT       /* sharp when they are seen through too: the console smoothed them then, for some of the types are drawn twice */
+        } else if (D_009CB281 == 5) {
+            cell_quad_shadow(x, y, x1, y1, u0, v0, u1, v1, 0x80, 0x80, 0x80, a);
+#endif
         } else {
             cell_quad_4bit(x, y, x1, y1, u0, v0, u1, v1, 0x80, 0x80, 0x80, a);
         }

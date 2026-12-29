@@ -5,6 +5,7 @@
 #include "gpu.h"
 #include "options.h"
 #include "over.h"
+#include "united.h"
 
 static const struct { const CARD *card; int who, renderer; } all[] = {
     { &card_sdl, 1, DRAW_VULKAN },
@@ -32,6 +33,16 @@ int gpu_open(void *window)
     static int next;
     unsigned i = gpu_again ? next : 0;
 
+#ifdef KOFXI_UNITED
+    for (i = 0; i < sizeof all / sizeof all[0]; i++) if (all[i].renderer == united->drawing) {        /* the one that has the window */
+        if (!all[i].card->open(window, all[i].renderer, 1)) return 0;
+        now = all[i].card;
+        gfx_card = 1;
+        fprintf(stderr, "drawn by %s\n", gpu_what);
+        return 1;
+    }
+    return 0;
+#endif
     gpu_again = 0;
     for (; i < sizeof all / sizeof all[0]; i++) {
         if (options.renderer != DRAW_AUTO && options.renderer != all[i].renderer) continue;

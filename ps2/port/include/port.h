@@ -83,6 +83,9 @@ void show_picture(int w, int h, int wide, int high, const float at[4], int times
 /* card_sdl.c */
 int sdl_open(void *window, int d3d12, int any, int times);
 int sdl_show(int sw, int sh, int x, int y, int w, int h);     /* the picture there in the window, with what goes over it. 0: the card has stopped */
+void *sdl_device(void);                             /* for the arcade version, that draws with them too */
+void *sdl_window(void);
+void sdl_sized(int w, int h);                       /* the window's size, before each picture */
 int sdl_dots(const u32 *dots, int w, int h);        /* this and nothing else, in all the window */
 void sdl_present(void);
 void sdl_none(void);
@@ -114,6 +117,8 @@ void port_card_picture(int which, u8 *page);    /* what a challenge asks for, in
 extern u64 port_card_sum;                   /* what gs.c knows it by */
 void port_titles_picture(u8 *page);             /* and so the titles of GALLERY's ENDING pictures */
 extern u64 port_titles_sum;                 /* 0: they are the game's */
+unsigned port_keyboard(unsigned pad, int enter, int esc);     /* 1P's pad, as the game has it, with those two keys: START, yes, no or a blow, as each place asks */
+int port_xbox(void);                                /* BUTTON ICONS: those of an Xbox gamepad */
 unsigned port_confirm(int player, unsigned pad);    /* the pad with cross and circle as CONFIRM BUTTON says */
 void window_frame(void);                    /* shows gs_picture, waits for the next frame's time and fills port_pad */
 void window_error(const char *text);
@@ -123,6 +128,7 @@ int window_arcade_first(void);              /* before the game starts, when its 
 int window_ask(const char *text);           /* yes or no */
 void window_quit(void);                     /* the program ends */
 void window_arcade(void);                   /* the arcade version, in the same place. It comes back when the player does */
+extern int window_alone;                    /* --arcade: there is no going back */
 extern int port_full;
 extern unsigned short port_from[];          /* Windows: the folder it was started from */
 int window_progress(int percent);           /* taking the files from the disc; 0: the player closed it */

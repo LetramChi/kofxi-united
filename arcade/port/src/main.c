@@ -51,7 +51,10 @@
 #include "back.h"
 #include "trial.h"
 #include "net.h"
+#include "portraits.h"
+#include "talk.h"
 #include "room.h"
+#include "meet.h"
 #include "link.h"
 #include "replay.h"
 
@@ -211,25 +214,30 @@ static void compare_frame(void)
 static int over_shot;
 static void save_over(const char *file, int k)
 {
-    unsigned long *p = malloc(640 * 480 * 4 * k * k);
-    int x, y, i, c;
+    int wide = options.wide ? 856 * k : 640 * k, high = 480 * k, gx = (wide - 640 * k) / 2, x, y, i, c;
+    unsigned long *p = calloc(wide * high, 4);
+    FILE *f;
 
     if (!p) return;
     gfx_here();
-    for (y = 0; y < 480 * k; y++) for (x = 0; x < 640 * k; x++) p[y * 640 * k + x] = gfx_screen[y / k][x / k];
-    over_frame(640 * k, 480 * k);
+    for (y = 0; y < high; y++) for (x = 0; x < 640 * k; x++) p[y * wide + gx + x] = gfx_screen[y / k][x / k];
+    over_frame(wide, high);
     for (i = 1; i < OVERS; i++) {
         const LAYER *l = &over[i];
         if (!l->dots) continue;
         for (y = 0; y < l->h * l->times; y++) for (x = 0; x < l->w * l->times; x++) {
             unsigned long d = l->dots[y / l->times * l->w + x / l->times], a = d >> 24, *t, r = 0;
-            if (!a || l->x + x < 0 || l->x + x >= 640 * k || l->y + y < 0 || l->y + y >= 480 * k) continue;
-            t = &p[(l->y + y) * 640 * k + l->x + x];
+            if (!a || l->x + x < 0 || l->x + x >= wide || l->y + y < 0 || l->y + y >= high) continue;
+            t = &p[(l->y + y) * wide + l->x + x];
             for (c = 0; c < 24; c += 8) r |= ((d >> c & 255) * a + (*t >> c & 255) * (255 - a)) / 255 << c;
             *t = r;
         }
     }
-    write_picture(file, p, k);
+    if ((f = fopen(file, "wb"))) {
+        fprintf(f, "P6\n%d %d\n255\n", wide, high);
+        for (i = 0; i < wide * high; i++) fputc(p[i] >> 16, f), fputc(p[i] >> 8, f), fputc(p[i], f);
+        fclose(f);
+    }
     free(p);
 }
 
@@ -256,7 +264,7 @@ static void to_log(const char *line) { fprintf(stderr, "%s\n", line); }
 static int room_here(void)
 {
     static NETLINE line;
-    static char shown;
+    static char shown, shown_to[200];
     const char *name = net_my_name ? net_my_name : "PLAYER";
     int host = !strcmp(in_room, "host"), is;
 
@@ -264,8 +272,9 @@ static int room_here(void)
     if (!(host ? room_create(name, net_set >= 0 ? net_set : 0) : room_look() && room_call(in_room, name))) { fprintf(stderr, "room: %s\n", room_wrong()); return 0; }
     while ((is = room_frame()) != ROOM_STARTS) {
         if (is == ROOM_FAILED) { fprintf(stderr, "room: %s\n", room_wrong()); return 0; }
-        if (host && !shown && *room_mine()->code) shown = 1, fprintf(stderr, "room: %s, %s\n", room_mine()->code, room_reach() == ROOM_ANYWHERE ? "for anyone" : "this network");
-        if (is == ROOM_FOUND && shown < 2) shown = 2, fprintf(stderr, "room: with %s\n", room_rival());
+        if (host && !shown && *room_mine()->code) shown = 1, *meet_token() ? hall_host(meet_code(), meet_token(), room_version()), net_hall = &hall_here : 0, fprintf(stderr, "room: %s, %s\n", room_mine()->code, room_reach() == ROOM_ANYWHERE ? "for anyone" : "this network");
+        if (is == ROOM_FOUND && shown < 2) shown = 2, room_is(1, 0), fprintf(stderr, "room: with %s\n", room_rival());
+        if (net_hall) net_hall->frame(), hall_next(0, shown_to, sizeof shown_to);
 #ifndef _WIN32
         usleep(1000);
 #endif
@@ -273,6 +282,31 @@ static int room_here(void)
     }
     fprintf(stderr, "room: starts, %d ms\n", room_ping());
     return room_line(&line) && (net_line = &line);
+}
+
+/* --net-watch CODE: to see the first fight that they play, without the menu */
+static const char *watched;
+static int watch_here(void)
+{
+    static unsigned char p[HALL_LONG];
+    static HALL_IS who;
+    int n, is, was = -1;
+
+    hall_watch(watched, "THE JUDGE", room_version()), net_hall = &hall_here;
+    while ((is = hall_frame()) <= HALL_LOST) {
+        if (is != was) fprintf(stderr, "hall: %d\n", was = is);
+        while ((n = hall_next(0, p, sizeof p)) >= 0) {
+            if (*p == 'S') memcpy(&who, p, sizeof who), fprintf(stderr, "hall: %s and %s, set %d, %d - %d, how %d, %d watch\n", who.name[0], who.name[1], who.set, who.won[0], who.won[1], who.state, who.people);
+            else if (*p == 'T') fprintf(stderr, "hall: %d %s says %s\n", p[1], p + 2, ((HALL_SAYS *)p)->text);
+            else if (*p == 'F') return replay_live(p, n, &who);
+        }
+        window_rest();
+#ifndef _WIN32
+        usleep(1000);
+#endif
+    }
+    fprintf(stderr, "hall: %d\n", is);
+    return 0;
 }
 
 static void meet(void)
@@ -351,9 +385,12 @@ void port_frame_end(void)
             place_frame();
         }
     }
+#ifndef _WIN32
+    else if (watched) while (replay_waits()) usleep(1000);
+#endif
     if (meets) meet();
     if (replay_frame()) {
-        if (play) { same_end(); exit(replay_was_wrong()); }
+        if (play || watched) { same_end(); exit(replay_was_wrong()); }
         replay_stop();
 #ifdef KOFXI_UNITED
         united_leave();                 /* to REPLAYS, in the main menu */
@@ -363,6 +400,7 @@ void port_frame_end(void)
 #endif
     }
     if (same_file || same_again || same_back) same_frame();
+    talk_frame();
     net_frame();
     if (net_gone() && window_can_pick) {
         char why[160];
@@ -427,7 +465,9 @@ static const char *greet(void)
 /* what the player comes for: a match, or a fight that is kept. 0: well */
 static const char *comes_for(void)
 {
+    net_hall = united->hall;
     if (united->net) return greet();
+    if (united->begins) return replay_live(united->begins, united->begins_n, united->room) ? 0 : replay_wrong();
     return !united->replay || replay_open(united->replay) ? 0 : replay_wrong();
 }
 
@@ -440,11 +480,22 @@ static void to_the_other(void)
     options_save();
     window_hide();
     answer = 0;
+    portraits_rest = 1;                 /* nothing of this version's works behind the other */
     SwitchToFiber(theirs);
+    portraits_rest = 0;
     _mm_setcsr(csr);                    /* and here the player comes back */
     options_load();
     window_again();
     report_rest();
+}
+
+void united_new(void)
+{
+    replay_stop();
+    board_save();
+    options_save();
+    united->start_new();
+    menu_notice("THE NEW VERSION", "IT STARTS THE NEXT TIME");
 }
 
 void united_leave(void)
@@ -560,6 +611,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--net-host")) meets = 1;
         else if (!strcmp(argv[i], "--net-join") && i + 1 < argc) meets = 1, net.peer = argv[++i];
         else if (!strcmp(argv[i], "--net-room") && i + 1 < argc) in_room = argv[++i];
+        else if (!strcmp(argv[i], "--net-watch") && i + 1 < argc) watched = argv[++i];
+        else if (!strcmp(argv[i], "--net-say") && i + 1 < argc) talk_test = argv[++i];
         else if (!strcmp(argv[i], "--net-port") && i + 1 < argc) net.port = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--net-delay") && i + 1 < argc) net.delay = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--net-window") && i + 1 < argc) net.window = atoi(argv[++i]);
@@ -608,6 +661,7 @@ int main(int argc, char **argv)
     board_open();
     port_guest_commands();
     if (trial_on) trial_start();
+    if (watched && !watch_here()) { fprintf(stderr, "nothing to be seen: %s\n", replay_wrong()); return 2; }
     if (play && !replay_open(play)) { fprintf(stderr, "%s: %s\n", play, replay_wrong()); return 2; }
     if (in_room) {                      /* once all is open: the other one does not wait for it */
         if (!room_here()) return 1;

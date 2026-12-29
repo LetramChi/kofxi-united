@@ -23,6 +23,13 @@ int training_join(void);                /* only.c: the player that is not there 
 #include "report.h"
 #include "united.h"
 #include "leave.h"
+#include "keys.h"
+#include "net.h"
+#ifdef KOFXI_UNITED
+#define CIRCLE !options.confirm
+#else
+#define CIRCLE 0
+#endif
 
 extern unsigned short g_scene_number;       /* the scene; 0x3..: from the choice of the characters on */
 
@@ -40,6 +47,9 @@ static const struct { const char *name; int page; const char *help; const char *
 #endif
     { "CONTROLS", CONTROLS, "THE KEYBOARD, THE GAMEPADS AND THEIR BUTTONS" },
     { "VIDEO & SOUND", VIDEO, "THE WINDOW, THE PICTURE AND THE VOLUMES" },
+#ifdef KOFXI_UNITED
+    { "UPDATES", UPDATES, "NEW VERSIONS OF THIS PROGRAM. THE ONE BEFORE IS KEPT" },
+#endif
     { "HELP", HELP, "THE HOTKEYS, AND WHO MADE THIS" },
 #ifdef KOFXI_UNITED
     { "PS2 VERSION", OTHER, "THE CONSOLE'S, TO ITS MAIN MENU", "GO NOW?" },
@@ -53,7 +63,17 @@ static const struct { const char *name; int page; const char *help; const char *
 #else
 #define OTHERS 0
 #endif
-static int gap_before(int i) { return i == 1 || list[i].page == CONTROLS || list[i].page == (OTHERS ? OTHER : RESTART); }
+/* the program was started with --arcade: there is no other place to go to, and a frontend waits for it to end */
+static int hidden(int i)
+{
+#ifdef KOFXI_UNITED
+    return list[i].page == OTHER && united->alone;
+#else
+    return 0;
+#endif
+}
+static int gap_at(int i) { return i == 1 || list[i].page == CONTROLS || list[i].page == (OTHERS ? OTHER : RESTART); }
+static int gap_before(int i) { if (OTHERS && list[i].page == RESTART && hidden(i - 1)) return 1; return !hidden(i) && gap_at(i); }
 
 #define W 440
 #define H 268                           /* 16 rows on the right: a page with more has to be parted */
@@ -96,7 +116,7 @@ void menu_notice(const char *what, const char *value)
 }
 
 /* the rows on the right: of the table, or less than 0. BIND - d: the key and the button of DO_ d. TITLE - i: the title of option i */
-enum { PLAYER = -1, FACTORY = -2, QUICK = -3, JOIN = -4, TRY = -5, SELECT = -6, DEVICE = -11, CHANGE = -12, TEST = -13, LAYOUT = -14, STOP_IT = -15, HOTKEYS = -7, ABOUT = -8, BIND = -50, TITLE = -100, SEEN = -400 };
+enum { PLAYER = -1, FACTORY = -2, QUICK = -3, JOIN = -4, TRY = -5, SELECT = -6, DEVICE = -11, CHANGE = -12, TEST = -13, LAYOUT = -14, STOP_IT = -15, LOOK = -16, HOTKEYS = -7, ABOUT = -8, BIND = -50, TITLE = -100, SEEN = -400 };
 #define IS_BIND(r) ((r) <= BIND && (r) > TITLE)
 #define IS_TITLE(r) ((r) <= TITLE && (r) > SEEN)
 #define IS_REPLAY(r) ((r) <= SEEN)      /* SEEN - i: the i-th fight of the list */
@@ -150,6 +170,7 @@ static int rows(int *row)
         for (i = replay_from; i < replay_count && i < replay_from + MANY; i++) row[n++] = SEEN - i;
         return n;
     }
+    if (page == UPDATES) { row[n++] = LOOK; return n; }
     if (page == BOARD) row[n++] = TEST;
     row[n++] = FACTORY;
     return n;
@@ -209,6 +230,7 @@ static const char *idle(const OPTION *o)
     if (options.event) {
         if (o->value == &options.free_play || o->value == &options.vs_mode) return "ALWAYS ON IN THE EVENT MODE";
     }
+    if (o->value == &options.sprites && !options.filter) return "WITH FILTER OFF, NOTHING IS SMOOTHED";
     if (o->value == &options.swap && training_people() == 1) return "THE OTHER SIDE IS THE COMPUTER'S. IT HAS TO JOIN FIRST";
     return 0;
 }
@@ -353,6 +375,7 @@ static void menu(LAYER *l)
 {
     static const unsigned long back = 0xEC0E0F13UL, rule = 0xFF34363EUL;
     int i, y, row[ROWS], n = rows(row);
+    const char *news = "", *news_help = "";
     const char *help = sure && !right && list[item].page == OTHER && (g_scene_number & 0xFF00) == 0x300 ? "THIS GAME WILL END" : list[item].help;
     char s[80];
 
@@ -365,6 +388,7 @@ static void menu(LAYER *l)
     over_box(l, 10, H - 34, W - 20, 1, rule);
     for (i = 0, y = TOP; i < LIST; i++, y += ROW) {
         int here = i == item;
+        if (hidden(i)) { y -= ROW; continue; }
         const char *name = here && sure && !right ? list[i].really : list[i].name;
         if (gap_before(i)) { over_box(l, 12, y, LEFT - 32, 1, rule); y += 7; }
         if (here) over_box(l, 7, y - 3, LEFT - 22, ROW, right ? 0xFF3A2A18UL : C_ORANGE);
@@ -404,6 +428,12 @@ static void menu(LAYER *l)
         if (row[i] == PLAYER) strcpy(s, player ? "2" : "1");
         if (row[i] == DEVICE) { device_name(player, s, sizeof s); s[17] = 0; }
         if (row[i] == LAYOUT) { static const char *const types[] = { "TYPE A", "TYPE B", "CUSTOM" }; strcpy(s, types[buttons_type(player)]); }
+#ifdef KOFXI_UNITED
+        if (row[i] == LOOK) {
+            news = united->news(s, sizeof s, &news_help), dirty = 1;         /* it changes by itself */
+            if (net_on()) strcpy(s, "-----"), news_help = "NOT ONLINE";
+        }
+#endif
         if (o && o->kind == 'P' && *o->value) {
             const char *name = pads_button(options.device[player] - 1, *o->value, 0);
             if (name) strcpy(s, name);
@@ -459,12 +489,12 @@ static void menu(LAYER *l)
                 over_write(l, PAD_AT, y, 1, d < DO_A ? "D-PAD, STICK" : name, d < DO_A || !options.device[player] ? C_DIM : c);
             }
         } else {
-            over_write(l, LEFT + 2, y, 1, o ? o->label : row[i] == PLAYER ? "PLAYER" : row[i] == DEVICE ? "DEVICE" : row[i] == LAYOUT ? "BUTTON LAYOUT" : row[i] == CHANGE ? "CHANGE BUTTONS..." : row[i] == TEST ? "TEST MENU" : row[i] == STOP_IT ? "STOP THE REPLAY" : row[i] == JOIN ? "THE OTHER PLAYER JOINS" : row[i] == SELECT ? "CHARACTER SELECT" :
+            over_write(l, LEFT + 2, y, 1, o ? o->label : row[i] == PLAYER ? "PLAYER" : row[i] == DEVICE ? "DEVICE" : row[i] == LAYOUT ? "BUTTON LAYOUT" : row[i] == CHANGE ? "CHANGE BUTTONS..." : row[i] == TEST ? "TEST MENU" : row[i] == LOOK ? news : row[i] == STOP_IT ? "STOP THE REPLAY" : row[i] == JOIN ? "THE OTHER PLAYER JOINS" : row[i] == SELECT ? "CHARACTER SELECT" :
                        row[i] == TRY ? "TEST CONTROLLER" : row[i] == QUICK ? "QUICK REMAP" :
                        row[i] == HOTKEYS ? "HOTKEYS" : row[i] == ABOUT ? "ABOUT" : here && sure ? "REALLY RESET THIS PAGE?" : "RESET THIS PAGE", c);
             if (here && waiting) over_write(l, VALUE, y, 1, "PRESS A BUTTON", C_GOLD);
             else over_write(l, VALUE, y, 1, s, c);
-            if (here && s[0] && !(o && (o->kind || idle(o)))) {
+            if (here && s[0] && row[i] != LOOK && !(o && (o->kind || idle(o)))) {
                 over_write(l, VALUE - 10, y, 1, "<", C_ORANGE);
                 over_write(l, VALUE + 6 * (int)strlen(s) + 4, y, 1, ">", C_ORANGE);
             }
@@ -474,7 +504,7 @@ static void menu(LAYER *l)
                row[i] == JOIN ? "PUTS A CREDIT AND PRESSES THE OTHER SIDE'S START" : row[i] == SELECT ? "LEAVES THE FIGHT, TO CHOOSE THE CHARACTERS AGAIN" :
                row[i] == TRY ? "SEE WHAT EACH ONE SENDS TO THE GAME" : row[i] == HOTKEYS ? "WHAT EACH KEY DOES" : row[i] == ABOUT ? "WHO MADE THIS" : row[i] == PLAYER ? "WHOSE CONTROLS ARE HERE" : row[i] == LAYOUT ? buttons_type(player) == 2 ? "AS IT IS IN CHANGE BUTTONS. LEFT OR RIGHT: TYPE A OR B" : "A: A C E OVER B D, OFFICIAL. B: A B E OVER C D" : row[i] == DEVICE ? (!options.device[player] ? "ONLY THE KEYBOARD" : pads_name(options.device[player] - 1) ? "THE KEYBOARD WORKS TOO" : "IT IS NOT PLUGGED IN. THE KEYBOARD WORKS TOO") :
                row[i] == CHANGE ? "EACH KEY AND EACH BUTTON OF THIS PLAYER" : row[i] == TEST ? "THE GAME'S OWN (F2): COINS, LANGUAGE AND THE REST. LEAVES THE FIGHT" :
-               row[i] == STOP_IT ? "THE GAME STARTS AGAIN" :
+               row[i] == STOP_IT ? "THE GAME STARTS AGAIN" : row[i] == LOOK ? news_help :
                IS_BIND(row[i]) ? BIND - row[i] > DO_COIN ? "OF THE GAMEPAD, FOR TRAINING. THE KEYS ARE ALWAYS THOSE" : "A KEY OR A BUTTON OF ITS GAMEPAD: EACH GOES TO ITS PLACE" : "";
         if (IS_REPLAY(row[i])) {
             static char teams[80];
@@ -625,6 +655,11 @@ static void change(int row, int by, int ok)
         open_it(0);
         if (!board_testing()) board_test();
     }
+#ifdef KOFXI_UNITED
+    else if (row == LOOK && ok) {
+        if (!net_on() && united->news_go()) open_it(0), united_new();
+    }
+#endif
     else if (IS_BIND(row)) waiting = ok;
     else if (row == TRY && ok) { trying = 1; leaving = 0; }
     else if (row == JOIN && ok) {
@@ -671,6 +706,7 @@ static int under(int x, int y, int side, const int *row, int n)
 
     if (side ? x < LEFT - 4 || x >= W - 8 : x < 7 || x >= LEFT - 14) return -1;
     for (i = 0, at = TOP; i < n; i++, at += ROW) {
+        if (!side && hidden(i)) { at -= ROW; continue; }
         if (!side && gap_before(i)) at += 7;
         if (side && (row[i] == FACTORY || row[i] == TEST)) at += GAP;
         if (side && row[i] == SEEN - replay_from) at += GAP + ROW;
@@ -844,10 +880,12 @@ int menu_frame(void)
         return 1;
     }
     if (reading) {
+        key = key_means(key, CIRCLE);
         if (toggle || key == KEY_ESC || key == KEY_ENTER || now & (PAD_A | PAD_B) || m.left || m.right) reading = 0;
         return 1;
     }
     if (toggle) { open_it(0); return paused; }
+    key = key_means(key, CIRCLE);
     up = key == KEY_UP || now & PAD_UP || m.wheel > 0;
     down = key == KEY_DOWN || now & PAD_DOWN || m.wheel < 0;
     less = key == KEY_LEFT || now & PAD_LEFT;
@@ -872,7 +910,7 @@ int menu_frame(void)
         if (at < 0) sure = 0;
     }
     if (!right) {
-        if (up || down) { item = (item + (up ? LIST - 1 : 1)) % LIST; sure = 0; }
+        if (up || down) { do item = (item + (up ? LIST - 1 : 1)) % LIST; while (hidden(item)); sure = 0; }
         if (back) {
             if (!sure) { open_it(0); return paused; }
             sure = 0;

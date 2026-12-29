@@ -14,7 +14,9 @@ typedef struct {
     int combo;                          /* what they take: 1 of the combos, 2 of every hit */
     int select_time, swap;              /* no time to choose; the players change sides */
     int resolution;                     /* of the picture the card draws: times 640 x 480; 0: as the window asks (gpu_times) */
-    int renderer, card, present, filter;        /* gpu.h; auto, integrated or dedicated; vsync, mailbox or immediate;
+    int confirm;                        /* of the port's menus: 0 circle says yes, 1 cross. Of both versions */
+    int updates;                            /* of the whole program (united.h): off, ask, automatic */
+    int renderer, card, present, sprites, filter;        /* gpu.h; auto, integrated or dedicated; vsync, mailbox or immediate;
                                                  * off, pixel (off, but for what the game asks to smooth) and those of show.src */
     int menu_button;          /* what opens the menu besides F1 */
     int only_xinput;                    /* the gamepads: 0 of any kind, 1 only those of XInput */
@@ -35,7 +37,7 @@ typedef struct {
 extern OPTIONS options;
 
 /* the options, as the file and the menu see them. Those of a page go together */
-enum { TRAINING, DUMMY, PRACTICE, GAME, BOARD, REPLAYS, CONTROLS, VIDEO, SOUND, SYSTEM, KEYS1, KEYS2, PAD1, PAD2, PAGES };
+enum { TRAINING, DUMMY, PRACTICE, GAME, BOARD, REPLAYS, CONTROLS, VIDEO, SOUND, UPDATES, SYSTEM, KEYS1, KEYS2, PAD1, PAD2, PAGES };
 enum { BY_NONE, BY_BOTH, BY_GUIDE };    /* options.menu_button */
 typedef struct {
     int page;

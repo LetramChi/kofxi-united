@@ -97,7 +97,7 @@ static int large(const unsigned char *from, unsigned char *to)
     for (part = 0; ok && part * STEP + PART <= W; part++) {
         int x = part * STEP, x0 = part ? (PART - STEP) / 2 : 0, x1 = x + PART == W ? PART : PART - (PART - STEP) / 2;
         for (y = 0; y < H; y++) memcpy(a + y * PART * 3, from + (y * W + x) * 3, PART * 3);
-        while (portraits_rest) usleep(200000);
+        while (portraits_resting()) usleep(200000);
         ok = enlarge(a, PART, H, b);
         for (y = 0; ok && y < H * 4; y++) memcpy(to + (y * W * 4 + (x + x0) * 4) * 3, b + (y * PART * 4 + x0 * 4) * 3, (x1 - x0) * 12);
     }

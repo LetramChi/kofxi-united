@@ -14,7 +14,7 @@ typedef struct {
     int fullscreen, show_fps;
     int wide, art, labels, teams, inputs;   /* over.c: the sides of a 16:9 window */
     int resolution;                         /* of the picture the card draws: times the console's; 0: as the window asks */
-    int renderer, card, filter, present;    /* BY_...; auto, integrated or dedicated; none to CRT; v-sync: 0 on, 1 with less lag, 2 off */
+    int renderer, card, sprites, filter, present;    /* BY_...; auto, integrated or dedicated; none to CRT; v-sync: 0 on, 1 with less lag, 2 off */
     int music, effects;                     /* 0 to 10 */
     int reverb;                             /* the arcade board's echo, when its files are there */
     int boxes, meter, speed, time_stop, dummy, dummy_guard, tape, plays, react[3], react_delay, chance[8], dummy_counter, ukemi, stun_recovery, throws, record_delay, play_rest, gaps, records_shown, swap;
@@ -25,6 +25,7 @@ typedef struct {
     int language, how_to_play, scenes;              /* language.c */
     int updates, skipped;                   /* update.c: UPDATES_*, and the version that is not wanted */
     int confirm;                            /* 0 circle, as in Japan; 1 cross */
+    int icons;                              /* the buttons drawn: 0 those of the gamepad, 1 PlayStation, 2 Xbox */
     int menu_button;              /* what opens the menu besides F1 */
     int only_xinput;                        /* the gamepads: 0 of any kind, 1 only those of XInput */
     int socd, dead_zone;

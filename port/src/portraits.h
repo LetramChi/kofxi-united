@@ -20,6 +20,9 @@ void portrait_early(int times);
 /* all those in the disc's PS.GRC are made, in the background: only the first time, they are kept in data/hd */
 void portraits_from(const char *file);
 int portraits_making(void);             /* how many are being made, or wait for it, in the background */
-extern volatile int portraits_rest;     /* not now: a match is online */
+extern volatile int portraits_rest;     /* not now: a match is online, or the other version is the one that is played */
+/* in each frame: how large the picture is, and whether there is a fight. At the console's own size nobody sees them, and a PC of few processors makes none in a fight */
+void portraits_pace(int times, int fights);
+int portraits_resting(void);
 
 #endif

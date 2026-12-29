@@ -11,12 +11,16 @@ enum { MEET_OFF, MEET_ASKS, MEET_OPEN, MEET_FOUND, MEET_NO_NET, MEET_NO_ROOM, ME
 void meet_look(const DOORS *d);                 /* how this PC is seen from outside: what both need first */
 void meet_host(const char *name, const char *version);
 void meet_join(const char *code, const char *name, const char *version);
+void meet_again(void);                          /* who came has gone: the room is open again, with its code */
 int meet_frame(void);                           /* MEET_*. In each frame */
 int meet_packet(const void *p, int n);          /* is it an answer for here? */
 const char *meet_code(void);
+const char *meet_token(void);                   /* the host's, for the hall (hall.h) */
+const char *meet_server(void);
 int meet_places(const NETPLACE **to);              /* where the other one may be: how many */
 int meet_strict(void);                          /* this network gives another port to each one it talks to: a direct line is hard */
 void meet_says(char *s, int size);              /* how it goes, for the log. No address is in it */
+void meet_rests(int yes, const DOORS *d);       /* they play: nothing is asked; and again, by that port */
 void meet_close(void);                          /* the room is taken out of the server */
 
 #endif

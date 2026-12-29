@@ -98,7 +98,7 @@ static int attack(int i, const char *me, int hits, int shot)
     return now;
 }
 
-void meter_frame(const char *const who[2], const int hits[2], const int shots[2])
+void meter_frame(const char *const who[2], const int hits[2], const int shots[2], const int safe[2])
 {
     int does[2], stop[2], flash = 0, i, busy;
 
@@ -159,7 +159,7 @@ void meter_frame(const char *const who[2], const int hits[2], const int shots[2]
         for (i = 0; i < 2; i++) memmove(meter.cell[i], meter.cell[i] + 1, CELLS - 1);
         meter.cells--;
     }
-    for (i = 0; i < 2; i++) meter.cell[i][meter.cells] = does[i] | (stop[i] ? CELL_STOP : 0) | (shots[i] ? CELL_SHOT : 0);
+    for (i = 0; i < 2; i++) meter.cell[i][meter.cells] = does[i] | (stop[i] ? CELL_STOP : 0) | (shots[i] ? CELL_SHOT : 0) | (safe[i] && does[i] != DOES_HIT ? CELL_SAFE : 0);       /* who falls has no use for it */
     meter.cells++;
     if (busy) at.quiet = 0;
     else if (++at.quiet == QUIET) {

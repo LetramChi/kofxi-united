@@ -5,5 +5,6 @@
 
 /* from: w x h, red, green and blue, 8 bits each. to: 4 w x 4 h, the same. About a second for 256 x 256. 0: there was no memory */
 int enlarge(const unsigned char *from, int w, int h, unsigned char *to);
+extern int (*enlarge_rests)(void);     /* asked all along the way: while it says yes, it waits */
 
 #endif

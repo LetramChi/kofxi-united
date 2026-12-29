@@ -14,9 +14,11 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
+            VALUE "CompanyName", "LetramChi"
             VALUE "FileDescription", "The King of Fighters XI (Atomiswave), PC port"
             VALUE "FileVersion", RELEASE
             VALUE "InternalName", "kofxi"
+            VALUE "LegalCopyright", "Copyright (C) 2026 LetramChi and contributors. AGPL-3.0"
             VALUE "OriginalFilename", "kofxi.exe"
             VALUE "ProductName", "kofxi-atomiswave"
             VALUE "ProductVersion", RELEASE

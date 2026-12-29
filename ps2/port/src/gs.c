@@ -1631,7 +1631,8 @@ void gs_show(u32 fbp, u32 fbw, u32 psm, u32 x0, u32 y0, u32 w, u32 h)
         int i;
         for (i = 0; i < HD_SHEETS; i++) if (hd_there[i] && !hd[i].times) card_texture(CARD_SLOTS - CARD_OWN + i, 1, 1, 0), hd_there[i] = 0;     /* thrown away */
         card_strong(), card_show(fbp / 8192), card_frame++;
-        hd_crossed(options.confirm);
+        hd_buttons(options.confirm, port_xbox());
+        portraits_pace(options.filter ? card_times() : 1, *(volatile u16 *)0x9BDAB0 == 0x303);
         if (options.filter && card_times() > 1) portrait_early(card_times()), logo_early(card_times());
         if (port_card_sum && options.filter && card_times() > 1) hd_early(HD_DONE, 256, 512, card_times());       /* a challenge ends of a sudden */
         return;

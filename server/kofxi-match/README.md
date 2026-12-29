@@ -67,8 +67,10 @@ A request is `application/x-www-form-urlencoded`; an answer, lines of `key=value
 | `GET /v1/ping` | | `ok proto seen` |
 | `POST /v1/host` | `name ver lan pub v6 nat` | `code token ttl seen proto` |
 | `GET /v1/poll` | `code token` | `state=waiting`, or `state=matched` and `name ver lan pub v6 nat seen` of who joins |
+| `GET /v1/poll` with `gone=LAN\|PUB\|V6` | `code token` | who came, with those addresses, has left before the match: the room is open again for anybody. The answer is `state=waiting` |
 | `POST /v1/join` | `code name ver lan pub v6 nat` | `state=ok` and the same of the host; or `error=` `not_found`, `version`, `busy` |
 | `POST /v1/close` | `code token` | `ok=1` |
+| `GET /v1/hall`, a WebSocket | the host: `code token ver`. Who watches: `code name ver` | what one sends goes to the others: the host's to the one he says (the first byte, 0 for all), the others' only to the host, with the number of who sends it. Text from the host: `X<number>` takes one out, `S0` `S1` spectators off and on, `P0` `P1` a match ends and begins. It closes with 4001 taken out, 4002 the room is over, 4003 it is not to be watched. Nothing is kept |
 | `GET /v1/poll` with `live=1` | `code token` | while they play: `state=live watchers=N` and `w0=id\|name\|lan\|pub\|v6`... |
 | `POST /v1/watch` | as `join` | the host; or `error=` `not_found`, `not_started`, `version`, `busy` |
 

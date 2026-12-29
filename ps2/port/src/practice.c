@@ -330,13 +330,13 @@ static void tabs(void)                  /* the pages there are, and how to go to
     float x = 506, w;
     int i;
 
-    text(x, 46, "L1", 16, WHITE, DARK);
+    text(x, 46, port_xbox() ? "LB" : "L1", 16, WHITE, DARK);
     for (x += 32, i = 0; i < PAGES_; i++, x += w + 4) {
         w = wide_of(pages[i].name, 15) + 16;
         shape(x, 30, x + w, 62, 16, i == view ? CHOSEN : EXITS, DARK, 2, 0, 960);
         text_mid(x + w / 2, 46.5f, pages[i].name, 15, WHITE, 0);
     }
-    text(x + 3, 46, "R1", 16, WHITE, DARK);
+    text(x + 3, 46, port_xbox() ? "RB" : "R1", 16, WHITE, DARK);
 }
 
 static void plate(float y, const char *s, int chosen)
@@ -447,5 +447,5 @@ void practice_over(int x, int y, int w, int h)
     }
     if (asking) return;                 /* the question goes there */
     if (!cursor) text(110, 612, "LEFT / RIGHT : THE OTHER PAGES", 20, WHITE, DARK);
-    text(110, 650, "L1 / R1 : PAGE.  SELECT : DEFAULT", 20, ORANGE, WHITE);
+    text(110, 650, port_xbox() ? "LB / RB : PAGE.  BACK : DEFAULT" : "L1 / R1 : PAGE.  SELECT : DEFAULT", 20, ORANGE, WHITE);
 }

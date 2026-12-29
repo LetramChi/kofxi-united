@@ -113,11 +113,14 @@ Two players have to find each other, and that is another problem, with its own c
 - **A room is a code** of six letters, without those that are taken for one another (0 and O, 1 and I). In one network who joins asks every PC of it, and the rooms answer: the
   code is enough, nobody writes an address, and the rooms there are can be listed. By internet the same code is asked to a server (below).
 - One ask to 255.255.255.255 is not enough: Windows sends it by one card only, and it may be a virtual one. One for each network the PC is in.
-- When they find each other both see who the other is, the set and the connection, and three seconds later it starts: who waits says when. If the word is lost, the other starts too.
+- When they find each other they are in the room: who the other is, the set, the ping, and what they say to each other. **It starts when both have said READY**, after a count of three that any of the two can stop; who
+  waits says when. A new set has a number of its own, and a READY said to the one before is worth nothing: so there is no box to accept or refuse.
+- **After the match they come back to the room by the same line** (`room_back`): the match gives back the port and the address, and nobody has to call again. Two things go with it: each match has a key of its own (made
+  from the room's and the number of the match: the same one twice would repeat the numbers of its packets), and a note of before that match, still on its way, is thrown away. Without that, a late "it starts" began the next one alone.
 - The room does not close its port: the match goes on with the same one. By internet a router lets in only what comes to a port that has already asked, and another port is to start again.
 - The menu looks like the game's own: the game goes on drawing what is behind, and the buttons and the texts are drawn over it at the size of the window.
 
-*Here:* `port/src/room.c` (the room), `ps2/port/src/netplay.c` (the pages: NETPLAY, YOUR ROOM, ENTER CODE, RIVAL FOUND, YOUR NAME), and `greet` in `arcade/port/src/main.c`.
+*Here:* `port/src/room.c` (the room), `ps2/port/src/netplay.c` (the pages: NETPLAY, YOUR ROOM, ENTER CODE, the room of the two, WATCHING, YOUR NAME), `port/src/chat.c` (what is said, and how it is drawn), and `greet` in `arcade/port/src/main.c`.
 
 ### By internet
 
@@ -140,6 +143,9 @@ What is easy to do wrong:
 - **To send a struct as it is between two programs.** The two versions here are compiled with other options, and a `double` moved: 116 bytes in one, 120 in the other, and they did not hear each other. `packed`, and the
   size checked.
 - To wait for the network in the frame of the menu. Names, HTTPS and STUN: asked, and looked at in the next frames.
+- **Who comes and leaves before the match does not close the room**: the host goes on with his code and his port, and another key. The code server is told (`gone`), for it had the place taken. One that does not know
+  `gone` still lets the same player come back.
+- **To stop the room with the game.** In the menu or the pause the game's frames stop: there the room is called too (`netplay_wakes`), or the other player gets no answer and the code server closes it after a minute.
 - Without internet the room still works at home: a code of its own, and the page says ONLY THIS NETWORK.
 - `localhost` tests say nothing of this. See 8, "Two homes".
 
@@ -226,6 +232,22 @@ and it can be seen without network and by the other version of the program.
 
 *Here:* `replay_online` (`replay.c`). Checked: the six replays of an FT3 of two PCs have the same buttons in both, and each is the same fight in the other PC, with other options.
 
+### Who watches
+
+A replay that grows. Who watches does not play with the others: he has the fight's beginning and the buttons that cannot change any more, and his PC plays them, as it plays a replay.
+
+- **It cannot touch the match.** The host sends what he has already written for his own replay, each second, from a thread. If the line is slow or falls, the match does not know.
+- Only buttons 24 frames old are sent: more than can be gone back. Two or three seconds late in all.
+- Who comes in the middle gets the beginning and all the buttons, and his PC plays them without a picture until it is near: a fight of 100 seconds is 24 KB to send and about a second to play.
+- At the end come the sums of each second and the result: his PC says whether it saw the same fight.
+- It goes **through the code server** (a WebSocket: `/v1/hall`), with the same code. It needs no port nor router, and the host sends it once for all. It is little: some 240 bytes a second. The server passes it on and keeps nothing.
+- The host is in the middle of the chat: what one says goes to him, and he passes it on. He can take one out, and that one cannot come back to that room; the server takes one line each second and a half from each one.
+- **In a fight the players' lines go only from one to the other**, by the match's own port (packets `T` and `U`), beside the game's buttons and never in them: the game does not know, and nothing of it goes back with a frame.
+  What a spectator writes then waits for the end of the fight.
+- What the server says of who is there cannot wait in the same queue as what nobody reads in a fight: with that, who came in the middle saw nothing until the next one.
+
+*Here:* `port/src/hall.c` (the line), `replay_live` and `live_out` (`replay.c`), `talk.c` (the chat of the match), and `server/kofxi-match`.
+
 ### Sets
 
 The set's score is of the game's state, and goes back with it: a win that was a guess is not counted twice. In `event_state`, with the rest of the event mode.
@@ -249,6 +271,8 @@ Everything that can be found this way is found before asking a person to play.
 | `--net-delay N`, `--net-window N` | fixed |
 | `--net-set N`, `--net-name NAME` | the set (0 to 3) and the player's name |
 | `--net-room host`, `--net-room CODE` | the room instead of an address: by the network or by internet, as in the menu |
+| `--net-watch CODE` | to see the first fight of that room, and say whether it was the same |
+| `--net-say TEXT` | says it each 600 frames |
 | `--net-fault FRAME` | changes the seed on one side: **the desync has to be found**. A test that never fails proves nothing |
 
 **Two homes**, in one Linux PC: `tools/nettest/up.sh cone cone` makes two routers and two PCs behind them, with the same addresses at home, as is usual; the real code server runs beside them with `wrangler dev`, and a
@@ -272,6 +296,8 @@ What has to pass, and what came out on 27 December 2026:
 | The same, and the router of any of the two opens them (miniupnpd, by NAT-PMP and by UPnP) | in; 0 different; the port is shut at the end |
 | A router that answers rubbish | the code comes all the same; ASan finds nothing |
 | A code that is not there; no internet | it says so, in 3 and in 6 seconds |
+| Two who watch, one from the beginning and one from the middle (29 December) | the same fight in both, 6,103 frames; the sums of the players, the same as each other |
+| Three matches in the same room; the rival leaves and another one comes with the same code | each match with its own key, the same in both |
 | One copy killed | the other says so after 12 s |
 | Nobody touches anything until EXIT | both end in the same frame |
 | Without network, against the version before | the same, byte for byte, 20,000 frames |
@@ -296,17 +322,17 @@ change the fight, how to go straight to the character select, and the checksum.
 ## 10. Not done yet
 
 - By hand, in one network, there is also `kofxi-dev.exe --net-host` and `kofxi-dev.exe --net-join ADDRESS:7845` (test builds only).
-- IPv6 tried; a relay, for two that cannot; spectators and the queue; the list of open rooms, and with it the players' addresses hidden (a relay).
-- Reconnection. The players' names in the fight. While one waits, PRACTICE.
+- IPv6 tried; a relay, for two that cannot; the list of open rooms, and with it the players' addresses hidden (a relay).
+- Reconnection. The players' names in the fight, for the players.
 
 ## Waiting for a rival
 
 YOUR ROOM has COPY CODE, PRACTICE and EXIT. PRACTICE leaves the room open: the main menu starts the training without HOW TO PLAY, `netplay_behind` goes on in each frame of the game, with a
-line at the bottom (the code, or who has come), and the match starts by itself. Going to ATOMISWAVE by hand closes the room (`netplay_forget`). The pages are drawn only when they change: the
+notice (the code; who has come, and when he is READY; what he says) that gets small after some seconds, and START held for a second goes to the room. The guest may train too: the other one sees IN TRAINING. Going to ATOMISWAVE by hand closes the room (`netplay_forget`). The pages are drawn only when they change: the
 drawing of a whole page in each frame is what made them slow.
 
 ## The names
 
-Up to 24 letters (ROOM_NAME), of those of a keyboard, as they are typed: "SDX | Letram Chi". The room's notes, the terms of the match (`TERMS.name`), the page between fights and the replays have
+Up to 24 letters (ROOM_NAME), of those of a keyboard, as they are typed: "TAG | Player 1". The room's notes, the terms of the match (`TERMS.name`), the page between fights and the replays have
 room for all of it; what is too wide for its place is written smaller. A change of that size changes PROTO, for the two PCs have to have the same. The window gives letters (WM_CHAR), not keys,
 only while the name is being written.

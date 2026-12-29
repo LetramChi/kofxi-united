@@ -6,6 +6,7 @@
 #include "kofxi.h"
 #include "system.h"
 #include "options.h"
+#include "talk.h"
 #include "over.h"
 #include "curtain.h"
 #include "leave.h"
@@ -19,7 +20,7 @@
 #include "meter.h"
 
 LAYER over[OVERS];
-int over_fps = -1;
+int over_fps = -1, over_ping = -1;
 
 /* ---- the game's side: the teams ---- */
 typedef struct {
@@ -268,7 +269,7 @@ static void side(int i, int x, int w, int on)
         write(x, y, 1, "INPUTS", C_ORANGE);
         y += 12;
     }
-    for (n = 0; n < presses[i] && n < (on ? 14 : ROWS) && y < info->h - 24; n++, y += 10) {
+    for (n = 0; n < presses[i] && n < (on ? 14 : talk_place() ? 16 : 20) && y < info->h - 24; n++, y += 10) {
         const PRESS *p = &press[i][n];
         int dx = !!(p->bits & 8) - !!(p->bits & 4), dy = !!(p->bits & 1) - !!(p->bits & 2), at = x + 17, room;
 
@@ -424,10 +425,10 @@ static void hitboxes(int gx, int gy, int gw, int gh)
 
 void over_frame(int sw, int sh)
 {
-    static struct { int sw, sh, fps, pressed, labels, teams, inputs, wide, fights; } before, now;
+    static struct { int sw, sh, fps, ping, pressed, labels, teams, inputs, wide, fights; } before, now;
     static __typeof__(seen) team;
     int x, y, w, h, sides, k, column;
-    char s[16];
+    char s[16], ping[16];
 
     menu_draw(sw, sh);
     over_place(sw, sh, &x, &y, &w, &h);
@@ -437,11 +438,12 @@ void over_frame(int sw, int sh)
     combo_signs(0, x, y, w, h);
     combo_signs(1, x, y, w, h);
     event_over(x, y, w, h);
+    talk_over(x, y, w, h);
     bar_over(x, y, w, h);
     leave_over(x, y, w, h);
     curtain_over(sw, sh);
     sides = options.wide && x >= 60;
-    now.sw = sw; now.sh = sh; now.fps = over_fps; now.pressed = options.inputs ? pressed : 0;
+    now.sw = sw; now.sh = sh; now.fps = over_fps; now.ping = over_ping; now.pressed = options.inputs ? pressed : 0;
     now.labels = options.labels; now.teams = options.teams; now.inputs = options.inputs; now.wide = options.wide; now.fights = fights();
     if (before.sw && !memcmp(&before, &now, sizeof now) && !memcmp(&team, &seen, sizeof seen)) return;
     before = now;
@@ -462,11 +464,14 @@ void over_frame(int sw, int sh)
         side(1, (x + w) / k - 70, 0, 1);
     }
     if (over_fps >= 0) {
-        int n = sprintf(s, "%d FPS", over_fps) * 6 + 5;
-        if (sides) write(5, info->h - 14, 1, s, C_GREY);
-        else {
-            box(0, 0, n, 13, 0xC0000000UL);
+        int online = over_ping >= 0, n = snprintf(s, sizeof s, "%d FPS", over_fps), p = online ? snprintf(ping, sizeof ping, "PING %d", over_ping) : 0;
+        if (sides) {                        /* one line under the other: together they are wider than the side */
+            write(5, info->h - (online ? 25 : 14), 1, s, C_GREY);
+            if (online) write(5, info->h - 14, 1, ping, C_GREY);
+        } else {
+            box(0, 0, (n > p ? n : p) * 6 + 5, online ? 24 : 13, 0xC0000000UL);
             write(3, 3, 1, s, C_WHITE);
+            if (online) write(3, 14, 1, ping, C_WHITE);
         }
     }
 }

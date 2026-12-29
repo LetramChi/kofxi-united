@@ -9,6 +9,7 @@ enum { DOES_NOTHING, DOES_MOVE, DOES_STARTUP, DOES_ACTIVE, DOES_RECOVERY, DOES_H
 #define DOES 15                         /* of a cell; and besides, */
 #define CELL_STOP 16                    /* the hit's stop holds this one, and not the other */
 #define CELL_SHOT 32                    /* something it threw can hit */
+#define CELL_SAFE 64                    /* no blow can touch it; a throw may */
 
 #define CELLS 76
 #define HITS 6                          /* times a move becomes active */
@@ -24,8 +25,8 @@ typedef struct {
 typedef struct { int cells; unsigned char cell[2][CELLS]; MOVE move[2]; } METER;
 extern METER meter;
 
-/* each frame of the fight: who fights for each side, or 0; 1: its boxes hit, 2: only throw; what it threw has one that hits */
-void meter_frame(const char *const who[2], const int hits[2], const int shots[2]);
+/* each frame of the fight: who fights for each side, or 0; 1: its boxes hit, 2: only throw; what it threw has one that hits; no blow can touch it */
+void meter_frame(const char *const who[2], const int hits[2], const int shots[2], const int safe[2]);
 void meter_restart(void);
 void meter_state(PART *part);
 

@@ -47,7 +47,7 @@ VTX *gfx_strip(int n, TEX *tex, int trans, int src, int dst, int filter, int cla
     if (ns == maxs) strips = realloc(strips, (maxs = maxs * 2 + 1024) * sizeof *strips);
     s = &strips[ns++];
     s->tex = tex; s->first = nv; s->n = n; s->trans = trans; s->src = src; s->dst = dst;
-    s->filter = filter; s->clamp = clamp; s->joined = 0; s->bank = tex ? tex->bank : 0;
+    s->filter = filter; s->clamp = clamp; s->joined = s->sprite = 0; s->bank = tex ? tex->bank : 0;
     nv += n;
     return &vtx[s->first];
 }
@@ -126,7 +126,7 @@ static unsigned long yuv(int y, int u, int v)
 static void decode(TEX *t)
 {
     unsigned long x, y, i, c, off = 0, s, w = t->w, h = t->h;
-    int kind = t->type >> 8 & 0xFF, fmt = t->type & 7;
+    int kind = t->type >> 8 & 0xFF, fmt = t->type & 7, nothing;
     unsigned short *p16;
 
     if (!t->pix) t->pix = malloc(w * h * sizeof *t->pix);
@@ -155,6 +155,8 @@ static void decode(TEX *t)
     }
     }
     p16 = (unsigned short *)(t->raw + (kind == 2 || kind == 0x12 ? off * 2 + 6 : 0));
+    /* the round faces of LEADER and ORDER SELECT have green where there is nothing, and the disc's Robert and Geese have a dot of it that is seen */
+    nothing = w == 128 && h == 128 && !fmt && p16[0] == 0x03E0;
     for (y = 0; y < h; y++)
         for (x = 0; x < w; x++) {
             int tw = kind != 9 && kind != 11;
@@ -164,6 +166,7 @@ static void decode(TEX *t)
                 t->pix[y * w + x] = yuv((x & 1 ? b : a) >> 8, (a & 255) - 128, (b & 255) - 128);
             } else {
                 c = AT(x);
+                if (nothing && (c & 0xFC1F) == 0x8000 && (c >> 5 & 31) >= 30) c &= 0x7FFF;
                 t->pix[y * w + x] = argb(c, fmt);
             }
         }
@@ -529,6 +532,13 @@ static void look(const STRIP *s)
     }
 }
 
+void gfx_nothing(void)
+{
+    gfx_begin();
+    sorted_n = 0;
+    memset(gfx_screen, 0, sizeof gfx_screen);
+}
+
 void gfx_forget(TEX *t)
 {
     int i;
@@ -566,7 +576,7 @@ static int piece_of(STRIP *s, PIECE *p)
     float u0 = 0, u1 = 0, v0 = 0, v1 = 0;
     int k, kind;
 
-    if (s->n != 4 || !s->tex || !s->filter || !s->trans || s->src != 8 || s->dst != 6 || s->tex->w > 64) return 0;
+    if (s->n != 4 || !s->tex || (!s->filter && !s->sprite) || !s->trans || s->src != 8 || s->dst != 6 || s->tex->w > 64) return 0;
     kind = s->tex->type >> 8 & 0xFF;
     if (kind != 5 && kind != 6) return 0;
     p->s = s;
@@ -671,10 +681,25 @@ static void join(int times)
     if (some) all.fresh = 1, all.sent = 0, all.rows = some;
 }
 
+/* the characters as they were drawn, dot by dot, as in the PS2 version: the game has the board smooth them. sprite: it was one that is smoothed */
+static void sprites(void)
+{
+    PIECE p;
+    int i;
+
+    if (!options.filter) return;
+    for (i = 0; i < sorted_n; i++) {
+        STRIP *s = sorted[i];
+        if (!piece_of(s, &p)) continue;
+        s->sprite = 1, s->filter = !options.sprites;
+    }
+}
+
 static void hd_signs(int times);
 void gfx_hd(int times)
 {
     hd_undo();
+    sprites();
     hd_signs(times);
     join(times);
 }
@@ -740,11 +765,13 @@ static void ahead(int times)
     }
 }
 
+extern unsigned short g_scene_number;
 static void hd_signs(int times)
 {
     int i, k, ready[HD_SHEETS];
 
     hurry_for = 0;
+    portraits_pace(options.filter ? times : 1, g_scene_number == 0x303);
     if (!options.filter || times < 2) return;
     for (i = 0; i < ns; i++) if (strips[i].n && strips[i].tex) look(&strips[i]);
     memset(ready, 0, sizeof ready);
@@ -799,6 +826,7 @@ void gfx_here(void)
     if (!gfx_waiting) return;
     gfx_waiting = 0;
     hd_undo();
+    sprites();
     for (i = 1; i < BANDS; i++) if (pthread_create(&th[i], 0, band, (void *)(long)i)) { th[i] = pthread_self(); band((void *)(long)i); }
     band(0);
     for (i = 1; i < BANDS; i++) if (!pthread_equal(th[i], pthread_self())) pthread_join(th[i], 0);

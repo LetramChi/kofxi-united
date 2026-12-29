@@ -80,6 +80,8 @@ int gl_open(int n)
     glLinkProgram(program), glGetProgramiv(program, 0x8B82, &ok);
     if (!ok) return 0;
     uni_how = glGetUniformLocation(program, "how"), uni_test = glGetUniformLocation(program, "test"), uni_deep = glGetUniformLocation(program, "deep");
+    if (slots[0]) glDeleteTextures(SLOTS, slots), glDeleteTextures(AIMS, aim_tex), glDeleteTextures(1, &depth);     /* another card has drawn meanwhile: all is made again */
+    memset(slot_w, 0, sizeof slot_w), memset(slot_h, 0, sizeof slot_h);
     glGenBuffers(1, &buffer), glGenTextures(SLOTS, slots), glGenTextures(AIMS, aim_tex), glGenTextures(1, &depth), glGenFramebuffers(AIMS, aim_fb);
     while (glGetError()) {}
     return card_open(&card_gl, n);
