@@ -18,6 +18,7 @@
 #include "link.h"
 #include "net.h"
 #include "talk.h"
+#include "buttons.h"
 
 extern unsigned short g_scene_number;       /* the scene */
 int event_set(int won[2], int *number);
@@ -155,6 +156,8 @@ static void keys(void)
     unsigned long pad = window_pad(options.device[0] - 1), held = pad & options.pad[0][DO_COIN], b = 0, now;
     static unsigned long before;
     int i;
+
+    if (buttons_open()) { types = phrases = held_was = 0, before = ~0ul; return; }
 
     while ((key = window_key())) {
         if (types) {

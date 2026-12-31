@@ -15,6 +15,17 @@
 #define sin port_sin                    /* port/src/angles.c: the same in every PC */
 #define cos port_cos
 #define atan port_atanf
+/* said here, for all the game's files: without it C takes them for int, silently (-w). So it was with the arc tangent: what goes after somebody (angle_of, record.c) did not
+ * know where he was, and each time left a float in the x87's stack */
+#ifdef __cplusplus
+extern "C" {
+#endif
+float port_sin(float x);
+float port_cos(float x);
+float port_atanf(float x);
+#ifdef __cplusplus
+}
+#endif
 
 /* guest.c: a character from outside the cartridge takes the place of one of its own */
 #ifndef __cplusplus

@@ -43,7 +43,7 @@ typedef struct __attribute__((packed)) {        /* the same in any build */
     char said[ROOM_NAME + ROOM_SAID + 4];       /* his name, a tab, and what he says, if he watches; or only what he says */
     unsigned char open[32], sign[16];           /* half of the key; and the proof of it all */
 } NOTE;
-enum { IS_READY = 1, IS_TRAINING = 2 };
+enum { IS_READY = 1, IS_TRAINING = 2, IS_CHECKING = 4 };
 
 static DOORS doors = { -1, -1 };
 static int state;
@@ -95,7 +95,7 @@ void room_clean(char *to, const char *from, int room)       /* only what there a
 }
 
 void (*room_note)(const char *line);
-static int noted;                               /* what of it has been said */
+static int noted, unmet;                        /* what of it has been said */
 static void note(const char *what)
 {
     char s[400], how[300];
@@ -262,6 +262,7 @@ int room_call(const char *code, const char *name)
     return 1;
 }
 
+int room_server_fails(void) { return room_reach() == ROOM_NEAR && meet_fails(); }
 int room_reach(void)
 {
     int s = meets ? meet_frame() : MEET_OFF;
@@ -496,10 +497,14 @@ int room_frame(void)
         if (net == MEET_VERSION) fails("THE OTHER PLAYER HAS ANOTHER VERSION");
         else if (here < 0 && net == MEET_FULL) fails("THAT ROOM HAS TWO PLAYERS ALREADY");
         else if (here < 0 && now - found > 2500 && net == MEET_NO_ROOM) fails("NOBODY HAS THAT ROOM. IS THE CODE RIGHT ?");
-        else if (here < 0 && now - found > 4000 && net == MEET_NO_NET) fails("NO ROOM IN THIS NETWORK, AND NO INTERNET");
+        else if (here < 0 && now - found > 4000 && net == MEET_NO_NET) fails(meet_fails() ? "THE CODE SERVER DOES NOT WORK NOW. TRY LATER" : "NO ROOM IN THIS NETWORK, AND NO INTERNET");
         else if (now - found > 25000) fails(net == MEET_FOUND ? "THE TWO NETWORKS DO NOT LET YOU CONNECT" : "NOBODY ANSWERS");
     }
-    if (state == ROOM_WAITS && net == MEET_FOUND) { if (!calls_at) calls_at = now; hard(now, calls_at); }
+    if (state == ROOM_WAITS && net == MEET_FOUND) {
+        if (!calls_at) calls_at = now, unmet = 0;
+        hard(now, calls_at);
+        if (!unmet && now - calls_at > 26000) unmet = 1, note("who called has not come in: THE TWO NETWORKS DO NOT LET YOU CONNECT, or he has left");      /* he has given up by now, and only he is told */
+    }
     else if (state == ROOM_CALLS && meets && here < 0 && net == MEET_FOUND) hard(now, found);
     else if (state == ROOM_WAITS) calls_at = 0;
     if (state == ROOM_FOUND) {
@@ -538,10 +543,11 @@ int room_seconds(void)
     return left < 0 ? state == ROOM_STARTS ? 1 : 0 : left < 1 ? 1 : (int)((left - 1) / 1000) + 1;
 }
 void room_is(int ready, int training) { is = (ready ? IS_READY : 0) | (training ? IS_TRAINING : 0), asked = 0; }
+void room_checks(void) { is = IS_CHECKING, asked = 0; }
 void room_watched(int n) { watching = n; }
 int room_watching(void) { return watching; }
 int room_ready(void) { return is & IS_READY; }
-int room_he_is(void) { return state != ROOM_FOUND ? 0 : his_is & IS_READY ? ROOM_READY : his_is & IS_TRAINING ? ROOM_TRAINS : ROOM_THINKS; }
+int room_he_is(void) { return state != ROOM_FOUND ? 0 : his_is & IS_READY ? ROOM_READY : his_is & IS_TRAINING ? ROOM_TRAINS : his_is & IS_CHECKING ? ROOM_CHECKS : ROOM_THINKS; }
 void room_set(int set)
 {
     if (!hosts || set == mine.set) return;

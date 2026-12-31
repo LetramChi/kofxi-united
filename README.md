@@ -77,11 +77,12 @@ In the main menu, `NETPLAY`. It is the arcade version, in event mode: both playe
 | `CREATE ROOM`, with left and right for the set. The code is copied by itself: send it | `ENTER CODE`: type it or paste it, and `JOIN` |
 
 - In the room you see each other, the set and the ping. The match starts when both say `READY`. If the host changes the set, both have to say it again.
+- `BUTTONS`, in the room and while you wait for your rival: press each one to see what the fight gets. Hold START, and you can choose the controller, `TYPE A` or `TYPE B`, or `REMAP` them. It is the same as in F1, for the two versions, and it is there between matches too.
 - While you wait you can go to `PRACTICE`: the room stays open, the game tells you when your rival is there, and holding START takes you back to the room.
 - After the match, `EXIT` goes back to the same room, for another set.
 - **To watch**: the same code, and `WATCH`. Up to eight see each fight two or three seconds later, and it stays in their `REPLAYS` if they keep the ones of NETPLAY. The host can take one out, or play with `SPECTATORS OFF`.
 - **Chat**: in the room and between fights, for all. In a fight only the two players write, and nobody else sees it: `T` on the keyboard, or hold BACK on the gamepad for the phrases. Nothing of it is kept.
-- `WHO CAN JOIN` has to say `ANYONE WITH THE CODE`. If it says `ONLY THIS NETWORK`, that PC has not reached the code server.
+- `WHO CAN JOIN` has to say `ANYONE WITH THE CODE`. If it says `ONLY THIS NETWORK`, that PC has not reached the code server, and the line below says if it is your internet or the server.
 - If Windows asks about the firewall, allow it in both.
 - The two PCs talk directly to each other, ciphered. The code server only introduces them. If somebody watches, the fight's buttons, the names and what is said out of the fights go to him through that server, that does not keep them. As in any direct connection, each one could find out the other's IP address; the game never shows it.
 - The game asks your router to open the port, by UPnP or NAT-PMP, and to shut it when you leave (`netplay_open_port = OFF` in `kofxi.ini` does not). If one of the two routers does it, nearly any two networks connect.
@@ -104,7 +105,7 @@ In the main menu, `NETPLAY`. It is the arcade version, in event mode: both playe
 ### If something goes wrong
 
 Open an [issue](https://github.com/LetramChi/kofxi-united/issues), say what you were doing, and attach `kofxi.log`, which is next to the
-program.
+program. If you have opened the game again since then, the one of that time is `kofxi-before.log`. If two PCs do not connect, the log of either says why, and how both routers are; it has no address.
 
 ## Features
 
@@ -137,8 +138,12 @@ They are in the arcade version.
 |---|---|
 | ![A room: the two players, who watches and the chat](docs/images/netplay.jpg) | ![REMATCH, order, leader, characters or exit](docs/images/arcade-event.jpg) |
 
-- **Netplay** with rollback (GekkoNet): rooms by code, both say READY, the delay chosen from the ping, rematches without leaving, PRACTICE while you
-  wait, spectators with the same code, chat, and the ping beside the frames per second. The meter and the hitboxes are off in the match, and are there in its replay.
+| Your buttons, before the fight |
+|---|
+| ![BUTTON CHECK: the lever and the five buttons, with what each one does](docs/images/button-check.jpg) |
+
+- **Netplay** with rollback (GekkoNet): rooms by code, a button check before the fight and between matches, both say READY, the delay chosen from the ping, rematches without leaving, PRACTICE while
+  you wait, spectators with the same code, chat, and the ping beside the frames per second. The meter and the hitboxes are off in the match, and are there in its replay.
 - **Event mode**, for tournaments and for two friends: no coins, sets to 3, 5 or 10, and after each match both choose between REMATCH,
   the order, the leader, other characters or EXIT.
 - **Replays**, in the main menu: every fight of NETPLAY, by sets, and the ones offline if you want. Back and forward, and you can take
@@ -164,7 +169,7 @@ They are in the arcade version.
 - English and Spanish, by Vans, besides Japanese. The skill list and the challenges too, with the names players use for the moves.
 - Hidden and boss characters from the start, a team with repeated characters, the stage you choose, and the gallery open.
 - The seven fighters in the arcade version, when the disc is there: Mai, Robert, Mr. Big, Geese, Tung, Hotaru and EX Kyo.
-- Xbox, PlayStation and Switch gamepads and sticks, with a quick remap and a tester. `TYPE A` or `TYPE B` for the buttons, or your own.
+- Xbox, PlayStation and Switch gamepads and sticks, with a quick remap and a tester. `TYPE A` or `TYPE B` for the buttons, or your own: the two versions share them.
   Gamepads and headphones can be plugged and unplugged while you play.
 - The buttons on the screen are those of your gamepad:
 

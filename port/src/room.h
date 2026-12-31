@@ -20,6 +20,7 @@ enum { ROOM_NONE, ROOM_WAITS, ROOM_LOOKS, ROOM_CALLS, ROOM_FOUND, ROOM_STARTS, R
 int room_create(const char *name, int set);     /* 0: it cannot be, room_wrong. Its code comes a moment later: room_mine */
 enum { ROOM_ASKS, ROOM_ANYWHERE, ROOM_NEAR };   /* who can come: it is not known yet; anyone with the code; those of this network */
 int room_reach(void);
+int room_server_fails(void);            /* ROOM_NEAR for that: there is internet, but the code server has an error */
 int room_meets(void);                   /* who joins: the room is there, and it is being reached by internet */
 int room_line(NETLINE *l);                 /* ROOM_STARTS: the line, for the match */
 int room_look(void);                    /* for the ones of this network */
@@ -36,8 +37,9 @@ const char *room_rival(void);           /* found: who */
 int room_ping(void);                    /* ms, or -1 */
 int room_seconds(void);                 /* before it starts, once both are ready; 0: not yet */
 /* found: each one says how he is. It starts when both are ready, and a new set takes that away from both */
-enum { ROOM_THINKS = 1, ROOM_TRAINS, ROOM_READY };
+enum { ROOM_THINKS = 1, ROOM_TRAINS, ROOM_READY, ROOM_CHECKS };        /* the last one: he is at BUTTON CHECK */
 void room_is(int ready, int training);
+void room_checks(void);
 void room_watched(int n);               /* the host says how many watch; and the two know it */
 int room_watching(void);
 int room_ready(void);                   /* this one has said so, and it stands */

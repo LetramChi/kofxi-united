@@ -7,6 +7,7 @@
 #include "system.h"
 #include "options.h"
 #include "talk.h"
+#include "buttons.h"
 #include "over.h"
 #include "curtain.h"
 #include "leave.h"
@@ -439,6 +440,7 @@ void over_frame(int sw, int sh)
     combo_signs(1, x, y, w, h);
     event_over(x, y, w, h);
     talk_over(x, y, w, h);
+    buttons_over(x, y, w, h);
     bar_over(x, y, w, h);
     leave_over(x, y, w, h);
     curtain_over(sw, sh);

@@ -240,6 +240,19 @@ static int arrange(int which)
     return y + row;
 }
 
+int hd_high(int which, int h)
+{
+    int i, x = 0, y = 0, row = 0;
+
+    for (i = 0; i < SIGNS; i++) {                       /* as arrange */
+        if (sign[i].sheet != which || sign[i].y + sign[i].h > h) continue;
+        if (x + sign[i].w > WIDE) x = 0, y += row + APART, row = 0;
+        x += sign[i].w + APART;
+        if (sign[i].h > row) row = sign[i].h;
+    }
+    return y + row;
+}
+
 /* the weight of a dot at a distance: a cubic between the dots, of what each has with some of its neighbours */
 static float cubic(float d)
 {
@@ -2760,6 +2773,8 @@ int hd_ready(int which, int times)
     if (hd[which].times != times) want(which, times);
     return hd[which].dots && hd[which].times == times;
 }
+
+unsigned hd_last(int which) { return hd[which].dots && sheet[which].used && asked - sheet[which].used < 4000 ? sheet[which].used : 0; }
 
 void hd_ahead(int times)
 {

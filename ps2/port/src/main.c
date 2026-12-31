@@ -14,6 +14,7 @@
 #include "release.h"
 #include "update.h"
 #include "options.h"
+#include "shots.h"
 #include "practice.h"
 #include "skills.h"
 void mainmenu_frame(void);
@@ -170,23 +171,36 @@ unsigned port_keyboard(unsigned pad, int enter, int esc)
 /* ---- BUTTON LAYOUT ----
  * What square, cross, triangle, circle and R1 do in the fight is the game's own KEY SETTING: a number for each button, 9 bytes for each player.
  * TYPE A is as it comes (A C E over B D), TYPE B has the light kick in triangle and the strong punch in cross; any other is CUSTOM. The menus do
- * not look at it. options.layout is of both versions: a type chosen in one is found in the other, and CUSTOM is of each one */
-static const u8 types[2][5] = { { 1, 2, 3, 4, 6 }, { 1, 3, 2, 4, 6 } };
-static int type_was[2] = { 2, 2 };
-#define KEY_SETTING(p) ((u8 *)0x9CB250 + 9 * (p))
+ * not look at it. It is all in kofxi.ini, for the two versions: shots.h */
+#define KEY_SETTING(p) ((u8 *)0x9CB250 + 9 * (p))      /* the ninth is the vibration */
 
-int port_buttons_type(int p) { return !memcmp(KEY_SETTING(p), types[0], 5) ? 0 : !memcmp(KEY_SETTING(p), types[1], 5) ? 1 : 2; }
-void port_buttons_set(int p, int type) { memcpy(KEY_SETTING(p), types[type], 5), options.layout[p] = type_was[p] = type; }
+static void setting_puts(int p) { int k; for (k = 0; k < SLOTS; k++) KEY_SETTING(p)[k] = options.does[p][k]; options.layout[p] = shot_type(p); }
+void buttons_set(int p, int type) { shot_set_type(p, type), setting_puts(p); }
+void port_buttons_put(void) { setting_puts(0), setting_puts(1); }        /* options.does has been changed */
+void buttons_changed(void)              /* it may have been: in the menu, by hand */
+{
+    int p;
+    for (p = 0; p < 2; p++) if (memcmp(KEY_SETTING(p), "\0\0\0\0\0\0\0", SLOTS)) setting_puts(p);     /* the game has its own there already */
+}
 /* the game has just put its own there (as it starts, or from the save), or the options are read again */
 void port_buttons_loaded(void)
 {
     int p;
-    for (p = 0; p < 2; p++) if (options.layout[p] < 2) port_buttons_set(p, options.layout[p]); else type_was[p] = port_buttons_type(p);
+    for (p = 0; p < 2; p++) {
+        if (!options_buttons) options_buttons_first(p, KEY_SETTING(p));
+        setting_puts(p);
+    }
 }
 static void buttons_look(void)          /* in KEY SETTING it may change */
 {
-    int p, type;
-    for (p = 0; p < 2; p++) if (KEY_SETTING(p)[0] | KEY_SETTING(p)[1] && (type = port_buttons_type(p)) != type_was[p]) options.layout[p] = type_was[p] = type;
+    int p, k;
+    u16 scene = *(volatile u16 *)0x9BDAB0;
+
+    if (scene >= 0x200 && scene < 0x400) options_buttons = 1;                   /* the save has been read, if there is one */
+    for (p = 0; p < 2; p++) if (memcmp(KEY_SETTING(p), "\0\0\0\0\0\0\0", SLOTS)) {
+        for (k = 0; k < SLOTS; k++) if (KEY_SETTING(p)[k] < DOES_COUNT) options.does[p][k] = KEY_SETTING(p)[k];
+        options.layout[p] = shot_type(p);
+    }
 }
 
 static void keys(void)
@@ -425,7 +439,14 @@ int main(int argc, char **argv)
         GetCurrentDirectoryW(MAX_PATH, port_from);
         GetModuleFileNameA(0, here, sizeof here);
         if ((p = strrchr(here, '\\'))) *p = 0, SetCurrentDirectoryA(here);
-        freopen(PROGRAM ".log", "w", stderr);
+        if (GetEnvironmentVariableA("KOFXI_SAME_LOG", 0, 0)) {              /* the program has started itself again: it goes on in the same one */
+            SetEnvironmentVariableA("KOFXI_SAME_LOG", 0);
+            freopen(PROGRAM ".log", "a", stderr);
+        } else {                            /* the one of the last time stays: who tells of a fault has often opened the game again */
+            remove(PROGRAM "-before.log");
+            rename(PROGRAM ".log", PROGRAM "-before.log");
+            freopen(PROGRAM ".log", "w", stderr);
+        }
         setvbuf(stderr, 0, _IONBF, 0);
     }
 #endif

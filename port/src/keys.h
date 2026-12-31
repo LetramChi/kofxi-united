@@ -7,4 +7,6 @@
 int key_means(int key, int circle);
 /* ENTER is START, but where the game waits for a blow it is one: the characters, the leader, the order, a name. 1: there, and that player is in it */
 int enter_picks(int player);
+/* what is pressed on the gamepads, for the port's pages that go with the game's own buttons: PAD_A is yes there */
+unsigned long pads_mean(unsigned long fresh);
 #endif

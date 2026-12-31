@@ -67,10 +67,12 @@ void hidden_characters_check(long check);
 char sound_play(unsigned long sound, void *fighter);
 
 /* ---- the screen ---- */
-enum { REMATCH, ORDER, LEADER, CHARACTERS, EXIT, CHOICES };     /* the further back, the higher */
-static const char *const choice[CHOICES] = { "REMATCH", "ORDER SELECT", "LEADER SELECT", "CHARACTER SELECT", "EXIT" };
+enum { REMATCH, ORDER, LEADER, CHARACTERS, EXIT, BUTTONS, CHOICES };     /* the further back, the higher. BUTTONS: only online, and it is not one: the page of buttons.h, and back here */
+static const char *const choice[CHOICES] = { "REMATCH", "ORDER SELECT", "LEADER SELECT", "CHARACTER SELECT", "EXIT", "BUTTONS" };
 
-static struct { int wins, streak, at, ready; } side[2];
+static struct { int wins, streak, at, ready, checks; } side[2];
+static int waited;                      /* frames that the clock has waited in this page, for who is in BUTTONS */
+#define WAITS_FOR 3600
 static struct { int won[2], sets[2], number, over, n; signed char by[24]; } set;        /* the set: the first to win so many matches, options.set */
 static int winner;                      /* 0, 1, or -1: a draw */
 static unsigned short scene_was;
@@ -153,8 +155,19 @@ static void ball(LAYER *l, float cx, float cy, float r, unsigned long c, int ful
 static int first_to(void) { static const int n[4] = { 0, 3, 5, 10 }; return n[options.set & 3]; }
 int event_set(int won[2], int *number) { won[0] = set.won[0]; won[1] = set.won[1]; *number = set.number + 1; return first_to(); }
 /* between the matches of a set, all of them; when it ends, only a new one, that begins with the characters, or EXIT */
-static int choices(void) { return set.over ? 2 : CHOICES; }
-static int choice_of(int at) { return set.over ? at ? EXIT : CHARACTERS : at; }
+static int choices(void) { return (set.over ? 2 : 5) + (net_on() != 0); }
+static int choice_of(int at) { int n = choices(); return at == n - 1 ? EXIT : net_on() && at == n - 2 ? BUTTONS : set.over ? CHARACTERS : at; }
+int event_checks(int i) { return showing && side[i & 1].checks; }
+/* the tests: who presses by chance goes to BUTTONS once in each page, and comes back. -1: as he likes */
+long event_random(int i, long at)
+{
+    static int been[2];
+    if (!showing) been[i] = 0;
+    if (!showing || been[i] || side[i].ready) return -1;
+    if (side[i].checks) return at % 90 == 0 ? been[i] = 1, 0x8000 : 0;
+    return at & 4 ? 0 : choice_of(side[i].at) == BUTTONS ? 0x10 : 1;
+}
+int event_checks_left(void) { return (WAITS_FOR - waited + 59) / 60; }
 static const char *name_of(int i) { return net_name(i) ? net_name(i) : i ? "2P" : "1P"; }
 
 /* over the game, that is at gx, gy */
@@ -263,7 +276,7 @@ void event_over(int gx, int gy, int gw, int gh)
             if (here) box(l, x, at + 2, 260, 26, side[i].ready ? colour[i] : (colour[i] & 0xFFFFFF) | 0x98000000UL);
             if (!side[i].ready || here) word(l, x + 16, at + 9, 13, set.over && !k ? "NEW SET" : choice[choice_of(k)], here ? LIGHT : DULL);
         }
-        if (side[i].ready) right(l, x + 244, y + 15 + side[i].at * 30, 13, "OK", LIGHT);
+        if (side[i].ready || side[i].checks) right(l, x + 244, y + 15 + side[i].at * 30, 13, side[i].ready ? "OK" : "CHECKING", LIGHT);
     }
     sprintf(s, "%d", now.left < 0 ? 0 : now.left);
     middle(l, 320, 434, 30, s, now.left <= 5 ? P1 : LIGHT);
@@ -287,6 +300,7 @@ void event_state(void (*part)(void *p, unsigned long n))
     part(&asked, sizeof asked);
     part(&showing, sizeof showing);
     part(&frames, sizeof frames);
+    part(&waited, sizeof waited);
     part(orders, sizeof orders);
     part(places, sizeof places);
     part(&scene_was, sizeof scene_was);
@@ -400,14 +414,24 @@ static void run(void *task)
 {
     int i, what;
 
-    frames++;
+    if ((side[0].checks || side[1].checks) && frames >= 30) {
+        if (++waited >= WAITS_FOR) side[0].checks = side[1].checks = 0;
+    } else frames++;
     for (i = 0; i < 2; i++) {
         unsigned long key = sxInputGetPlayer(i)->press;
+
+        if (side[i].checks) {                                   /* all that is his is in his PC, but that he has finished */
+            if (key & 0x8000) side[i].checks = side[i].at = 0;
+            continue;
+        }
 
         if (frames < 30 || side[i].ready) continue;             /* who still hits the buttons chooses nothing */
         if (key & 3) {
             side[i].at = (side[i].at + (key & 1 ? choices() - 1 : 1)) % choices();
             sound_play(293, 0);
+        } else if (key & 0x81F0 && choice_of(side[i].at) == BUTTONS) {
+            if (waited < WAITS_FOR) side[i].checks = 1;
+            sound_play(294, 0);
         } else if (key & 0x81F0) {
             side[i].ready = 1;
             sound_play(294, 0);
@@ -420,8 +444,9 @@ static void run(void *task)
     }
     /* one alone chooses for both; nobody, or one still on EXIT: the game is over */
     what = side[0].ready || side[1].ready ? 0 : EXIT;
+    if (side[0].checks || side[1].checks) return;               /* not yet: one of them comes back */
     for (i = 0; i < 2; i++) if ((side[i].ready || choice_of(side[i].at) == EXIT) && choice_of(side[i].at) > what) what = choice_of(side[i].at);
-    if (what == EXIT && net_random) what = set.over ? CHARACTERS : net_random % EXIT;        /* a test goes on */
+    if (what == EXIT && net_random) what = set.over ? CHARACTERS : set.n % EXIT;            /* a test goes on; by what is the same in the two */
     go(what, task);
 }
 
@@ -433,8 +458,8 @@ static void start(void *task)
     screen_reset();
     scene_set_next(scene_after_stage);
     join_forbid();
-    for (i = 0; i < 2; i++) side[i].at = side[i].ready = 0;
-    frames = 0;
+    for (i = 0; i < 2; i++) side[i].at = side[i].ready = side[i].checks = 0;
+    frames = waited = 0;
     showing = 1;
     task_set(run, task);
 }

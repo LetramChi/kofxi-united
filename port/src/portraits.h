@@ -14,7 +14,9 @@ void portrait_team_soon(int n);         /* the game has it now, and may draw it 
 /* and those of the life bars, that are in the picture of the signs (HD_SIGNS): is this piece of it one of them? The sheet that has it, moved so much; or -1 */
 int portrait_gauge(int times, float x0, float y0, float x1, float y1, float *dx, float *dy);
 /* the small faces, that are in the select's sheet (HD_SELECT), from the large ones: is this piece of it one of them? Then it is in HD_SMALL, moved so much */
+int portrait_small_high(void);          /* HD_SMALL's height, before times */
 int portrait_small(int times, float x0, float y0, float x1, float y1, float *dx, float *dy);
+extern int portrait_small_same;         /* the last one that was made has the same faces as the one before, in the same places: what goes to the card in parts may be seen meanwhile */
 /* so that they are there when the screen comes: in each frame */
 void portrait_early(int times);
 /* all those in the disc's PS.GRC are made, in the background: only the first time, they are kept in data/hd */

@@ -13,5 +13,5 @@ disc/
 *.xdelta
 SLPS_256.60
 kofxi.ini
-kofxi.log
+kofxi*.log
 __pycache__/

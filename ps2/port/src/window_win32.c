@@ -9,6 +9,7 @@
 #include <string.h>
 #include "port.h"
 #include "options.h"
+#include "shots.h"
 #include "over.h"
 #include "menu.h"
 #include "swap.h"
@@ -151,6 +152,8 @@ void window_other(void)
     PROCESS_INFORMATION p;
 
     if (!port_elsewhere) options_save();        /* the arcade version has saved them already, and it knows more of what is of both */
+    ini_wait();
+    SetEnvironmentVariableA("KOFXI_SAME_LOG", "1");
     if (!CreateProcessW(update_program(), GetCommandLineW(), 0, 0, 0, 0, 0, port_from[0] ? port_from : 0, &s, &p)) { port_log("the new version does not start: %lu\n", GetLastError()); return; }
     fclose(stderr);                             /* the log is the other one's now */
     ShowWindow(win, SW_HIDE);
@@ -280,6 +283,7 @@ static void which_card(void)
         STARTUPINFOW s = { sizeof s };
         PROCESS_INFORMATION p;
         SetEnvironmentVariableA("KOFXI_AGAIN", "1");
+        SetEnvironmentVariableA("KOFXI_SAME_LOG", "1");
         if (CreateProcessW(exe, GetCommandLineW(), 0, 0, 0, 0, 0, port_from[0] ? port_from : 0, &s, &p)) fclose(stderr), ExitProcess(until_it_ends(p.hProcess));
     }
     port_log("graphics card: %s%s\n", names[options.card], GetEnvironmentVariableA("KOFXI_AGAIN", 0, 0) ? ", just changed" : "");
@@ -795,6 +799,7 @@ static unsigned lever(int player, unsigned b)
 }
 
 unsigned window_pressed[2];
+unsigned char window_slots[2];
 
 static void controls(void)
 {
@@ -812,7 +817,7 @@ static void controls(void)
     for (enter = 1, i = 0; i < 2; i++) for (k = 0; k < DO_COUNT; k++) if (options.key[i][k] == VK_RETURN) enter = 0;
     dummy_held = place_held = point_held = 0;
     for (i = 0; i < 2; i++) {
-        unsigned long p = window_pad(options.device[i] - 1);
+        unsigned long p = window_pad(!i && netplay_checks() ? shot_device() : options.device[i] - 1);
         unsigned b = 0;
 
         for (k = 0; k < 4; k++) if (p >> k & 1) b |= ways[k];
@@ -823,6 +828,7 @@ static void controls(void)
         if (p & options.pad[i][DO_PLACE]) place_held = 1;
         b = lever(i, b);
         any |= b, window_pressed[i] = b;
+        for (window_slots[i] = k = 0; k < SLOTS; k++) if (b & bits[shot_slots[k]]) window_slots[i] |= 1 << k;
         port_pad[i] = port_confirm(i, b);
         if (i) continue;
         enter = enter && here && GetAsyncKeyState(VK_RETURN) & 0x8000, esc = here && GetAsyncKeyState(VK_ESCAPE) & 0x8000;      /* what one tries first */
@@ -833,6 +839,7 @@ static void controls(void)
     /* what was pressed in the menu is not for the game: not until all is let go */
     if (holding) released = 0; else if (!any) released = 1;
     if (curtain > 0.5f) released = 0;       /* nor what was pressed in the other version: a gamepad opened again takes a while to say that it is held */
+    if (netplay_checks()) port_pad[0] = port_pad[1] = 0;    /* what is tried is not for the game, that goes on behind */
     if (!released) port_pad[0] = port_pad[1] = dummy_held = place_held = point_held = 0;
 }
 
@@ -917,12 +924,12 @@ static const char *window_arcade_go(void)
     u.hall = &hall_here, u.begins = match.watch ? match.begins : 0, u.begins_n = match.begins_n, u.room = &match.room;
     u.full_screen = arcade_full, u.shape = arcade_shape, u.title = arcade_title, u.closing = arcade_closing, u.present = arcade_present, u.sized = sdl_sized, u.shown = arcade_shown;
     u.again = arcade_again, u.dots = arcade_dots, u.pointer = 0, whose();
-    u.find = disc_place, u.read = disc_as_it_was, u.people = with_files, u.save = ini_save, u.news = menu_news, u.news_go = menu_news_go, u.start_new = window_other;
+    u.find = disc_place, u.read = disc_as_it_was, u.people = with_files, u.save = ini_save, u.saved = ini_wait, u.news = menu_news, u.news_go = menu_news_go, u.start_new = window_other;
     options_save();
     port_log("to the arcade version\n");
     if (gs_card && !proving) prove(drawing);        /* it brings the driver work it has not done yet */
     port_elsewhere = portraits_rest = 1;    /* and nothing of this version's works behind the other */
-    wrong = atomiswave_run(&u);
+    wrong = (ini_wait(), atomiswave_run(&u));
     port_elsewhere = portraits_rest = 0;
     port_log("back from the arcade version%s%s\n", wrong && *wrong ? ": " : "", wrong ? wrong : "");
     if (gl) wglMakeCurrent(dc, gl), swap_again();
@@ -959,18 +966,35 @@ static void window_arcade_back(const char *wrong) { window_error(wrong); }
 #endif
 
 #define DARK_MOST 45
+static double seen_from;                /* coming from the arcade version, for the log */
 static int dark;                        /* frames it may still be in black: a few until the game has drawn, and then until the HD that it asks for is there */
 static void window_seen_again(const char *wrong)
 {
+    seen_from = window_clock();
     curtain = 1;                        /* the arcade version has left in black: this one comes from it. It was left in black too (one_frame): Windows shows what it had until there is another picture */
     dark = DARK_MOST;
     window_arcade_back(wrong);
     show();
 }
 
+/* a frame that is much longer than the others is seen: where its time went, for the log. before: with Windows and what is pressed, since the last one was shown */
+static void stood(double before, double game, double shows)
+{
+    static int lines;
+    double all = before + game + shows;
+
+    if (all > 45 && drawn_in && curtain < 1 && port_frames > 60 && !options.speed && lines < 200) {
+        lines++;
+        port_log("SLOW, frame %u, scene %03X%s: %.0f ms. The game %.0f (files %.0f, HD texts to the card %.0f), to show it %.0f, Windows and the controls %.0f\n", port_frames, *(volatile u16 *)0x9BDAB0,
+                 holding ? ", in the menu" : netplay_on() ? ", in NETPLAY" : "", all, game, port_files_ms, gs_hd_ms, shows, before);
+        if (lines == 200) port_log("no more slow frames will be written\n");
+    }
+    port_files_ms = gs_hd_ms = 0;
+}
+
 static void one_frame(void)
 {
-    static LONGLONG next, second, tick, began, work, worst, showing, away;
+    static LONGLONG next, second, tick, began, ended, work, worst, showing, away;
     static int shown, seconds, slow;
     LARGE_INTEGER t, f, t0;
     static char title[80];
@@ -989,6 +1013,7 @@ static void one_frame(void)
     QueryPerformanceCounter(&t);
     if (began) work += t0.QuadPart - began, showing += t.QuadPart - t0.QuadPart;
     if (began && t.QuadPart - began > worst) worst = t.QuadPart - began;
+    if (began) stood((ended ? began - ended : 0) * 1000.0 / f.QuadPart, (t0.QuadPart - began) * 1000.0 / f.QuadPart, (t.QuadPart - t0.QuadPart) * 1000.0 / f.QuadPart);
     if (t.QuadPart - next > tick * 4 || next - t.QuadPart > tick * 4) next = t.QuadPart;
     if (!gs_width || !gs_height) next = t.QuadPart;         /* the console starts and has no picture yet: nothing to wait for */
     while (t.QuadPart < next) {
@@ -997,6 +1022,7 @@ static void one_frame(void)
     }
     next += tick;
     shown++;
+    ended = t.QuadPart;
     if (t.QuadPart - second >= f.QuadPart) {
         int fps = (shown * f.QuadPart + (t.QuadPart - second) / 2) / (t.QuadPart - second);
         double ms = 1000.0 / f.QuadPart;
@@ -1029,6 +1055,9 @@ static void one_frame(void)
     }
     QueryPerformanceCounter(&t0);
     if (closing) options_save(), exit(0);
+#ifdef WITH_ARCADE
+    if (change && !u.left) u.left = window_clock();
+#endif
     if (change && gs_width && port_frames > 1 && curtain < 1) {     /* first to black: the game goes on under it, with its sound. A match or a replay is not kept waiting by its menu: only the picture */
         do {
             curtain += 1 / 12.0f;
@@ -1042,8 +1071,11 @@ static void one_frame(void)
         char why[160] = "";
         change = 0;
         wrong = window_arcade_go();
+#ifdef WITH_ARCADE
+        u.left = 0;
+#endif
         sound_effects_end();                /* the one of choosing it was cut as this one stopped: its end is not to be heard now */
-        released = 0, next = second = began = work = showing = worst = shown = 0;
+        released = 0, next = second = began = ended = work = showing = worst = shown = 0;
         if (match.now || match.replay || match.watch) snprintf(why, sizeof why, "%s", wrong && *wrong ? wrong : match_said());
         if (match.now || match.ready || match.replay || match.watch) wrong = 0, match.ready = 0;        /* netplay.c says it */
         if (!wrong && *(volatile u16 *)0x9BDAB0 != 0x202) port_to_menu = 1, port_restart();         /* the main menu: black until it is ready */
@@ -1133,7 +1165,8 @@ void window_frame(void)
         return;
     }
     if (change) {}                          /* it goes to black: one_frame */
-    else if (curtain >= 1 && dark > 0 && (dark > DARK_MOST - 10 || hd_busy())) dark--;
+    else if (curtain >= 1 && dark > 0 && (dark > DARK_MOST - 10 || hd_busy() || gs_hd_waits())) dark--;
+    else if (curtain > 0 && curtain == 1 && seen_from) port_log("from the arcade version to the first picture: %.0f ms\n", window_clock() - seen_from), seen_from = 0, curtain -= 1 / 60.0f;
     else if (curtain > 0) curtain -= curtain > 0.9f ? 1 / 60.0f : 1 / 30.0f;           /* softly: some 0.6 s */
     one_frame();
     while (menu_frame()) {                  /* the game waits here: in the menu or in the pause */

@@ -1,6 +1,9 @@
 SDL 3.4.22, Direct3D 12: a fence went back to 0 each time it was used again, and forward to 1. Direct3D wants them only to go up: one that goes
 back may be missed, and then the job it is of is not known to be finished, and what it uses is not let go. Here each use has the next number.
 
+SDL 3.4.22, Vulkan: when it asked for one more block of memory it also put the others in order, by making again and copying what they have: 30 to 60 ms in
+one frame, in the middle of a fight. Here it does not: what is let go of leaves its place, and a block with nothing is given back, as before.
+
 diff --git a/src/gpu/d3d12/SDL_gpu_d3d12.c b/src/gpu/d3d12/SDL_gpu_d3d12.c
 index 6325338..282be94 100644
 --- a/src/gpu/d3d12/SDL_gpu_d3d12.c
@@ -96,3 +99,22 @@ index 6325338..282be94 100644
              result &= D3D12_INTERNAL_CleanCommandBuffer(
                  renderer,
                  renderer->submittedCommandBuffers[i],
+diff --git a/src/gpu/vulkan/SDL_gpu_vulkan.c b/src/gpu/vulkan/SDL_gpu_vulkan.c
+index f4da635..471a264 100644
+--- a/src/gpu/vulkan/SDL_gpu_vulkan.c
++++ b/src/gpu/vulkan/SDL_gpu_vulkan.c
+@@ -2074,12 +2074,8 @@ static Uint8 VULKAN_INTERNAL_BindResourceMemory(
+         }
+ 
+         // No suitable free regions exist, allocate a new memory region
+-        if (
+-            renderer->allocationsToDefragCount == 0 &&
+-            !renderer->defragInProgress) {
+-            // Mark currently fragmented allocations for defrag
+-            VULKAN_INTERNAL_MarkAllocationsForDefrag(renderer);
+-        }
++        // (KOF XI United: nothing is defragmented. It holds a frame for 30 to 60 ms)
++        (void)VULKAN_INTERNAL_MarkAllocationsForDefrag;
+ 
+         if (requiredSize > SMALL_ALLOCATION_THRESHOLD) {
+             // allocate a page of required size aligned to LARGE_ALLOCATION_INCREMENT increments

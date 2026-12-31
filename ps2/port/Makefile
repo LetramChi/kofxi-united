@@ -100,7 +100,7 @@ $(O):
 # HAVE_DINPUT_H: its own test fails without a reason in some MinGW, and DirectInput is what many arcade sticks need
 sdl:
 	test -d $(R)/build/sdl-src || git clone -q --depth 1 -b release-3.4.22 https://github.com/libsdl-org/SDL $(R)/build/sdl-src
-	cd $(R)/build/sdl-src && { git apply --reverse --check ../../port/sdl.patch 2>/dev/null || git apply ../../port/sdl.patch; }     # see the patch
+	cd $(R)/build/sdl-src && git checkout -q . && git apply ../../port/sdl.patch     # see the patch
 	cmake -S $(R)/build/sdl-src -B $(R)/build/sdl-obj -G Ninja -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_SYSTEM_PROCESSOR=x86 \
 	  -DCMAKE_C_COMPILER=i686-w64-mingw32-gcc -DCMAKE_CXX_COMPILER=i686-w64-mingw32-g++ -DCMAKE_RC_COMPILER=i686-w64-mingw32-windres \
 	  -DCMAKE_BUILD_TYPE=MinSizeRel -DHAVE_DINPUT_H=1 -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF \

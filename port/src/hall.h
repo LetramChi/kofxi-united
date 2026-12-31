@@ -33,5 +33,6 @@ typedef struct { char letter; unsigned char who; char name[25], text[64]; } HALL
 /* for the arcade version, that is another program inside this one */
 typedef struct { int (*people)(void), (*came)(void); void (*send)(int to, const void *p, int n); int (*next)(int *from, void *p, int most); int (*frame)(void); const char *(*person)(int i, int *id); void (*back)(const void *p, int n); } HALL;
 extern const HALL hall_here;
+extern void (*hall_note)(const char *line);     /* for the log, if there is one: how the line goes */
 
 #endif

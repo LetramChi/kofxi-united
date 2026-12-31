@@ -3,6 +3,7 @@
  * it to the window, with the filters and all that goes over it. Everything in the thread of the game. */
 #ifdef _WIN32
 #define SDL_MAIN_HANDLED
+#include <pthread.h>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <windows.h>
@@ -132,16 +133,14 @@ static int sdl_size(int n)
     return SDL_SubmitGPUCommandBuffer(c);
 }
 
-static SDL_GPUGraphicsPipeline *way(const CARD_HOW *h)
+static SDL_GPUGraphicsPipeline *way_made(int blend, int look, int writes)
 {
-    int blend = h->blend & 3, look = h->ztest == 2 ? 1 : h->ztest == 3 ? 2 : 0, writes = h->zwrite != 0;
-    SDL_GPUGraphicsPipeline **p = &ways[blend][look][writes];
+    SDL_GPUGraphicsPipeline *p;
     SDL_GPUGraphicsPipelineCreateInfo i;
     SDL_GPUColorTargetDescription target;
     SDL_GPUVertexBufferDescription buffer;
     SDL_GPUVertexAttribute at[3];
 
-    if (*p) return *p;
     SDL_zero(i), SDL_zero(target), SDL_zero(buffer), SDL_zeroa(at);
     buffer.pitch = sizeof(CARD_DOT);
     at[0].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
@@ -164,7 +163,41 @@ static SDL_GPUGraphicsPipeline *way(const CARD_HOW *h)
     }
     i.target_info.num_color_targets = 1, i.target_info.color_target_descriptions = &target;
     i.target_info.has_depth_stencil_target = true, i.target_info.depth_stencil_format = zformat;
-    if (!(*p = SDL_CreateGPUGraphicsPipeline(dev, &i))) port_log("%s\n", SDL_GetError());
+    if (!(p = SDL_CreateGPUGraphicsPipeline(dev, &i))) port_log("%s\n", SDL_GetError());
+    return p;
+}
+
+/* A way of drawing takes an Intel card 20 to 40 ms to have ready, and three of them came at once with the main menu. So a thread makes them all as the card is opened, first those that
+ * come first; one that is asked for before is made there, as always */
+static const signed char early[][3] = { { 0, 0, 1 }, { 1, 0, 1 }, { 1, 0, 0 }, { 1, 1, 1 }, { 2, 1, 1 }, { 3, 1, 1 }, { 1, 1, 0 }, { 0, 1, 1 }, { 0, 1, 0 }, { 0, 0, 0 }, { 2, 1, 0 }, { 3, 1, 0 },
+    { 2, 0, 0 }, { 3, 0, 0 }, { 2, 0, 1 }, { 3, 0, 1 } };
+static SDL_GPUGraphicsPipeline *ready[4][3][2];         /* the thread's, until they are taken */
+static pthread_t maker;
+static int maker_on, maker_stops;
+static void *makes(void *nothing)
+{
+    double from = SDL_GetTicksNS() / 1e6;
+    unsigned i;
+    for (i = 0; i < sizeof early / sizeof *early && !__atomic_load_n(&maker_stops, __ATOMIC_ACQUIRE); i++)
+        __atomic_store_n(&ready[early[i][0]][early[i][1]][early[i][2]], way_made(early[i][0], early[i][1], early[i][2]), __ATOMIC_RELEASE);
+    port_log("the card's ways of drawing: %u, %.0f ms, apart\n", i, SDL_GetTicksNS() / 1e6 - from);
+    return nothing;
+}
+static void maker_starts(void) { maker_stops = 0, maker_on = !pthread_create(&maker, 0, makes, 0); }
+static void maker_ends(void)
+{
+    int i;
+    if (maker_on) __atomic_store_n(&maker_stops, 1, __ATOMIC_RELEASE), pthread_join(maker, 0), maker_on = 0;
+    for (i = 0; i < 4 * 3 * 2; i++) if ((&ready[0][0][0])[i]) SDL_ReleaseGPUGraphicsPipeline(dev, (&ready[0][0][0])[i]), (&ready[0][0][0])[i] = 0;
+}
+
+static SDL_GPUGraphicsPipeline *way(const CARD_HOW *h)
+{
+    int blend = h->blend & 3, look = h->ztest == 2 ? 1 : h->ztest == 3 ? 2 : 0, writes = h->zwrite != 0;
+    SDL_GPUGraphicsPipeline **p = &ways[blend][look][writes];
+
+    if (!*p) *p = __atomic_exchange_n(&ready[blend][look][writes], 0, __ATOMIC_ACQ_REL);
+    if (!*p) *p = way_made(blend, look, writes);
     return *p;
 }
 
@@ -178,6 +211,7 @@ static void lines(u8 *to, const void *from, int w, int h)
     for (y = 0; y < h; y++) memcpy(to + y * line, (const u8 *)from + y * w * 4, w * 4);
 }
 
+#define LOAD_LEAST (8 << 20)                /* a part of a HD sheet fits: it does not grow in the middle of something */
 static int unseen;                          /* drawn since the window last had a picture */
 
 static void sdl_draw(const CARD_BATCH *b, int n, const CARD_DOT *d, int dots)
@@ -194,7 +228,9 @@ static void sdl_draw(const CARD_BATCH *b, int n, const CARD_DOT *d, int dots)
     if (!c) { news_n = bytes_n = 0; return; }
     if (need > load_size || (load_size > 24 << 20 && need < load_size / 8)) {
         if (load) SDL_ReleaseGPUTransferBuffer(dev, load);
-        load = transfer(load_size = need + need / 2);
+        load_size = need + need / 2;
+        if (load_size < LOAD_LEAST) load_size = LOAD_LEAST;
+        load = transfer(load_size);
     }
     if (size > corners_size) {
         SDL_GPUBufferCreateInfo v;
@@ -466,7 +502,9 @@ static int make(void)
     zformat = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
     if (!SDL_GPUTextureSupportsFormat(dev, zformat, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET)) return port_log("it has no depth of 32 bits\n"), 0;
     blank = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTUREUSAGE_SAMPLER, 8, 8);
-    return show && samplers[0] && samplers[1] && blank && (game_vs = shader(1, 0)) && (game_fs = shader(1, 1));
+    if (!show || !samplers[0] || !samplers[1] || !blank || !(game_vs = shader(1, 0)) || !(game_fs = shader(1, 1))) return 0;
+    maker_starts();
+    return 1;
 }
 
 void sdl_none(void)                      /* as if it had never been */
@@ -474,6 +512,7 @@ void sdl_none(void)                      /* as if it had never been */
     int i;
 
     if (dev) {
+        maker_ends();
         SDL_WaitForGPUIdle(dev);
         if (show) SDL_ReleaseGPUGraphicsPipeline(dev, show);
         if (blank) SDL_ReleaseGPUTexture(dev, blank);

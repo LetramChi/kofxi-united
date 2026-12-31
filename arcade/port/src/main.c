@@ -34,6 +34,7 @@
 #include <xmmintrin.h>
 #include "system.h"
 #include "united.h"
+#include "later.h"
 #include "gfx.h"
 #include "window.h"
 #include "sound.h"
@@ -53,6 +54,7 @@
 #include "net.h"
 #include "portraits.h"
 #include "talk.h"
+#include "buttons.h"
 #include "room.h"
 #include "meet.h"
 #include "link.h"
@@ -268,7 +270,7 @@ static int room_here(void)
     const char *name = net_my_name ? net_my_name : "PLAYER";
     int host = !strcmp(in_room, "host"), is;
 
-    room_note = to_log;
+    room_note = hall_note = to_log;
     if (!(host ? room_create(name, net_set >= 0 ? net_set : 0) : room_look() && room_call(in_room, name))) { fprintf(stderr, "room: %s\n", room_wrong()); return 0; }
     while ((is = room_frame()) != ROOM_STARTS) {
         if (is == ROOM_FAILED) { fprintf(stderr, "room: %s\n", room_wrong()); return 0; }
@@ -292,6 +294,7 @@ static int watch_here(void)
     static HALL_IS who;
     int n, is, was = -1;
 
+    hall_note = to_log;
     hall_watch(watched, "THE JUDGE", room_version()), net_hall = &hall_here;
     while ((is = hall_frame()) <= HALL_LOST) {
         if (is != was) fprintf(stderr, "hall: %d\n", was = is);
@@ -395,11 +398,11 @@ void port_frame_end(void)
 #ifdef KOFXI_UNITED
         united_leave();                 /* to REPLAYS, in the main menu */
 #else
-        menu_replays();
         board_again();
 #endif
     }
     if (same_file || same_again || same_back) same_frame();
+    buttons_frame();
     talk_frame();
     net_frame();
     if (net_gone() && window_can_pick) {
@@ -478,14 +481,17 @@ static void to_the_other(void)
     replay_stop();
     board_save();
     options_save();
+    later_wait();                       /* the other version reads some of it */
     window_hide();
     answer = 0;
     portraits_rest = 1;                 /* nothing of this version's works behind the other */
     SwitchToFiber(theirs);
     portraits_rest = 0;
     _mm_setcsr(csr);                    /* and here the player comes back */
+    report_comes(united->left), report_step("black");
     options_load();
     window_again();
+    report_step("the window");
     report_rest();
 }
 
@@ -517,6 +523,7 @@ void united_leave(void)
         if (wrong != united->said) snprintf(united->said, sizeof united->said, "%s", wrong);
         to_the_other();
     }
+    report_step("the other player");
     curtain = 0;
     board_again();                      /* from its intro, as it says it will; or to the match */
 }
@@ -525,9 +532,11 @@ static const char *begin(void)
 {
     const char *wrong;
 
+    report_comes(united->left), report_step("black");
     options_load();
     if (window) window_again();
     else if (!(window = window_open())) return "The window of the arcade version cannot be made.";
+    report_step("the window");
     if ((wrong = cart_prepare()) != 0) {
         window_hide();
         return wrong;
@@ -540,10 +549,12 @@ static const char *begin(void)
     atexit(report_end);
     board_open();
     port_guest_commands();
+    report_step("the board");
     while ((wrong = comes_for())) {
         if (wrong != united->said) snprintf(united->said, sizeof united->said, "%s", wrong);
         to_the_other();
     }
+    report_step("the other player");
 #ifdef KOFXI_DEV
     if ((wrong = getenv("KOFXI_NET")) != 0 && *wrong) {
         net.peer = strcmp(wrong, "host") ? wrong : 0;
@@ -608,6 +619,7 @@ int main(int argc, char **argv)
             back_start(same_back + 1);
         }
         else if (!strcmp(argv[i], "--ends")) same_every = 0;
+        else if (!strcmp(argv[i], "--check-buttons")) buttons_test = 1;
         else if (!strcmp(argv[i], "--net-host")) meets = 1;
         else if (!strcmp(argv[i], "--net-join") && i + 1 < argc) meets = 1, net.peer = argv[++i];
         else if (!strcmp(argv[i], "--net-room") && i + 1 < argc) in_room = argv[++i];

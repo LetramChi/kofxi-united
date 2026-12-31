@@ -26,6 +26,7 @@
 #include "replay.h"
 #include "net.h"
 #include "back.h"
+#include "later.h"
 
 
 
@@ -193,14 +194,36 @@ static void who_won(void)
     head.winner = g_round_won_by < 2 ? g_round_won_by : -1;
 }
 
-static void to_disk(void)
+/* it is written, and the oldest ones go, in a thread (later.h): to know which they are all of them are opened, up to 400 */
+typedef struct { char path[80]; int n; unsigned char bytes[]; } FIGHT;
+static void writes(void *with)
 {
     static REPLAY list[REPLAY_KEEP * 2];
+    FIGHT *k = with;
+    FILE *f = fopen(k->path, "wb");
     char path[80];
-    time_t now = time(0);
-    FILE *f;
     int n;
 
+    if (!f) report_note("the replay cannot be written: %s", k->path);
+    else {
+        n = fwrite(k->bytes, 1, k->n, f) == (size_t)k->n;
+        if (fclose(f) || !n) remove(k->path), report_note("the replay could not be written: is the disk full?");
+    }
+    free(k);
+    for (n = replay_list(list, REPLAY_KEEP * 2); n > REPLAY_KEEP; ) {
+        snprintf(path, sizeof path, REPLAY_FOLDER "/%s", list[--n].file);
+        remove(path);
+    }
+}
+
+static void to_disk(void)
+{
+    int all[4] = { sizeof head, head.moves * sizeof *moves, head.sums * sizeof *sums, online || live ? sizeof info : 0 }, n = all[0] + all[1] + all[2] + all[3];
+    FIGHT *k = malloc(sizeof *k + n);
+    unsigned char *to;
+    time_t now = time(0);
+
+    if (!k) return;
     head.when[0] = (unsigned long)now;
     head.when[1] = (unsigned long)((unsigned long long)now >> 32);
 #ifdef _WIN32
@@ -208,17 +231,15 @@ static void to_disk(void)
 #else
     mkdir(REPLAY_FOLDER, 0777);
 #endif
-    strftime(path, sizeof path, REPLAY_FOLDER "/%Y%m%d-%H%M%S.kofr", localtime(&now));
+    strftime(k->path, sizeof k->path, REPLAY_FOLDER "/%Y%m%d-%H%M%S.kofr", localtime(&now));
     head.check = check();
-    if (!(f = fopen(path, "wb"))) { report_note("the replay cannot be written: %s", path); return; }
-    n = fwrite(&head, sizeof head, 1, f) == 1 && fwrite(moves, sizeof *moves, head.moves, f) == head.moves &&
-        fwrite(sums, sizeof *sums, head.sums, f) == head.sums && ((!online && !live) || fwrite(&info, sizeof info, 1, f) == 1);
-    if (fclose(f) || !n) { remove(path); report_note("the replay could not be written: is the disk full?"); return; }
-    report_note(live ? "replay kept, of others: %s, %lu frames, %lu changes of buttons" : "replay kept: %s, %lu frames, %lu changes of buttons", path, head.frames, head.moves);
-    for (n = replay_list(list, REPLAY_KEEP * 2); n > REPLAY_KEEP; ) {
-        snprintf(path, sizeof path, REPLAY_FOLDER "/%s", list[--n].file);
-        remove(path);
-    }
+    k->n = n, to = k->bytes;
+    memcpy(to, &head, all[0]), to += all[0];
+    memcpy(to, moves, all[1]), to += all[1];
+    memcpy(to, sums, all[2]), to += all[2];
+    memcpy(to, &info, all[3]);
+    report_note(live ? "a replay, of others: %s, %lu frames, %lu changes of buttons" : "a replay: %s, %lu frames, %lu changes of buttons", k->path, head.frames, head.moves);
+    later_do(writes, k);
 }
 
 int replay_open(const char *path)

@@ -8,6 +8,9 @@
 #include "window.h"
 #include "netplay.h"
 #include "watch.h"
+#include "options.h"
+#include "shots.h"
+#include "pads.h"
 double window_clock(void) { return clock() * 1000.0 / CLOCKS_PER_SEC; }
 int window_png(unsigned long *dots, int w, int h) { return 0; }
 void menu_notice(const char *what, const char *value) { port_log("%s: %s\n", what, value ? value : ""); }
@@ -34,5 +37,26 @@ void window_match_ready(void) { port_log("the arcade version's files are asked f
 int window_match_there(void) { return !getenv("NO_ARCADE"); }
 void window_copy(const char *text) { port_log("copied: %s\n", text); }
 int window_paste(char *text, int size) { snprintf(text, size, "%s", getenv("PASTE") ? getenv("PASTE") : ""); return *text; }
+/* a gamepad for the tests: FAKE_PAD="FRAME:HEX,FRAME:HEX", PAD_* from each frame on, for 6 frames; FAKE_AT: which one, 0 to 3 */
+unsigned window_pressed[2];
+unsigned char window_slots[2];
+const char *pads_name(int n) { return getenv("FAKE_PAD") && n == (getenv("FAKE_AT") ? atoi(getenv("FAKE_AT")) : 0) ? "Xbox Controller" : 0; }
+const char *pads_button(int n, int bit, const char *name) { return name; }
+unsigned long window_pad(int n)
+{
+    static const unsigned bits[DO_COUNT] = { 0x10, 0x40, 0x80, 0x20, 0x8000, 0x4000, 0x1000, 0x2000, 0x800, 8, 1, 0x400, 0x100, 0x200 };
+    const char *p = pads_name(n) ? getenv("FAKE_PAD") : 0;
+    unsigned long now = 0;
+    int k;
+    while (p && *p) {
+        unsigned from = strtoul(p, (char **)&p, 10);
+        unsigned long is = *p == ':' ? strtoul(p + 1, (char **)&p, 16) : 0;
+        if (port_frames >= from && port_frames < from + 6) now = is;
+        if (*p++ != ',') break;
+    }
+    if (pads_name(n)) for (window_pressed[0] = k = 0; k < DO_COUNT; k++) if (now & (k < 4 ? 1ul << k : options.pad[0][k])) window_pressed[0] |= bits[k];
+    if (pads_name(n)) for (window_slots[0] = k = 0; k < SLOTS; k++) if (now & options.pad[0][shot_slots[k]]) window_slots[0] |= 1 << k;
+    return now;
+}
 void window_key_name(int key, char *s, int size) { snprintf(s, size, "KEY %d", key); }
 #endif

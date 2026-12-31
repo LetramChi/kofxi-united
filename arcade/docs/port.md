@@ -26,8 +26,8 @@ Options for tests are listed in `port/src/main.c`.
 | `text.c` | Ninja's text on the screen (`njPrint*`), for the board's menu and the game's debug pages |
 | `ninja.c` | Ninja: matrices, textures, palettes, the drawing calls |
 | `raster.c` | the video chip: puts the frame in order and, without a graphics card, draws it in main memory, in four threads. What it draws is the reference for the graphics card |
-| `options.c` | the options and `kofxi.ini` |
-| `menu.c` | the menu (F1; Esc and a gamepad's button, by its own options), the keys that change something at once, the pause |
+| `../../port/src/settings.c` | the options and `kofxi.ini`, for the two versions; `options.c`, what is only of this one |
+| `../../port/src/menu.c` | for the two versions (`menu_own.c`, what is only of this one): the menu (F1; Esc and a gamepad's button, by its own options), the keys that change something at once, the pause |
 | `over.c` | what goes around the picture and over it, in layers that who shows it puts together: the sides, the frames per second, the menu |
 | `training.c` | the options for practice, on SNK's own debug switches (`src/game/dbgflags.cpp`), and the boxes: `debug_draw_boxes`, that nothing in the game calls |
 | `sound.c` | the sound driver's one-shots (`.OSB`, the chip's 4-bit samples), the ADX music and voices, and the mixer |

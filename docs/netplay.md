@@ -97,7 +97,7 @@ two places that write the player's files.
 
 | Kind of packet | From | What |
 |---|---|---|
-| `H` | who joins | hello, my version (each 100 ms, until answered) |
+| `H` | who joins | hello, my version (each 33 ms, until agreed: eight answers measure the ping, so this is what the greeting takes) |
 | `W` / `R` | host / who joins | the terms with the hour, and the same back: the ping |
 | `S` / `A` | host / who joins | these are the last ones / agreed |
 | `G` | both | GekkoNet's |
@@ -120,7 +120,7 @@ Two players have to find each other, and that is another problem, with its own c
 - The room does not close its port: the match goes on with the same one. By internet a router lets in only what comes to a port that has already asked, and another port is to start again.
 - The menu looks like the game's own: the game goes on drawing what is behind, and the buttons and the texts are drawn over it at the size of the window.
 
-*Here:* `port/src/room.c` (the room), `ps2/port/src/netplay.c` (the pages: NETPLAY, YOUR ROOM, ENTER CODE, the room of the two, WATCHING, YOUR NAME), `port/src/chat.c` (what is said, and how it is drawn), and `greet` in `arcade/port/src/main.c`.
+*Here:* `port/src/room.c` (the room), `ps2/port/src/netplay.c` (the pages: NETPLAY, YOUR ROOM, ENTER CODE, the room of the two, WATCHING, YOUR NAME), `port/src/check.c` (BUTTON CHECK), `port/src/chat.c` (what is said, and how it is drawn), and `greet` in `arcade/port/src/main.c`.
 
 ### By internet
 
@@ -146,7 +146,7 @@ What is easy to do wrong:
 - **Who comes and leaves before the match does not close the room**: the host goes on with his code and his port, and another key. The code server is told (`gone`), for it had the place taken. One that does not know
   `gone` still lets the same player come back.
 - **To stop the room with the game.** In the menu or the pause the game's frames stop: there the room is called too (`netplay_wakes`), or the other player gets no answer and the code server closes it after a minute.
-- Without internet the room still works at home: a code of its own, and the page says ONLY THIS NETWORK.
+- Without internet the room still works at home: a code of its own, and the page says ONLY THIS NETWORK, and why: there is no internet, or the code server has an error.
 - `localhost` tests say nothing of this. See 8, "Two homes".
 
 **A strict router** (many mobile networks, some companies and homes) uses for the other player another port than the one STUN has seen: nobody knows where to call. If one of the two is ordinary it is not enough: it
@@ -168,6 +168,15 @@ only lets in who it has called. What is done is to **ask the router to open the 
 - It takes 5 to 8 s more. Two ordinary routers, or an open port, never get to it.
 
 If both are strict it cannot be done: there would be 4000 million pairs. After 25 s it says THE TWO NETWORKS DO NOT LET YOU CONNECT. Left are IPv6 (written, not tried yet) and a relay.
+
+**What the log says** (`kofxi.log`; the one of the time before is `kofxi-before.log`). A line for each thing that happens to the room, with how it goes and no address:
+
+    room, host: who called has not come in: THE TWO NETWORKS DO NOT LET YOU CONNECT, or he has left. code server: found (200); router: STRICT; IPv6: no;
+    its port: it does not know how; the other one: router STRICT, 1 near, 2 by IPv4, 0 by IPv6
+
+- Either log is enough for both routers: each one tells the code server how his is, and the server tells the other.
+- The guest gives up after 25 s. The host goes on waiting with his code, and writes that line after 26.
+- Who watches: `watching: no such room (404)`. The host's own line for them: `spectators, the host's line: open`.
 
 *Here:* `port/src/line.c` (the port, the addresses and the keys, over `port/monocypher`), `meet.c` (STUN and the code server), `router.c`, `room.c` (the room, that joins it all), `link_take` in `arcade/port/src/link.c`. For another
 game: those four files and Monocypher as they are, and in `room.c` its `VERSION`, that begins with the game's name.
@@ -191,6 +200,8 @@ This is what lets a game with loading screens and work in pieces have rollback w
 - The calm one: `(ping / 2 + how much the ping varies / 2 + 8) / 16.7 + 2`, 12 at most. **With the short one, a ping of 90 ms made the select go at 50 frames
   per second; with this, 60**, and nobody feels 5 frames in a menu.
 - As nothing is guessed out of the fights, what is chosen there (rematch, exit) is sure at once, in both and in the same frame.
+- BUTTONS, in that page, is BUTTON CHECK for who chooses it. `side[].checks` is of the board, the same in both: the other player sees CHECKING, and the clock waits (60 s in all, `WAITS_FOR`). His page is
+  only of his PC (`arcade/port/src/buttons.c`): while it is open the board gets nothing from him, and a START when he has finished. So no sound of the board's may be played from it.
 
 ## 6. The frame
 
@@ -241,6 +252,7 @@ A replay that grows. Who watches does not play with the others: he has the fight
 - Who comes in the middle gets the beginning and all the buttons, and his PC plays them without a picture until it is near: a fight of 100 seconds is 24 KB to send and about a second to play.
 - At the end come the sums of each second and the result: his PC says whether it saw the same fight.
 - It goes **through the code server** (a WebSocket: `/v1/hall`), with the same code. It needs no port nor router, and the host sends it once for all. It is little: some 240 bytes a second. The server passes it on and keeps nothing.
+- **By that same line the server tells the host that somebody has come to play** (`0 G`; `meet_told` in `port/src/meet.c`). He asks the server then, and otherwise only each 5 minutes: it was once each 1 to 3 seconds, and each question is one of the free plan's 100,000 of the day. What is told is only "ask now"; who has come is read from `/v1/poll`, as always. Without that line, or with an older server, the game asks as before. Nothing of the match goes by it.
 - The host is in the middle of the chat: what one says goes to him, and he passes it on. He can take one out, and that one cannot come back to that room; the server takes one line each second and a half from each one.
 - **In a fight the players' lines go only from one to the other**, by the match's own port (packets `T` and `U`), beside the game's buttons and never in them: the game does not know, and nothing of it goes back with a frame.
   What a spectator writes then waits for the end of the fight.
@@ -325,9 +337,20 @@ change the fight, how to go straight to the character select, and the checksum.
 - IPv6 tried; a relay, for two that cannot; the list of open rooms, and with it the players' addresses hidden (a relay).
 - Reconnection. The players' names in the fight, for the players.
 
+## The button check
+
+A player who finds in the fight that his buttons are not the ones he thought has lost a fight, and nobody can stop an online match to look at a menu. So the room has a page to try them, `ps2/port/src/check.c`,
+and says under its buttons what controller he has and its type. It shows what the fight gets, by the same tables that the match reads (`port/src/shots.c`), and not a list of settings. What was learnt:
+
+- **All of it is to be tried, the lever too, so nothing there can choose or accept.** Only START, held, leaves the trying (a touch lights it, as the rest), for the options below, that are a menu like the others: `TEST` is to try again, and going back is out of the page, as in any other. START accepts nothing there, nor in any menu of the port: in the game's own it does nothing. With the lever
+  choosing below while it was tried, as it was at first, the menu moved with each try.
+- It is a page over the room, not another place: the room goes on behind it, and the other one sees CHECKING BUTTONS (a bit of `is`, in PING and PONG). As who is there is not READY, a match cannot begin under it.
+- Coming back, the cursor is at READY.
+- Nothing of it goes in the match: each PC sends what is pressed, already turned into the board's buttons. Another gamepad than 1P's says so; and if 1P's is not plugged in, the one there is plays (`shot_device`), here and in the match.
+
 ## Waiting for a rival
 
-YOUR ROOM has COPY CODE, PRACTICE and EXIT. PRACTICE leaves the room open: the main menu starts the training without HOW TO PLAY, `netplay_behind` goes on in each frame of the game, with a
+YOUR ROOM has COPY CODE, BUTTONS (above), PRACTICE and EXIT. PRACTICE leaves the room open: the main menu starts the training without HOW TO PLAY, `netplay_behind` goes on in each frame of the game, with a
 notice (the code; who has come, and when he is READY; what he says) that gets small after some seconds, and START held for a second goes to the room. The guest may train too: the other one sees IN TRAINING. Going to ATOMISWAVE by hand closes the room (`netplay_forget`). The pages are drawn only when they change: the
 drawing of a whole page in each frame is what made them slow.
 

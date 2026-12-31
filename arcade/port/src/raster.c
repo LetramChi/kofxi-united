@@ -503,6 +503,7 @@ static unsigned sheet_dot(int x, int y)
     return c >> 24 ? 0xFF000000 | c : 0;
 }
 static unsigned sheet_much(int x, int y) { unsigned a = texel(looked, x, y) >> 24; return a ? 0xFF000000 | a * 0x10101u : 0; }
+static unsigned sheet_light(int x, int y) { unsigned long c = texel(looked, x, y); return !(c >> 24) ? 0 : (c & 0xF0E0E0E0UL) == 0xF0E0E0E0UL ? 0xFFFFFFFF : 0xFF000001; }
 static unsigned sheet_all(int x, int y) { return texel(looked, x, y); }
 static int sheet_white(int x, int y) { return (texel(looked, x, y) & 0xFFE0E0E0UL) == 0xFFE0E0E0UL; }
 
@@ -523,8 +524,10 @@ static void look(const STRIP *s)
         if (hd_letters(sheet_white)) t->text = 1 + HD_LETTERS, hd_keep(HD_LETTERS, t->w, t->h, sheet_dot);
     } else if (!t->text && form != 1 && t->w >= 64 && t->h >= 64) {       /* what turns around the time is told by how much there is of it */
         unsigned (*dot)(int x, int y) = form == 2 ? sheet_all : sheet_dot;
-        if (t->w == 128 && t->h == 128 && (i = hd_large(128, 128, sheet_much)) && (i == 1 + HD_TIME || i == 1 + HD_CLOCK || i == 1 + HD_HAND)) dot = sheet_much;
-        else i = hd_large(t->w, t->h, dot);
+#define TURNS(i) ((i) == 1 + HD_TIME || (i) == 1 + HD_CLOCK || (i) == 1 + HD_HAND)
+        /* and by its being white: a piece of the winner's portraits, 128 x 128 too, may have something in the same places. Athena's hair was the clock */
+        if (t->w == 128 && t->h == 128 && (i = hd_large(128, 128, sheet_light)) && TURNS(i)) dot = sheet_much;
+        else if ((i = hd_large(t->w, t->h, dot)) && TURNS(i)) i = 0;
         if ((t->text = i)) hd_keep(i - 1, t->w, t->h, dot);
         else if (t->w == 256 && t->h == 256 && (t->face = portrait_look(sheet_dot))) t->text = 1 + HD_PORTRAIT;
         else if (t->w == 128 && t->h == 128 && (t->face = portrait_team_look(sheet_dot))) t->text = 1 + HD_TEAM;

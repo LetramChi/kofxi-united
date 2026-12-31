@@ -403,6 +403,7 @@ static void *make_small(void *unused)
     return 0;
 }
 static void team_ahead(int times);
+int portrait_small_same;
 void portrait_early(int times)
 {
     HD *h = &hd[HD_SMALL];
@@ -414,6 +415,7 @@ void portrait_early(int times)
         if (made.dots && made.many) {
             free(h->dots);
             h->dots = made.dots; h->w = LARGE; h->h = SMALL_HIGH; h->times = made.times; h->made++;
+            portrait_small_same = !memcmp(has_small, made.has, sizeof has_small);
             memcpy(has_small, made.has, sizeof has_small); small_many = made.many; small_own = made.own;
         } else free(made.dots);
         made.dots = 0;
@@ -432,6 +434,7 @@ void portrait_early(int times)
     }
 }
 static int plain(unsigned c) { int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return abs(r - g) < 10 && abs(g - b) < 10; }
+int portrait_small_high(void) { return SMALL_HIGH; }
 int portrait_small(int times, float x0, float y0, float x1, float y1, float *dx, float *dy)
 {
     int g, i;

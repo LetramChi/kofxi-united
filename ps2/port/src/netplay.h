@@ -29,6 +29,7 @@ void window_copy(const char *text);     /* the clipboard */
 int window_paste(char *text, int size);
 #define KEY_PASTE 0x156
 #define KEY_TYPED 0x200                 /* and the letter: only while netplay_types() */
+int netplay_checks(void);               /* BUTTON CHECK is seen */
 int netplay_types(void);
 int netplay_letters(void);              /* a name or a room's code: each key is its letter, and not what it does in the menus */
 

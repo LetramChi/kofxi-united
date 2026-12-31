@@ -43,6 +43,7 @@ Once, some ten minutes.
 | the subdomain is asked for in the middle of the deploy | the account was new | step 4 |
 | the address does not open just after | the subdomain is not everywhere yet | wait 5 minutes |
 | "New major version of npm" | only a notice | nothing |
+| `/v1/ping` well and every room 500, `error code: 1101` (30 December 2026) | a room with its hall open and a host who no longer asked set its alarm in the past: it sounded without end, and each time is a request, and the free plan's 100,000 of the day were spent (106,990 in Durable Objects > Usage, with some 2,000 of players; only 2,130 rows written) | `alarm()` never sets it in the past, and `touch()` writes less. What is spent comes back at 00:00 UTC |
 | the new game asks for a route that is not there | the server on internet was the old one | `deploy.cmd` before giving out the new game |
 
 ### Other things that are useful
@@ -70,7 +71,7 @@ A request is `application/x-www-form-urlencoded`; an answer, lines of `key=value
 | `GET /v1/poll` with `gone=LAN\|PUB\|V6` | `code token` | who came, with those addresses, has left before the match: the room is open again for anybody. The answer is `state=waiting` |
 | `POST /v1/join` | `code name ver lan pub v6 nat` | `state=ok` and the same of the host; or `error=` `not_found`, `version`, `busy` |
 | `POST /v1/close` | `code token` | `ok=1` |
-| `GET /v1/hall`, a WebSocket | the host: `code token ver`. Who watches: `code name ver` | what one sends goes to the others: the host's to the one he says (the first byte, 0 for all), the others' only to the host, with the number of who sends it. Text from the host: `X<number>` takes one out, `S0` `S1` spectators off and on, `P0` `P1` a match ends and begins. It closes with 4001 taken out, 4002 the room is over, 4003 it is not to be watched. Nothing is kept |
+| `GET /v1/hall`, a WebSocket | the host: `code token ver`, and `tells=1` to be told who comes to play. Who watches: `code name ver` | what one sends goes to the others: the host's to the one he says (the first byte, 0 for all), the others' only to the host, with the number of who sends it. Text from the host: `X<number>` takes one out, `S0` `S1` spectators off and on, `P0` `P1` a match ends and begins. It closes with 4001 taken out, 4002 the room is over, 4003 it is not to be watched. Nothing is kept |
 | `GET /v1/poll` with `live=1` | `code token` | while they play: `state=live watchers=N` and `w0=id\|name\|lan\|pub\|v6`... |
 | `POST /v1/watch` | as `join` | the host; or `error=` `not_found`, `not_started`, `version`, `busy` |
 
@@ -94,8 +95,10 @@ The free plan, seen in Cloudflare's pages on 27 December 2026 ([Workers](https:/
 [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/)): 100,000 requests a day, and 100,000 rows written. They begin again at 00:00 UTC. If they end, no
 code is given until then; the matches that are being played go on, for they do not go through here.
 
-Each time the host asks is a request and a row. This game asks each second for 2 minutes and each 3 seconds after: a room open for 5 minutes is some 180, so about **550 rooms a day**. If one day
-it is not enough: not to write in each `poll` (only every 20 s, say), and to ask less often.
+From 0.5.0 on the host opens the hall with `tells=1`, and the server tells him by that line (a piece of two bytes, `0 G`) when somebody comes to play: he asks `/v1/poll` at once, and otherwise only each 5 minutes, in case.
+What the server sends by a WebSocket is not a request. A room that waits an hour is so some 12 questions and 6 alarms; 0.4.0 and older ask each second for 2 minutes and each 3 seconds after: some 1,280 an hour.
+The game goes back to asking each 1 to 3 seconds if that line is lost, if nobody answers its "are you there?" (each 40 seconds, 15 to answer), or if the server is an older one, which does not send the first `0 G`.
+The server knows by that same "are you there?" that the PC of a host has gone without a word: after 2 minutes without it the room is closed.
 
 ## Safety
 

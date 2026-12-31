@@ -26,7 +26,7 @@ Windows may say that the program is unknown, because it is not signed.
 | Coin | 5 | BACK | SHARE (CREATE) |
 
 Player 2 uses the second gamepad (keyboard: 2 to start, 6 for a coin). `CONTROLS` changes any of them:
-`DEVICE` is the gamepad of each player, `QUICK REMAP` asks for the buttons in order, START and COIN too, on a drawing of the panel (`BUTTON LAYOUT`, for each player: `TYPE A`, A C E over B D, the official one; `TYPE B`, A B E over C D. `CUSTOM` when they are in any other order: see `CHANGE BUTTONS`),
+`DEVICE` is the gamepad of each player, `QUICK REMAP` asks for the buttons in order, START and COIN too, on a drawing of the panel (`BUTTON LAYOUT`, for each player: `TYPE A`, A C E over B D, the official one; `TYPE B`, A B E over C D. `CUSTOM` when they are in any other order: see `CHANGE BUTTONS`. The buttons are the same in the PS2 version, where `KEY SETTING` changes them too; after the five shots come the other three buttons: left or right says what they do, a taunt or several shots at once),
 and `CHANGE BUTTONS` has each key and button. In `QUICK REMAP`, holding START (or Esc) stops, and
 holding BACK (or F2) leaves that one as it was; a touch sets them like any other button. `TEST CONTROLLER` shows what each player sends to the game.
 
@@ -234,6 +234,7 @@ average and its streak, and both choose:
 | ORDER SELECT | the same characters and leader |
 | LEADER SELECT | the same characters |
 | CHARACTER SELECT | all of it again |
+| BUTTONS | only online: to try your buttons and change them. The other player sees it, and the clock waits up to a minute |
 | EXIT | the game over, whatever the other player chose |
 
 If they choose different things, the one lower in the list is done. If only one chooses before the time ends

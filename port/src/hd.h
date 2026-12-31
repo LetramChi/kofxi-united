@@ -34,12 +34,15 @@ void hd_buttons(int crossed, int xbox);
 void hd_early(int which, int w, int h, int times);
 /* they are there for a picture that many times larger. If not, a thread starts to make them, and until then the game's own are drawn */
 int hd_ready(int which, int times);
+/* when it was last asked for, a number that only goes up; 0: long ago, or it is not there */
+unsigned hd_last(int which);
 /* those that hd_keep has and were not asked for yet: the game takes its pictures from their files some time before it draws them. In each frame */
 void hd_ahead(int times);
 /* a sheet is being drawn or read: what is on the screen may still have the game's own */
 int hd_busy(void);
 /* the new one: ARGB, w * times by h * times. made: a number that changes each time */
 typedef struct { unsigned *dots; int w, h, times, made; } HD;
+int hd_high(int which, int h);                   /* how high the new one of a picture so high is to be (before times); all are 1024 wide. For who keeps a place for it before it is there */
 extern HD hd[HD_SHEETS];                         /* times 0: it has been thrown away, for others to have room */
 /* a piece of the game's, from x0, y0 to x1, y1: what to add to have its place in the new one (before times). 0: it is not in it */
 int hd_place(int which, float x0, float y0, float x1, float y1, float *dx, float *dy);

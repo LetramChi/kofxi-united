@@ -32,6 +32,7 @@ int window_key(void);                   /* the next key pressed, as Windows numb
 void window_key_name(int key, char *s, int size);
 unsigned long window_lever(int player, unsigned long b);        /* main.c: of two opposite directions, what the game gets */
 #define STICK_GOES (6400 + 3200 * options.dead_zone)            /* of 32767 */
+extern unsigned char window_slots[2];    /* and which of the eight buttons of shots.h, a bit each */
 extern unsigned long window_pressed[2]; /* what each player presses, also while the menu is open */
 unsigned long window_pad(int n);        /* what is held on gamepad n: PAD_* */
 

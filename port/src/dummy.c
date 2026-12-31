@@ -10,6 +10,7 @@
  * It also plays what somebody recorded for it: the training player's controls move the dummy meanwhile, and each frame
  * is kept as the fighter sees it, back and forward, so it is the same from the other side. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "game.h"
 #include "options.h"
@@ -17,6 +18,7 @@
 #include "training.h"
 #include "dummy.h"
 #include "place.h"
+#include "later.h"
 
 #define UP    1                         /* the board's bits, as board_pad has them. For a fighter, */
 #define DOWN  2
@@ -149,14 +151,16 @@ static unsigned long turned(const char *me, unsigned long bits)
 /* ---- what is recorded ---- */
 #define TAPE_FILE "saves/recordings.bin"        /* one for the two versions */
 static int stale = 1;                   /* it is read once in each fight: the other version may have changed it */
-static int unsaved;                     /* it could not be written: what there is here is newer */
+static volatile int unsaved;                     /* it could not be written: what there is here is newer */
 
 static void load(void)
 {
     FILE *f;
     int i;
 
-    if (!stale || unsaved) return;
+    if (!stale) return;
+    later_wait();
+    if (unsaved) return;
     stale = 0;
     if (!(f = fopen(TAPE_FILE, "rb"))) return;
     for (i = 0; i < TAPES; i++)
@@ -167,16 +171,17 @@ static void load(void)
 
 static void save(void)
 {
-    FILE *f;
-    int i;
+    int i, n = 0, at = 0;
+    char *b;
 
+    for (i = 0; i < TAPES; i++) n += 4 + 2 * tape[i].n;
     game_folder("saves");
-    if ((unsaved = !(f = fopen(TAPE_FILE, "wb")))) return;
+    if ((unsaved = !(b = malloc(n)))) return;
     for (i = 0; i < TAPES; i++) {
-        fwrite(&tape[i].n, 4, 1, f);
-        fwrite(tape[i].bits, 2, tape[i].n, f);
+        memcpy(b + at, &tape[i].n, 4), at += 4;
+        memcpy(b + at, tape[i].bits, 2 * tape[i].n), at += 2 * tape[i].n;
     }
-    fclose(f);
+    later_write(TAPE_FILE, b, n, &unsaved);
 }
 
 static void say(const char *what, int n)

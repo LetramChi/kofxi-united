@@ -12,6 +12,7 @@
 #include "gfx.h"
 #include "window.h"
 #include "options.h"
+#include "shots.h"
 #include "net.h"
 #include "talk.h"
 #include "chat.h"
@@ -918,12 +919,16 @@ unsigned long window_pad(int n)
 }
 
 unsigned long window_pressed[2];
+unsigned char window_slots[2];
 
+extern unsigned short g_scene_number;       /* 0x303: the fight */
 void window_input(void)
 {
     /* the board's bits. Its buttons are SHOT 1 to 5; the game's setup has A, C, E on the first row
-     * and B, D on the second */
-    static const unsigned long bits[DO_COUNT] = { 1, 2, 4, 8, 0x10, 0x80, 0x20, 0x100, 0x40, 0x8000, 0, 0, 0, 0 };
+     * and B, D on the second. And what each thing of the console's KEY SETTING is here (shots.h) */
+    enum { A = 0x10, B = 0x80, C = 0x20, D = 0x100, E = 0x40, START = 0x8000 };
+    static const unsigned long ways[4] = { 1, 2, 4, 8 };
+    static const unsigned long shots[DOES_COUNT] = { 0, A, B, C, D, 0, E, A | B, A | C, B | D, C | D | E, C | E, 0 };
     static int before[2], released = 1;
     MSG m;
     int i, k, here, enter, any = 0;
@@ -962,8 +967,8 @@ void window_input(void)
     enter = here && GetAsyncKeyState(VK_RETURN) & 0x8000 && !(GetAsyncKeyState(VK_MENU) & 0x8000);
     for (i = 0; i < 2; i++) for (k = 0; k < DO_COUNT; k++) if (options.key[i][k] == VK_RETURN) enter = 0;
     for (i = 0; i < 2; i++) {
-        unsigned long p = window_pad(options.device[i] - 1), b = p & 15;
-        int coin = 0;
+        unsigned long p = window_pad(!i && net_on() ? shot_device() : options.device[i] - 1), b = p & 15;
+        int coin = 0, taunt = 0, slots = 0;
 
         for (k = 0; k < DO_COUNT; k++) {
             if (k == DO_POINT) { if (p & options.pad[i][k]) point_held = 1; continue; }
@@ -971,16 +976,22 @@ void window_input(void)
             if (k == DO_TAPE) { if (p & options.pad[i][k]) dummy_held = 1; continue; }
             if ((k >= DO_A && p & options.pad[i][k]) ||
                 (here && options.key[i][k] && GetAsyncKeyState(options.key[i][k]) & 0x8000)) {
-                b |= bits[k];
-                if (k == DO_COIN) { coin = 1; b |= 0x10000; }
+                if (k < DO_A) b |= ways[k];
+                else if (k == DO_START) b |= START;
+                else if (k == DO_COIN) { coin = 1; b |= 0x10000; }
+                else for (int slot = 0; slot < SLOTS; slot++) if (shot_slots[slot] == k) {
+                    b |= shots[options.does[i][slot]], slots |= 1 << slot;
+                    if (options.does[i][slot] == DOES_TAUNT) taunt = 1;
+                }
             }
         }
-        if (!i && enter) b |= bits[enter_picks(0) ? DO_A : DO_START];           /* what one tries first */
+        if (!i && enter) b |= enter_picks(0) ? A : START;           /* what one tries first */
         b = window_lever(i, b);
-        if (b || coin) any = 1;
+        if (b || coin || taunt) any = 1;
         if (released && coin && !before[i] && port_coin[i] < 9) port_coin[i]++;
         before[i] = coin;
-        port_pad[i] = window_pressed[i] = b;
+        port_pad[i] = window_pressed[i] = b, window_slots[i] = slots;
+        if (taunt && g_scene_number == 0x303 && (net_on() || training_people() >> i & 1)) port_pad[i] |= START;     /* in the fight START is that; anywhere else it would be START */
     }
     /* what was pressed in the menu is not for the game: not until all is let go */
     if (window_passes) released = 1, window_passes = 0;

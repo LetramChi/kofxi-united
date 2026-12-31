@@ -25,7 +25,9 @@
 #include "link.h"
 #include "net.h"
 #include "talk.h"
+#include "buttons.h"
 
+#define HELLO 33                        /* ms from one hello to the next: eight pings are measured, so it is what the greeting takes */
 #define PROTO 3
 #define NAME_LONG 24                    /* room.h: ROOM_NAME */
 #define PADS 0x81FF                     /* START, the lever and the five buttons */
@@ -91,8 +93,8 @@ static int is_letter(char c) { return (c >= ' ' && c <= '~') || (unsigned char)c
  * H hello, from who comes, again and again; W the terms, that come back in R: so the ping is known. With it, S: these are the last ones; A: agreed */
 int net_meet(void)
 {
-    static double sent, pings[16];
-    static int n;
+    static double sent, began, pings[16];
+    static int n, middle;
     double now = report_clock();
     TERMS t;
     int i, k;
@@ -112,13 +114,14 @@ int net_meet(void)
         for (i = k = 0; net_my_name && net_my_name[i] && k < NAME_LONG; i++) if (is_letter(net_my_name[i])) terms.name[me][k++] = net_my_name[i];
         terms.seed = net_random ? net_random * 2654435761UL : (unsigned long)time(0) * 2654435761UL ^ (unsigned long)(now * 1000);
         state = MEETS;
-        sent = n = 0;
+        sent = n = middle = 0;
+        began = now;
         heard = 0;
         leaves = 0;
         snprintf(says, sizeof says, me ? "CONNECTING" : "WAITING");
     }
     if (me) {
-        if (now - sent > 100) link_send('H', &terms, sizeof terms), sent = now;
+        if (now - sent > HELLO) link_send('H', &terms, sizeof terms), sent = now;
         while (link_receive('W', &t, sizeof t) == sizeof t) {
             if (t.proto != PROTO || t.build != terms.build) { snprintf(says, sizeof says, "THE OTHER PLAYER HAS ANOTHER VERSION"); return -1; }
             link_send('R', &t, sizeof t);
@@ -147,7 +150,7 @@ int net_meet(void)
             }
             if (n < 8 || now - sent < 50) return 0;
             sent = now;
-            k = (int)pings[n / 2];
+            middle = k = (int)pings[n / 2];
             terms.delay = net.delay >= 0 ? net.delay : k <= 45 ? 0 : k <= 100 ? 1 : k <= 160 ? 2 : 3;
             terms.calm = (int)((k / 2 + (pings[n - 1] - pings[0]) / 2 + 8) / 16.7) + 2;
             if (terms.calm > 12) terms.calm = 12;
@@ -184,7 +187,11 @@ int net_meet(void)
     board_alone(1);
     port_same_seed = 1;
     sys_random(terms.seed, 0);
-    report_note("online: %s, delay %d and %d, the PS2 version's characters %s", me ? "2P" : "1P", terms.delay, terms.calm, terms.ps2 ? "in" : "out");
+    {
+        char ping[20] = "";
+        if (!me) snprintf(ping, sizeof ping, ", ping %d ms", middle);          /* only the host measures it */
+        report_note("online: %s, delay %d and %d, the PS2 version's characters %s; agreed in %.0f ms%s", me ? "2P" : "1P", terms.delay, terms.calm, terms.ps2 ? "in" : "out", now - began, ping);
+    }
     return 1;
 }
 
@@ -248,6 +255,15 @@ int net_ping(void)
 /* the window is closed: the other one is told */
 static void closes(void) { if (state == PLAYS) finish("THE OTHER PLAYER HAS GONE"); }
 
+static int other_buttons;
+void net_keeps_buttons(void)
+{
+    if (!net_on()) { options_save(); return; }
+    memcpy(mine.key, options.key, sizeof mine.key), memcpy(mine.pad, options.pad, sizeof mine.pad), memcpy(mine.does, options.does, sizeof mine.does);
+    memcpy(mine.layout, options.layout, sizeof mine.layout), memcpy(mine.device, options.device, sizeof mine.device);
+    other_buttons = 1;
+}
+
 void net_end(void)
 {
     portraits_rest = 0;
@@ -264,6 +280,7 @@ void net_end(void)
     port_same_seed = 0;
     *says = 0;
     state = OFF;
+    if (other_buttons) other_buttons = 0, options_save();
 }
 
 /* what there is to be the same: what is seen of the fight (same.c), and the game's own state; its tasks have addresses */
@@ -305,7 +322,7 @@ static unsigned short my_buttons(void)
     if (!net_random) {
         for (i = 0; i < 4; i++) port_pad[i] = 0;
         window_input();
-        return talk_holds() ? 0 : port_pad[0] & PADS;
+        return talk_holds() ? 0 : buttons_of(port_pad[0] & PADS);
     }
     if (!dice) dice = net_random * 7919 + me * 104729 + 1;
     for (i = 0; i < 3; i++) {
@@ -314,6 +331,7 @@ static unsigned short my_buttons(void)
     }
     if (thrown[0] % 6 == 0) held = thrown[1] % 10 | (thrown[1] >> 4 & thrown[2] & 0x1F0);
     if ((held & 3) == 3) held &= ~3UL;
+    if ((i = event_random(me, at)) >= 0) return i;
     return held & PADS;
 }
 
@@ -344,6 +362,7 @@ static void hear(void)
     while (!me ? 0 : link_receive('S', &t, sizeof t) == sizeof t) link_send('A', &t, sizeof t);        /* the answer was lost */
     if (link_receive('B', bye, sizeof bye - 1) > 0) {
         bye[sizeof bye - 1] = 0;
+        if (net_file) write_sums();     /* a test: the other one has got to the end before */
         finish(!strcmp(bye, "the end") ? bye : !strncmp(bye, "THE TWO", 7) ? "THE TWO GAMES ARE NOT THE SAME" : "THE OTHER PLAYER HAS GONE");
         state = GONE;
         return;
@@ -415,6 +434,7 @@ void net_frame(void)
                 if (net_fault && at == (long)net_fault) sys_random(1, sys_clock());        /* a test: they are not the same any more */
                 if (waits) {
                     double t = report_clock() - waits;
+                    report_spent(SPENT_OTHER, waits);
                     told.waits++, told.waited += t;
                     if (t > told.longest) told.longest = t;
                     waits = 0;

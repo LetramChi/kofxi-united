@@ -35,10 +35,24 @@ static void lock_new(LOCK *l) { pthread_mutex_init(l, 0); }
 static void rest(int ms) { usleep(ms * 1000); }
 #endif
 
+static double clock_ms(void)
+{
+#ifdef _WIN32
+    LARGE_INTEGER t, f;
+    QueryPerformanceCounter(&t), QueryPerformanceFrequency(&f);
+    return t.QuadPart * 1000.0 / f.QuadPart;
+#else
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec * 1000.0 + t.tv_nsec / 1e6;
+#endif
+}
+
 typedef struct PIECE { struct PIECE *next; int n, words; unsigned char p[]; } PIECE;    /* words: it goes as text: it is for the server itself */
 typedef struct {
     LOCK lock;
-    int state, leave, threads, again;           /* again: how many times it could not be opened */
+    int state, leave, threads, status, again;           /* again: how many times it could not be opened */
+    unsigned heard, opened;                             /* how many pieces have come; how many times it has been opened */
     char path[400];
     PIECE *in, *out;
 #ifdef _WIN32
@@ -219,20 +233,35 @@ static void wakes(WIRE *w)
 #endif
 }
 
+#define THERE_EVERY 40000
+#define THERE_WAITS 15000
 static void sends(WIRE *w)
 {
-    int quiet = 0;
+    double asked = 0;
+    unsigned heard = 0, opened = 0;
+    int waits = 0;
 
     for (;;) {
         PIECE *k = 0;
+        double now = clock_ms();
         lock(&w->lock);
+        if (w->opened != opened) opened = w->opened, asked = now, waits = 0;
+        if (w->state == HALL_OPEN && !w->leave) {       /* "are you there?": so that nobody in the middle takes the line for a dead one, and to know if it is. The server answers without waking */
+            if (waits && w->heard != heard) waits = 0;
+            if (waits && now - asked > THERE_WAITS) waits = 0, asked = now, shuts(w);           /* nobody: it is opened again */
+            else if (now - asked > THERE_EVERY) {
+                PIECE *p = malloc(sizeof *p + 1);
+                if (p) p->n = p->words = 1, *p->p = 'p', p->next = w->out, w->out = p;
+                asked = now, heard = w->heard, waits = 1;
+            }
+        }
         if (w->leave && !w->out) { shuts(w); unlock(&w->lock); break; }
         if (w->state == HALL_OPEN && (k = w->out)) w->out = k->next;
         else if (w->leave) { empties(&w->out); unlock(&w->lock); continue; }
         unlock(&w->lock);
         if (k) {
             if (!says(w, k)) { lock(&w->lock); shuts(w); unlock(&w->lock); }
-            free(k), quiet = 0;
+            free(k);
             continue;
         }
 #ifdef _WIN32
@@ -240,12 +269,6 @@ static void sends(WIRE *w)
 #else
         rest(10);
 #endif
-        if ((quiet += 200) >= 40000) {          /* so that nobody in the middle takes it for a dead one: the server answers without waking */
-            quiet = 0;
-            lock(&w->lock);
-            if (w->state == HALL_OPEN) put(&w->out, "p", 1, 1);
-            unlock(&w->lock);
-        }
     }
     done(w);
 }
@@ -267,20 +290,22 @@ static void works(WIRE *w)
             next = why_not(status, why);
             was = w->state;
             if (next == HALL_NO_NET && (was == HALL_LOST ? ++w->again < 12 : ++w->again < 2)) { for (n = 0; n < 25 && !w->leave; n++) rest(100); continue; }
-            lock(&w->lock), w->state = next, unlock(&w->lock);
+            lock(&w->lock), w->state = next, w->status = status, unlock(&w->lock);
             break;
         }
-        lock(&w->lock), w->state = HALL_OPEN, w->again = 0, unlock(&w->lock);
+        lock(&w->lock), w->state = HALL_OPEN, w->again = w->status = 0, w->opened++, unlock(&w->lock);
         wakes(w);
         while ((n = hears(w, p, HALL_LONG + 16, &status)) >= 0) {
-            if (n == 1 && *p == 'q') continue;
-            lock(&w->lock), put(&w->in, p, n, 0), unlock(&w->lock);
+            lock(&w->lock), w->heard++;
+            if (n != 1 || *p != 'q') put(&w->in, p, n, 0);
+            unlock(&w->lock);
         }
         lock(&w->lock);
         shuts(w);
 #ifndef _WIN32
         close(w->line), w->line = 0;
 #endif
+        w->status = status;
         w->state = status == 4001 ? HALL_REMOVED : status == 4002 ? HALL_ENDED : status == 4003 ? HALL_SHUT : HALL_LOST;
         unlock(&w->lock);
         if (w->state != HALL_LOST) break;
@@ -302,7 +327,7 @@ static int thread(void *(*run)(void *), WIRE *w) { pthread_t t; if (pthread_crea
 /* ---- the game's side ---- */
 static WIRE *wire;
 static struct { int id; char name[32]; } people[HALL_MOST];
-static int people_n, new_one[HALL_MOST * 2], new_n, lets = 1, plays, was_open, hosts;
+static int people_n, new_one[HALL_MOST * 2], new_n, lets = 1, plays, was_open, hosts, said_state, tells_it;
 
 static void begin(const char *path)
 {
@@ -333,7 +358,7 @@ void hall_host(const char *code, const char *token, const char *version)
 {
     char s[300], v[120];
     coded(v, sizeof v, version);
-    snprintf(s, sizeof s, "/v1/hall?code=%s&token=%s&ver=%s", code, token, v);
+    snprintf(s, sizeof s, "/v1/hall?code=%s&token=%s&ver=%s&tells=1", code, token, v);
     begin(s);
     hosts = 1;
 }
@@ -354,7 +379,8 @@ void hall_close(void)
 {
     WIRE *w = wire;
     if (w) { wire = 0; lock(&w->lock), w->leave = 1, unlock(&w->lock); wakes(w); done(w); }
-    people_n = new_n = plays = was_open = hosts = 0, lets = 1;
+    if (hosts) meet_told(0);
+    people_n = new_n = plays = was_open = hosts = said_state = tells_it = 0, lets = 1;
 }
 void hall_send(int to, const void *p, int n)
 {
@@ -389,7 +415,8 @@ static void who_is(const char *s)               /* "id\tname\n" of each one */
 static int about_them(PIECE *k)                 /* the server says who there is */
 {
     char s[HALL_MOST * 40 + 1];
-    if (!hosts || k->n < 2 || k->p[0] || k->p[1] != 'W') return 0;
+    if (!hosts || k->n < 2 || k->p[0] || (k->p[1] != 'W' && k->p[1] != 'G')) return 0;
+    if (k->p[1] == 'G') { tells_it = 1, meet_told(2); return 1; }        /* somebody has come to play, or it says that it will tell */
     snprintf(s, sizeof s, "%.*s", k->n - 2, (char *)k->p + 2);
     who_is(s);
     return 1;
@@ -399,23 +426,37 @@ static void who_are(void)                       /* it does not wait for what the
     PIECE **k, *it, *some = 0, **end = &some;
     lock(&wire->lock);
     for (k = &wire->in; (it = *k); )
-        if (it->n >= 2 && !it->p[0] && it->p[1] == 'W') *k = it->next, it->next = 0, *end = it, end = &it->next;
+        if (it->n >= 2 && !it->p[0] && (it->p[1] == 'W' || it->p[1] == 'G')) *k = it->next, it->next = 0, *end = it, end = &it->next;
         else k = &it->next;
     unlock(&wire->lock);
     while ((it = some)) some = it->next, about_them(it), free(it);
 }
+void (*hall_note)(const char *line);
+static void tells(int s, int status)            /* for the log: what has changed */
+{
+    static const char *const what[] = { "", "asking", "open", "lost, trying again", "it cannot be reached, or this Windows has no WebSocket", "no such room", "another version", "no place for one more",
+                                        "the host does not let anybody watch", "taken out by the host", "the room is closed" };
+    char t[200];
+    if (s == said_state) return;
+    said_state = s;
+    if (!hall_note || s == HALL_ASKS) return;
+    snprintf(t, sizeof t, "%s: %s (%d)", hosts ? "spectators, the host's line" : "watching", what[s], status);
+    hall_note(t);
+}
 int hall_frame(void)
 {
-    int s;
+    int s, status;
     if (!wire) return HALL_OFF;
-    lock(&wire->lock), s = wire->state, unlock(&wire->lock);
+    lock(&wire->lock), s = wire->state, status = wire->status, unlock(&wire->lock);
+    tells(s, status);
     if (hosts && s == HALL_OPEN && !was_open) {         /* again after it was lost: what the server has to know */
         if (!lets) hall_lets(0);
         if (plays) hall_plays(1);
     }
     was_open = s == HALL_OPEN;
     if (hosts) who_are();
-    if (hosts && s != HALL_OPEN) people_n = 0;
+    if (hosts && s != HALL_OPEN) people_n = tells_it = 0;
+    if (hosts) meet_told(tells_it);
     return s;
 }
 int hall_people(void) { return people_n; }

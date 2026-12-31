@@ -22,7 +22,12 @@ int window_restart(void);                   /* what the options say of the card,
 int disc_good(const char *path);            /* it is the disc, and nobody has touched its program */
 int disc_near(char *path, int size);        /* there is one next to the program, with any name. -1: only others that will not do */
 void folders_open(void);                    /* folders.c */
-int ini_save(const char *mine);             /* ini.c */
+typedef struct INI INI;                     /* ini.c: kofxi.ini, written without the game waiting */
+INI *ini_new(void);
+void ini_put(INI *t, const char *format, ...);
+void ini_keep(INI *t);                      /* it is its from here on */
+void ini_wait(void);                        /* before reading it */
+int ini_save(const char *text);
 void ini_before(const char *file, const char *prefix);
 /* disc.c: the game's files */
 int disc_folder(const char *path);
@@ -91,6 +96,9 @@ void sdl_present(void);
 void sdl_none(void);
 extern char sdl_name[160];
 extern int sdl_took;                        /* it has had the window, even if it did not work */
+void arcade_ahead(void);                    /* ahead.c: the first files of the arcade version, before they are needed; once */
+int gs_hd_waits(void);                      /* some of the texts in HD, of what was seen a moment ago, are not in the card yet */
+extern double gs_hd_ms, port_files_ms;      /* what they have taken, and reading files: for the log. window_*.c puts them back to 0 */
 void gs_card_new(void);                     /* it has just been opened */
 /* sound.c: one voice for each player of cri.c */
 #define SOUND_RATE 48000
@@ -110,8 +118,7 @@ void sound_record(const char *file);
 int window_sound(const short *data, int n);  /* what to give; how many samples more or fewer it wants next */
 int window_open(void);                      /* 0: this build has none */
 void window_took(const char *what);
-int port_buttons_type(int player);         /* BUTTON LAYOUT: 0 TYPE A, 1 TYPE B, 2 CUSTOM */
-void port_buttons_set(int player, int type);
+void buttons_set(int player, int type);
 void port_buttons_loaded(void);
 void port_card_picture(int which, u8 *page);    /* what a challenge asks for, in the language of the options, in the place of the game's picture */
 extern u64 port_card_sum;                   /* what gs.c knows it by */

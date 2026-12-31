@@ -14,6 +14,7 @@
 #include "window.h"
 #include "trial.h"
 
+#undef EACH
 #define EACH 1200                       /* frames of each: 20 seconds */
 #define FILE_NAME "rollback-result.txt"
 

@@ -19,6 +19,8 @@ const char *meet_token(void);                   /* the host's, for the hall (hal
 const char *meet_server(void);
 int meet_places(const NETPLACE **to);              /* where the other one may be: how many */
 int meet_strict(void);                          /* this network gives another port to each one it talks to: a direct line is hard */
+int meet_fails(void);                   /* there is internet, but the code server has an error */
+void meet_told(int how);                 /* hall.c, in each frame of the host's: 1: the server tells when somebody comes, and it is asked only now and then; 2: it has told: ask now; 0: it does not */
 void meet_says(char *s, int size);              /* how it goes, for the log. No address is in it */
 void meet_rests(int yes, const DOORS *d);       /* they play: nothing is asked; and again, by that port */
 void meet_close(void);                          /* the room is taken out of the server */

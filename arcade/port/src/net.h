@@ -28,6 +28,7 @@ int net_begins(void *task);             /* the board's first task: straight to t
 void net_input(void);                   /* the buttons of this frame */
 void net_frame(void);                   /* after it: which one is next, that may be one of before */
 double net_pace(void);                  /* how much longer a frame has to be, not to go ahead of the other: 1 to 1.03 */
+void net_keeps_buttons(void);           /* the player has changed them in the middle of the match: they are his from here on, and go to kofxi.ini when it ends */
 void net_end(void);
 
 /* tests */

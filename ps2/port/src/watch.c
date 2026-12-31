@@ -1,5 +1,6 @@
 /* Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md */
 /* watch.c - see watch.h. The fights of a set online are one row, that opens. */
+#include <pthread.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -7,6 +8,7 @@
 #include "pen.h"
 #include "replays.h"
 #include "watch.h"
+#include "window.h"
 
 void sound_play(s32 sound, s32 how);
 enum { MOVES = 0x125, CHOOSES = 0x126, GOES_BACK = 0x13E };
@@ -25,11 +27,30 @@ static char says[100];
 
 static int same_set(const REPLAY *a, const unsigned long *set, int number) { return number && a->number == number && a->set[0] == set[0] && a->set[1] == set[1]; }
 
-static void find(void)
+/* the list is read in a thread: each file is opened, up to 400, and Windows' antivirus looks at each one. It held the menu 101 ms with a few */
+enum { NOTHING, READS, READ };
+static int reading, read_n;             /* reading: the last thing the thread sets */
+static double read_ms;
+static REPLAY found[REPLAY_KEEP];
+static void *reads(void *nothing)
+{
+    double began = window_clock();
+    read_n = replay_list(found, REPLAY_KEEP), read_ms = window_clock() - began;
+    __atomic_store_n(&reading, READ, __ATOMIC_RELEASE);
+    return nothing;
+}
+static void read_them(void)
+{
+    pthread_t t;
+    if (reading == READS) return;       /* he has gone out and in again */
+    reading = READS;
+    if (pthread_create(&t, 0, reads, 0)) reads(0); else pthread_detach(t);
+}
+
+static void find(void)                  /* the rows, of the fights there are */
 {
     int i, k;
 
-    all = replay_list(fights, REPLAY_KEEP);
     for (;;) {
         rows = 0;
         if (in.number) { for (i = all - 1; i >= 0; i--) if (same_set(&fights[i], in.set, in.number)) row[rows].at = i, row[rows++].n = 0; }
@@ -56,7 +77,7 @@ static void follow(void)                /* the row he is at is one of those that
 static void load(void)
 {
     char s[200];
-    FILE *f = fopen("kofxi.ini", "r");
+    FILE *f = (ini_wait(), fopen("kofxi.ini", "r"));
 
     offline = 0, online = 1;
     if (!f) return;
@@ -68,11 +89,9 @@ static void load(void)
 }
 static void keep(void)
 {
-    FILE *f = fopen("kofxi.new", "w");
-    if (!f) return;
-    fprintf(f, "[atomiswave_replays]\nsave_replays = %s\nsave_online_replays = %s\n", offline ? "ON" : "OFF", online ? "ON" : "OFF");
-    fclose(f);
-    ini_save("kofxi.new");
+    INI *f = ini_new();
+    ini_put(f, "[atomiswave_replays]\nsave_replays = %s\nsave_online_replays = %s\n", offline ? "ON" : "OFF", online ? "ON" : "OFF");
+    ini_keep(f);
 }
 static void saves(int way)              /* OFF, ONLINE ONLY, ALL FIGHTS */
 {
@@ -84,16 +103,17 @@ static void saves(int way)              /* OFF, ONLINE ONLY, ALL FIGHTS */
 
 void watch_open(void)
 {
-    in.number = from = at = sure = 0, *says = 0;
+    in.number = from = at = sure = all = 0, *says = 0;
     load();
     find();
+    read_them();
 }
 int watch_exits(void) { return at == rows + 1; }
 
 void watch_back(const char *said)
 {
     snprintf(says, sizeof says, "%s", said);
-    find();
+    all = replay_list(fights, REPLAY_KEEP), find();             /* in black: nobody sees it wait */
     if (!*says && in.number && at < rows - 1) at++;             /* the next one of the set */
     sure = 0, back_now = 1;
     follow();
@@ -119,14 +139,14 @@ static void clear(void)                 /* that fight, or all those of the set *
 {
     const REPLAY it = fights[row[at].at];
     char path[60];
-    int i;
+    int i, n = 0;
 
     for (i = 0; i < all; i++) {
-        if (row[at].n ? !same_set(&fights[i], it.set, it.number) : i != row[at].at) continue;
+        if (row[at].n ? !same_set(&fights[i], it.set, it.number) : i != row[at].at) { fights[n++] = fights[i]; continue; }
         snprintf(path, sizeof path, REPLAY_FOLDER "/%.40s", fights[i].file);
         remove(path);
     }
-    find();
+    all = n, find();
     if (at && at >= rows) at = rows - 1;
     follow();
 }
@@ -136,14 +156,22 @@ int watch_frame(const PRESSED *now)
     int was = at, first = from, ok = now->ok, i, moved;
 
     if (back_now) { back_now = 0; return 2; }
+    if (__atomic_load_n(&reading, __ATOMIC_ACQUIRE) == READ) {
+        reading = NOTHING;
+        memcpy(fights, found, read_n * sizeof *fights), all = read_n;
+        at = 0, find(), follow();
+        port_log("replays: %d, read in %.0f ms\n", all, read_ms);
+        return 2;
+    }
+    if (reading) return now->back || now->out ? sound_play(GOES_BACK, 0), 1 : 0;
     if (*says && (now->ok || now->back || now->click || now->up || now->down)) { *says = 0; sound_play(GOES_BACK, 0); return 2; }
     if (now->up) at = at ? at - 1 : rows + 1;
     if (now->down) at = at > rows ? 0 : at + 1;
     if (at < rows && now->less) at = at > MANY ? at - MANY : 0;                /* a page of them */
     if (at < rows && now->more) at = at + MANY < rows ? at + MANY : rows - 1;
-    for (i = 0; i < MANY && from + i < rows; i++) if (netplay_mouse(76, ROW(i), 808, 44)) { at = from + i; if (now->click) ok = 1; }
-    if (netplay_mouse(76, SAVE_AT, 808, 44)) { at = rows; if (now->click) ok = 1; }
-    if (netplay_mouse(722, 600, 168, 41)) at = rows + 1;
+    for (i = 0; i < MANY && from + i < rows; i++) if (page_mouse(76, ROW(i), 808, 44)) { at = from + i; if (now->click) ok = 1; }
+    if (page_mouse(76, SAVE_AT, 808, 44)) { at = rows; if (now->click) ok = 1; }
+    if (page_mouse(722, 600, 168, 41)) at = rows + 1;
     follow();
     moved = at != was || from != first;
     if (moved) sound_play(MOVES, 0);
@@ -210,7 +238,7 @@ void watch_draw(void)
     else if (rows > MANY) snprintf(s, sizeof s, "%d - %d OF %d", from + 1, from + MANY, rows);
     else *s = 0;
     page_head(s);
-    if (!rows) text_mid(480, 320, "THERE ARE NO FIGHTS YET", 28, WHITE, DARK);
+    if (!rows) text_mid(480, 320, reading ? "READING THEM..." : "THERE ARE NO FIGHTS YET", 28, WHITE, DARK);
     for (i = 0; i < MANY && from + i < rows; i++) {
         float y = ROW(i), middle = y + 22;
         unsigned ink;

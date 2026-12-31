@@ -20,12 +20,18 @@
 // Text is for the server itself, only from the host: X<number> he is taken out, S0 S1 nobody more may watch, or they may, P1 P0 they play, or not.
 // It ends with 4001: taken out; 4002: the room is over; 4003: nobody may watch. While the host's is open the room is alive.
 //
+// With tells=1 the host is told by that line when somebody comes to play (0 G), and so he asks /v1/poll only now and then: each time he asks is one of
+// the plan's requests, and what goes out by a WebSocket is not. He gets one G as the line opens: that is how the game knows that this server tells.
+//
 // Each code is a Durable Object (MatchRoom). If its host stops asking for ROOM_TTL_MS, it goes away by itself.
 
 const PROTO = "2";
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // without 0/O nor 1/I
 const CODE_LEN = 6;
 const ROOM_TTL_MS = 60_000;      // this long without a word of the host: the room is closed
+const WRITTEN_MS = 25_000;       // how old what is written of the host's last word may be: see touch()
+const LINE_MS = 600_000;         // how often a room is looked at while its host's line is open
+const SILENT_MS = 120_000;       // a host's line (tells) asks "are you there?" every 40 s: this long without it, and there is nobody
 const MATCHED_KEEP_MS = 120_000; // once they have met it is kept, for another try
 const MAX_BODY = 2048;
 const WATCHER_KEEP_MS = 30_000;  // who watches is in the list for this long, and asks again
@@ -237,6 +243,7 @@ export default {
       to.searchParams.set("name", clean(url.searchParams.get("name"), 24).replace(/[\t]/g, " "));
       to.searchParams.set("ver", clean(url.searchParams.get("ver"), 64));
       to.searchParams.set("seen", whose(seen));
+      if (url.searchParams.get("tells") === "1") to.searchParams.set("tells", "1");
       return room(env, code).fetch(new Request(to, request));
     }
 
@@ -279,7 +286,15 @@ export class MatchRoom {
   }
 
   async save() {
+    this.written = this.state.lastPoll;
     await this.ctx.storage.put("state", this.state);
+  }
+
+  // The host has asked again, and nothing else is new. It is only in memory: Cloudflare's free plan has 100,000 writes a day for all the rooms, and when
+  // they end no room opens until 00:00 UTC (it was one for each request, one a second). If the object is taken out of memory, what is
+  // written is a little older, but always well under ROOM_TTL_MS.
+  async touch() {
+    if (this.written === undefined || this.state.lastPoll - this.written >= WRITTEN_MS) await this.save();
   }
 
   async wipe() {
@@ -291,11 +306,20 @@ export class MatchRoom {
 
   expired(s, now) {
     if (!s) return true;
-    if (this.ctx.getWebSockets("host").some((ws) => ws.readyState === 1)) return false;
+    if (this.hostHere(now)) return false;
     // Live (they play, and the host goes on asking): like one that waits.
     if (s.live) return now - s.lastPoll > ROOM_TTL_MS;
     if (s.matchedAt) return now - Math.max(s.matchedAt, s.lastPoll || 0) > MATCHED_KEEP_MS;
     return now - s.lastPoll > ROOM_TTL_MS;
+  }
+
+  // Is the host's line open? A PC that is switched off, or loses its network, may leave it open for long: the new games are known by what they ask.
+  hostHere(now) {
+    return this.ctx.getWebSockets("host").some((ws) => {
+      if (ws.readyState !== 1) return false;
+      const last = this.ctx.getTags(ws).includes("tells") && this.ctx.getWebSocketAutoResponseTimestamp(ws);
+      return !last || now - last.getTime() <= SILENT_MS;
+    });
   }
 
   due(s) {
@@ -307,6 +331,11 @@ export class MatchRoom {
   // ---- the hall ----
   people() {
     return this.ctx.getWebSockets("watch").filter((ws) => ws.readyState === 1);
+  }
+
+  // Somebody has come to play, or the line has just opened: that he asks now. Only to the games that know it.
+  tellNews() {
+    for (const ws of this.ctx.getWebSockets("tells")) say(ws, new Uint8Array([0, 71])); // G
   }
 
   tellHost(without) {
@@ -331,7 +360,7 @@ export class MatchRoom {
     if (token) {
       if (token !== s.token) return err("forbidden", 403);
       for (const ws of this.ctx.getWebSockets("host")) shut(ws, 4000);
-      this.ctx.acceptWebSocket(pair[1], ["host"]);
+      this.ctx.acceptWebSocket(pair[1], url.searchParams.get("tells") === "1" ? ["host", "tells"] : ["host"]);
       s.lastPoll = now;
       await this.save();
     } else {
@@ -349,6 +378,7 @@ export class MatchRoom {
       pair[1].serializeAttachment({ id, name: url.searchParams.get("name") || "SPECTATOR", seen, said: 0 });
     }
     this.tellHost();
+    if (token) this.tellNews();
     await this.ctx.storage.setAlarm(now + ROOM_TTL_MS + 5_000);
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
@@ -399,6 +429,7 @@ export class MatchRoom {
     if (!s) return;
     s.lastPoll = Date.now();
     await this.save();
+    await this.ctx.storage.setAlarm(s.lastPoll + ROOM_TTL_MS + 5_000);
   }
 
   async webSocketError(ws) {
@@ -430,21 +461,24 @@ export class MatchRoom {
       s.lastPoll = now;
       if (msg.live) {
         // They play: who has asked to watch lately.
+        const news = !s.live;
         s.live = true;
         s.watchers = (s.watchers || []).filter((w) => now - w.at <= WATCHER_KEEP_MS);
-        await this.save();
+        await (news ? this.save() : this.touch());
         const out = { state: "live", watchers: s.watchers.length };
         s.watchers.forEach((w, i) => {
           out["w" + i] = [w.id, w.name, w.lan, w.pub, w.v6].join("|");
         });
         return text(out);
       }
+      let news = false;
       // Who came has left before the match: the room is open again. Only that one, for another may have come since.
       if (msg.gone && s.guest && msg.gone === [s.guest.lan, s.guest.pub, s.guest.v6].map((x) => String(x || "").slice(0, 60)).join("|")) {
         s.guest = null;
         s.matchedAt = 0;
+        news = true;
       }
-      await this.save();
+      await (news ? this.save() : this.touch());
       if (!s.guest) return text({ state: "waiting", ttl: ROOM_TTL_MS / 1000 });
       const g = s.guest;
       return text({ state: "matched", name: g.name, ver: g.ver, lan: g.lan, pub: g.pub, v6: g.v6, nat: g.nat, seen: g.seen });
@@ -461,6 +495,7 @@ export class MatchRoom {
       if (!s.matchedAt) s.matchedAt = now;
       await this.save();
       await this.ctx.storage.setAlarm(now + MATCHED_KEEP_MS + 5_000);
+      this.tellNews();
       const h = s.host;
       return text({ state: "ok", name: h.name, ver: h.ver, lan: h.lan, pub: h.pub, v6: h.v6, nat: h.nat, seen: h.seen });
     }
@@ -494,7 +529,8 @@ export class MatchRoom {
       await this.wipe();
       return;
     }
-    // It is alive: to be seen again when its time comes.
-    await this.ctx.storage.setAlarm(this.due(s) + 5_000);
+    // It is alive: to be seen again when its time comes. Never in the past: with the hall open and a host who does not ask (they play), due() is long
+    // gone, and the alarm would sound again at once, without end. Each time is a request: that spent the free plan's 100,000 of the day (30 Dec 2026: 106,990, with some 2,000 of players).
+    await this.ctx.storage.setAlarm(this.hostHere(now) ? now + LINE_MS : Math.max(this.due(s) + 5_000, now + ROOM_TTL_MS));
   }
 }

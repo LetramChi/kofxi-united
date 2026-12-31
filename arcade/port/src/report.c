@@ -132,10 +132,10 @@ static void say_slow(void)
         for (i = 0; i < SPENT; i++) if (i != SPENT_FILES) rest -= slow.spent[i];
         if (++lines <= 300)
             report_note("SLOW %s: %d frame%s late. The worst took %.0f ms: game %.1f, reading files %.1f%s%s, sound %.1f, picture %.1f "
-                        "(%d pieces at %dx), Windows and the rest %.1f",
+                        "(%d pieces at %dx), the other PC %.1f, Windows and the rest %.1f",
                         slow.where, slow.late, slow.late > 1 ? "s" : "", slow.worst, slow.spent[SPENT_GAME] - slow.spent[SPENT_FILES],
                         slow.spent[SPENT_FILES], *slow.file ? " " : "", slow.file, slow.spent[SPENT_SOUND], slow.spent[SPENT_CARD],
-                        slow.pieces, gpu_name() ? gpu_drawn : 1, rest > 0 ? rest : 0);
+                        slow.pieces, gpu_name() ? gpu_drawn : 1, slow.spent[SPENT_OTHER], rest > 0 ? rest : 0);
         if (lines == 300) report_note("no more slow moments will be written");
     }
     memset(&slow, 0, sizeof slow);
@@ -158,12 +158,33 @@ void report_rest(void)
     *file = 0;
 }
 
+/* the way from the PS2 version */
+static struct { double from, last; char s[300]; int frames; } way;
+void report_step(const char *what)
+{
+    double now = report_clock();
+    int n = strlen(way.s);
+    if (!way.from) return;
+    snprintf(way.s + n, sizeof way.s - n, "%s%s %.0f", n ? ", " : "", what, now - way.last);
+    way.last = now;
+}
+void report_comes(double from) { memset(&way, 0, sizeof way), way.from = way.last = from; }
+static void arrived(void)
+{
+    char s[40];
+    if (!way.from || (++way.frames < 600 && (!gfx_sorted_n || !g_scene_number))) return;
+    snprintf(s, sizeof s, "the board's first %d frames", way.frames), report_step(s);
+    report_note("from the PS2 version to the first picture, %.0f ms: %s", report_clock() - way.from, way.s);
+    way.from = 0;
+}
+
 void report_frame(void)
 {
     double now = report_clock(), took = now - last;
     int in = g_scene_number == 0x303, i;
     char s[120];
 
+    arrived();
     if (in != fight.on) {
         if (!in) { say_slow(); end_fight(); }
         else {
@@ -182,8 +203,8 @@ void report_frame(void)
             if (took > LATE) fight.late++;
             for (i = 0; i < SPENT; i++) fight.spent[i] += spent[i];
         }
-        /* out of the fights the game loads: only what is long */
-        if (took > (in ? LATE : 250)) {
+        /* out of the fights the game loads: only what is seen */
+        if (took > (in ? LATE : 60)) {
             if (took > slow.worst) {
                 slow.worst = took;
                 memcpy(slow.spent, spent, sizeof spent);

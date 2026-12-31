@@ -101,7 +101,7 @@ static void load(void)
 {
     char s[200], name[80];
     int i, v;
-    FILE *f = fopen("kofxi.ini", "r");
+    FILE *f = (ini_wait(), fopen("kofxi.ini", "r"));
 
     loaded = 1;
     for (i = 0; i < KEPT; i++) other[i] = option(its[i])->def;
@@ -119,22 +119,21 @@ static void load(void)
 
 static void keep(void)
 {
-    FILE *f = unsaved ? fopen("kofxi.new", "w") : 0;
+    INI *f = unsaved ? ini_new() : 0;
     char s[40];
     int i, v;
 
     if (!f) return;
     unsaved = 0;
-    fprintf(f, "[practice_pages]\n");
+    ini_put(f, "[practice_pages]\n");
     for (i = 0; i < KEPT; i++) {
         v = *its[i];
         if (!inside) *its[i] = other[i];
         options_say(option(its[i]), s, sizeof s);
         *its[i] = v;
-        fprintf(f, "practice_%s = %s\n", its_name[i], s);
+        ini_put(f, "practice_%s = %s\n", its_name[i], s);
     }
-    fclose(f);
-    ini_save("kofxi.new");
+    ini_keep(f);
 }
 
 void practice_away(int yes)

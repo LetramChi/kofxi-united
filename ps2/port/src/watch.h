@@ -12,7 +12,7 @@ int watch_exits(void);                  /* he is at EXIT */
 void watch_back(const char *said);      /* the fight has been seen, or could not be: why, or "" */
 
 /* netplay.c's */
-int netplay_mouse(float x, float y, float w, float h);  /* it is there, in 960 x 720 */
+int page_mouse(float x, float y, float w, float h);  /* it is there, in 960 x 720 */
 void page_head(const char *s);
 void page_foot(const char *s);
 

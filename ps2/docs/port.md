@@ -162,9 +162,9 @@ hangs from the integrated card; for the others, Vulkan or Direct3D 12 (not yet s
 
 ## The menu, the options and the gamepads
 
-They are the arcade port's (`arcade/port`), so that both programs are one game to who plays: `menu.c`, `options.c`,
-`over.c`, `pads.c` and their headers come from there and have the same names, colours, order and values. What changes there should be
-brought here, and the other way round. A new option is a line of the table in options.c.
+The options, `kofxi.ini` and the menu are one source for the two versions, compiled once for each: `port/src/settings.*` and `port/src/menu.*`. A new option is a line of the
+table in settings.c; what only one version has is there between `#ifdef OF_ARCADE`, and a text that is not the same in both is `EACH(arcade, console)`. What a version does of its
+own is in its `options.c` and `menu_own.c`. `over.c` and `pads.c` are still one for each, with the same names, colours and order: what changes in one goes to the other.
 
 - The game waits in `window_frame` while the menu is open (F1, or the gamepad's Guide). ESC goes back: in the main menu it is EXIT GAME's question (`port_exit_escape`), and where there is nothing to go back from it says F1: MENU. F10 pauses, F12 goes one frame on.
 - The picture is the arcade's, dot by dot, but for what moves and the edges of the fighters. Compared with the arcade port in the same fights,
@@ -201,7 +201,7 @@ and its team at 0x14C. The table was made by comparing both sources function by 
   AUTO CHARACTER, that is in FIGHT now: `port_practice_item`, `port_practice_change`. The game's own `g_practice_life` (its GUARD) and `g_practice_gauges` are always 0; what a memory card has in them goes
   to the port's, once (`take_over`): DOWN is UKEMI, F-GC and B-GC are AFTER GUARD, S-SHIFT is AFTER A HIT, LEADER MAX is LEADER DESPERATION. When the port lets go of the dummy it gives it a frame with nothing pressed (`mine`):
   the game's own does not, and it went on walking back and guarding. What they change are the options DUMMY and PRACTICE of the table, that were in F1 until 27 Dec 2026
-  and are not in either version's now, nor in its part of kofxi.ini (`of_practice` in options.c): they are off in any other fight, change places with the pages' values when PRACTICE begins
+  and are not in either version's now, nor in its part of kofxi.ini (`of_practice` in settings.c): they are off in any other fight, change places with the pages' values when PRACTICE begins
   and ends, and are kept as `practice_...`. While GAME EXIT or CHARACTER SELECT ask YES or NO the page stays as it was (`port_practice_asking`). The dummy goes on doing ACTION; dummy.c only takes the controls to guard, roll, play a
   recording or answer. GAME VERSION goes back to the character select, without HOW TO PLAY.
 - REPLAYS (27 Dec 2026), in the main menu under PRACTICE, on the row of EXIT GAME: a seventh row, as that one (`port_menu_move`: `port_replays_here` with the game's cursor at 5). It is a page of

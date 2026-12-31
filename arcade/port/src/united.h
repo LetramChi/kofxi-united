@@ -28,7 +28,8 @@ typedef struct {
     void (*shown)(void);                /* there has been a picture */
     int (*find)(const char *name, unsigned long *sector, unsigned long *size);          /* the PS2 disc's files, as "DATA/PLA/0000.UNI". 0: not there */
     int (*read)(unsigned long sector, unsigned long n, void *to);                       /* its sectors */
-    int (*save)(const char *file);      /* the options, written in that file, go to kofxi.ini, which is of both */
+    int (*save)(const char *text);      /* the options, as they are written, go to kofxi.ini, which is of both, without the game waiting */
+    void (*saved)(void);                /* before reading it: what is on its way is there */
     NETLINE *net;                          /* a match online: the line of the room, with the other player at the other end; 0: there is none */
     const char *name;                   /* the player's */
     int set;                            /* options.set */
@@ -38,6 +39,7 @@ typedef struct {
     const void *begins;                 /* and the rest comes by the hall; 0: there is none. room: who plays, and the set */
     int begins_n;
     const HALL_IS *room;
+    double left;                        /* when he chose to come, by report_clock. 0: not measured */
     int only_ready;                     /* it only gets its files, if they are not there */
     int people;                         /* the PS2 version's files are there */
     int alone;                          /* the player asked for this one in the command line: it does not offer to go to the other */

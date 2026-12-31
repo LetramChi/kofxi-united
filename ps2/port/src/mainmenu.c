@@ -162,6 +162,7 @@ void port_menu_move(int row, signed char (*sides)(signed char, signed char), int
     now = sides(was, 3);
     if (now == 1 && no_vs) now = was == 2 ? 0 : 2;
     port_arcade_here = now == 2;
+    if (port_arcade_here) arcade_ahead();           /* its first files: some seconds go by until its character select */
     main_menu_column = now ? 1 : 0;
 }
 

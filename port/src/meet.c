@@ -206,12 +206,17 @@ static void coded(char *to, int room, const char *from)         /* for a form */
     to[n] = 0;
 }
 
+#define TOLD 300000                     /* ms between two questions when the server tells by itself (hall.c): only in case. The line itself keeps the room, and hall.c sees if it is dead */
+static double told_at;
+static int ask_now;
+void meet_told(int how) { told_at = how ? clock_ms() : 0; if (how == 2) ask_now = 1; }
 void meet_look(const DOORS *d)
 {
     leave(&job), leave(&names);
     doors = d;
     state = MEET_OFF, there_n = slow = status = 0, *code = *token = *gone = *came = 0;
     memset(mirror, 0, sizeof mirror);
+    told_at = ask_now = 0;
     began = clock_ms(), asked = 0;
     names = begins(0, "", "");
 }
@@ -311,6 +316,7 @@ static void form(char *to, int room)
     snprintf(to, room, "name=%s&ver=%s%s&nat=%s", me, version, all, meet_strict() ? "strict" : mirror[0].has && mirror[1].has ? "open" : "unknown");
 }
 
+static char his_nat[12];                        /* the other one's router, as he has said it: ordinary, STRICT */
 static void reads_places(const char *answer)
 {
     static const char *const kinds[] = { "lan", "v6", "pub" };
@@ -318,12 +324,22 @@ static void reads_places(const char *answer)
     char s[300], *p, *q;
     int i, n = 0;
 
+    value(answer, "nat", s, sizeof s);
+    strcpy(his_nat, !strcmp(s, "strict") ? "STRICT" : !strcmp(s, "open") ? "ordinary" : "not known");
     for (i = 0; i < 3; i++) for (value(answer, kinds[i], s, sizeof s), p = s; *p && n < MANY; p = q) {
         if ((q = strchr(p, ','))) *q++ = 0; else q = p + strlen(p);
         if (place_read(p, &now[n])) n++;
     }
     memcpy(there, now, sizeof now);
     there_n = n;
+}
+
+static double between(double now)               /* two questions of the host */
+{
+    if (ask_now) return 0;
+    if (now - told_at < 2000 && !*gone && !slow) return TOLD;           /* who looks at that line has to go on doing it */
+    if (state == MEET_FOUND) return now - came_at > 15000 ? 20000 : 1000;
+    return now - began < 120000 ? 1000 : 3000;          /* less often when it has waited for long */
 }
 
 int meet_frame(void)
@@ -339,7 +355,7 @@ int meet_frame(void)
         const char *a = job->answer;
         value(a, "error", t, sizeof t);
         status = job->status;
-        if (!job->status) { if (++slow >= (*token || !hosts ? 5 : 2)) state = MEET_NO_NET; }
+        if (!job->status || job->status >= 500) { if (++slow >= (*token || !hosts ? 5 : 2)) state = MEET_NO_NET; }
         else if (*t || job->status != 200) state = !strcmp(t, "version") ? MEET_VERSION : !strcmp(t, "busy") && !hosts ? MEET_FULL : hosts ? MEET_NO_NET : !strcmp(t, "not_found") ? MEET_NO_ROOM : MEET_NO_NET;
         else {
             slow = 0;
@@ -360,15 +376,16 @@ int meet_frame(void)
         form(s + strlen(s), sizeof s - strlen(s));
         asks = FOR_ROOM;
         job = begins(1, hosts ? "/v1/host" : "/v1/join", s);
-    } else if (hosts && state >= MEET_OPEN && now - asked > (now - came_at > 15000 && state == MEET_FOUND ? 20000 : now - began < 120000 || state == MEET_FOUND ? 1000 : 3000)) {      /* less often when it has waited for long */
+    } else if (hosts && state >= MEET_OPEN && now - asked > between(now)) {
         snprintf(s, sizeof s, "/v1/poll?code=%s&token=%s", code, token);
         if (*gone) strcat(s, "&gone="), coded(s + strlen(s), sizeof s - strlen(s), gone);
-        asks = FOR_NEWS;
+        asks = FOR_NEWS, ask_now = 0;
         job = begins(0, s, "");
     }
     return state;
 }
 
+int meet_fails(void) { return state == MEET_NO_NET && status >= 500; }
 void meet_says(char *s, int size)
 {
     static const char *const names_of[] = { "not asked", "asking", "open", "found", "no internet", "no such room", "full", "another version" };
@@ -376,9 +393,9 @@ void meet_says(char *s, int size)
     int i, n[3] = { 0 };
 
     for (i = 0; i < there_n; i++) n[there[i].six ? 2 : place_private(&there[i]) ? 0 : 1]++;
-    snprintf(s, size, "code server: %s (%d); router: %s; IPv6: %s; its port: %s; the other one: %d near, %d by IPv4, %d by IPv6", names_of[state], status,
+    snprintf(s, size, "code server: %s%s (%d); router: %s; IPv6: %s; its port: %s; the other one: %s%s%s%d near, %d by IPv4, %d by IPv6", state == MEET_NO_NET && status >= 500 ? "it fails, not this PC: " : "", names_of[state], status,
              !mirror[0].has && !mirror[1].has ? "it could not be asked" : !(mirror[0].has && mirror[1].has) ? "only one answer" : meet_strict() ? "STRICT" : "ordinary",
-             doors && line_mine(1, &p) ? "yes" : "no", router_says(), n[0], n[1], n[2]);
+             doors && line_mine(1, &p) ? "yes" : "no", router_says(), there_n ? "router " : "", there_n ? his_nat : "", there_n ? ", " : "", n[0], n[1], n[2]);
 }
 const char *meet_token(void) { return token; }
 const char *meet_code(void) { return hosts && *token ? code : ""; }

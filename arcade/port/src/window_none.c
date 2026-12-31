@@ -27,6 +27,7 @@ int window_png(unsigned long *dots, int w, int h) { return 0; }
 int window_key(void) { return 0; }
 void window_key_name(int key, char *s, int size) { snprintf(s, size, "KEY %d", key); }
 unsigned long window_pressed[2];
+unsigned char window_slots[2];
 unsigned long window_pad(int n) { return 0; }
 
 void window_system(char *s, int size) { *s = 0; }

@@ -18,6 +18,7 @@
 #include <unistd.h>
 #endif
 #include "port.h"
+#include "window.h"
 
 #define INDEX "index.txt"
 #define GAME "SLPS_256.60"
@@ -108,7 +109,7 @@ static FILE *file_of(int i)                 /* the last ones stay open: the musi
     return last[old].f;
 }
 
-static int disc_original(u32 lsn, u32 n, void *to)
+static int disc_reads(u32 lsn, u32 n, void *to)
 {
     if (image) return image_read(lsn, n, to), 1;
     while (n) {
@@ -132,6 +133,14 @@ static int disc_original(u32 lsn, u32 n, void *to)
         to = (char *)to + part * 2048, lsn += part, n -= part;
     }
     return 1;
+}
+double port_files_ms;
+static int disc_original(u32 lsn, u32 n, void *to)
+{
+    double from = window_clock();
+    int r = disc_reads(lsn, n, to);
+    port_files_ms += window_clock() - from;
+    return r;
 }
 
 int disc_as_it_was(unsigned long lsn, unsigned long n, void *to) { return disc_original(lsn, n, to); }

@@ -23,6 +23,8 @@
 #include "hd.h"
 #include "portraits.h"
 #include "logo.h"
+#include "window.h"
+#include "curtain.h"
 
 /* The console's 4 MB and, after them, the pictures the game draws on, that are not where it says. It thinks in 480 lines, as the arcade, and gives
  * a place to 448: it leaves out 16 above and 16 below. Here nothing is left out: its two pictures and their depth are of 640 x 480, and all it
@@ -770,7 +772,9 @@ static u32 kept_dots;                       /* in all of them */
 static u32 card_frame;
 _Static_assert(CARD_OWN == HD_SHEETS, "port.h's CARD_OWN is how many pictures hd.h has");
 static int hd_there[CARD_OWN];                        /* the card has hd.c's pictures: which of each */
-void gs_card_new(void) { memset(hd_there, 0, sizeof hd_there), memset(kept, 0, sizeof kept), memset(kept_at, 0, sizeof kept_at), memset(kept_what, 0, sizeof kept_what), kept_dots = 0; }
+static int places_for;
+static int hd_of[CARD_OWN], hd_rows[CARD_OWN];      /* the one that is on its way, and how much of it has gone */
+void gs_card_new(void) { memset(hd_there, 0, sizeof hd_there), memset(hd_of, 0, sizeof hd_of), memset(kept, 0, sizeof kept), memset(kept_at, 0, sizeof kept_at), memset(kept_what, 0, sizeof kept_what), kept_dots = 0, places_for = 0; }
 
 /* a number for what a piece of the video memory has; n: a multiple of 32 */
 static u64 sum_of(const u8 *p, u32 n)
@@ -960,6 +964,70 @@ static void card_strong(void)
     strong_how.blend = 3, memcpy(card_add(&strong_how, n), strong, n * sizeof *strong);
 }
 
+/* hd.c's pictures, to the card. One of them is up to 64 MB, and whole it held the game some 100 ms: so they go in parts, one or two in each frame, and are not used until all of it is there */
+#define HD_PART (64 * 1024 * 8)                      /* dots: 2 MB */
+static int hd_waits = -1;                           /* one that this frame asked for */
+double gs_hd_ms;                                    /* what it has taken, for the log */
+static int hd_send(int which, int dots)             /* so many dots more. 1: all of it is there */
+{
+    static u32 p[HD_PART];
+    const HD *b = &hd[which];
+    u32 w = b->w * b->times, h = b->h * b->times, solid = solid_of(which), y, k, rows = sizeof p / 4 / w;
+    double from = window_clock();
+
+    if (hd_of[which] != b->made) hd_of[which] = b->made, hd_rows[which] = 0;
+    card_strong(), card_flush();
+    for (y = hd_rows[which]; y < h && dots > 0; y += rows, dots -= w * rows) {
+        if (rows > h - y) rows = h - y;
+        for (k = 0; k < w * rows; k++) { u32 c = b->dots[y * w + k]; p[k] = ((c >> 24) * solid + 127) / 255 << 24 | (c & 0xFF00) | (c >> 16 & 255) | (c & 255) << 16; }
+        card_texture_rows(CARD_SLOTS - CARD_OWN + which, w, h, y, rows, p);
+    }
+    hd_rows[which] = y;
+    if (y >= h) hd_there[which] = b->made, hd_of[which] = 0;
+    gs_hd_ms += window_clock() - from;
+    return y >= h;
+}
+static int hd_next(void)                            /* of those that were seen not long ago, the last one that the card has not got; -1: none */
+{
+    int i, n = -1;
+    if (!options.filter || card_times() < 2) return -1;
+    for (i = 0; i < HD_PORTRAIT; i++) if (hd[i].dots && hd[i].times && hd_there[i] != hd[i].made && hd_last(i) && (n < 0 || hd_last(i) > hd_last(n))) n = i;
+    if (n < 0 && hd[HD_SMALL].dots && hd[HD_SMALL].times && hd_there[HD_SMALL] != hd[HD_SMALL].made) n = HD_SMALL;       /* it is made long before it is seen */
+    return n;
+}
+int gs_hd_waits(void) { int n; return gs_card && (n = hd_next()) >= 0 && n != HD_SMALL; }
+/* The largest ones have their place in the card's memory from the start, in black. That memory is asked for in blocks of 64 MB (SDL, with Vulkan): one more in the middle of the
+ * select screen held the game 41 ms, and 22 more to put the others in order */
+static int places_n;
+static double places_ms, places_worst;
+static int hd_places(void)                          /* one in each picture. 1: this one had one to do */
+{
+    static const short which[] = { HD_SIGNS, HD_SELECT, HD_ORDER, HD_SMALL, HD_WIN };
+    static const u32 nothing;
+    int times = card_times() > 4 ? 4 : card_times(), i, h;
+    double from;
+
+    if (places_for != times) places_for = times, places_n = 0, places_ms = places_worst = 0;
+    if (!options.filter || times < 2 || places_n >= (int)(sizeof which / sizeof *which) || port_frames < 3) return 0;
+    i = which[places_n++], h = i == HD_SMALL ? portrait_small_high() : hd_high(i, i == HD_WIN ? 512 : 1024);
+    from = window_clock();
+    if (!hd_there[i] && hd_of[i] == 0 && h > 0) card_texture_rows(CARD_SLOTS - CARD_OWN + i, 1024 * times, h * times, 0, 0, &nothing);     /* without a dot yet */
+    from = window_clock() - from, places_ms += from, places_worst = from > places_worst ? from : places_worst;
+    if (places_n == sizeof which / sizeof *which) port_log("the card's memory for the HD texts: %.0f ms, %.0f the longest\n", places_ms, places_worst);
+    return 1;
+}
+static void hd_parts(void)                          /* once in each picture */
+{
+    if (hd_places()) return;
+    int n = hd_waits >= 0 && hd[hd_waits].dots && hd[hd_waits].times ? hd_waits : hd_next(), parts = curtain >= 1 ? 3 : hd_waits >= 0 ? 2 : 1;       /* nobody sees anything: faster */
+    hd_waits = -1;
+    if (n >= 0) hd_send(n, parts * HD_PART);
+}
+
+/* A piece drawn from its last dot to its first, as a mirror does: the console asks for the dot at the left edge of each of the screen's, so a dot of the picture goes on from there to the
+ * right as any other. In smaller steps it would go to the left of there: the gauges of 1P, that are 2P's in a mirror, had a line between their edge and what fills them. How much to add */
+static float back_u, back_v;
+
 /* A text of the game: its place in the picture of hd.c, if it is there. a: the part of the piece it reads. With the same dots of the
  * screen and one texture for another, it costs the card the same */
 static int card_hd(int slot, const float *a, CARD_DOT *d, int n, CARD_HOW *how)
@@ -988,29 +1056,22 @@ static int card_hd(int slot, const float *a, CARD_DOT *d, int n, CARD_HOW *how)
         own = CARD_SLOTS - CARD_OWN + which; b = &hd[which];
     }
     if (hd_there[which] != b->made) {
-        static u32 p[64 * 1024 * 8];            /* some rows at a time: whole they are up to 64 MB */
-        u32 w = b->w * b->times, h = b->h * b->times, solid = solid_of(which), y, k, rows = sizeof p / 4 / w;
-        card_strong(), card_flush();
-        for (y = 0; y < h; y += rows) {
-            if (rows > h - y) rows = h - y;
-            for (k = 0; k < w * rows; k++) { u32 c = b->dots[y * w + k]; p[k] = ((c >> 24) * solid + 127) / 255 << 24 | (c & 0xFF00) | (c >> 16 & 255) | (c & 255) << 16; }
-            card_texture_rows(own, w, h, y, rows, p);
-        }
-        hd_there[which] = b->made;
+        if (which == HD_SMALL) { if (!hd_there[which] || !portrait_small_same) { hd_waits = which; return 0; } }
+        else if (!hd_there[which] && which < HD_PORTRAIT && b->w * b->times * b->h * b->times > HD_PART) { hd_waits = which; return 0; }      /* the game's own are still seen: it goes in parts (hd_parts) */
+        else hd_send(which, 1 << 30);
     }
     /* the ring of the face in play is in two pieces, and the first shows a dot of the second: this goes on from there, or there would be a step in
      * the circle. So is that of the power, at the left */
     if (which == HD_SIGNS) {
         float x0 = x + a[0], x1 = x + a[1], y1 = y + a[3], tall = a[3] - a[2];
-        if (tall > 90 ? y1 < 201 && ((x0 > 247 && x1 < 297) || (x0 > 303 && x1 < 353)) : tall > 46 && y1 > 250 && y1 < 257 && x0 > 215 && x1 < 257) dx += 1;
-        if (tall < 9 && x1 - x0 < 9 && y1 < 217 && y1 > 183 && d[0].x < 320) for (i = 0; i < n; i++) d[i].x -= 0.6f;   /* and the balls in it, that were beside their places */
+        if (tall > 90 ? y1 < 201 && ((x0 > 247 && x1 < 297) || (x0 > 303 && x1 < 353)) : tall > 46 && y1 > 250 && y1 < 257 && x0 > 215 && x1 < 257) dx += d[0].x < 320 ? 1.0f / b->times : 1;        /* 1P: beside one in a mirror */
     }
     for (N = b->times, i = 0; i < n; i++) {
         if (which == HD_NAMES || which == HD_WHEEL || (which >= HD_LISTS && which <= HD_FACES) || tiled || which >= HD_TIME) {      /* they ask from the middle of the first dot */
             if (fabsf(d[i].u - floorf(d[i].u) - 0.5f) < 0.01f) d[i].u -= 0.5f;
             if (fabsf(d[i].v - floorf(d[i].v) - 0.5f) < 0.01f) d[i].v -= 0.5f;
         }
-        d[i].u = (d[i].u + x + dx) * N + 0.5f, d[i].v = (d[i].v + y + dy) * N + 0.5f;     /* the shader's smooth dots are from middle to middle */
+        d[i].u = (d[i].u + x + dx + back_u) * N + 0.5f, d[i].v = (d[i].v + y + dy + back_v) * N + 0.5f;     /* the shader's smooth dots are from middle to middle */
     }
     how->slot = own, how->look = 2, how->blend = 1, how->own_alpha = 1, how->test = 0;
     return solid_of(which);
@@ -1293,10 +1354,17 @@ static void card_order(const ORDER *o, const VERTEX *v, int three)
         }
         for (i = 0; i < 4; i++) k[i] = (s32)a[i] + (i & 1 ? 1 : -1), k[i] = k[i] < 0 ? 0 : k[i] > (i < 2 ? w : h) ? (i < 2 ? w : h) : k[i];
         how.look = c->mmag ? 2 : 1, how.modulate = o->modulate, how.own_alpha = o->own_alpha, how.slot = card_slot(o, k[0], k[1], k[2], k[3]), text = how.slot;
+        back_u = back_v = 0;
+        if (!three && d[0].x != d[5].x && d[0].y != d[5].y) {
+            float u = (d[5].u - d[0].u) / (d[5].x - d[0].x), v = (d[5].v - d[0].v) / (d[5].y - d[0].y), step = 1 - 1.0f / card_times();
+            if (u < 0) back_u = -u * step;
+            if (v < 0) back_v = -v * step;
+        }
         if (kept[how.slot].text == 1 + HD_COMPLETE) { if (three) complete = how.slot, memcpy(whole, d, sizeof whole), memcpy(part, a, sizeof part); }
         else sign = kept[how.slot].text && card_hd(how.slot, a, d, n, &how);
         round = three && options.filter && card_times() > 1 && (kept[text].text == 1 + HD_RING || kept[text].text == 1 + HD_BONES);
-        for (i = 0; !sign && i < n; i++) d[i].u -= kept[how.slot].x, d[i].v -= kept[how.slot].y;
+        for (i = 0; !sign && i < n; i++) d[i].u += back_u - kept[how.slot].x, d[i].v += back_v - kept[how.slot].y;
+        back_u = back_v = 0;
     }
     most = v[1].a;
     if (three) most = v[2].a, most = o->pr & 8 && v[0].a > most ? v[0].a : most, most = o->pr & 8 && v[1].a > most ? v[1].a : most;
@@ -1630,6 +1698,7 @@ void gs_show(u32 fbp, u32 fbw, u32 psm, u32 x0, u32 y0, u32 w, u32 h)
     if (gs_card) {
         int i;
         for (i = 0; i < HD_SHEETS; i++) if (hd_there[i] && !hd[i].times) card_texture(CARD_SLOTS - CARD_OWN + i, 1, 1, 0), hd_there[i] = 0;     /* thrown away */
+        hd_parts();
         card_strong(), card_show(fbp / 8192), card_frame++;
         hd_buttons(options.confirm, port_xbox());
         portraits_pace(options.filter ? card_times() : 1, *(volatile u16 *)0x9BDAB0 == 0x303);

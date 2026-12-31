@@ -291,7 +291,9 @@ static int draw_game(SDL_GPUCommandBuffer *c, int times)
         if (load) SDL_ReleaseGPUTransferBuffer(dev, load);
         SDL_zero(b);
         b.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-        b.size = load_size = need * 2;
+        load_size = need * 2;
+        if (load_size < 8 << 20) load_size = 8 << 20;           /* a part of a HD sheet fits: it does not grow in the middle of a fight */
+        b.size = load_size;
         if (!(load = SDL_CreateGPUTransferBuffer(dev, &b))) { load_size = 0; return 0; }
     }
     if (size > corners_size) {

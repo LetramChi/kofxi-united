@@ -10,6 +10,7 @@ void window_cursor(int menu);               /* the menu needs the pointer */
 int window_key(void);                       /* the next key pressed, as Windows numbers them, or 0 */
 void window_key_name(int key, char *s, int size);
 #define STICK_GOES (6400 + 3200 * options.dead_zone)            /* of 32767 */
+extern unsigned char window_slots[2];       /* and which of the eight buttons of shots.h, a bit each */
 extern unsigned window_pressed[2];          /* what each player presses, the console's bits, also while the menu is open */
 unsigned long window_pad(int n);            /* what is held on gamepad n: PAD_* */
 void window_apply(void);                    /* the options about the window have changed */
