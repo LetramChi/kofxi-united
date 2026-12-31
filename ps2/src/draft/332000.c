@@ -307,7 +307,17 @@ void key_setting_menu(void) {
     case 2:
         for (i = 0; i < 2; i++) {
             e = pads[i].k[1];
+#ifdef KOFXI_PORT                       /* no VIBRATION, the 8: from the last button to EXIT */
+            {
+                s32 was = g_key_setting_cursors[i];
+                g_key_setting_cursors[i] = menu_cursor_up_down_of(was, 10, i + 1);
+                if (g_key_setting_cursors[i] == 8) {
+                    g_key_setting_cursors[i] = was == 9 ? 7 : 9;
+                }
+            }
+#else
             g_key_setting_cursors[i] = menu_cursor_up_down_of(g_key_setting_cursors[i], 10, i + 1);
+#endif
             if (e & 1) {
                 sound_play(0x126, 0);
                 key_setting_default(i);

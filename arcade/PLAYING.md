@@ -171,7 +171,8 @@ In `VIDEO & SOUND`:
 |---|---|
 | RENDERER | what draws the game. `AUTO` uses the graphics card with Vulkan, or with Direct3D 12 if there is no Vulkan, or with `OPENGL` on the older ones; without any, `SOFTWARE`: the processor. The menu says which one is working |
 | V-SYNC | `ON` as it comes. `ON, LESS LAG` and `OFF` show each picture sooner; with `OFF` it may be seen torn. OpenGL has no `ON, LESS LAG`: it is `ON` |
-| RESOLUTION | of the picture the graphics card draws: `AUTO` (as it comes) follows the window's size, up to three times the board's, and goes lower by itself if the PC cannot keep the speed; or a fixed one, from the board's `640 X 480` up to `3840 X 2880`. The characters and the stages are the same drawings: what gets finer is what the game turns, enlarges or shrinks |
+| GRAPHICS | several of these at once: `AUTO`, `LOW` for slow PCs (640 X 480, 4:3 and a light filter) or `HIGH` (1920 X 1440 always). `CUSTOM`: one of them was changed by hand. See "If your PC is slow" in the README |
+| RESOLUTION | of the picture the graphics card draws: `AUTO` (as it comes) follows the window's size, up to three times the board's, and goes lower by itself, and remembers it, if the card cannot keep the speed; with less than four processors it begins at the lowest; or a fixed one, from the board's `640 X 480` up to `3840 X 2880`. The characters and the stages are the same drawings: what gets finer is what the game turns, enlarges or shrinks |
 | FILTER | `OFF`: no smoothing at all. `PIXEL`: only what the arcade itself smooths, the characters and a part of the panels. `SHARP` (as it comes), `SMOOTH`, `SCANLINES` and `CRT`. The last two look best at three times the size or more |
 
 If a graphics driver brings the game down when it starts, the next time it starts in `SOFTWARE`.

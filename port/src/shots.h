@@ -24,6 +24,9 @@ int shot_device(void);                          /* the gamepad of 1P, 0 to 3, or
 /* what a player presses now, as the fight gets it, also in the menus: the five shots, A to E, a bit each, and */
 enum { GOT_START = 0x20, GOT_SELECT = 0x40, GOT_UP = 0x80, GOT_DOWN = 0x100, GOT_LEFT = 0x200, GOT_RIGHT = 0x400 };
 unsigned shots_got(int p);                      /* window_slots has the eight buttons themselves */
+void shots_start(void);                         /* a page to try them opens: what is down now does not count until it is let go */
+void shots_frame(void);                         /* once in each frame of it */
+unsigned shots_new(int p);                      /* what is pressed since: shots_got's, and the eight buttons from the bit 16 on */
 
 /* before 0.4.1 the arcade version had buttons of its own: what kofxi.ini had of them, for the first time */
 typedef struct SHOTS_OWN { int pad[5], key[5]; } SHOTS_OWN;       /* -1: it says nothing */

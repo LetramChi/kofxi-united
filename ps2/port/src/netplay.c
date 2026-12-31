@@ -38,7 +38,7 @@ static HALL_IS told;                            /* who watches: how the room is 
 static int waits, notes;                        /* the room is open and he is in PRACTICE; frames that what is said there is still to be seen */
 static char note[80];
 static const char *const sets[4] = { "CASUAL", "FT3", "FT5", "FT10" };
-static struct { int key; unsigned long pads; int x, y, click, back; } in;
+static struct { int key; unsigned long pads; } in;
 
 /* ---- what is kept, in kofxi.ini ---- */
 static void load(void)
@@ -92,7 +92,6 @@ void netplay_replays(void)
 {
     netplay_forget();
     memset(&in, 0, sizeof in);
-    in.x = -1;
     watches = 1;
     watch_open();
     go(window_match_there() ? LIST : FILES);
@@ -104,7 +103,6 @@ void netplay_open(void)
     arcade_ahead();
     cursor = CREATE;
     memset(&in, 0, sizeof in);
-    in.x = -1;
     comes = 0;
     if (waits) waits = 0, choice = COPIES, the_room(), go(room_frame() == ROOM_FOUND ? FOUND : WAITS);         /* he comes back to his room */
     else go(window_match_there() ? MAIN : FILES);
@@ -267,27 +265,15 @@ int netplay_comes(void)                 /* the main menu goes to NETPLAY by itse
     return 1;
 }
 
-void netplay_input(int key, unsigned long pads, int x, int y, int click, int back)
+void netplay_input(int key, unsigned long pads)
 {
     if (key) in.key = key;
     in.pads |= pads;
-    if (x >= 0) in.x = x, in.y = y;
-    in.click |= click;
-    in.back |= back;
 }
 
-/* where the mouse is, in 960 x 720 */
-static int gx, gy, gw = 640, gh = 480;
-static int on(float x, float y, float w, float h)
-{
-    float mx = (in.x - gx) * 960.0f / gw, my = (in.y - gy) * 720.0f / gh;
-    return in.x >= 0 && mx >= x && mx < x + w && my >= y && my < y + h;
-}
-int page_mouse(float x, float y, float w, float h) { return on(x, y, w, h); }
 void page_sound(int sound) { sound_play(sound, 0); }
 void page_keeps(void) { options_save(); }
 const char page_back[] = "BACK TO THE ROOM";
-static int on_exit(void) { return on(722, 600, 168, 41); }
 
 static char typed(int key)
 {
@@ -368,14 +354,14 @@ int netplay_frame(void)
 {
     static ROOM list[4];
     static int rooms, was = -1, ping_was;
-    int key = in.key, up, down, less, more, ok, back, out, i, n, state = ROOM_NONE;
+    int key = in.key, up, down, less, more, ok, back, i, n, state = ROOM_NONE;
     unsigned long p = in.pads;
     char c;
 
     if (page == CLOSED) return 1;
     t++;
     if (leaving) {
-        memset(&in, 0, sizeof in), in.x = -1;
+        memset(&in, 0, sizeof in);
         if (++leaving < 10) return 0;
         if (goes_to == CLOSED) { ends_room(); page = CLOSED; return 1; }
         if (ends) ends = checks = 0, stands = SAYS_READY;
@@ -387,8 +373,7 @@ int netplay_frame(void)
     less = key == KEY_LEFT || p & PAD_LEFT;
     more = key == KEY_RIGHT || p & PAD_RIGHT;
     ok = key == KEY_ENTER || p & PAD_A;         /* not START: in the game's own menus it does nothing */
-    back = key == KEY_ESC || p & PAD_B || in.back;
-    out = in.click && on_exit();
+    back = key == KEY_ESC || p & PAD_B;
     if (page == WAITS || page == FOUND) {
         static char mine[120];
         if (strcmp(mine, check_device())) snprintf(mine, sizeof mine, "%s", check_device()), fresh = 1;         /* a gamepad comes or goes */
@@ -414,20 +399,18 @@ int netplay_frame(void)
     }
     if (checks) {
         if (page == FOUND && chat_unseen()) chat_seen();
-        if ((i = check_frame(key, p, in.click, out || in.back))) fresh = 1;
+        if ((i = check_frame(key, p))) fresh = 1;
         if (i == 1) ends = 1, room_is(0, 0), leave(page);
-        memset(&in, 0, sizeof in), in.x = -1;
+        memset(&in, 0, sizeof in);
         return 0;
     }
     switch (page) {
     case MAIN:
         n = cursor;
         if (up || down) cursor = (cursor + (up ? ITEMS - 1 : 1)) % ITEMS;
-        for (i = 0; i < 3; i++) if (on(70, ROW(i), 660, 41)) { cursor = i; if (in.click) ok = 1; }
-        if (on_exit()) cursor = OUT;
         if (n != cursor) sound_play(MOVES, 0), fresh = 1;
         if (cursor == CREATE && (less || more)) set = (set + (less ? 3 : 1)) & 3, sound_play(MOVES, 0), fresh = 1;
-        if (back || out || (ok && cursor == OUT)) { sound_play(GOES_BACK, 0); keep(); leave(CLOSED); break; }
+        if (back || (ok && cursor == OUT)) { sound_play(GOES_BACK, 0); keep(); leave(CLOSED); break; }
         if (!ok) break;
         sound_play(CHOOSES, 0);
         if (cursor == NAMED) { strcpy(name_was, name); small = 0; if (*name) line = 4, column = 3; else line = column = 0; leave(NAME); break; }
@@ -450,10 +433,8 @@ int netplay_frame(void)
         n = choice;
         if (up || less) choice = (choice + CHOICES - 1) % CHOICES;
         if (down || more) choice = (choice + 1) % CHOICES;
-        for (i = 0; i < 3; i++) if (on(110 + 252 * i, 520, 236, 41)) { choice = i; if (in.click) ok = 1; }
-        if (on_exit()) choice = CLOSES;
         if (n != choice) sound_play(MOVES, 0), fresh = 1;
-        if (back || out || (ok && choice == CLOSES)) { sound_play(GOES_BACK, 0); ends_room(); leave(MAIN); }
+        if (back || (ok && choice == CLOSES)) { sound_play(GOES_BACK, 0); ends_room(); leave(MAIN); }
         else if (ok && choice == COPIES) sound_play(CHOOSES, 0), window_copy(room_mine()->code);
         else if (ok && choice == SEES) checks_it();
         else if (ok) { sound_play(CHOOSES, 0); waits = 1, notes = 1, *note = loud = 0, page = CLOSED; return 2; }
@@ -462,8 +443,8 @@ int netplay_frame(void)
         n = room_list(list, 4);
         if (n != rooms) rooms = n, fresh = 1;
         if (picked >= rooms) picked = rooms ? rooms - 1 : 0;
-        if (back || out) {
-            if (boxes && !out && key != KEY_ESC && *code && state != ROOM_CALLS) { full = 0; code[strlen(code) - 1] = 0; fresh = 1; break; }
+        if (back) {
+            if (boxes && key != KEY_ESC && *code && state != ROOM_CALLS) { full = 0; code[strlen(code) - 1] = 0; fresh = 1; break; }
             sound_play(GOES_BACK, 0); ends_room(); leave(MAIN);
             break;
         }
@@ -472,12 +453,10 @@ int netplay_frame(void)
             i = full_watch;
             if (less || more || up || down) full_watch = !full_watch;
             if (key == KEY_BACKSPACE) { full = 0, code[ROOM_CODE - 1] = 0, boxes = fresh = 1; break; }
-            for (i = 0; i < 2; i++) if (on(196 + 292 * i, 520, 276, 41)) { if (full_watch != i) full_watch = i, fresh = 1; if (in.click) ok = 1; }
             if (less || more || up || down) sound_play(MOVES, 0), fresh = 1;
             if (ok) { sound_play(CHOOSES, 0); if (full_watch) look_at(); else call(); }
             break;
         }
-        for (i = 0; i < rooms; i++) if (on(150, 384 + 46 * i, 660, 44)) { if (picked != i || boxes) picked = i, boxes = 0, fresh = 1; if (in.click) ok = 1; }
         n = strlen(code);
         if (key == KEY_PASTE) {
             char s[64];
@@ -508,7 +487,6 @@ int netplay_frame(void)
         }
         break;
     case FOUND: {
-        static const struct { float x, y, w; } places[GOES] = { { 130, 252, 216 }, { 614, 252, 216 }, { 110, 528, 176 }, { 298, 528, 176 }, { 486, 528, 176 }, { 674, 528, 176 } };
         int host = room_hosts();
 
         if (chat_unseen()) chat_seen();
@@ -522,13 +500,11 @@ int netplay_frame(void)
                 snprintf(s, sizeof s, "%s IS OUT", who);
                 chat_take_out(who), hall_remove(i), chat_add(CHAT_SAYS, "", s), sound_play(GOES_BACK, 0);
             }
-            if (!n || ok || back || out) box = THE_LINES, fresh = 1;
+            if (!n || ok || back) box = THE_LINES, fresh = 1;
             break;
         }
         if (writes(key, up, down, less, more, ok, back)) break;
         n = stands;
-        for (i = 0; i < GOES; i++) if ((host || i > THE_PEOPLE) && on(places[i].x, places[i].y, places[i].w, 41)) { stands = i; if (in.click) ok = 1; }
-        if (on_exit()) stands = GOES;
         if (up) stands = stands == GOES ? SAYS_READY : stands > THE_PEOPLE ? host ? THE_PEOPLE : stands : !stands ? GOES : stands - 1;
         if (down) stands = stands == GOES ? host ? THE_SET : SAYS_READY : stands > THE_PEOPLE ? GOES : stands + 1;
         if (less || more) {
@@ -538,7 +514,7 @@ int netplay_frame(void)
             else stands = less ? stands == SAYS_READY ? GOES : stands - 1 : stands + 1;
         }
         if (n != stands) sound_play(MOVES, 0), fresh = 1;
-        if (back || out || (ok && stands == GOES)) { sound_play(GOES_BACK, 0); ends_room(); leave(MAIN); break; }
+        if (back || (ok && stands == GOES)) { sound_play(GOES_BACK, 0); ends_room(); leave(MAIN); break; }
         if (!ok) break;
         fresh = 1;
         if (stands == SAYS_READY) room_is(!room_ready(), 0), sound_play(room_ready() ? CHOOSES : GOES_BACK, 0);
@@ -572,11 +548,9 @@ int netplay_frame(void)
         chat_seen();
         if (writes(key, up, down, less, more, ok, back)) break;
         n = stands;
-        if (on(362, 528, 236, 41)) { stands = WRITES; if (in.click) ok = 1; }
-        if (on_exit()) stands = GOES;
         if (up || down || less || more) stands = stands == WRITES ? GOES : WRITES;
         if (n != stands) sound_play(MOVES, 0), fresh = 1;
-        if (back || out || (ok && stands == GOES)) { sound_play(GOES_BACK, 0); hall_close(), chat_empty(); leave(MAIN); }
+        if (back || (ok && stands == GOES)) { sound_play(GOES_BACK, 0); hall_close(), chat_empty(); leave(MAIN); }
         else if (ok) phrases();
         break;
     }
@@ -589,14 +563,10 @@ int netplay_frame(void)
             if (window_paste(s, sizeof s)) { for (i = 0; s[i]; i++) adds(s[i]); line = 4, column = 3; }
             break;
         }
-        if (in.click || in.x >= 0) {
-            for (i = 0; i < 4 * KEYS_WIDE; i++) if (on(KEY_X(i % KEYS_WIDE), KEY_Y(i / KEYS_WIDE), 49, 42)) { aim(i / KEYS_WIDE, i % KEYS_WIDE); if (in.click) ok = 1; }
-            for (i = 0; i < 4; i++) if (on(130 + 176.7f * i, 489, 170, 39)) { aim(4, i); if (in.click) ok = 1; }
-        }
         if (up || down) i = (line + (up ? 4 : 1)) % 5, aim(i, i == 4 && line != 4 ? column * 4 / KEYS_WIDE : line == 4 && i != 4 ? column * 13 / 4 + 1 : column);
         if (less || more) { int all = line == 4 ? 4 : KEYS_WIDE; aim(line, (column + (less ? all - 1 : 1)) % all); }
         if (p & PAD_START) line = 4, column = 3;
-        if (out || key == KEY_ESC || (in.back && !in.click)) { sound_play(GOES_BACK, 0); strcpy(name, name_was); leave(MAIN); break; }
+        if (key == KEY_ESC) { sound_play(GOES_BACK, 0); strcpy(name, name_was); leave(MAIN); break; }
         if (key == KEY_BACKSPACE || p & PAD_B) { if (n) name[n - 1] = 0, moves = 1, sound_play(MOVES, 0); break; }
         if (!ok) break;
         if (line < 4) { c = key_letter(line, column); adds(c); break; }
@@ -613,25 +583,24 @@ int netplay_frame(void)
         }
         break;
     case LIST: {
-        PRESSED now = { up, down, less, more, ok, back, out, key == KEY_DELETE || p & PAD_BACK, in.click };
+        PRESSED now = { up, down, less, more, ok, back, key == KEY_DELETE || p & PAD_BACK };
         if ((i = watch_frame(&now)) == 1) leave(CLOSED);
         else if (i) fresh = 1;
         break;
     }
     case FILES:
-        if (back || out) { sound_play(GOES_BACK, 0); leave(CLOSED); break; }
-        if (in.click && on(150, 398, 660, 44)) ok = 1;
+        if (back) { sound_play(GOES_BACK, 0); leave(CLOSED); break; }
         if (ok) {
             sound_play(CHOOSES, 0);
             window_match_ready();
         } else if (t % 30 == 0 && window_match_there()) go(watches ? LIST : MAIN);
         break;
     case SAYS:
-        if (back || out || ok || in.click) { sound_play(GOES_BACK, 0); ends_room(); leave(MAIN); }
+        if (back || ok) { sound_play(GOES_BACK, 0); ends_room(); leave(MAIN); }
         break;
     default: break;
     }
-    memset(&in, 0, sizeof in), in.x = -1;
+    memset(&in, 0, sizeof in);
     return 0;
 }
 
@@ -805,7 +774,6 @@ void netplay_over(int x, int y, int w, int h)
     static float moved[4];
     int first, exits, calls;
 
-    gx = x, gy = y, gw = w, gh = h;
     if (page == CLOSED) {
         if (rows->dots) over_none(rows);
         if (way_out->dots) over_none(way_out);

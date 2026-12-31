@@ -16,11 +16,14 @@ int portrait_gauge(int times, float x0, float y0, float x1, float y1, float *dx,
 /* the small faces, that are in the select's sheet (HD_SELECT), from the large ones: is this piece of it one of them? Then it is in HD_SMALL, moved so much */
 int portrait_small_high(void);          /* HD_SMALL's height, before times */
 int portrait_small(int times, float x0, float y0, float x1, float y1, float *dx, float *dy);
+/* the ranking's, that are in its sheet (HD_RANK) and in two of the menus' (HD_FACES1, HD_FACES): is this piece of it one of them, or what goes over the one that is chosen? Then it is in HD_ICONS */
+int portrait_icon(int which, int times, float x0, float y0, float x1, float y1, float *dx, float *dy);
 extern int portrait_small_same;         /* the last one that was made has the same faces as the one before, in the same places: what goes to the card in parts may be seen meanwhile */
 /* so that they are there when the screen comes: in each frame */
 void portrait_early(int times);
 /* all those in the disc's PS.GRC are made, in the background: only the first time, they are kept in data/hd */
 void portraits_from(const char *file);
+void *portraits_select(void);           /* and the select screen's sheet, that is in it too, as the disc has it: once, for who asks, who frees it */
 int portraits_making(void);             /* how many are being made, or wait for it, in the background */
 extern volatile int portraits_rest;     /* not now: a match is online, or the other version is the one that is played */
 /* in each frame: how large the picture is, and whether there is a fight. At the console's own size nobody sees them, and a PC of few processors makes none in a fight */

@@ -4,6 +4,7 @@
 #include "gfx.h"
 #include "gpu.h"
 #include "options.h"
+#include "graphics.h"
 #include "over.h"
 #include "united.h"
 
@@ -16,7 +17,7 @@ static const struct { const CARD *card; int who, renderer; } all[] = {
 };
 static const CARD *now;
 char gpu_what[160];
-int gpu_took, gpu_again, gpu_most = 3, gpu_drawn = 1;
+int gpu_took, gpu_again, gpu_drawn = 1;
 
 int gpu_times(int w, int h)
 {
@@ -25,7 +26,7 @@ int gpu_times(int w, int h)
     if (options.resolution) return gpu_drawn = options.resolution;
     over_place(w, h, &x, &y, &w, &h);
     n = (h + 479) / 480;
-    return gpu_drawn = n < 1 ? 1 : n > gpu_most ? gpu_most : n;
+    return gpu_drawn = n < 1 ? 1 : n > graphics_most() ? graphics_most() : n;
 }
 
 int gpu_open(void *window)

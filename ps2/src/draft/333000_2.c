@@ -149,7 +149,17 @@ void key_setting_menu_from_pause(void) {
     case 2:
         for (i = 0; i < 2; i++) {
             e = pads[i].k[1];
+#ifdef KOFXI_PORT                       /* no VIBRATION, the 8: from the last button to EXIT */
+            {
+                s32 was = g_key_setting_cursors[i];
+                g_key_setting_cursors[i] = menu_cursor_up_down_of(was, 10, i + 1);
+                if (g_key_setting_cursors[i] == 8) {
+                    g_key_setting_cursors[i] = was == 9 ? 7 : 9;
+                }
+            }
+#else
             g_key_setting_cursors[i] = menu_cursor_up_down_of(g_key_setting_cursors[i], 10, i + 1);
+#endif
             if (e & 1) {
                 sound_play(0x126, 0);
                 key_setting_default(i);
@@ -203,6 +213,18 @@ void key_setting_menu_from_pause(void) {
     }
 }
 
+#ifdef KOFXI_PORT       /* F1's volume, from 0 to 10: port/src/unlock.c */
+extern int port_volume(int);
+#define LEVEL(effects, own) \
+    if (port_volume(effects) == 10) { \
+        menu_part_draw(&b[D_003D1E58[1]], x + 0x20, y); \
+        menu_part_draw(&b[D_003D1E58[0]], x + 0x34, y); \
+    } else \
+        menu_part_draw(&b[D_003D1E58[port_volume(effects)]], x + 0x20, y)
+#else
+#define LEVEL(effects, own) menu_part_draw(&b[D_003D1E58[own]], x + 0x20, y)
+#endif
+
 /* 0x333D60 */
 void sound_setting_item_task(K_331CA0 *t) {
     R_330D40 *b;
@@ -237,12 +259,12 @@ void sound_setting_item_task(K_331CA0 *t) {
     case 3:
         menu_part_draw(&b[44], x - 0xA0, y);
         menu_part_draw(&b[8], x, y);
-        menu_part_draw(&b[D_003D1E58[g_music_volume]], x + 0x20, y);
+        LEVEL(0, g_music_volume);
         break;
     case 4:
         menu_part_draw(&b[45], x - 0x80, y);
         menu_part_draw(&b[8], x, y);
-        menu_part_draw(&b[D_003D1E58[g_effects_volume]], x + 0x20, y);
+        LEVEL(1, g_effects_volume);
         break;
     case 5:
         menu_part_draw(&b[46], x - 0xA0, y);

@@ -222,7 +222,8 @@ static void sdl_draw(const CARD_BATCH *b, int n, const CARD_DOT *d, int dots)
     SDL_GPUGraphicsPipeline *mix = 0;
     Uint32 size = dots * sizeof *d, need = round_up(size) + bytes_n;
     float deep[4] = { (0.5f - 1 / 32.0f) / times };    /* the first of the dots into which each is split falls where the console's was */
-    int i, aim = -1, tex = -2, told[6], first = 1;
+    int i, aim = -1, tex = -2, told[6], first = 1, clean = 0;
+    float paint[4];
     u8 *p;
 
     if (!c) { news_n = bytes_n = 0; return; }
@@ -271,9 +272,14 @@ static void sdl_draw(const CARD_BATCH *b, int n, const CARD_DOT *d, int dots)
             colour.texture = aims[aim = k], colour.load_op = SDL_GPU_LOADOP_LOAD, colour.store_op = SDL_GPU_STOREOP_STORE;
             z.texture = depth, z.load_op = SDL_GPU_LOADOP_LOAD, z.store_op = SDL_GPU_STOREOP_STORE;
             z.stencil_load_op = SDL_GPU_LOADOP_DONT_CARE, z.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE;
+            if ((clean = card_clears(&b[i], n - i, d, paint, &z.clear_depth))) {
+                colour.clear_color = (SDL_FColor){ paint[0], paint[1], paint[2], paint[3] };
+                colour.load_op = z.load_op = SDL_GPU_LOADOP_CLEAR;
+            }
             if (!(pass = SDL_BeginGPURenderPass(c, &colour, 1, &z))) break;
             SDL_BindGPUVertexBuffers(pass, 0, &v, 1);
             mix = 0, tex = -2;
+            if (clean) { i += clean - 1; continue; }
         }
         if (m != mix) SDL_BindGPUGraphicsPipeline(pass, mix = m);
         if (t != tex) {

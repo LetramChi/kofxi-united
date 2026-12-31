@@ -93,6 +93,13 @@ extern void game_setting_cursor_task(void);
 extern void game_setting_defaults(void);
 extern void task_set(void (*)(void));
 
+#ifdef KOFXI_PORT
+extern void port_option_name(int, int);     /* port/src/mainmenu.c: PC SETTING, where SAVE & LOAD was */
+#define NAME(id, x, y) ((id) == 6 ? port_option_name(x, y) : menu_part_draw(&D_003D1A60[id], x, y))
+#else
+#define NAME(id, x, y) menu_part_draw(&D_003D1A60[id], x, y)
+#endif
+
 /* 0x331AE0 */
 void option_menu_item_task(K_3303D0 *t) {
     W_3303D0 *w;
@@ -111,13 +118,13 @@ void option_menu_item_task(K_3303D0 *t) {
         r = (R_330D40 *)(s32)&D_003D1AF0;
         menu_quad_add(x + 0x20, y - 16, -0x57CD, n, 0x20, r->x, r->y, r->w, r->h, 0xFF, 0, 1);
         menu_part_draw(&D_003D1AFC, x + 0x20 + n, y);
-        menu_part_draw(&D_003D1A60[w->id], x, y);
+        NAME(w->id, x, y);
     } else {
         menu_part_draw_alpha(&D_003D1AC0, x, y, 0xA0);
         r = (R_330D40 *)(s32)&D_003D1ACC;
         menu_quad_add(x + 0x20, y - 16, -0x57CD, n, 0x20, r->x, r->y, r->w, r->h, 0xA0, 0, 1);
         menu_part_draw_alpha(&D_003D1AD8, x + 0x20 + n, y, 0xA0);
-        menu_part_draw(&D_003D1A60[w->id], x, y);
+        NAME(w->id, x, y);
     }
 }
 

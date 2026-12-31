@@ -61,6 +61,9 @@ by Olivier Galibert and Andreas Naive, under this license:
 
 `kofxi.exe` includes the run-time of MinGW-w64 and GCC, under their own licenses.
 
+The letters of the rankings in HD (`../port/src/thin.h`) are of Mukta, copyright 2014 Girish Dalvi, Ek Type, with the J and the Q changed, under the SIL Open Font
+License, Version 1.1: `port/res/Mukta-OFL.txt`.
+
 The letters of what the port writes over the game (`../port/src/words.h`) are made from Archivo Black and from Anton, copyright 2020 The Anton Project
 Authors, under the SIL Open Font License 1.1: `port/res/Anton-OFL.txt`. So are the HD texts' (`../port/src/anton.h`), and with them those of
 Archivo Black (`../port/src/archivo.h`), copyright 2017 The Archivo Black Project Authors

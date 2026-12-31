@@ -24,6 +24,7 @@ int window_ask(const char *text) { return 0; }
 int window_arcade_first(void) { return 0; }
 int window_progress(int percent) { return 1; }
 int window_restart(void) { return 0; }
+void menu_open(void) { port_log("F1\n"); }
 void window_quit(void) { port_log("EXIT GAME\n"); exit(0); }
 void window_other(void) { }
 void window_arcade(void) { port_log("to the arcade version\n"); }

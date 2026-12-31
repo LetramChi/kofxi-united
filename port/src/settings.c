@@ -55,6 +55,7 @@ static const char *const combos[] = { "OFF", "COMBOS", "EVERY HIT", 0 };
 static const char *const limitless[] = { "NORMAL", "NO LIMIT", 0 };
 static const char *const shapes[] = { "4:3", "16:9", 0 };
 static const char *const arts[] = { "BUILT-IN", "PNG", "NONE", 0 };
+static const char *const musics[] = { "ARCADE", "ARRANGED", 0 };
 static const char *const where[] = { "OFF", "AT THE SIDES", "ALWAYS", 0 };
 static const char *const resolutions[] = { "AUTO", "640 X 480", "1280 X 960", "1920 X 1440", "2560 X 1920", "3200 X 2400", "3840 X 2880", 0 };
 #ifndef ARCADE_ALONE
@@ -64,7 +65,6 @@ static const char *const updates[] = { "OFF", "ASK ME", "AUTOMATIC", 0 };
 static const char *const confirms[] = { "CIRCLE", "CROSS", 0 };
 #endif
 #ifdef OF_ARCADE
-static const char *const musics[] = { "ORIGINAL", "ARRANGED", 0 };
 static const char *const speeds[] = { "SLOW", "SLIGHTLY SLOW", "NORMAL", "SLIGHTLY FAST", "FAST", 0 };
 static const char *const limits[] = { "NO LIMIT", "10 WINS", "20 WINS", "30 WINS", 0 };
 static const char *const sets[] = { "CASUAL", "FT3", "FT5", "FT10", 0 };
@@ -229,6 +229,7 @@ const OPTION option_table[] = {
     { VIDEO, "window_lines", 0, &options.window_h, 0, 16384, 0, 0, 0, 0 },
     { VIDEO, "window_maximized", 0, &options.maximized, 0, 1, 0, off_on, 0, 0 },
     { VIDEO, "resolution", "RESOLUTION", &options.resolution, 0, 6, 0, resolutions, 0, "WHAT THE CARD DRAWS AT. AUTO: AS THE WINDOW ASKS", "PICTURE" },
+    { VIDEO, "auto_resolution", 0, &options.auto_most, 0, 3, 0, 0, 0, "WHAT AUTO HAS FOUND OUT. 0: NOTHING YET" },
     { VIDEO, "filter", "FILTER", &options.filter, 0, 5, 2, filters, 0, EACH("OFF: NO SMOOTHING AT ALL. PIXEL: ONLY THE ARCADE'S OWN", "OFF: NO SMOOTHING AT ALL. PIXEL: ONLY THE GAME'S OWN") },
     { VIDEO, "characters", "CHARACTERS", &options.sprites, 0, 1, 0, looks, 0, "SMOOTH: AS THE ARCADE AND THE CONSOLE CAME. PIXEL: SHARP, DOT BY DOT" },
     { VIDEO, "renderer", "RENDERER", &options.renderer, 0, 4, 0, renderers, 0, 0 },
@@ -237,9 +238,7 @@ const OPTION option_table[] = {
     { VIDEO, "show_fps", "SHOW FPS", &options.show_fps, 0, 1, 1, off_on, 0, "IN THE TITLE OR, IN FULL SCREEN, ON THE PICTURE. ONLINE, THE PING TOO" },
     { SOUND, "music_volume", "MUSIC VOLUME", &options.music, 0, 10, 10, 0, 0, "ONLY THE MUSIC. FROM 0 TO 10", "SOUND" },
     { SOUND, "effects_volume", "EFFECTS VOLUME", &options.effects, 0, 10, 10, 0, 0, "HITS, VOICES AND THE ANNOUNCER. FROM 0 TO 10" },
-#ifdef OF_ARCADE
-    { SOUND, "music_version", "MUSIC", &options.music_version, 0, 1, 0, musics, 0, "ARRANGED: THE PS2 VERSION'S, WITH ITS FILES" },
-#endif
+    { SOUND, "music_version", "MUSIC", &options.music_version, 0, 1, 0, musics, 0, EACH("THE ARCADE'S TUNES, OR THE ARRANGED ONES", "ARRANGED: THE PS2 VERSION'S, WITH ITS FILES") },
     { SOUND, "reverb", 0, &options.reverb, 0, 1, 1, off_on, 0, EACH("THE BOARD'S OWN, IN SOME SHOUTS AND BIG HITS", "THE ARCADE BOARD'S OWN, IN SOME SHOUTS AND BIG HITS") },
 #ifndef ARCADE_ALONE
     { UPDATES, "new_versions", "NEW VERSIONS", &options.updates, 0, 2, 1, updates, 0, "ASK ME: AS THE GAME OPENS. AUTOMATIC: BY ITSELF, FOR THE NEXT TIME" },
@@ -299,7 +298,7 @@ void options_say(const OPTION *o, char *s, int size)
 
 /* values that had another name */
 static const struct { int *value; const char *name; int is; } before[] = {
-    { &options.hidden, "BY PLAY TIME", 0 }, { &options.stage, "AS THE ARCADE", 0 }, { &options.present, "VSYNC", 0 }, { &options.present, "MAILBOX", 1 }, { &options.present, "IMMEDIATE", 2 },
+    { &options.hidden, "BY PLAY TIME", 0 }, { &options.music_version, "ORIGINAL", 0 }, { &options.stage, "AS THE ARCADE", 0 }, { &options.present, "VSYNC", 0 }, { &options.present, "MAILBOX", 1 }, { &options.present, "IMMEDIATE", 2 },
 #ifdef OF_ARCADE
     { &options.play_time, "LITTLE SLOW", 1 }, { &options.play_time, "LITTLE FAST", 3 },
     { &options.versus_limit, "WITHOUT", 0 }, { &options.versus_limit, "BEAT BY 10", 1 }, { &options.versus_limit, "BEAT BY 20", 2 }, { &options.versus_limit, "BEAT BY 30", 3 },

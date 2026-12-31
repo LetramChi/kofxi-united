@@ -2,6 +2,7 @@
 /* menu.c - see menu.h. On the left what can be done and the groups of options; on the right the options of the group; below, what the one that is marked does. It is drawn in a
  * layer of its own (over.h), so the game's picture stays as it was behind it. It is compiled once for each version: menu_own.c has what is only of one */
 #include "options.h"
+#include "graphics.h"
 #if defined _WIN32 || defined OF_ARCADE || defined MENU_BENCH
 #include <stdio.h>
 #include <stdlib.h>
@@ -59,7 +60,7 @@ static int gap_before(int i) { return !hidden(i) && (gap_at(i) || (list[i].page 
 #define W 440
 #define H 268                           /* 16 rows on the right: a page with more has to be parted */
 #define ROW 12
-static int high(int n) { return n > 17 ? 10 : ROW; }     /* of a row on the right: the page of the buttons has 18 */
+static int high(int n) { return n > 17 ? 10 : n > 16 ? 11 : ROW; }     /* of a row on the right: the page of the buttons has 18, and VIDEO & SOUND 17 */
 #define TOP 34                          /* the first row */
 #define LEFT 136                        /* where the options start */
 #define VALUE 318
@@ -99,7 +100,8 @@ void menu_notice(const char *what, const char *value)
 }
 
 /* the rows on the right: of the table, or less than 0. BIND - d: the key and the button of DO_ d. TITLE - i: the title of option i */
-enum { PLAYER = -1, FACTORY = -2, QUICK = -3, TRY = -5, HOTKEYS = -7, ABOUT = -8, DEVICE = -11, CHANGE = -12, LAYOUT = -14, LOOK = -16, OWN_ROW = -20, BIND = -50, TITLE = -100 };
+enum { PLAYER = -1, FACTORY = -2, QUICK = -3, TRY = -5, HOTKEYS = -7, ABOUT = -8, DEVICE = -11, CHANGE = -12, LAYOUT = -14, LOOK = -16, GRAPHICS = -18, OWN_ROW = -20, BIND = -50, TITLE = -100 };
+#define TURNS(r) ((r) == PLAYER || (r) == DEVICE || (r) == LAYOUT || (r) == GRAPHICS)     /* it has values, and is not of the table */
 #define IS_BIND(r) ((r) <= BIND && (r) > TITLE)
 #define IS_TITLE(r) ((r) <= TITLE)
 #define IS_OWN(r) ((r) <= OWN_ROW && (r) > BIND)        /* OWN_ROW - i: menu_own_rows[i] */
@@ -123,12 +125,16 @@ static int mine(const OPTION *o)
     return o->page == KEYS1 + player || (o->page == PAD1 + player && !is_device(o));
 }
 
+static const char *const graphics_name[] = { "AUTO", "LOW", "HIGH", "CUSTOM" };
+static const char *const graphics_help[] = { "AS LARGE AS THE WINDOW ASKS AND THIS PC CAN", "FOR SLOW PCS: 640 X 480, 4:3 AND A LIGHT FILTER", "1920 X 1440 ALWAYS, WHATEVER THE WINDOW", "AS IT IS BELOW. LEFT OR RIGHT: AUTO" };
+
 static int rows(int *row)
 {
     int page = list[item].page, i, k, n = 0;
 
     if (page == HELP) { row[n++] = HOTKEYS; row[n++] = ABOUT; }
     if (page < 0) return n;
+    if (page == VIDEO) row[n++] = GRAPHICS;
     if (page == CONTROLS && under_controls == CHOOSE_ONE) {
         row[n++] = PLAYER;
         row[n++] = DEVICE;
@@ -254,7 +260,7 @@ static void try_them(LAYER *l)
 
     for (i = 0; i < 2; i++) {
         unsigned long p = window_pad(options.device[i] - 1);
-        unsigned b = shots_got(i);
+        unsigned b = shots_new(i);
         int at, how[5];
         char s[24];
 
@@ -363,6 +369,7 @@ static void menu(LAYER *l)
         if (row[i] == PLAYER) strcpy(s, player ? "2" : "1");
         if (row[i] == DEVICE) { device_name(player, s, sizeof s); s[17] = 0; }
         if (row[i] == LAYOUT) { static const char *const types[] = { "TYPE A", "TYPE B", "CUSTOM" }; strcpy(s, types[shot_type(player)]); }
+        if (row[i] == GRAPHICS) strcpy(s, graphics_name[graphics_is()]);
         if (row[i] == LOOK) news = menu_own_news(s, sizeof s, &news_help), dirty = 1;           /* it changes by itself */
         if (o && o->kind == 'P' && *o->value) {
             const char *name = pads_button(options.device[player] - 1, *o->value, 0);
@@ -395,7 +402,7 @@ static void menu(LAYER *l)
                 over_write(l, PAD_AT, y, 1, d < DO_A ? "D-PAD, STICK" : name, d < DO_A || !options.device[player] ? C_DIM : c);
             }
         } else {
-            over_write(l, LEFT + 2, y, 1, o ? o->label : row[i] == PLAYER ? "PLAYER" : row[i] == DEVICE ? "DEVICE" : row[i] == LAYOUT ? "BUTTON LAYOUT" : row[i] == CHANGE ? "CHANGE BUTTONS..." : row[i] == LOOK ? news : IS_OWN(row[i]) ? menu_own_rows[OWN_ROW - row[i]].label :
+            over_write(l, LEFT + 2, y, 1, o ? o->label : row[i] == PLAYER ? "PLAYER" : row[i] == DEVICE ? "DEVICE" : row[i] == LAYOUT ? "BUTTON LAYOUT" : row[i] == GRAPHICS ? "GRAPHICS" : row[i] == CHANGE ? "CHANGE BUTTONS..." : row[i] == LOOK ? news : IS_OWN(row[i]) ? menu_own_rows[OWN_ROW - row[i]].label :
                        row[i] == TRY ? "TEST CONTROLLER" : row[i] == QUICK ? "QUICK REMAP" :
                        row[i] == HOTKEYS ? "HOTKEYS" : row[i] == ABOUT ? "ABOUT" : here && sure ? "REALLY RESET THIS PAGE?" : "RESET THIS PAGE", c);
             if (here && waiting) over_write(l, VALUE, y, 1, "PRESS A BUTTON", C_GOLD);
@@ -409,6 +416,7 @@ static void menu(LAYER *l)
         help = o ? o->help : row[i] == FACTORY ? (sure ? "ENTER AGAIN TO DO IT" : list[item].page == CONTROLS && !under_controls ? "BOTH PLAYERS, AS IT CAME. NOT THE BUTTONS: THEY HAVE THEIR OWN" : "EVERYTHING HERE, AS IT CAME") : row[i] == QUICK ? "PRESS THE BUTTONS IN ORDER: A TO E, START AND " EACH("COIN", "SELECT") :
                IS_OWN(row[i]) ? menu_own_rows[OWN_ROW - row[i]].help :
                row[i] == TRY ? "SEE WHAT EACH ONE SENDS TO THE GAME" : row[i] == HOTKEYS ? "WHAT EACH KEY DOES" : row[i] == ABOUT ? "WHO MADE THIS" : row[i] == PLAYER ? "WHOSE CONTROLS ARE HERE" : row[i] == LAYOUT ? shot_type(player) == 2 ? "AS IT IS IN CHANGE BUTTONS. LEFT OR RIGHT: TYPE A OR B" : "A: A C E OVER B D, OFFICIAL. B: A B E OVER C D" : row[i] == DEVICE ? (!options.device[player] ? "ONLY THE KEYBOARD" : pads_name(options.device[player] - 1) ? "THE KEYBOARD WORKS TOO" : "IT IS NOT PLUGGED IN. THE KEYBOARD WORKS TOO") :
+               row[i] == GRAPHICS ? graphics_help[graphics_is()] :
                row[i] == CHANGE ? "EACH KEY AND EACH BUTTON OF THIS PLAYER" : row[i] == LOOK ? news_help :
                IS_BIND(row[i]) ? is_other(BIND - row[i]) ? options.does[player][slot_of(BIND - row[i])] == DOES_REPEATS ? EACH("LEFT OR RIGHT: WHAT IT DOES. THIS ONE IS OF THE PS2 VERSION'S PRACTICE", "LEFT OR RIGHT: WHAT IT DOES. IN PRACTICE IT PLAYS WHAT IS RECORDED") : "LEFT OR RIGHT: WHAT IT DOES. ENTER: WHICH KEY OR BUTTON IT IS" : BIND - row[i] > DO_R2 ? "OF THE GAMEPAD, FOR TRAINING. THE KEYS ARE ALWAYS THOSE" : "A KEY OR A BUTTON OF ITS GAMEPAD: EACH GOES TO ITS PLACE" : "";
         if (row[i] == PLAYER && under_controls && pads_name(options.device[player] - 1)) help = pads_name(options.device[player] - 1);
@@ -509,10 +517,12 @@ static void turn(const OPTION *o, int by)
     if (menu_own_turn(o)) return;
     int v = *o->value + by;
 
+    if (o->value == &options.resolution) graphics_again();
     *o->value = v > o->max ? (o->names ? o->min : o->max) : v < o->min ? (o->names ? o->max : o->min) : v;
     changed();
 }
 
+void menu_open(void) { if (!open) open_it(1), held = ~0ul; while (window_key()) {} }        /* what chose it is not for the menu */
 void menu_shut(void) { if (open) open_it(0); }           /* a match begins */
 
 /* what is chosen on the left. 1: the menu is closed */
@@ -542,6 +552,7 @@ static void change(int row, int by, int ok)
     if (row == PLAYER && (by || ok)) player = !player;
     else if (row == DEVICE && (by || ok)) options.device[player] = (options.device[player] + (by < 0 ? 4 : 1)) % 5;
     else if (row == LAYOUT && (by || ok)) { int type = shot_type(player); buttons_set(player, type == 2 ? by < 0 : !type); }
+    else if (row == GRAPHICS && (by || ok)) { int is = graphics_is(); graphics_set(is == GRAPHICS_CUSTOM ? GRAPHICS_AUTO : (is + (by < 0 ? 2 : 1)) % 3); changed(); }
     else if (row == CHANGE && ok) { under_controls = BUTTONS_PAGE; line = 0; }
     else if (IS_OWN(row) && ok) open_it(0), menu_own_rows[OWN_ROW - row].go();
     else if (row == LOOK && ok) menu_own_news_go();
@@ -555,12 +566,13 @@ static void change(int row, int by, int ok)
             *does = i == N ? DOES_NOTHING : others[(i + (by < 0 ? N - 1 : 1)) % N];
         } else waiting = ok;
     }
-    else if (row == TRY && ok) { trying = 1; leaving = 0; }
+    else if (row == TRY && ok) { trying = 1; leaving = 0; shots_start(); }
     else if ((row == HOTKEYS || row == ABOUT) && ok) reading = row;
     else if (row == FACTORY && ok) {
         if (!sure) { sure = 1; return; }
         sure = 0;
         for (i = 0; i < options_count; i++) if (mine(&option_table[i])) *option_table[i].value = option_table[i].def;
+        if (list[item].page == VIDEO) graphics_again();
         if (list[item].page == CONTROLS && under_controls == CHOOSE_ONE) buttons_set(0, 0), buttons_set(1, 0);
         else if (list[item].page == CONTROLS) { for (i = 0; i < SLOTS; i++) options.does[player][i] = shot_comes[i]; buttons_set(player, 0); }
         changed();
@@ -644,7 +656,7 @@ int menu_frame(void)
         }
         return alone(key);
     }
-    if (key || now || m.left || m.right || m.wheel || m.moved) dirty = 1;
+    if (key || now || m.left || m.right || m.wheel) dirty = 1;
     n = rows(row);
     if (!mapping) buttons_changed();       /* what was done by hand may be of another type */
     if (waiting) {
@@ -717,7 +729,8 @@ int menu_frame(void)
     }
     if (trying) {
         dirty = 1;
-        leaving = (shots_got(0) | shots_got(1)) & GOT_START ? leaving + 1 : 0;
+        shots_frame();
+        leaving = (shots_new(0) | shots_new(1)) & GOT_START ? leaving + 1 : 0;
         if (leaving > 60 || key == KEY_ESC || key == KEY_F1 || m.right) trying = 0;
         return 1;
     }
@@ -734,20 +747,19 @@ int menu_frame(void)
     more = key == KEY_RIGHT || now & PAD_RIGHT;
     ok = key == KEY_ENTER || now & PAD_A;
     back = key == KEY_ESC || now & PAD_B || m.right;
-    if (m.moved || m.left) {
+    if (m.left) {                       /* only what is clicked: a touch of the mouse, or a menu that opens under it, changes nothing */
         int x = (m.x - l->x) / l->times, y = (m.y - l->y) / l->times, at = under(x, y, 0, row, LIST);
         if (at >= 0) {
             if (at != item) sure = 0;
             if (at != item || right) { item = at; right = under_controls = 0; line = 0; }
-            if (m.left) ok = 1;
+            ok = 1;
         } else if ((at = under(x, y, 1, row, n)) >= 0) {
             right = 1;
             line = at;
             if (line != last_line) sure = 0;
-            if (m.left) {               /* to the left of the value it goes back */
-                if (row[at] >= 0 ? !option_table[row[at]].kind : row[at] == PLAYER || row[at] == DEVICE || row[at] == LAYOUT) { if (x < VALUE && x >= VALUE - 14) less = 1; else more = 1; }
-                else ok = 1;
-            }
+            /* to the left of the value it goes back */
+            if (row[at] >= 0 ? !option_table[row[at]].kind : TURNS(row[at])) { if (x < VALUE && x >= VALUE - 14) less = 1; else more = 1; }
+            else ok = 1;
         }
         if (at < 0) sure = 0;
     }
@@ -768,7 +780,7 @@ int menu_frame(void)
     if (back || less) sure = 0;
     last_item = item;
     last_line = line;
-    if (back || (less && (o ? o->kind : row[line] != PLAYER && row[line] != DEVICE && row[line] != LAYOUT && !(IS_BIND(row[line]) && is_other(BIND - row[line]))))) {
+    if (back || (less && (o ? o->kind : !TURNS(row[line]) && !(IS_BIND(row[line]) && is_other(BIND - row[line]))))) {
         if (under_controls) {
             under_controls = CHOOSE_ONE;
             n = rows(row);

@@ -242,7 +242,7 @@ static void training(void)
     for (i = 0; i < 2; i++) inputs_now[i] = ((board_pad[i] | dummy_pressed[i]) & 0x1FF) | (port_pad[i] & 8 ? 0x8000 : 0);
     over_tick();
     for (i = 0; i < 2; i++) for (port_pad[i] &= rest, k = 0; k < 9; k++) if (board_pad[i] & same[k].there) port_pad[i] |= same[k].here;
-    language_frame(), port_graphic_setting();
+    language_frame(), port_graphic_setting(), port_sound_setting(), port_save_frame();
     *(u8 *)0x9CB280 = 0;                    /* GRAPHIC SETTING's SCREEN: TYPE A. All the lines are seen (gs.c), there is nothing to squeeze */
     training_frame();
 }

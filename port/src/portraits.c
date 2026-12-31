@@ -2,6 +2,7 @@
 /* portraits.c - the 47 faces of the select screen, four times larger. They are made from the player's own files, on that player's PC (enlarge.c), with
  * what the processor has to spare, and kept in data/hd, a file each, for the next times. Until one is there, the game's own is drawn.
  * The disc's faces and the cartridge's are the same dots: what one version made, the other finds. */
+#include "game.h"
 #include "portraits.h"
 #include "enlarge.h"
 #include "hd.h"
@@ -314,9 +315,9 @@ static const struct { short y, cell, row, size, large, grey, many; float out, in
     { 536, 40, 25, 36, 0, 0, 47, 17.9f, 15.9f }, { 616, 56, 18, 50, 1, 0, 47, 24.7f, 23.0f }, { 808, 40, 25, 36, 0, 1, 40, 17.9f, 15.9f }, { 888, 56, 18, 50, 1, 1, 36, 24.7f, 23.0f },
     { 616, 56, 18, 50, 1, 1, 40, 24.7f, 23.0f } };
 enum { GREY = 36, GREYS = 4, OF_GREY = 47 };      /* the last group: these four, from that place on */
-static struct { int times, many, own; unsigned *dots; char has[CHARACTERS]; } made;         /* own: 1 the console's sheet is there, 2 the arcade's */
+static struct { int times, many, own; unsigned *dots; char has[CHARACTERS]; } made;         /* own: 1 the sheet is the console's, 2 the arcade's */
 static char has_small[CHARACTERS];
-static int making_small, small_done, small_many, small_wait, small_own;      /* own: they were made with the game's own beside */
+static int making_small, small_done, small_many, small_wait;
 
 /* what the large one has at u, v from the middle of a small one: the average of the dots that go there, more of those in the middle. Where it has its ring, what is beside it */
 static void from_large(const unsigned *large, const short *at, float u, float v, float each, int r, float *s)
@@ -403,6 +404,7 @@ static void *make_small(void *unused)
     return 0;
 }
 static void team_ahead(int times);
+static void icons_ahead(int times);
 int portrait_small_same;
 void portrait_early(int times)
 {
@@ -416,18 +418,19 @@ void portrait_early(int times)
             free(h->dots);
             h->dots = made.dots; h->w = LARGE; h->h = SMALL_HIGH; h->times = made.times; h->made++;
             portrait_small_same = !memcmp(has_small, made.has, sizeof has_small);
-            memcpy(has_small, made.has, sizeof has_small); small_many = made.many; small_own = made.own;
+            memcpy(has_small, made.has, sizeof has_small); small_many = made.many;
         } else free(made.dots);
         made.dots = 0;
     }
     hd_ahead(times);
     team_ahead(times);
+    icons_ahead(times);
     if (small_wait > 0) small_wait--;
-    if (!making_small && ((h->dots && h->times != times) || ((!h->dots || small_many < CHARACTERS) && !small_wait) || (h->dots && !small_own && small_wait < 590 && hd_kept(HD_SELECT)))) {        /* some were not there yet: again after some seconds */
+    if (!making_small && hd_kept(HD_SELECT) && ((h->dots && h->times != times) || ((!h->dots || small_many < CHARACTERS) && !small_wait))) {        /* some were not there yet: again after some seconds. Never without the game's own: the first time they were seen a moment with stripes over the hair */
         pthread_attr_t how;
         pthread_t t;
         made.times = times;
-        made.own = !hd_kept(HD_SELECT) ? 0 : !hd_game(HD_SELECT, 862, 772) && !hd_game(HD_SELECT, 885, 774) ? 2 : 1;
+        made.own = !hd_game(HD_SELECT, 862, 772) && !hd_game(HD_SELECT, 885, 774) ? 2 : 1;
         pthread_attr_init(&how); pthread_attr_setdetachstate(&how, PTHREAD_CREATE_DETACHED);
         making_small = !pthread_create(&t, &how, make_small, 0);
         pthread_attr_destroy(&how);
@@ -658,7 +661,160 @@ int portrait_gauge(int times, float x0, float y0, float x1, float y1, float *dx,
     return -1;
 }
 
+/* ---- the ranking's, and those of the menus where a character is chosen ----
+ * The same ones with other colours: as the small ones of 36, painted again with what the game's own have. In cells of 64, as the menus' are; and in the last ones
+ * what goes over the one that is chosen, by its measures */
+enum { ICON = 64, ICON_ROW = 8, ICON_ROWS = 7, ICONS = ICON_ROW * ICON_ROWS, ICON_DOTS = 36, CHOSEN = 47 };
+static const CUT icon_cut = { ICON_DOTS, 0, 15, 15.9f, 17.9f };
+static struct { int times, many, there; unsigned *dots; char has[CHARACTERS]; } icons;      /* there: how many the game had */
+static char has_icon[CHARACTERS];
+static int making_icons, icons_done, icons_many, icons_of, icons_wait;
+
+/* which one is in this cell of a menu's sheet: the first cell is black */
+static int menu_icon(int which, int cell)
+{
+    if (!cell) return -1;
+    if (which == HD_FACES1) return cell - 1;
+    return cell > 19 ? -1 : cell > 16 ? CHOSEN + cell - 17 : cell == 5 ? 37 : cell == 7 ? 35 : cell + 30;
+}
+static int icon_own(int i, unsigned *own)       /* the game's, from the sheet that there is. 0: none */
+{
+    int which = HD_RANK, x = i % 12 * 40 + 2, y = i / 12 * 40 + 2, k, in = 0;
+
+    if (!hd_kept(HD_RANK)) {
+        for (which = i < 31 ? HD_FACES1 : HD_FACES, k = 1; menu_icon(which, k) != i; k++) {}
+        x = k % 4 * ICON + 14; y = k / 4 * ICON + 14;
+    }
+    for (k = 0; k < ICON_DOTS * ICON_DOTS; k++) in |= (own[k] = hd_game(which, x + k % ICON_DOTS, y + k / ICON_DOTS)) & 0xFFFFFF;
+    return in != 0;
+}
+static void chosen(int n, int times, unsigned *to)
+{
+    static const struct { short of; float out; unsigned c; } ring[] = {        /* the largest first; a colour of 0: nothing there */
+        { 0, 18, 0xFF000000 }, { 0, 16, 0xFF7C7C7B }, { 1, 20, 0xFFFFFEA1 }, { 1, 16, 0 },
+        { 2, 22, 0xFFFFFFFF }, { 2, 20, 0xFFFCB051 }, { 2, 18, 0xFFFFFFFF }, { 2, 16, 0xFFFCB051 }, { 2, 14, 0 } };
+    int w = ICON * times, x, y, i, k;
+
+    for (y = 0; y < w; y++) for (x = 0; x < w; x++) {
+        float u = (x + 0.5f) / times - ICON / 2, v = (y + 0.5f) / times - ICON / 2, away = sqrtf(u * u + v * v), s[3] = { 0, 0, 0 }, much = 0;
+        for (i = 0; i < (int)(sizeof ring / sizeof *ring); i++) {
+            float in = (ring[i].out - away) * times + 0.5f;
+            if (ring[i].of != n || in <= 0) continue;
+            if (in > 1) in = 1;
+            if (!much) for (k = 0; k < 3; k++) s[k] = ring[i].c >> (16 - 8 * k) & 255;
+            else if (ring[i].c) for (k = 0; k < 3; k++) s[k] += in * ((ring[i].c >> (16 - 8 * k) & 255) - s[k]);
+            much = ring[i].c ? much + in * (1 - much) : much * (1 - in);
+        }
+        to[y * LARGE / 2 * times + x] = much <= 0 ? 0 : (unsigned)(much * 255 + 0.5f) << 24 | (unsigned)(s[0] + 0.5f) << 16 | (unsigned)(s[1] + 0.5f) << 8 | (unsigned)(s[2] + 0.5f);
+    }
+}
+/* all of them are kept, for the next times: a second or so to make, and a moment to read */
+static const char icons_mark[8] = "KOFXIic1";   /* another number here, and they are made again */
+static void icons_name(char *name, size_t room, int times) { snprintf(name, room, FOLDER "/icons-%s-x%d.bin", LOGO_OF ? "ps2" : "arcade", times); }
+static int icons_file(int keep, size_t size)
+{
+    char name[64], part[80], head[8];
+    FILE *f;
+    int ok;
+
+    icons_name(name, sizeof name, icons.times);
+    if (!keep) {
+        f = fopen(name, "rb");
+        ok = f && fread(head, 1, 8, f) == 8 && !memcmp(head, icons_mark, 8) && fread(icons.dots, 1, size, f) == size;
+        if (f) fclose(f);
+        return ok;
+    }
+    snprintf(part, sizeof part, "%s.new", name);
+    mkdir("data", 0755); mkdir(FOLDER, 0755);
+    if (!(f = fopen(part, "wb"))) return 0;
+    ok = fwrite(icons_mark, 1, 8, f) == 8 && fwrite(icons.dots, 1, size, f) == size;
+    ok = !fclose(f) && ok;
+    if (ok) remove(name);
+    if (!ok || rename(part, name)) remove(part);
+    return ok;
+}
+static void *make_icons(void *unused)
+{
+    /* the arcade's ranking has the seven of the other version cut in another way: how many times larger, and how far from there, by 1000 */
+    static const short other[7][3] = { { 890, -243, -1592 }, { 967, -50, -1395 }, { 970, -88, -1555 }, { 971, -918, 1149 }, { 915, 804, -983 }, { 951, -795, -1710 }, { 933, -126, -1383 } };
+    unsigned *large = malloc(LARGE * LARGE * sizeof *large);
+    int i, k, times = icons.times, wide = ICON * ICON_ROW * times;
+
+#ifdef _WIN32
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+#endif
+    icons.many = 0;
+    icons.dots = calloc(wide * ICON * ICON_ROWS * times, sizeof *icons.dots);
+    if (icons.dots && icons_file(0, wide * ICON * ICON_ROWS * times * sizeof *icons.dots)) {
+        memset(icons.has, 1, sizeof icons.has); icons.many = icons.there = CHARACTERS;
+        free(large);
+        __atomic_store_n(&icons_done, 1, __ATOMIC_RELEASE);
+        return 0;
+    }
+    if (icons.dots) memset(icons.dots, 0, wide * ICON * ICON_ROWS * times * sizeof *icons.dots);        /* half a file */
+    for (i = 0; i < CHARACTERS; i++) {
+        unsigned own[ICON_DOTS * ICON_DOTS];
+        unsigned char *b = icons.dots && large && icon_own(i, own) ? load(small_face[i].key) : 0;
+        if ((icons.has[i] = b != 0)) {
+            short at[3];
+            for (k = 0; k < 3; k++) at[k] = small_face[i].at[0][k];
+            if (i >= 40 && !LOGO_OF && hd_kept(HD_RANK)) {
+                const short *o = other[i - 40];
+                at[1] += o[1] * at[0] / 1000; at[2] += o[2] * at[0] / 1000; at[0] = at[0] * o[0] / 1000;
+            }
+            put(b, 4, large);
+            repaint(large, own, &icon_cut, at, times, icons.dots + (i / ICON_ROW * ICON + 14) * times * wide + (i % ICON_ROW * ICON + 14) * times, wide);
+            icons.many++;
+        }
+        free(b);
+    }
+    for (i = 0; icons.dots && i < 3; i++) chosen(i, times, icons.dots + (CHOSEN + i) / ICON_ROW * ICON * times * wide + (CHOSEN + i) % ICON_ROW * ICON * times);
+    if (icons.dots && icons.many == CHARACTERS) icons_file(1, wide * ICON * ICON_ROWS * times * sizeof *icons.dots);
+    free(large);
+    __atomic_store_n(&icons_done, 1, __ATOMIC_RELEASE);
+    return 0;
+}
+static void icons_ahead(int times)              /* in each frame: as soon as the game has them */
+{
+    HD *h = &hd[HD_ICONS];
+    int all = hd_kept(HD_RANK) ? CHARACTERS : (hd_kept(HD_FACES1) ? 31 : 0) + (hd_kept(HD_FACES) ? CHARACTERS - 31 : 0);     /* a menu's second sheet comes when somebody in it is seen */
+
+    if (making_icons && __atomic_load_n(&icons_done, __ATOMIC_ACQUIRE)) {
+        making_icons = icons_done = 0;
+        icons_wait = 600;
+        if (icons.dots && icons.many) {
+            free(h->dots);
+            h->dots = icons.dots; h->w = ICON * ICON_ROW; h->h = ICON * ICON_ROWS; h->times = icons.times; h->made++;
+            memcpy(has_icon, icons.has, sizeof has_icon); icons_many = icons.many; icons_of = icons.there;
+        } else free(icons.dots);
+        icons.dots = 0;
+    }
+    if (icons_wait > 0) icons_wait--;
+    if (!making_icons && times > 1 && all && ((h->dots && (h->times != times || all > icons_of)) || ((!h->dots || icons_many < all) && !icons_wait))) {
+        pthread_attr_t how;
+        pthread_t t;
+        icons.times = times; icons.there = all;
+        pthread_attr_init(&how); pthread_attr_setdetachstate(&how, PTHREAD_CREATE_DETACHED);
+        making_icons = !pthread_create(&t, &how, make_icons, 0);
+        pthread_attr_destroy(&how);
+    }
+}
+int portrait_icon(int which, int times, float x0, float y0, float x1, float y1, float *dx, float *dy)
+{
+    int rank = which == HD_RANK, c = rank ? 40 : ICON, row = rank ? 12 : 4, x = (int)((x0 + x1) / 2) / c, y = (int)((y0 + y1) / 2) / c, i;
+
+    if ((!rank && which != HD_FACES && which != HD_FACES1) || !hd[HD_ICONS].dots || x >= row || (rank && y > 3)) return 0;
+    if (times > 4) times = 4;
+    if (hd[HD_ICONS].times != times || x0 < x * c - 0.6f || x1 > x * c + c + 0.6f || y0 < y * c - 0.6f || y1 > y * c + c + 0.6f) return 0;
+    i = rank ? y * row + x : menu_icon(which, y * row + x);
+    if (i < 0 || (rank && i >= CHARACTERS) || (i < CHARACTERS && !has_icon[i])) return 0;
+    *dx = i % ICON_ROW * ICON - x * c + (ICON - c) / 2; *dy = i / ICON_ROW * ICON - y * c + (ICON - c) / 2;
+    return 1;
+}
+
 /* ---- those of the disc: PS.GRC is packed, and has 56 parts: 8 to 54 are the faces, a number for each dot, and the last one their colours ---- */
+static void *select_sheet;
+void *portraits_select(void) { return __atomic_load_n(&select_sheet, __ATOMIC_ACQUIRE) ? __atomic_exchange_n(&select_sheet, (void *)0, __ATOMIC_ACQUIRE) : 0; }
 static void *read_all(void *name)
 {
     enum { ROOM = 8 << 20 };
@@ -681,6 +837,10 @@ static void *read_all(void *name)
     }
     if (n > 228 && *(unsigned *)u == 56) {
         memcpy(at, u + 4, sizeof at);
+        if (at[2] <= n && at[2] - at[1] == (2 << 20) + 64) {              /* the first is the select screen's sheet: its small faces are made from now on, and not as it is seen */
+            void *one = malloc(at[2] - at[1]);
+            if (one) memcpy(one, u + at[1], at[2] - at[1]), __atomic_store_n(&select_sheet, one, __ATOMIC_RELEASE);
+        }
         if (at[55] < n && n - at[55] >= 47 * 512) for (i = 0; i < 47; i++) {
             const unsigned char *from = u + at[8 + i] + 32;
             const unsigned short *colour = (const unsigned short *)(u + at[55]) + i * 256;

@@ -158,6 +158,7 @@ static inline u32 wide16(u32 c)             /* a 16-bit colour as 32 */
 }
 
 static void clut_ready(u32 page);
+static void blocks_need(u32 from, u32 n);
 static void clut_load(CTX *c, u32 cld)
 {
     int n = c->tpsm == T4 || c->tpsm == T4HL || c->tpsm == T4HH ? 16 : 256, i;
@@ -166,6 +167,7 @@ static void clut_load(CTX *c, u32 cld)
     if (!cld) return;
     if (c->tpsm != T4 && c->tpsm != T8 && c->tpsm != T8H && c->tpsm != T4HL && c->tpsm != T4HH) return;
     clut_ready(c->cbp >> 5);
+    if (c->csm) blocks_need(0, 512 * 32); else blocks_need(c->cbp, 4);
     for (i = 0; i < n; i++) {
         u32 x, y, v;
         if (c->csm) x = clut_u * 16 + i, y = clut_v, v = load(CT16, c->cbp, clut_width, x, y);
@@ -751,6 +753,8 @@ static u32 pages_end(u32 psm, u32 bp, u32 bw, u32 w, u32 h)     /* a picture's l
     return (bp + 31) / 32 + (rows ? rows - 1 : 0) * (narrow ? bw >> 1 : bw) + wide + 1;
 }
 static u32 page_time[512], now_time = 1;    /* when each page was last written, for the textures the card keeps */
+static void look_first(u32 from, u32 to);
+static void look_all(void);
 static void look_first(u32 from, u32 to)    /* the processor is about to write there */
 {
     now_time++;
@@ -770,11 +774,116 @@ static u16 kept_at[4096], kept_what[4096];  /* by a sum of where it was, and of 
 static u32 kept_dots;                       /* in all of them */
 #define KEPT_MOST (32u << 20)               /* 128 MB in the card */
 static u32 card_frame;
+
+/* ---- what the game sends to this memory ----
+ * It sends the same textures again in every frame, several of them to the same place in turn: more than a million dots in the main menu. The card has them already, so with it
+ * they are only written here if somebody is to read them. Each one is a SENT, known by its place and by a number for what it has; of each block of the memory (256 bytes) there
+ * is whose it is (owner) and whose is what is really written in it (there): 0, nobody's that is known, and the memory is right. What is not written is kept in `data`, from the second time on. */
+typedef struct { u64 to, size, what; u8 *data; u16 *blocks; int n, whole; } SENT;
+#define BLOCKS (512 * 32)
+#define SENT_MOST 2048
+#define SENT_LEAST 4096                     /* bytes: what is smaller is written, unless it is there. They are palettes, that are read */
+#define SENT_KEPT (32 << 20)
+static SENT sent_all[SENT_MOST];
+static u16 owner[BLOCKS], there[BLOCKS], part_of[BLOCKS];      /* 1 + which of them; and which of its blocks */
+static u32 sent_kept;
+static int waiting;                         /* there may be some that are not written */
+static u64 sum_of(const u8 *p, u32 n);
+
+static void block_put(const SENT *s, int i)            /* one of its blocks, from data to the memory. They are whole ones */
+{
+    u32 bp = s->to >> 32 & 0x3FFF, bw = s->to >> 48 & 63, psm = s->to >> 56 & 63, x0 = s->to & 0x7FF, y0 = s->to >> 16 & 0x7FF, w = s->size & 0xFFF;
+    u32 wide = psm == CT32 ? 8 : psm == T4 ? 32 : 16, high = psm == CT32 || psm == CT16 ? 8 : 16, sx = i % (w / wide) * wide, sy = i / (w / wide) * high, x, y;
+
+    for (y = sy; y < sy + high; y++) switch (psm) {
+    case CT32: for (x = sx; x < sx + 8; x++) W32[at32(bp, bw, x0 + x, y0 + y) & 0xFFFFF] = ((const u32 *)s->data)[y * w + x]; break;
+    case CT16: for (x = sx; x < sx + 16; x++) W16[at16(bp, bw, x0 + x, y0 + y) & 0x1FFFFF] = ((const u16 *)s->data)[y * w + x]; break;
+    case T8: for (x = sx; x < sx + 16; x++) gs_memory[at8(bp, bw, x0 + x, y0 + y) & 0x3FFFFF] = s->data[y * w + x]; break;
+    default:
+        for (x = sx; x < sx + 32; x += 2) {            /* the two of a byte are not together */
+            u32 a = at4(bp, bw, x0 + x, y0 + y) & 0x7FFFFF, b = at4(bp, bw, x0 + x + 1, y0 + y) & 0x7FFFFF, v = s->data[(y * w + x) / 2];
+            gs_memory[a >> 1] = (gs_memory[a >> 1] & ~(15 << (a & 1) * 4)) | (v & 15) << (a & 1) * 4;
+            gs_memory[b >> 1] = (gs_memory[b >> 1] & ~(15 << (b & 1) * 4)) | v >> 4 << (b & 1) * 4;
+        }
+    }
+}
+static void blocks_need(u32 from, u32 n)               /* somebody is to read those */
+{
+    u32 b;
+    if (!waiting) return;
+    if (n >= BLOCKS) n = BLOCKS, waiting = 0;
+    for (; n; n--, from++) if (b = from & (BLOCKS - 1), owner[b] != there[b]) block_put(&sent_all[owner[b] - 1], part_of[b]), there[b] = owner[b];
+}
+static void blocks_known(u32 from, u32 n)              /* they are written by somebody else: in part, maybe */
+{
+    u32 b;
+    blocks_need(from, n);
+    if (n > BLOCKS) n = BLOCKS;
+    for (; n; n--, from++) b = from & (BLOCKS - 1), owner[b] = there[b] = 0;
+}
+static void look_all(void) { look_first(0, 512), memset(owner, 0, sizeof owner), memset(there, 0, sizeof there), waiting = 0; }       /* the memory is another one */
+static void sent_forget(SENT *s)
+{
+    int i, me = s - sent_all + 1;
+    for (i = 0; i < s->n; i++) {
+        u32 b = s->blocks[i];
+        if (owner[b] == me) blocks_known(b, 1);
+        else if (there[b] == me) there[b] = 0;
+    }
+    if (s->data) free(s->data), s->data = 0, sent_kept -= (s->size & 0xFFF) * (s->size >> 32 & 0xFFF);
+    s->n = 0;
+}
+
+/* 1: there is nothing to write. And if it has to be, who it is of is known here already */
+static int sent(const u8 *p, u32 bytes, u32 bits)
+{
+    u32 bp = bitblt >> 32 & 0x3FFF, bw = bitblt >> 48 & 63, psm = bitblt >> 56 & 63, x0 = trxpos >> 32 & 0x7FF, y0 = trxpos >> 48 & 0x7FF, w = trxreg & 0xFFF, h = trxreg >> 32 & 0xFFF;
+    u32 all = w * h * bits / 8, wide, high, x, y;
+    u64 to = (bitblt >> 32) << 32 | y0 << 16 | x0, size = trxreg & 0xFFF00000FFFull, what;
+    u8 rest[32] = { 0 };
+    SENT *s;
+    int i, me, is;
+
+    if (!gs_card || trx_x || trx_y || !h || (w * h * bits & 7) || bytes < all || (psm != CT32 && psm != CT16 && psm != T8 && psm != T4)) return -1;
+    memcpy(rest, p + (all & ~31u), all & 31);
+    what = sum_of(p, all & ~31u) * 0x9E3779B97F4A7C15ull ^ sum_of(rest, 32);
+    s = &sent_all[(u32)((to ^ size * 0x9E3779B97F4A7C15ull ^ what) * 0xC2B2AE3D27D4EB4Full >> 53) & (SENT_MOST - 1)], me = s - sent_all + 1;
+    is = s->n && s->to == to && s->size == size && s->what == what;
+    if (is) {
+        for (i = 0; i < s->n && owner[s->blocks[i]] == me; i++) {}
+        if (i == s->n) return 1;                       /* and nothing over it since */
+        if (s->whole && all >= SENT_LEAST) {
+            if (!s->data) {
+                if (sent_kept + w * h > SENT_KEPT) for (i = 0; i < SENT_MOST; i++) if (&sent_all[i] != s && sent_all[i].data) sent_forget(&sent_all[i]);
+                if ((s->data = malloc(all))) memcpy(s->data, p, all), sent_kept += w * h;
+            }
+            if (s->data) {
+                for (i = 0; i < s->n; i++) owner[s->blocks[i]] = me, part_of[s->blocks[i]] = i;
+                waiting = 1;
+                return 2;
+            }
+        }
+    } else {
+        sent_forget(s);
+        wide = psm == CT32 ? 8 : psm == T4 ? 32 : 16, high = psm == CT32 || psm == CT16 ? 8 : 16;
+        s->to = to, s->size = size, s->what = what, s->whole = !(x0 % wide || y0 % high || w % wide || h % high);
+        for (y = y0 & ~(high - 1), i = 0; y < y0 + h; y += high) i += (x0 + w + wide - 1) / wide - x0 / wide;
+        if (i > BLOCKS || !(s->blocks = realloc(s->blocks, i * sizeof *s->blocks))) return -1;
+        for (y = y0 & ~(high - 1); y < y0 + h; y += high) for (x = x0 & ~(wide - 1); x < x0 + w; x += wide)
+            s->blocks[s->n++] = (psm == CT32 ? at32(bp, bw, x, y) >> 6 : psm == CT16 ? at16(bp, bw, x, y) >> 7 : psm == T8 ? at8(bp, bw, x, y) >> 8 : at4(bp, bw, x, y) >> 9) & (BLOCKS - 1);
+    }
+    for (i = 0; i < s->n; i++) {
+        if (!s->whole) blocks_need(s->blocks[i], 1);
+        owner[s->blocks[i]] = there[s->blocks[i]] = me, part_of[s->blocks[i]] = i;
+    }
+    return 0;
+}
+
 _Static_assert(CARD_OWN == HD_SHEETS, "port.h's CARD_OWN is how many pictures hd.h has");
 static int hd_there[CARD_OWN];                        /* the card has hd.c's pictures: which of each */
 static int places_for;
 static int hd_of[CARD_OWN], hd_rows[CARD_OWN];      /* the one that is on its way, and how much of it has gone */
-void gs_card_new(void) { memset(hd_there, 0, sizeof hd_there), memset(hd_of, 0, sizeof hd_of), memset(kept, 0, sizeof kept), memset(kept_at, 0, sizeof kept_at), memset(kept_what, 0, sizeof kept_what), kept_dots = 0, places_for = 0; }
+void gs_card_new(void) { blocks_need(0, BLOCKS), look_first(0, 512), memset(hd_there, 0, sizeof hd_there), memset(hd_of, 0, sizeof hd_of), memset(kept, 0, sizeof kept), memset(kept_at, 0, sizeof kept_at), memset(kept_what, 0, sizeof kept_what), kept_dots = 0, places_for = 0; }
 
 /* a number for what a piece of the video memory has; n: a multiple of 32 */
 static u64 sum_of(const u8 *p, u32 n)
@@ -783,6 +892,17 @@ static u64 sum_of(const u8 *p, u32 n)
     const __m128i k = _mm_set_epi32(0x7C9A8F35, 0x2545F491, 0x5BD1E995, 0x1F83D9AB);
     u64 r[2];
 
+    if (n >= 1024) {                        /* four at a time: each step has to wait for the one before it, and the processor can do the others meanwhile */
+        __m128i s[8];
+        int i;
+        for (i = 0; i < 4; i++) s[i] = _mm_add_epi32(a, _mm_set1_epi32(i * 0x3C6EF35F)), s[i + 4] = _mm_add_epi32(b, _mm_set1_epi32(i * 0x19660D01));
+#define STEP(i) { __m128i x = _mm_loadu_si128((const __m128i *)(p + 32 * i)), y = _mm_loadu_si128((const __m128i *)(p + 32 * i + 16)), u = _mm_xor_si128(_mm_add_epi32(x, s[i]), k), v = _mm_xor_si128(_mm_add_epi32(y, s[i + 4]), k); \
+            s[i] = _mm_add_epi64(_mm_add_epi64(_mm_mul_epu32(u, _mm_srli_epi64(u, 32)), _mm_shuffle_epi32(s[i], 0x39)), y); \
+            s[i + 4] = _mm_add_epi64(_mm_add_epi64(_mm_mul_epu32(v, _mm_srli_epi64(v, 32)), _mm_shuffle_epi32(s[i + 4], 0x93)), x); }
+        for (; n >= 128; n -= 128, p += 128) { STEP(0) STEP(1) STEP(2) STEP(3) }
+#undef STEP
+        return sum_of((const u8 *)s, sizeof s) * 0x9E3779B97F4A7C15ull ^ sum_of(p, n);
+    }
     for (; n >= 32; n -= 32, p += 32) {
         __m128i x = _mm_loadu_si128((const __m128i *)p), y = _mm_loadu_si128((const __m128i *)(p + 16)), u = _mm_xor_si128(_mm_add_epi32(x, a), k), v = _mm_xor_si128(_mm_add_epi32(y, b), k);
         a = _mm_add_epi64(_mm_add_epi64(_mm_mul_epu32(u, _mm_srli_epi64(u, 32)), _mm_shuffle_epi32(a, 0x39)), y);
@@ -817,6 +937,8 @@ static const struct { u8 tex, tw, th, which, solid; u64 sum; } menus[] = {
     { BYTES, 8, 9, HD_CARD, 64, 0 },                             /* its sum is port_card_sum: the picture is made here (cards.c) */
     { BYTES, 8, 9, HD_TITLES, 64, 1 },                           /* and port_titles_sum */
     { NIBBLES, 10, 9, HD_PHRASES, 128, 0x1f4794ed18f7c827ull },
+    { BYTES, 8, 9, HD_FACES1, 128, 0x7232cb6796791ed6ull },
+    { BYTES, 8, 9, HD_FACES1, 128, 0x6505d2216791ed6ull }, { BYTES, 8, 9, HD_FACES, 128, 0x62583bb09f054f84ull },       /* the same two in RANKING, half as solid */
     { BYTES, 8, 9, HD_CSET, 128, 0x7bfec6ffff024088ull } };        /* the last one: only of its first 384 lines, under them there is the colour being changed */
 #define MENUS (int)(sizeof menus / sizeof *menus)
 static u32 solid_of(int which) { int i; for (i = 0; i < MENUS && menus[i].which != which; i++) {} return i < MENUS ? menus[i].solid : 128; }
@@ -855,12 +977,33 @@ again:
 }
 
 /* a part of a large sheet: the first time, the rest of the sheet may have been still to come */
+/* a number for what a texture has, by whose its blocks are, without reading it. 0: of some it is not known */
+static int blocks_sum(const ORDER *o, u32 x0, u32 y0, u32 w, u32 h, u64 *to)
+{
+    const CTX *c = &o->c;
+    u32 psm = c->tpsm, wide = psm == CT32 ? 8 : psm == T4 ? 32 : 16, high = psm == CT32 || psm == CT16 ? 8 : 16, x, y, b;
+    u64 sum = 14695981039346656037ull;
+
+    if (psm != CT32 && psm != CT16 && psm != T8 && psm != T4) return 0;
+    for (y = y0 & ~(high - 1); y < y0 + h; y += high) for (x = x0 & ~(wide - 1); x < x0 + w; x += wide) {
+        const SENT *s;
+        b = (psm == CT32 ? at32(c->tbp, c->tbw, x, y) >> 6 : psm == CT16 ? at16(c->tbp, c->tbw, x, y) >> 7 : psm == T8 ? at8(c->tbp, c->tbw, x, y) >> 8 : at4(c->tbp, c->tbw, x, y) >> 9) & (BLOCKS - 1);
+        if (!owner[b]) return 0;
+        s = &sent_all[owner[b] - 1];
+        if (!s->whole) return 0;
+        sum = (sum ^ s->what ^ s->to ^ s->size << 20 ^ part_of[b]) * 1099511628211ull, sum ^= sum >> 29;
+    }
+    *to = sum;
+    return 1;
+}
+
 static void look_again(KEPT *k, const ORDER *o)
 {
     if (!k->text && k->h < 1u << k->th && k->looks < 8 && k->used != card_frame) k->looks++, k->text = menu_of(o);
 }
 
 static void card_strong(void);
+static u32 last_is[17], last_slot;           /* what the last one was, and 1 + where it is */
 static int card_slot(const ORDER *o, u32 ua, u32 ub, u32 va, u32 vb)      /* with the dots from ua to ub and from va to vb */
 {
     static u32 dots[1024 * 1024];
@@ -882,21 +1025,28 @@ static int card_slot(const ORDER *o, u32 ua, u32 ub, u32 va, u32 vb)      /* wit
     if (w > 256) x0 = ua & ~127, w = ((ub + 128) & ~127) - x0;      /* of the large ones, only the part */
     if (h > 256) y0 = va & ~127, h = ((vb + 128) & ~127) - y0;
     sum = (x0 / 128 * 977 + y0 / 128 * 1409 + w * 13 + h * 11 + c->tbp * 31 + c->tpsm * 7 + c->tw * 3 + c->th * 5 + (o->tex >= BYTES ? (u32)(pal >> 20) : 0)) & 4095;
+    {   /* most times it is the one of the triangle before */
+        u32 is[17] = { c->tbp, c->tbw, c->tpsm, c->tw, c->th, x0, y0, w, h, o->tex, o->t0, o->t1, o->te, (u32)pal, (u32)(pal >> 32), now_time, card_frame };
+        if (last_slot && !memcmp(is, last_is, sizeof is)) return last_slot - 1;
+        memcpy(last_is, is, sizeof is), last_slot = 0;
+    }
     end = pages_end(c->tpsm, c->tbp, c->tbw, w, h);
     if (end > p + 512) end = p + 512;
     for (; p < end; p++) if (page_time[p & 511] > time) time = page_time[p & 511];
     if (kept_at[sum]) {
         k = &kept[i = kept_at[sum] - 1];
         if (k->tbp == c->tbp && k->tbw == c->tbw && k->tpsm == c->tpsm && k->tw == c->tw && k->th == c->th && k->x == x0 && k->y == y0 && k->w == w && k->h == h && k->made >= time && k->made &&
-            (o->tex >= BYTES ? k->pal == pal : o->tex == COLOURS || (k->a0 == o->t0 && k->a1 == o->t1 && k->ae == o->te))) { look_again(k, o), k->used = card_frame; return i; }
+            (o->tex >= BYTES ? k->pal == pal : o->tex == COLOURS || (k->a0 == o->t0 && k->a1 == o->t1 && k->ae == o->te))) { look_again(k, o), k->used = card_frame; last_slot = i + 1; return i; }
     }
     /* it was written since, but the game sends the same textures in every frame: has it changed? */
     where = sum;
-    {
+    if (blocks_sum(o, x0, y0, w, h, &what)) what = (what ^ pal * (o->tex >= BYTES)) * 0x9E3779B97F4A7C15ull, what ^= what >> 32, what ^= (u64)c->tbp << 40;
+    else {
         u32 ph = c->tpsm == T4 ? 7 : c->tpsm == CT32 ? 5 : 6, stride = c->tpsm == T4 || c->tpsm == T8 ? c->tbw >> 1 : c->tbw, pw = c->tpsm == T4 || c->tpsm == T8 ? 7 : 6;
         u32 from, size, r0 = y0 >> ph, r1 = (y0 + h - 1) >> ph;
         for (what = pal * (o->tex >= BYTES), y = r0; y <= r1; y++) {
             from = (c->tbp * 256 + (y * stride + (x0 >> pw)) * 8192) & 0x3FFFFF, size = (((x0 + w - 1) >> pw) - (x0 >> pw) + 1) * 8192;
+            blocks_need(from >> 8, size >> 8);
             if (from + size > 0x400000) size = 0x400000 - from;
             what = (what ^ sum_of(gs_memory + from, size)) * 0x9E3779B97F4A7C15ull, what ^= what >> 32;
         }
@@ -925,6 +1075,7 @@ static int card_slot(const ORDER *o, u32 ua, u32 ub, u32 va, u32 vb)      /* wit
         break;
     }
     k = &kept[i];
+    if (waiting) blocks_need((c->tbp & ~31u), (pages_end(c->tpsm, c->tbp, c->tbw, 1 << c->tw, 1 << c->th) - (c->tbp >> 5)) * 32);
 #define ALL(t) for (y = 0; y < h; y++) for (x = 0; x < w; x++) { u32 d = dot(o, t, x0 + x, y0 + y); dots[y * w + x] = d; if (d > most) most = d; }
     switch (o->tex) { case COLOURS: ALL(COLOURS); break; case HALVES: ALL(HALVES); break; case BYTES: ALL(BYTES); break; default: ALL(NIBBLES); }
     k->tbp = c->tbp, k->tbw = c->tbw, k->tpsm = c->tpsm, k->tw = c->tw, k->th = c->th, k->a0 = o->t0, k->a1 = o->t1, k->ae = o->te, k->pal = pal, k->x = x0, k->y = y0, k->w = w, k->h = h, kept_dots += w * h;
@@ -993,9 +1144,10 @@ static int hd_next(void)                            /* of those that were seen n
     if (!options.filter || card_times() < 2) return -1;
     for (i = 0; i < HD_PORTRAIT; i++) if (hd[i].dots && hd[i].times && hd_there[i] != hd[i].made && hd_last(i) && (n < 0 || hd_last(i) > hd_last(n))) n = i;
     if (n < 0 && hd[HD_SMALL].dots && hd[HD_SMALL].times && hd_there[HD_SMALL] != hd[HD_SMALL].made) n = HD_SMALL;       /* it is made long before it is seen */
+    if (n < 0 && hd[HD_ICONS].dots && hd[HD_ICONS].times && hd_there[HD_ICONS] != hd[HD_ICONS].made) n = HD_ICONS;
     return n;
 }
-int gs_hd_waits(void) { int n; return gs_card && (n = hd_next()) >= 0 && n != HD_SMALL; }
+int gs_hd_waits(void) { int n; return gs_card && (n = hd_next()) >= 0 && n != HD_SMALL && n != HD_ICONS; }
 /* The largest ones have their place in the card's memory from the start, in black. That memory is asked for in blocks of 64 MB (SDL, with Vulkan): one more in the middle of the
  * select screen held the game 41 ms, and 22 more to put the others in order */
 static int places_n;
@@ -1036,28 +1188,45 @@ static int card_hd(int slot, const float *a, CARD_DOT *d, int n, CARD_HOW *how)
     int own, i, N;
     const HD *b;
     int tiled = which == HD_SIGNS || (which >= HD_SELECT && which <= HD_WIN) || (which >= HD_CONTINUE && which != HD_PHRASES && which < HD_PORTRAIT);
+    float small[4];
     float x = tiled ? (t & 3) * 256 : 0, y = tiled ? (t >> 2) * 256 : 0, dx, dy;      /* a tells of the whole texture, not of the part that is kept */
 
     if (which < 0 || !options.filter || card_times() < 2) return 0;
     if (which == HD_PORTRAIT) which = portrait_sheet(kept[slot].at, card_times());
     else if (which == HD_TEAM) which = portrait_team(kept[slot].at, card_times());
     else if (which == HD_LOGO) which = logo_sheet(card_times()), x = LOGO_X(kept[slot].at), y = LOGO_Y(kept[slot].at);
-    if (which < 0 || (which < HD_PORTRAIT && !hd_ready(which, card_times()))) return 0;
+    if (which >= 0 && portrait_icon(which, card_times(), x + a[0], y + a[2], x + a[1], y + a[3], &dx, &dy)) which = HD_ICONS;
+    if (which < 0 || which == HD_FACES1 || (which < HD_PORTRAIT && !hd_ready(which, card_times()))) return 0;
     own = CARD_SLOTS - CARD_OWN + which; b = &hd[which];
     if (which == HD_HOW) {                              /* the band under the text is some black dots across all the screen: they are as good as they were, and here they would have the edge of what is beside them */
         float x0 = d[0].x, x1 = x0, u0 = d[0].u, u1 = u0;
         for (i = 1; i < n; i++) x0 = fminf(x0, d[i].x), x1 = fmaxf(x1, d[i].x), u0 = fminf(u0, d[i].u), u1 = fmaxf(u1, d[i].u);
         if (x1 - x0 > 6 * (u1 - u0)) return 0;
     }
-    if (!hd_place(which, x + a[0], y + a[2], x + a[1], y + a[3], &dx, &dy)) {
-        if (which == HD_SIGNS) which = portrait_gauge(card_times(), x + a[0], y + a[2], x + a[1], y + a[3], &dx, &dy);
+    if (which == HD_BATTLE) {
+        /* BGM LEVEL's piece goes on past the picture's end */
+        static const struct { short from, to, y, end; } less[] = { { 96, 288, 320, 256 } };
+        for (i = 0; i < 1; i++) if (fabsf(a[0] - less[i].from) < 1 && fabsf(a[1] - less[i].to) < 1 && fabsf(a[2] - less[i].y) < 1) {
+            float x0 = d[0].x, x1 = x0, u0 = d[0].u, u1 = u0, wide;
+            int k;
+            for (k = 1; k < n; k++) x0 = fminf(x0, d[k].x), x1 = fmaxf(x1, d[k].x), u0 = fminf(u0, d[k].u), u1 = fmaxf(u1, d[k].u);
+            wide = (x1 - x0) / (u1 - u0);
+            for (k = 0; k < n; k++) if (d[k].u > less[i].end) d[k].x -= (d[k].u - less[i].end) * wide, d[k].u = less[i].end;
+            small[0] = a[0], small[1] = less[i].end, small[2] = a[2], small[3] = a[3], a = small;
+            break;
+        }
+    }
+    if (which != HD_ICONS && !hd_place(which, x + a[0], y + a[2], x + a[1], y + a[3], &dx, &dy)) {
+        if (which == HD_SIGNS) {
+            if ((which = portrait_gauge(card_times(), x + a[0], y + a[2], x + a[1], y + a[3], &dx, &dy)) < 0) which = logo_small(card_times(), x + a[0], y + a[2], x + a[1], y + a[3], &dx, &dy);
+        }
         else which = which == HD_SELECT && portrait_small(card_times(), x + a[0], y + a[2], x + a[1], y + a[3], &dx, &dy) ? HD_SMALL : -1;
         if (which < 0) return 0;
         own = CARD_SLOTS - CARD_OWN + which; b = &hd[which];
     }
     if (hd_there[which] != b->made) {
         if (which == HD_SMALL) { if (!hd_there[which] || !portrait_small_same) { hd_waits = which; return 0; } }
-        else if (!hd_there[which] && which < HD_PORTRAIT && b->w * b->times * b->h * b->times > HD_PART) { hd_waits = which; return 0; }      /* the game's own are still seen: it goes in parts (hd_parts) */
+        else if (!hd_there[which] && (which < HD_PORTRAIT || which == HD_ICONS) && b->w * b->times * b->h * b->times > HD_PART) { hd_waits = which; return 0; }      /* the game's own are still seen: it goes in parts (hd_parts) */
         else hd_send(which, 1 << 30);
     }
     /* the ring of the face in play is in two pieces, and the first shows a dot of the second: this goes on from there, or there would be a step in
@@ -1074,6 +1243,10 @@ static int card_hd(int slot, const float *a, CARD_DOT *d, int n, CARD_HOW *how)
         d[i].u = (d[i].u + x + dx + back_u) * N + 0.5f, d[i].v = (d[i].v + y + dy + back_v) * N + 0.5f;     /* the shader's smooth dots are from middle to middle */
     }
     how->slot = own, how->look = 2, how->blend = 1, how->own_alpha = 1, how->test = 0;
+    if (which == HD_ICONS && kept[slot].most <= 64) {       /* one sheet for all of them: how solid it is goes in the corners */
+        for (i = 0; i < n; i++) d[i].c[3] = (d[i].c[3] + 1) / 2;
+        return 64;
+    }
     return solid_of(which);
 }
 
@@ -1129,49 +1302,59 @@ static void card_put(const CARD_HOW *how, const CARD_DOT *d, int n, int most)
  * strips, two for each side: of its three edges, the one that is not of the strip's zigzag is the ring's */
 #define ROUND 4                         /* pieces of a side */
 #define SIDES 8192
-typedef struct { CARD_HOW how; CARD_DOT d[3]; int most; signed char side; } ROUND_ONE;
+typedef struct { CARD_HOW how; CARD_DOT d[3]; int most; signed char side; int at[3], edge[3]; } ROUND_ONE;       /* at: its spots. edge: 1 + the side across from each corner */
 typedef struct { float x, y; } SPOT;
-typedef struct { SPOT a, b; signed char bent; SPOT on[ROUND - 1]; int next_a, next_b; float curve; char other; } SIDE;       /* next: the others that have its a, and its b: 2 * side + end, and 1 */
+typedef struct { SPOT a, b; signed char bent; SPOT on[ROUND - 1]; int next_a, next_b, at_a, at_b; float curve; char other; } SIDE;       /* next: the others that have its a, and its b: 2 * side + end, and 1. at: its two spots */
+typedef struct { SPOT p; int sides; } PLACE;           /* each point there is, once, and the last side that has it */
 static ROUND_ONE *rounds;
 static int rounds_n, rounds_most;
 static SIDE *sides;
-static int sides_n, *side_at, *spot_at;
+static PLACE *spots;
+static int sides_n, spots_n, *side_at, *spot_at;
 
 static int same(const CARD_DOT *a, const CARD_DOT *b) { return a->x == b->x && a->y == b->y; }
 static u32 spot_sum(float x, float y) { return ((u32)(s32)(x * 16) * 73856093u ^ (u32)(s32)(y * 16) * 19349663u) >> 7 & (SIDES - 1); }
 
-static int side_of(SPOT a, SPOT b, int make)       /* 1 and which, 0: none */
+static int spot_of(const CARD_DOT *d)              /* -1: there are too many */
 {
     u32 k;
-    if (a.x > b.x || (a.x == b.x && a.y > b.y)) { SPOT t = a; a = b; b = t; }
-    for (k = (spot_sum(a.x, a.y) * 31 + spot_sum(b.x, b.y)) & (SIDES - 1); side_at[k]; k = (k + 1) & (SIDES - 1)) {
-        const SIDE *s = &sides[side_at[k] - 1];
-        if (s->a.x == a.x && s->a.y == a.y && s->b.x == b.x && s->b.y == b.y) return side_at[k];
-    }
+    for (k = spot_sum(d->x, d->y); spot_at[k]; k = (k + 1) & (SIDES - 1)) if (spots[spot_at[k] - 1].p.x == d->x && spots[spot_at[k] - 1].p.y == d->y) return spot_at[k] - 1;
+    if (spots_n >= SIDES / 2) return -1;
+    spots[spots_n] = (PLACE){ { d->x, d->y }, 0 };
+    return (spot_at[k] = ++spots_n) - 1;
+}
+
+static int side_of(int p, int q, int make)         /* between two spots. 1 and which, 0: none */
+{
+    SPOT a, b;
+    u32 k;
+    if (p < 0 || q < 0) return 0;
+    a = spots[p].p, b = spots[q].p;
+    if (a.x > b.x || (a.x == b.x && a.y > b.y)) { SPOT t = a; int o = p; a = b; b = t; p = q; q = o; }
+    for (k = ((u32)p * 2654435761u ^ (u32)q * 0x85EBCA77u) >> 19; side_at[k]; k = (k + 1) & (SIDES - 1)) if (sides[side_at[k] - 1].at_a == p && sides[side_at[k] - 1].at_b == q) return side_at[k];
     if (!make || sides_n >= SIDES / 2) return 0;
     {
         SIDE *s = &sides[sides_n];
-        int *at = &spot_at[spot_sum(a.x, a.y)];
-        s->a = a; s->b = b; s->bent = -1; s->other = 0;
-        s->next_a = *at; *at = 2 * sides_n + 1;
-        at = &spot_at[spot_sum(b.x, b.y)];
-        s->next_b = *at; *at = 2 * sides_n + 2;
+        s->a = a; s->b = b; s->at_a = p; s->at_b = q; s->bent = -1; s->other = 0;
+        s->next_a = spots[p].sides; spots[p].sides = 2 * sides_n + 1;
+        s->next_b = spots[q].sides; spots[q].sides = 2 * sides_n + 2;
     }
     return side_at[k] = ++sides_n;
 }
 
 /* the ring goes from `from` to `at`: where to after that? The side that turns least */
-static int goes_on(SPOT from, SPOT at, SPOT *to)
+static int goes_on(int from, int at, SPOT *to)
 {
-    float x = at.x - from.x, y = at.y - from.y, best = 0.9f;       /* 25 degrees */
+    SPOT a = spots[at].p;
+    float x = a.x - spots[from].p.x, y = a.y - spots[from].p.y, best = 0.9f, all = x * x + y * y;       /* 25 degrees */
     int i;
-    for (i = spot_at[spot_sum(at.x, at.y)]; i; ) {
+    for (i = spots[at].sides; i; ) {
         const SIDE *s = &sides[(i - 1) >> 1];
-        SPOT here = (i - 1) & 1 ? s->b : s->a, other = (i - 1) & 1 ? s->a : s->b;
-        i = (i - 1) & 1 ? s->next_b : s->next_a;
-        if (here.x == at.x && here.y == at.y && (other.x != from.x || other.y != from.y)) {
-            float u = other.x - at.x, v = other.y - at.y, c = (x * u + y * v) / sqrtf((x * x + y * y) * (u * u + v * v));
-            if (c > best) best = c, *to = other;
+        int end = (i - 1) & 1, who = end ? s->at_a : s->at_b;
+        i = end ? s->next_b : s->next_a;
+        if (who != from) {
+            float u = spots[who].p.x - a.x, v = spots[who].p.y - a.y, c = x * u + y * v;
+            if (c > 0 && (c /= sqrtf(all * (u * u + v * v))) > best) best = c, *to = spots[who].p;
         }
     }
     return best > 0.9f;
@@ -1185,10 +1368,10 @@ static void bend(SIDE *s)
 
     s->bent = 0;
     if (far < 1) return;
-    if (goes_on(s->b, s->a, &p[0])) n = 1, back = (s->a.x - p[0].x) * (s->b.y - s->a.y) - (s->a.y - p[0].y) * (s->b.x - s->a.x);
+    if (goes_on(s->at_b, s->at_a, &p[0])) n = 1, back = (s->a.x - p[0].x) * (s->b.y - s->a.y) - (s->a.y - p[0].y) * (s->b.x - s->a.x);
     first = n;
     p[n++] = s->a; p[n++] = s->b;
-    if (goes_on(s->a, s->b, &p[n])) turn = (s->b.x - s->a.x) * (p[n].y - s->b.y) - (s->b.y - s->a.y) * (p[n].x - s->b.x), n++;
+    if (goes_on(s->at_a, s->at_b, &p[n])) turn = (s->b.x - s->a.x) * (p[n].y - s->b.y) - (s->b.y - s->a.y) * (p[n].x - s->b.x), n++;
     if (n < 3 || turn * back < 0) return;           /* alone, or it is no ring */
     for (t[0] = 0, i = 1; i < n; i++) t[i] = t[i - 1] + hypotf(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y);
     for (k = 0; k < ROUND - 1; k++) {
@@ -1216,16 +1399,16 @@ static void round_keep(const CARD_HOW *how, const CARD_DOT *d, int most)
  * whole number: bent, their triangles are others and one layer goes through another. They come from the furthest to the nearest, so all go
  * in the disc's own plane, each a little nearer than the one before. What is not of that plane stays as it is */
 #define UNIT 4294967296.0
-static int plane_of(int n, const double *at, double far, double *to)       /* only with those that were not further than that from the one before */
+static int plane_of(int n, const double *at, double far, double *to, const double (*spot)[4])       /* only with those that were not further than that from the one before */
 {
     double m[3][4] = { { 0 } }, f;
     int i, j, k, l, used = 0;
     for (i = 0; i < n; i++) {
         const CARD_DOT *d = rounds[i].d;
-        if (d[0].z > 0.5 || d[1].z > 0.5 || d[2].z > 0.5) continue;       /* behind who looks */
         if (fabs(at[i]) > far) continue;
+        if (d[0].z > 0.5 || d[1].z > 0.5 || d[2].z > 0.5) continue;       /* behind who looks */
         for (used++, j = 0; j < 3; j++) {
-            double v[4] = { d[j].x - 320, d[j].y - 240, 1, d[j].z * UNIT };
+            const double *v = spot[i * 3 + j];
             for (k = 0; k < 3; k++) for (l = 0; l < 4; l++) m[k][l] += v[k] * v[l];
         }
     }
@@ -1239,17 +1422,17 @@ static int plane_of(int n, const double *at, double far, double *to)       /* on
 static void round_flat(int n)
 {
     static const double far[] = { 1, 400, 60, 20, 9, 9 };
-    static double *at;
+    static double *at, (*spot)[4];
     static int most;
     double p[3], first = 0, last = 0;
     int i, j, k, pass, own = 0, done = 0, few;
 
     if (n < 200) return;
-    if (n > most) at = realloc(at, (most = n + 1000) * sizeof *at);
-    for (i = 0; i < n; i++) at[i] = 0;
+    if (n > most) at = realloc(at, (most = n + 1000) * sizeof *at), spot = realloc(spot, most * 3 * sizeof *spot);
+    for (i = 0; i < n; i++) for (at[i] = 0, j = 0; j < 3; j++) spot[i * 3 + j][0] = rounds[i].d[j].x - 320, spot[i * 3 + j][1] = rounds[i].d[j].y - 240, spot[i * 3 + j][2] = 1, spot[i * 3 + j][3] = rounds[i].d[j].z * UNIT;
     for (pass = 0; pass < 6; pass++) {
-        if (plane_of(n, at, far[pass], p) < 100) return;
-        for (i = 0; i < n; i++) for (at[i] = 0, j = 0; j < 3; j++) at[i] += (rounds[i].d[j].z * UNIT - p[0] * (rounds[i].d[j].x - 320) - p[1] * (rounds[i].d[j].y - 240) - p[2]) / 3;
+        if (plane_of(n, at, far[pass], p, (const double (*)[4])spot) < 100) return;
+        for (i = 0; i < n; i++) for (at[i] = 0, j = 0; j < 3; j++) at[i] += (spot[i * 3 + j][3] - p[0] * spot[i * 3 + j][0] - p[1] * spot[i * 3 + j][1] - p[2]) / 3;
     }
     for (i = 0; i < n; i++) own += fabs(at[i]) <= 9;
     if (own * 2 < n || (few = own / 20) < 5) return;
@@ -1267,13 +1450,12 @@ static void round_flat(int n)
 static void round_draw(void)
 {
     int n = rounds_n, i, k, j;
-#define SPOT_OF(d) (SPOT){ (d).x, (d).y }
 
     if (!n) return;
     rounds_n = 0;
     round_flat(n);
-    if (!sides) sides = malloc(SIDES / 2 * sizeof *sides), side_at = malloc(SIDES * sizeof *side_at), spot_at = malloc(SIDES * sizeof *spot_at);
-    memset(side_at, 0, SIDES * sizeof *side_at); memset(spot_at, 0, SIDES * sizeof *spot_at); sides_n = 0;
+    if (!sides) sides = malloc(SIDES / 2 * sizeof *sides), side_at = malloc(SIDES * sizeof *side_at), spot_at = malloc(SIDES * sizeof *spot_at), spots = malloc(SIDES / 2 * sizeof *spots);
+    memset(side_at, 0, SIDES * sizeof *side_at); memset(spot_at, 0, SIDES * sizeof *spot_at); sides_n = spots_n = 0;
     for (i = 0; i < n; i++) {               /* side: the corner that is across from it */
         const CARD_DOT *d = rounds[i].d, *e = i + 1 < n ? rounds[i + 1].d : 0, *b = i ? rounds[i - 1].d : 0;
         k = -1;
@@ -1282,8 +1464,17 @@ static void round_draw(void)
         else if (b && same(&d[0], &b[0]) && same(&d[1], &b[2])) k = 1;
         else if (b && same(&d[0], &b[2]) && same(&d[1], &b[1])) k = 0;
         rounds[i].side = k;
-        if (k >= 0) side_of(SPOT_OF(d[(k + 1) % 3]), SPOT_OF(d[(k + 2) % 3]), 1);
-        if (k >= 0 && (j = sides_n, side_of(SPOT_OF(d[k]), SPOT_OF(d[k ? 2 : 1]), 1)) && sides_n > j) sides[j].other = 1;          /* and its other one: the third is what divides the piece */
+        for (j = 0; j < 3; j++) {           /* most of its corners are of the one before: they go in strips */
+            int was = !b ? 3 : same(&d[j], &b[0]) ? 0 : same(&d[j], &b[1]) ? 1 : same(&d[j], &b[2]) ? 2 : 3;
+            rounds[i].at[j] = was < 3 ? rounds[i - 1].at[was] : spot_of(&d[j]);
+            rounds[i].edge[j] = -1;
+        }
+        if (k >= 0) {
+            const int *at = rounds[i].at;
+            rounds[i].edge[k] = side_of(at[(k + 1) % 3], at[(k + 2) % 3], 1);
+            j = sides_n;
+            if ((rounds[i].edge[k ? 0 : 2] = side_of(at[k], at[k ? 2 : 1], 1)) && sides_n > j) sides[j].other = 1;          /* and its other one: the third is what divides the piece */
+        }
     }
     for (i = 0; i < n; i++) {
         const CARD_DOT *d = rounds[i].d, *a, *b;
@@ -1293,7 +1484,7 @@ static void round_draw(void)
         int best;
         for (best = -1, j = 0; j < 3; j++) {
             k = (rounds[i].side + j + 3) % 3;
-            if ((k = side_of(SPOT_OF(d[(k + 1) % 3]), SPOT_OF(d[(k + 2) % 3]), 0))) {
+            if ((k = rounds[i].edge[k] >= 0 ? rounds[i].edge[k] : side_of(rounds[i].at[(k + 1) % 3], rounds[i].at[(k + 2) % 3], 0))) {
                 SIDE *t = &sides[k - 1];
                 if (t->bent < 0) bend(t);
                 if (t->bent > 0 && (best < 0 || t->curve > s->curve)) s = t, best = j;
@@ -1382,6 +1573,7 @@ static void draw(const CTX *c, u32 pr, const VERTEX *v, int three)
     s32 ya = v[0].y < v[1].y ? v[0].y : v[1].y, yb = v[0].y < v[1].y ? v[1].y : v[0].y;
 
     if (!hands && !gs_card) hands_start();
+    if (!gs_card && waiting) blocks_need(0, BLOCKS);
     if (three) ya = v[2].y < ya ? v[2].y : ya, yb = v[2].y > yb ? v[2].y : yb;
     ya >>= 4, yb = (yb + 15) >> 4;
     if (ya < (s32)c->y0) ya = c->y0;
@@ -1535,7 +1727,7 @@ static void set(u32 a, u64 v)
     case 0x53:
         trx_x = trx_y = 0, trx_on = (v & 3) == 0;
         if ((v & 3) == 2) {                 /* from one place of the video memory to another */
-            gs_wait(), look_first(0, 512);
+            gs_wait(), look_first(0, 512), blocks_known(0, BLOCKS);
             u32 w = trxreg & 0xFFF, h = trxreg >> 32 & 0xFFF, x, y, dir = trxpos >> 59 & 3;
             for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
                 u32 xx = dir & 2 ? w - 1 - x : x, yy = dir & 1 ? h - 1 - y : y;
@@ -1550,11 +1742,16 @@ static void set(u32 a, u64 v)
 static void image(const u8 *p, u32 bytes)
 {
     u32 bp = bitblt >> 32 & 0x3FFF, bw = bitblt >> 48 & 63, psm = bitblt >> 56 & 63, x0 = trxpos >> 32 & 0x7FF, y0 = trxpos >> 48 & 0x7FF;
-    u32 w = trxreg & 0xFFF, h = trxreg >> 32 & 0xFFF, i = 0, bits, v, half = 0;
+    u32 w = trxreg & 0xFFF, h = trxreg >> 32 & 0xFFF, i = 0, bits, v, half = 0, from, to;
+    int is;
 
     if (!trx_on || !w) return;
     bits = psm == CT32 || psm == Z32 ? 32 : psm == CT24 || psm == Z24 ? 24 : psm == T8 || psm == T8H ? 8 : psm == T4 || psm == T4HL || psm == T4HH ? 4 : 16;
-    look_first((bp >> 5) + (y0 >> (psm == T4 ? 7 : bits == 32 || bits == 24 || psm == T8H || psm == T4HL || psm == T4HH ? 5 : 6)) * (psm == T8 || psm == T4 ? bw >> 1 : bw), pages_end(psm, bp, bw, x0 + w, y0 + h));
+    from = (bp >> 5) + (y0 >> (psm == T4 ? 7 : bits == 32 || bits == 24 || psm == T8H || psm == T4HL || psm == T4HH ? 5 : 6)) * (psm == T8 || psm == T4 ? bw >> 1 : bw), to = pages_end(psm, bp, bw, x0 + w, y0 + h);
+    is = sent(p, bytes, bits);
+    if (is != 1) look_first(from, to);
+    if (is > 0) { trx_x = 0, trx_y = h, trx_on = 0; return; }
+    if (is < 0) blocks_known(from * 32, (to - from) * 32);
     while (i < bytes && trx_y < h) {
         if (bits != 24 && !half && (psm == CT32 || psm == CT16 || psm == T8 || psm == T4)) {       /* what is left of the row, at once */
             u32 left = (bytes - i) * 8 / bits, n = w - trx_x < left ? w - trx_x : left, x = x0 + trx_x, y = y0 + trx_y, e = x + n;
@@ -1604,7 +1801,7 @@ void gs_store(u32 bp, u32 bw, u32 psm, u32 x0, u32 y0, u32 w, u32 h, void *to)
     u8 *o = to;
     u32 x, y, half = 0;
 
-    gs_wait();
+    gs_wait(), blocks_need(0, BLOCKS);
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
         u32 v = load(psm, bp, bw, x0 + x, y0 + y);
         switch (psm) {
@@ -1702,7 +1899,11 @@ void gs_show(u32 fbp, u32 fbw, u32 psm, u32 x0, u32 y0, u32 w, u32 h)
         card_strong(), card_show(fbp / 8192), card_frame++;
         hd_buttons(options.confirm, port_xbox());
         portraits_pace(options.filter ? card_times() : 1, *(volatile u16 *)0x9BDAB0 == 0x303);
-        if (options.filter && card_times() > 1) portrait_early(card_times()), logo_early(card_times());
+        if (options.filter && card_times() > 1) {
+            void *sheet = portraits_select();
+            if (sheet) signs_look(sheet), free(sheet);
+            portrait_early(card_times()), logo_early(card_times());
+        }
         if (port_card_sum && options.filter && card_times() > 1) hd_early(HD_DONE, 256, 512, card_times());       /* a challenge ends of a sudden */
         return;
     }
@@ -1717,6 +1918,7 @@ void gs_state(PART *part)
 {
 #define ONE(v) part(&v, sizeof v)
     if (gs_card) card_strong(); else gs_wait();
+    blocks_need(0, BLOCKS);
     part(gs_memory, sizeof gs_memory);
     ONE(ctx), ONE(clut), ONE(clut_width), ONE(clut_u), ONE(clut_v), ONE(prim), ONE(prmode), ONE(prmodecont), ONE(colclamp), ONE(pabe);
     ONE(ta0), ONE(ta1), ONE(aem), ONE(fogcol), ONE(now), ONE(now_s), ONE(now_t), ONE(now_u), ONE(now_v), ONE(now_f);
@@ -1724,4 +1926,4 @@ void gs_state(PART *part)
     ONE(loops), ONE(flg), ONE(nreg), ONE(at_reg), ONE(last), ONE(regs);
 #undef ONE
 }
-void gs_changed(void) { clut_time++, look_first(0, 512); }
+void gs_changed(void) { clut_time++, look_all(); }

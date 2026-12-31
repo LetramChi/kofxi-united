@@ -233,8 +233,9 @@ volume, did it in each frame of a fade. `x87_empty` (main.c) looks at it every f
 
 All of it between `#ifdef KOFXI_PORT`, `PORT_ONLY` or in `port/src`: `make` still gives the console's executable.
 
-- The start: none of the five logos, straight to the opening, as the arcade version. A save in `saves/ps2/` is loaded without asking; if it
-  cannot be, the game's own message comes once, and on it goes.
+- The start: none of the five logos, straight to the opening, as the arcade version. A save in `saves/ps2/` is loaded without asking.
+- `saved.c`: it saves itself, always and without a word, if there is something new: as GAME OPTION, a challenge or a game ends and as the program closes. GAME OPTION has no
+  SAVE & LOAD, and nothing is asked about cards. The one before stays beside it (`.old`) and takes its place if this one is damaged (`.bad` then).
 - `unlock.c`: HIDDEN CHARACTERS and BOSS CHARACTERS (Shion and Magaki), as in the arcade port, GALLERY and CHALLENGES CLEARED, on by default. The
   main menu's green frame and "Complete" come with all four on, or once earned. The game asks `port_unlocked`, `port_gallery` and `port_challenges`
   instead of looking at what the player has earned, which is counted and saved as always and comes back with the options off.
@@ -370,7 +371,10 @@ already had), as restart.c does in the arcade's port. If RENDERER is another one
 The disc is looked for next to the program and in `roms` and `rom`, any `.iso` there is, and it is the program's checksum that says which. Windows' dialog
 comes only if there is none or none will do. Each version has its own `language`.
 
-GAME OPTION has no GRAPHIC SETTING: it was for a television (the picture's place, its lines, how sharp it went out), and what a save has
+The mouse is only for the menu of F1 and the notice of a new version, and there only what is clicked and the wheel count: moving it chooses nothing. The game's menus, NETPLAY, REPLAYS
+and BUTTONS do not have it, in either version.
+
+SOUND SETTING's volumes and its BGM are those of F1, for the two versions (`port_sound_setting`, unlock.c). KEY SETTING has no VIBRATION: nothing goes to the gamepad's motors. GAME OPTION has PC SETTING, that opens the menu of F1 (`port_option_name`, `port_menu_opens`), where SAVE & LOAD was (`saved.c`), and no GRAPHIC SETTING: it was for a television (the picture's place, its lines, how sharp it went out), and what a save has
 of it does not count. Its DEMO CUT is STORY SCENES in F1, GAME, and its CHARACTER, a filter for the fighters of six types, is CHARACTERS in VIDEO: the first type and the last.
 
 ## The command line

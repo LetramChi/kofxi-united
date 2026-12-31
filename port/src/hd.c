@@ -23,6 +23,7 @@
 #include "phrases.h"
 #include "challenges.h"
 #include "titles.h"
+#include "thin.h"
 #include "letters_at.h"
 #include "release.h"
 
@@ -119,7 +120,7 @@ static const struct { short sheet, x, y, w, h; unsigned ink[INKS]; char how; } s
     { HD_KEYS, 0, 256, 256, 32 }, { HD_KEYS, 0, 288, 256, 32 }, { HD_KEYS, 0, 320, 256, 32 }, { HD_KEYS, 0, 352, 256, 32 }, { HD_KEYS, 0, 384, 256, 32 },
     { HD_KEYS, 0, 416, 256, 32 }, { HD_KEYS, 0, 448, 32, 32 }, { HD_KEYS, 32, 448, 32, 32 }, { HD_KEYS, 64, 448, 32, 32 }, { HD_KEYS, 96, 448, 32, 32 }, { HD_KEYS, 128, 448, 32, 32 }, { HD_KEYS, 160, 448, 32, 32 }, { HD_KEYS, 192, 448, 32, 32 }, { HD_KEYS, 224, 448, 32, 32 }, { HD_KEYS, 0, 480, 256, 32 }, { HD_RANKLIST, 0, 0, 256, 32 }, { HD_RANKLIST, 0, 32, 256, 32 }, { HD_RANKLIST, 0, 64, 256, 32 },
     { HD_RANKLIST, 0, 96, 256, 32 }, { HD_RANKLIST, 0, 128, 256, 32 }, { HD_RANKLIST, 0, 160, 256, 32 }, { HD_RANKLIST, 0, 192, 256, 32 }, { HD_RANKLIST, 0, 304, 256, 16 },
-    { HD_RESULTS, 0, 448, 128, 64 }, { HD_RESULTS, 0, 0, 128, 32 }, { HD_RESULTS, 0, 32, 128, 32 }, { HD_RESULTS, 184, 192, 72, 32 }, { HD_RESULTS, 184, 224, 72, 32 },
+    { HD_RESULTS, 0, 320, 256, 80, { BLACK, 0xFFFFFFFF }, SOFT }, { HD_RESULTS, 0, 448, 128, 64 }, { HD_RESULTS, 0, 400, 256, 48, { BLACK, 0xFFFFFFFF }, SOFT }, { HD_RESULTS, 0, 0, 128, 32 }, { HD_RESULTS, 0, 32, 128, 32 }, { HD_RESULTS, 184, 192, 72, 32 }, { HD_RESULTS, 184, 224, 72, 32 },
     { HD_RESULTS, 0, 256, 256, 32 }, { HD_RESULTS, 0, 288, 256, 32 }, { HD_RESULTS, 128, 448, 128, 32 }, { HD_RESULTS, 128, 480, 128, 32 },
     { HD_CSET, 0, 32, 256, 64 }, { HD_CSET, 0, 96, 64, 64 }, { HD_CSET, 0, 0, 220, 32 }, { HD_CSET, 64, 96, 96, 32 }, { HD_CSET, 160, 96, 96, 32 },
 /* PRACTICE's menu */
@@ -140,6 +141,7 @@ static const struct { short sheet, x, y, w, h; unsigned ink[INKS]; char how; } s
     { HD_COMMAND, 0, 432, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 448, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 464, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 480, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 496, 256, 16, { 0 }, SQUARE },
     { HD_RANKLIST, 0, 320, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 336, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 352, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 368, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 384, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 400, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 416, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 432, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 448, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 464, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 480, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 496, 256, 16, { 0 }, SQUARE },
     { HD_PRACTICE, 96, 352, 96, 32, { 0 }, SQUARE },
+    { HD_CSET, 0, 176, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 192, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 208, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 224, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 240, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 256, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 288, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 304, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 320, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 336, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 352, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 368, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 384, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 400, 256, 16, { 0 }, SQUARE },
     /* GALLERY's; and what the buttons do there, that is in the sheet of the results */
     { HD_GALLERY, 0, 0, 32, 32 }, { HD_GALLERY, 64, 0, 96, 32 }, { HD_GALLERY, 160, 0, 96, 32 }, { HD_GALLERY, 64, 32, 64, 32 }, { HD_GALLERY, 128, 32, 64, 32 },
     { HD_GALLERY, 0, 32, 64, 32 }, { HD_GALLERY, 0, 64, 64, 32 }, { HD_GALLERY, 64, 64, 64, 32 }, { HD_GALLERY, 0, 96, 64, 32 }, { HD_GALLERY, 127, 96, 129, 32 }, { HD_GALLERY, 0, 128, 256, 32 },
@@ -824,11 +826,11 @@ static const struct { short sheet; float y, h; unsigned ink, around; const char 
     { HD_SCREEN, 295.00f, 14.85f, 0, 0, "EXIT", { 390, 108, 510, 150, 690, 39, 751, 136 } },
     { HD_KEYS, 199.00f, 14.85f, 0, 0, "EXIT", { 1670, 108, 1790, 150, 1970, 39, 2031, 136 } },
     { HD_RESULTS, 487.00f, 14.85f, 0, 0, "EXIT", { 1700, 108, 1820, 150, 2000, 39, 2061, 136 } },
-    { HD_RANKLIST, 39.00f, 15.75f, 0, 0, "ARCADERANKING", { 320, 150, 490, 140, 638, 139, 780, 150, 960, 131, 1120, 108, 1320, 140, 1450, 150, 1630, 128, 1798, 155, 1960, 39, 2040, 128, 2200, 150 } },
-    { HD_RANKLIST, 72.00f, 14.75f, 0, 0, "ARCADEBEATRANKING", { 321, 126, 449, 107, 559, 102, 671, 128, 808, 102, 929, 88, 1089, 98, 1209, 88, 1312, 123, 1422, 104, 1589, 108, 1700, 129, 1828, 112, 1958, 125, 2100, 29, 2159, 111, 2286, 126 } },
-    { HD_RANKLIST, 103.00f, 15.75f, 0, 0, "TEAMRANKING", { 320, 140, 470, 108, 590, 150, 764, 142, 1020, 140, 1150, 150, 1330, 128, 1488, 155, 1660, 39, 1740, 128, 1890, 150 } },
-    { HD_RANKLIST, 135.00f, 15.75f, 0, 0, "SINGLERANKING", { 326, 127, 470, 39, 550, 128, 700, 150, 880, 99, 1010, 108, 1210, 140, 1340, 150, 1520, 128, 1688, 155, 1850, 39, 1930, 128, 2090, 150 } },
-    { HD_RANKLIST, 167.00f, 15.75f, 0, 0, "ENDLESSRANKING", { 340, 108, 470, 128, 640, 131, 790, 99, 920, 108, 1048, 122, 1176, 127, 1389, 140, 1530, 150, 1710, 128, 1868, 155, 2040, 39, 2120, 128, 2270, 150 } },
+    { HD_RANKLIST, 39.00f, 15.75f, 0, 0, "ARCADERANKING", { 320, 153, 488, 136, 636, 139, 782, 153, 950, 133, 1107, 122, 1320, 136, 1461, 153, 1629, 138, 1797, 150, 1967, 45, 2041, 138, 2204, 146 } },
+    { HD_RANKLIST, 71.00f, 15.75f, 0, 0, "ARCADEBEATRANKING", { 321, 119, 451, 105, 565, 108, 677, 119, 807, 103, 927, 94, 1104, 104, 1225, 94, 1324, 119, 1434, 105, 1620, 105, 1729, 119, 1859, 107, 1988, 117, 2118, 35, 2174, 107, 2299, 113 } },
+    { HD_RANKLIST, 103.00f, 15.75f, 0, 0, "TEAMRANKING", { 320, 134, 471, 120, 598, 151, 764, 164, 1023, 134, 1162, 151, 1328, 136, 1494, 148, 1661, 44, 1735, 136, 1896, 144 } },
+    { HD_RANKLIST, 135.00f, 15.75f, 0, 0, "SINGLERANKING", { 326, 128, 476, 44, 550, 136, 710, 144, 880, 114, 1013, 120, 1223, 134, 1362, 151, 1528, 136, 1694, 148, 1862, 44, 1936, 136, 2096, 144 } },
+    { HD_RANKLIST, 167.00f, 15.75f, 0, 0, "ENDLESSRANKING", { 340, 118, 480, 134, 644, 129, 797, 112, 928, 118, 1060, 126, 1200, 126, 1417, 132, 1554, 149, 1717, 134, 1881, 146, 2046, 43, 2120, 134, 2278, 142 } },
     { HD_RANKLIST, 199.00f, 14.85f, 0, 0, "EXIT", { 390, 108, 510, 150, 690, 39, 751, 136 } },
     { HD_WHEEL, 406.00f, 20.85f, 0, 0, "RANKING", { 376, 196, 577, 213, 812, 190, 1040, 215, 1278, 62, 1382, 190, 1608, 205 } },
     { HD_WHEEL, 471.00f, 20.85f, 0, 0, "PRACTICE", { 350, 170, 551, 197, 747, 214, 976, 197, 1188, 185, 1401, 62, 1502, 196, 1725, 168 } },
@@ -1090,7 +1092,7 @@ static int hud(float x, float y, PAINT *p)                  /* 0: it is not of t
         }
         a = far - (y > 35 && y < 47 ? 46.4f : 47.5f);
         put(p, both(a, x - 250), PALE);
-        put(p, both(a, both(x - 240, 64 - y)), SHADOW);                         /* the shadow of the small one on it */
+        /* the game's has there a shadow of the small one, cut straight: a grey triangle. Here the pale ring is whole */
         if (!one) small_ring(p, x, y, 112, 64.5f);
         small_ring(p, x, y, 219, 63.5f);
         if (x > 225) {
@@ -2426,6 +2428,34 @@ static int around_the_ring(int n, int times, const float *had, float *part)
     return ok;
 }
 
+/* BUTTON, under the button that chooses each one in the order's screen: 7 dots high, wide and leaning. Made larger by itself it had no straight line left */
+static int button_word(int n, int times, const float *had, float *part)
+{
+    static const struct { char is; float x, wide; } at[] = { { 'B', 44.3f, 8.5f }, { 'U', 54.3f, 8.6f }, { 'T', 64.1f, 8.8f }, { 'T', 73.9f, 8.8f }, { 'O', 83.4f, 8.9f }, { 'N', 93.2f, 8.7f } };
+    int w = sign[n].w, h = sign[n].h, W = w * times, H = h * times, top = 604 - sign[n].y, low = 618 - sign[n].y, i, j, x, y, far = 0;
+    float high[5] = { 614.95f, 0, 0, 607.6f, 616 }, *own = malloc(W * H * sizeof *own);
+    PAGE g = { calloc((W + 2) * H, sizeof(float)), 0, W, H, times, 0 };
+    int ok = own && g.turn;
+
+    for (i = 0; ok && i < (int)(sizeof at / sizeof *at); i++) {
+        const char *o = archivo[(int)at[i].is];
+        SPOT a = { at[i].x, at[i].wide / strtol(o, 0, 10), 0.13f, high, 0, 0, 0, sign[n].y, ARCHIVO_CAP };
+        letter_of(&g, o, &a);
+    }
+    if (ok) filled(g.turn, W, H, own);
+    for (y = top; ok && y < low; y++) for (x = 0; x < w; x++) {           /* is it that word? */
+        float v = 0;
+        for (j = 0; j < times; j++) for (i = 0; i < times; i++) v += own[(y * times + j) * W + x * times + i];
+        if (fabsf(v / (times * times) - had[y * w + x]) > 0.6f) far++;
+    }
+#ifdef HD_TEST
+    printf("BUTTON: %d far\n", far);
+#endif
+    if (ok && far < 40) memcpy(part + top * times * W, own + top * times * W, (low - top) * times * W * sizeof *part);
+    free(own); free(g.turn);
+    return ok;
+}
+
 static int inked(int n, int times)
 {
     int w = sign[n].w, h = sign[n].h, W = w * times, H = h * times, x, y, i, ok, how = sign[n].how, which = sign[n].sheet, wide = sheet[which].w, small = h <= 16;
@@ -2460,6 +2490,7 @@ static int inked(int n, int times)
         ok = larger(had, w, h, times, part);
         for (i = 0; ok && i < W * H; i++) { float v = 0.5f + (part[i] - half) * times * (small ? 0.6f : 1); part[i] = v < 0 ? 0 : v > 1 ? 1 : v; }
         if (ok && (which == HD_SELECT || which == HD_ORDER || which == HD_WIN || which == HD_SIGNS) && how != ROUND) ok = own_words(n, times, had, part);
+        if (ok && how == BUTTON) ok = button_word(n, times, had, part);
         if (ok && which == HD_SELECT && how == ROUND) ok = around_the_ring(n, times, had, part);
         if (ok && (how == GLOW || how == EDGE || how == BUTTON)) ok = away(part, W, H, second, how == GLOW ? (glow + 1) * times : 3 * times);
     }
@@ -2558,6 +2589,53 @@ static int phrases(int n, int times)
     return ok;
 }
 
+/* the rankings' letters, by their outlines, in the place of what was made of the game's dots: one by one, and only where the game has that one */
+static int thin_letters(int n, int times)
+{
+    int w = sign[n].w, h = sign[n].h, pass, i, j, k, m, x, y, ok = 1;
+    unsigned *to = new_dots + place[n].y * times * (WIDE * times) + place[n].x * times;
+    char *same = calloc(sizeof thin / sizeof *thin, 17);
+
+    for (pass = 0; same && ok && pass < 2; pass++) for (i = 0; ok && i < (int)(sizeof thin / sizeof *thin); i++) {        /* first away with what was there: beside a letter there may be another */
+        float base = thin[i].base - sign[n].y, high = thin[i].high;
+        if (thin[i].sheet != sign[n].sheet || base < high - 1 || base > h) continue;
+        for (k = 0; ok && thin[i].text[k]; k++) {
+            const char *o = thin_letter[(unsigned char)thin[i].text[k]];
+            float left = thin[i].at[2 * k] / 50.0f - sign[n].x, wide = thin[i].at[2 * k + 1] / 50.0f, wrong = 0, much = 0;
+            int x0 = (int)floorf(left - 1.3f), x1 = (int)ceilf(left + wide + 1.3f), y0 = (int)floorf(base - high - 1.4f), y1 = (int)ceilf(base + (thin[i].text[k] == 'Q' ? 2 : 1.1f)), W;
+            if (left < -1 || left >= w) continue;
+            x0 = x0 < 0 ? 0 : x0; y0 = y0 < 0 ? 0 : y0; x1 = x1 > w ? w : x1; y1 = y1 > h ? h : y1; W = (x1 - x0) * times;
+            {
+                PAGE g = { calloc((W + 2) * (y1 - y0) * times, sizeof(float)), 0, W, (y1 - y0) * times, times, 0 };
+                float *part = malloc(W * g.H * sizeof *part), at[5] = { base - y0, base - high - y0, base - high - y0, base - high - y0, base - y0 - high / THIN_CAP * ANTON_DESC };
+                SPOT a = { left - x0, wide / strtol(o, 0, 10), 0, at, 0, 0, 0, 0, THIN_CAP, 0 };
+
+                if ((ok = g.turn && part)) letter_of(&g, o, &a), filled(g.turn, W, g.H, part);
+                if (ok && !pass) {
+                    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) {
+                        unsigned c = sheet[sign[n].sheet].dots[(sign[n].y + y) * sheet[sign[n].sheet].w + sign[n].x + x];
+                        float v = 0, had = c >> 24 ? 1 - (c >> 8 & 255) / 255.0f : 0;
+                        for (j = 0; j < times; j++) for (m = 0; m < times; m++) v += part[((y - y0) * times + j) * W + (x - x0) * times + m];
+                        v = fabsf(v / (times * times) - had);
+                        much += had; if (v > 0.3f && x > left - 0.5f && x < left + wide - 0.5f) wrong += v;
+                    }
+#ifdef HD_TEST
+                    printf("%s%c %.0f%%\n", wrong > much * 0.4f ? "*** " : "", thin[i].text[k], 100 * wrong / much);
+#endif
+                    if ((same[i * 17 + k] = wrong <= much * 0.4f)) for (y = y0 * times; y < y1 * times; y++) memset(to + y * WIDE * times + x0 * times, 0, W * sizeof *to);
+                } else if (ok && same[i * 17 + k]) for (y = 0; y < g.H; y++) for (x = 0; x < W; x++) {
+                    unsigned *d = &to[(y + y0 * times) * WIDE * times + x0 * times + x], in = (unsigned)(part[y * W + x] * 255 + 0.5f);
+                    if (in > *d >> 24) *d = in << 24;
+                }
+                free(g.turn); free(part);
+            }
+        }
+    }
+    ok = ok && same;
+    free(same);
+    return ok;
+}
+
 /* by their outlines, or, what we have not, larger from the game's own dots */
 static int either(int n, int times)
 {
@@ -2571,7 +2649,7 @@ static int either(int n, int times)
 #define DRAWN (which == HD_NAMES || which == HD_WHEEL || (which >= HD_LISTS && which <= HD_FACES))
 /* ---- kept in a file, for the next times: in runs, that of flat colours take little ----
  * LOOKS: one more each time that what is drawn here, or in the headers with its letters, changes. If not, what is seen is what was kept */
-#define LOOKS 2
+#define LOOKS 8
 typedef struct { char what[4]; int looks, release[4], w, h, n; } KEPT;      /* n: how many numbers of 16 bits come after */
 static const KEPT kept_as = { "KHD", LOOKS, { RELEASE_NUMBERS } };
 
@@ -2646,6 +2724,7 @@ static void *work(void *p)
     new_dots = calloc(WIDE * times * new_h * times, sizeof *new_dots);
     ok = new_dots != 0;
     for (i = 0; ok && i < SIGNS; i++) if (sign[i].sheet == which && sign[i].y + sign[i].h <= sheet[which].h) ok = sign[i].how >= SQUARE ? layers(i, times) : which == HD_CARD || which == HD_DONE ? card_piece(i, times) : which == HD_TITLES ? title_piece(i, times) : which == HD_PHRASES || which == HD_NARROW ? phrases(i, times) : sign[i].how == LOCAL ? local(i, times) : sign[i].how == LIGHT ? either(i, times) : sign[i].how ? (sign[i].how != ROUND || (which == HD_SELECT && sign[i].h == 376) ? inked : geometry)(i, times) : DRAWN ? geometry(i, times) : which == HD_RING ? outlines(i, times) : either(i, times);
+    for (i = 0; ok && i < SIGNS; i++) if ((which == HD_RANK || which == HD_RANKS || which == HD_RESULTS) && sign[i].sheet == which && sign[i].how == SOFT) ok = thin_letters(i, times);
     for (i = 0; ok && i < SIGNS; i++) if (which == HD_SIGNS && sign[i].x == 440 && !sign[i].y) {      /* the 5 of the time goes a little into the 4's place: it would be seen at its side */
         int y, x = (place[i].x + 5 * 24) * times - 1;
         for (y = place[i].y * times; y < (place[i].y + sign[i].h) * times; y++) new_dots[y * WIDE * times + x] &= 0xFFFFFF;
@@ -2690,7 +2769,7 @@ void hd_keep(int which, int w, int h, unsigned (*dot)(int x, int y))
         }
     }
     sheet[which].dots = to; sheet[which].w = w; sheet[which].h = h;
-    sheet[which].ahead = ++kept_n;
+    if (which < HD_PORTRAIT) sheet[which].ahead = ++kept_n;        /* of the others there is nothing to make here */
 }
 
 static void want(int which, int times)
@@ -2786,11 +2865,16 @@ void hd_ahead(int times)
 
 int hd_place(int which, float x0, float y0, float x1, float y1, float *dx, float *dy)
 {
-    int i;
+    static short of[HD_PORTRAIT + 1], list[SIGNS];         /* the signs of each sheet, in their order: it is asked for every triangle */
+    int i, k;
 
-    for (i = 0; i < SIGNS; i++)
-        if (which >= HD_PORTRAIT) { *dx = *dy = 0; return 1; }
-        else if (sign[i].sheet == which && x0 > sign[i].x - 0.6f && y0 > sign[i].y - 0.6f && x1 < sign[i].x + sign[i].w + 0.6f && y1 < sign[i].y + sign[i].h + 0.6f
+    if (which >= HD_PORTRAIT) { *dx = *dy = 0; return 1; }
+    if (!of[HD_PORTRAIT]) for (k = i = 0; k < HD_PORTRAIT; of[++k] = i) {
+        int j;
+        for (j = 0; j < SIGNS; j++) if (sign[j].sheet == k) list[i++] = j;
+    }
+    for (k = of[which]; k < of[which + 1]; k++)
+        if (i = list[k], x0 > sign[i].x - 0.6f && y0 > sign[i].y - 0.6f && x1 < sign[i].x + sign[i].w + 0.6f && y1 < sign[i].y + sign[i].h + 0.6f
             && sign[i].y + sign[i].h <= sheet[which].h) {
             *dx = place[i].x - sign[i].x; *dy = place[i].y - sign[i].y;
             return 1;

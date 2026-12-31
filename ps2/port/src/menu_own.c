@@ -10,6 +10,7 @@
 #include "menu.h"
 #include "menu_own.h"
 #include "keys.h"
+#include "leave.h"
 #include "dummy.h"
 #include "point.h"
 #include "practice.h"
@@ -35,7 +36,7 @@ int menu_own_playing(void) { return port_playing(); }
 int menu_own_alone(void) { return 0; }
 void menu_own_other(void) { window_arcade(); }
 void menu_own_restart(void) { window_again(); }
-int menu_own_waits(void) { return 0; }
+int menu_own_waits(void) { return leave_asks(); }
 
 int menu_own_key(int key, int *step)
 {
@@ -139,9 +140,9 @@ static int news_frame(int key, unsigned long fresh, const MOUSE *m)
     if (u == UPDATE_THERE) {
         if (key == KEY_UP || fresh & PAD_UP || m->wheel > 0) news_at = (news_at + 2) % 3;
         if (key == KEY_DOWN || fresh & PAD_DOWN || m->wheel < 0) news_at = (news_at + 1) % 3;
-        if (m->moved || m->left) {
+        if (m->left) {
             int x = (m->x - l->x) / l->times - news_x, y = (m->y - l->y) / l->times - news_y - 45;
-            if (x >= 8 && x < NEWS_W - 8 && y >= 0 && y < 42) { news_at = y / 14; if (m->left) ok = 1; }
+            if (x >= 8 && x < NEWS_W - 8 && y >= 0 && y < 42) news_at = y / 14, ok = 1;
         }
         if (++news_for < 30) return 1;          /* who was pressing for something else does not choose here */
         if (ok && !news_at) { news_for = 0, update_load(); return 1; }
@@ -181,10 +182,12 @@ int menu_own_frame(int key, unsigned long now, const MOUSE *m, int toggle)
 {
     if (!netplay_on() && news_frame(key_means(key, !options.confirm), now, m)) return 1;
     if (netplay_on() && !toggle) {
-        netplay_input(netplay_letters() ? key : key_means(key, !options.confirm), pads_mean(now), m->moved || m->left ? m->x : -1, m->y, m->left, m->right);
+        netplay_input(netplay_letters() ? key : key_means(key, !options.confirm), pads_mean(now));
         return 0;
     }
-    if (key == KEY_ESC && !port_escape_backs() && !port_exit_escape()) menu_notice("F1", "MENU");
+    if (toggle) leave_no();
+    else if (leave_frame(key, now)) return 1;
+    if (key == KEY_ESC && !leave_here() && !port_escape_backs() && !port_exit_escape()) menu_notice("F1", "MENU");
     return -1;
 }
 #endif

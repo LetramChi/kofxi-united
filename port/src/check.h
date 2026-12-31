@@ -7,7 +7,7 @@ void check_open(void);
 /* key: as it is on the keyboard, not what it does in the menus; pads: what was pressed, as the menus have it. All that is pressed is to be tried, the lever and START too, until START is held: then he is
  * among the options, that are a menu like the others, and going back is out of here; TEST is to try again.
  * 0 it goes on, 1 back to the room; 2 something has changed: it is drawn again */
-int check_frame(int key, unsigned long pads, int click, int out);
+int check_frame(int key, unsigned long pads);
 void check_draw(void);
 int check_moves(void);                  /* what is held is not what check_panel has drawn */
 void check_panel(void);                 /* the lever and the buttons, on a layer of their own */
@@ -19,7 +19,6 @@ const char *check_device(void);         /* what 1P plays with, and the type of i
 extern const char page_back[];          /* "BACK TO..." */
 void page_head(const char *s);
 void page_foot(const char *s);
-int page_mouse(float x, float y, float w, float h);     /* the mouse has moved and is there */
 void page_sound(int sound);             /* the menus' */
 void page_keeps(void);                  /* the buttons are others: to kofxi.ini */
 #endif

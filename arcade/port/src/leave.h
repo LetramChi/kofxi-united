@@ -1,5 +1,5 @@
 /* Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md */
-/* leave.h - back to the PS2 version's main menu with the button that goes back, while nobody plays: MAIN MENU, NO or YES. */
+/* leave.h - back to the PS2 version's main menu with the button that goes back, while nobody plays: MAIN MENU, NO or YES. With --arcade there is none, and it is EXIT GAME. */
 #ifndef PORT_LEAVE_H
 #define PORT_LEAVE_H
 

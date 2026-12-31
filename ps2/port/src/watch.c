@@ -153,7 +153,7 @@ static void clear(void)                 /* that fight, or all those of the set *
 
 int watch_frame(const PRESSED *now)
 {
-    int was = at, first = from, ok = now->ok, i, moved;
+    int was = at, first = from, ok = now->ok, moved;
 
     if (back_now) { back_now = 0; return 2; }
     if (__atomic_load_n(&reading, __ATOMIC_ACQUIRE) == READ) {
@@ -163,20 +163,17 @@ int watch_frame(const PRESSED *now)
         port_log("replays: %d, read in %.0f ms\n", all, read_ms);
         return 2;
     }
-    if (reading) return now->back || now->out ? sound_play(GOES_BACK, 0), 1 : 0;
-    if (*says && (now->ok || now->back || now->click || now->up || now->down)) { *says = 0; sound_play(GOES_BACK, 0); return 2; }
+    if (reading) return now->back ? sound_play(GOES_BACK, 0), 1 : 0;
+    if (*says && (now->ok || now->back || now->up || now->down)) { *says = 0; sound_play(GOES_BACK, 0); return 2; }
     if (now->up) at = at ? at - 1 : rows + 1;
     if (now->down) at = at > rows ? 0 : at + 1;
     if (at < rows && now->less) at = at > MANY ? at - MANY : 0;                /* a page of them */
     if (at < rows && now->more) at = at + MANY < rows ? at + MANY : rows - 1;
-    for (i = 0; i < MANY && from + i < rows; i++) if (page_mouse(76, ROW(i), 808, 44)) { at = from + i; if (now->click) ok = 1; }
-    if (page_mouse(76, SAVE_AT, 808, 44)) { at = rows; if (now->click) ok = 1; }
-    if (page_mouse(722, 600, 168, 41)) at = rows + 1;
     follow();
     moved = at != was || from != first;
     if (moved) sound_play(MOVES, 0);
     if (sure && (moved || now->back)) { sure = 0; if (!moved) sound_play(GOES_BACK, 0); return 2; }
-    if (now->back || now->out || (ok && at == rows + 1)) { sound_play(GOES_BACK, 0); return go_out() ? 2 : 1; }
+    if (now->back || (ok && at == rows + 1)) { sound_play(GOES_BACK, 0); return go_out() ? 2 : 1; }
     if (at == rows && (now->less || now->more || ok)) { saves(now->less ? -1 : 1); sound_play(MOVES, 0); return 2; }
     if (at < rows && (now->clears || (sure && ok))) {
         sound_play(CHOOSES, 0);

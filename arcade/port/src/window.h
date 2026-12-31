@@ -24,7 +24,7 @@ int window_ask(const char *text);       /* yes or no */
 
 /* for the menu */
 enum { KEY_BACKSPACE = 0x08, KEY_ENTER = 0x0D, KEY_ESC = 0x1B, KEY_LEFT = 0x25, KEY_UP, KEY_RIGHT, KEY_DOWN, KEY_DELETE = 0x2E, KEY_F1 = 0x70, KEY_F4 = 0x73, KEY_F5, KEY_F6, KEY_F7 = 0x76, KEY_F8, KEY_F9, KEY_F10 = 0x79, KEY_F12 = 0x7B };
-typedef struct { int x, y, moved, left, right, wheel; } MOUSE;  /* in the window's dots; what was pressed since the last time */
+typedef struct { int x, y, left, right, wheel; } MOUSE;  /* in the window's dots; what was pressed since the last time */
 void window_mouse(MOUSE *m);
 void window_cursor(int menu);           /* the menu needs the pointer */
 int window_png(unsigned long *dots, int w, int h);      /* the player's picture, filling that; 0: there is none */

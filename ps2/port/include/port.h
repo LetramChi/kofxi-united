@@ -45,6 +45,11 @@ void language_files(void);
 void language_frame(void);
 extern int port_international;
 void port_graphic_setting(void);            /* unlock.c */
+void port_sound_setting(void);
+void port_save(void);                       /* saved.c: if there is something new */
+void port_save_read(void);
+void port_save_frame(void);
+void port_save_closes(void);
 /* gs.c: the drawing */
 void gs_packet(const void *qw, u32 count);
 void gs_store(u32 bp, u32 bw, u32 psm, u32 x, u32 y, u32 w, u32 h, void *to);
@@ -59,7 +64,7 @@ typedef struct { float x, y, z, u, v; u8 c[4]; } CARD_DOT;      /* in dots of th
  * things 1 or 2 apart next to the end of the console's 32 bits, and decimals are finest next to 0 */
 typedef struct { u32 fbp; int slot, look, modulate, own_alpha, blend, test, against, ztest, zwrite; } CARD_HOW;
 typedef struct { CARD_HOW how; int first, n; } CARD_BATCH;
-#define CARD_OWN 71                         /* the last ones: the pictures of hd.c */
+#define CARD_OWN 74                         /* the last ones: the pictures of hd.c */
 #define CARD_SLOTS (1024 + CARD_OWN)
 #define CARD_AIMS 2                         /* the two pictures the game draws on in turn */
 typedef struct {                            /* each one that knows how to draw */
@@ -77,6 +82,7 @@ void card_texture(int slot, int w, int h, const u32 *dots);
 void card_texture_rows(int slot, int w, int h, int y, int rows, const u32 *what);      /* a large one, piece by piece */
 CARD_DOT *card_add(const CARD_HOW *how, int n);
 void card_flush(void);
+int card_clears(const CARD_BATCH *b, int n, const CARD_DOT *d, float colour[4], float *deep);
 void card_show(u32 fbp);
 int card_aim(u32 fbp);
 int card_seen(void);

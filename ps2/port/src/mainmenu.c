@@ -5,6 +5,7 @@
 #include <string.h>
 #include "port.h"
 #include "netplay.h"
+#include "menu.h"
 
 typedef struct { u16 x, y, w, h; u8 z; char pad[3]; } PIECE;    /* the game's */
 
@@ -82,6 +83,18 @@ void port_menu_name(int which, int x, int y)                /* 6 NETPLAY, 9 ATOM
     if (which == 11) { WRITE(replays, x, y, 37 + 106); return; }       /* on the left the names begin at 37 */
     if (which == 9) { WRITE(atomiswave, x, y, END); } else { WRITE(netplay, x, y, END); }
 }
+
+/* ---- PC SETTING, in GAME OPTION where SAVE & LOAD was: the menu of F1 ---- of the letters of that list's picture, a name every 32 lines too */
+void port_option_name(int x, int y)
+{
+    enum { KEY = 64, GRAPHIC = 128, RANKING = 192 };
+    static const struct { short x, y, w, h, to, down; } from[] = { { 0, RANKING, 33, 32, 0, 0 }, { 33, RANKING, 107, 6, 33, 0 }, { 33, RANKING + 24, 107, 8, 33, 24 }, { 140, RANKING, 116, 32, 140, 0 },     /* the edge */
+        { 82, GRAPHIC + 6, 13, 18, 33, 6 }, { 120, GRAPHIC + 6, 16, 18, 46, 6 }, { 86, KEY + 6, 98, 18, 69, 6 } };
+    PIECE p = { 0, 0, 0, 0, 1 };
+    int i;
+    for (i = 0; i < 7; i++) p.x = from[i].x, p.y = from[i].y, p.w = from[i].w, p.h = from[i].h, menu_part_draw_stretched(&p, x + from[i].to, y + from[i].down, p.w, p.h);
+}
+void port_menu_opens(void) { sound_play(0x126, 0), menu_open(); }
 
 /* ---- REPLAYS, under PRACTICE, and EXIT GAME, under GAME OPTION: a row more than the game's ---- */
 int port_replays_here;                  /* the menu is at it: the game believes it is at PRACTICE, over it */

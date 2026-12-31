@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md */
 /* leave.c - see leave.h. While nobody plays the game reads only START and the coins, so the button that goes back is free. The question looks
- * as EXIT GAME's in the PS2 version. The credits that were put in stay: the board keeps them (board_save). */
+ * as EXIT GAME's in the PS2 version, and it is that one if the program was started with --arcade: there is no main menu to go to. The credits that were put in stay: the board keeps them (board_save). */
+#include <stdio.h>
 #include <string.h>
 #include "system.h"
 #include "united.h"
@@ -21,7 +22,7 @@ static int nobody(void)
 {
     int n = g_scene_number;
 #ifdef KOFXI_UNITED
-    return united->people && !united->alone && n < 0x300 && n > 1 && n != 5 && n != 6 && !board_testing() && !replay_playing();
+    return (united->people || united->alone) && n < 0x300 && n > 1 && n != 5 && n != 6 && !board_testing() && !replay_playing();
 #else
     (void)n;
     return 0;
@@ -57,6 +58,14 @@ int leave_frame(int key, unsigned long fresh)
 #endif
 }
 
+static const char *where(void)
+{
+#ifdef KOFXI_UNITED
+    if (united->alone) return "EXIT GAME";
+#endif
+    return "MAIN MENU";
+}
+
 static void button(float x, const char *s, int chosen)
 {
     shape(x, 460, x + 380, 500, 20, chosen ? LIGHT : 0xFF6B6B6Bu, DARK, 3, 0, 960);
@@ -76,13 +85,15 @@ void leave_over(int x, int y, int w, int h)
     pen_font(WRITE_ARCHIVO);
     if (now.says == 3) {
 #ifdef KOFXI_UNITED
-        if (pen_part(l, x, y, h, 280, 548, 680, 592)) text_mid(480, 570, !options.confirm ? "ESC / A : MAIN MENU" : "ESC / B : MAIN MENU", 19, WHITE, 0xFF000000u);
+        char s[32];
+        snprintf(s, sizeof s, "ESC / %s : %s", !options.confirm ? "A" : "B", where());
+        if (pen_part(l, x, y, h, 280, 548, 680, 592)) text_mid(480, 570, s, 19, WHITE, 0xFF000000u);
 #endif
         return;
     }
     if (!pen_on(l, x, y, w, h)) return;
     over_box(l, 0, 0, l->w, l->h, 0xB4000000UL);
-    text_mid(480, 382, "MAIN MENU", 72, WHITE, 0);
+    text_mid(480, 382, where(), 72, WHITE, 0);
     button(86, "NO", !yes);
     button(494, "YES", yes);
 }

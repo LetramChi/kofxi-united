@@ -166,6 +166,7 @@ static void gl_close(void)
     if (own) DestroyWindow(own);
     free(list);
     win = own = 0; dc = 0; rc = 0; list = 0; list_room = 0;
+    gfx_parts = 0;
 }
 
 static void gl_present(void) { swap_again(); }
@@ -218,41 +219,66 @@ static int gl_open(void *window, int renderer, int any)
     }
     gl_present();
     snprintf(gpu_what, sizeof gpu_what, "OPENGL: %s", card);
+    gfx_parts = window != 0;
     return 1;
 }
 
 static int indexed(const TEX *t) { int k = t->type >> 8 & 0xFF; return k >= 5 && k <= 8; }
 
-/* the texture, as it is now */
-static GLuint card_of(TEX *t)
+/* its place in the card */
+static CARD_TEX *place_of(TEX *t)
 {
     CARD_TEX *c = t->card;
 
-    if (!c) {
-        if (!(c = calloc(1, sizeof *c))) return 0;
-        c->t = indexed(t) ? texture(GL_LUMINANCE8, GL_LUMINANCE, t->w, t->h) : texture(GL_RGBA8, GL_BGRA, t->w, t->h);
-        c->of = t;
-        c->self = &textures;
-        if ((c->next = textures)) c->next->self = &c->next;
-        textures = c;
-        t->card = c;
-        t->fresh = 1;
-    }
+    if (c) return c;
+    if (!(c = calloc(1, sizeof *c))) return 0;
+    c->t = indexed(t) ? texture(GL_LUMINANCE8, GL_LUMINANCE, t->w, t->h) : texture(GL_RGBA8, GL_BGRA, t->w, t->h);
+    c->of = t;
+    c->self = &textures;
+    if ((c->next = textures)) c->next->self = &c->next;
+    textures = c;
+    t->card = c;
+    t->fresh = 1; t->sent = 0;
+    return c;
+}
+
+/* the texture, as it is now: what the card has not got yet */
+static GLuint card_of(TEX *t)
+{
+    CARD_TEX *c = place_of(t);
+
+    if (!c) return 0;
     if (t->fresh) {
-        t->fresh = 0;
+        int h = (t->rows ? t->rows : t->h) - t->sent;
         glBindTexture(GL_TEXTURE_2D, c->t);
         if (indexed(t)) {
-            int i, h = t->rows ? t->rows : t->h, n = t->w * h;
+            int i, n = t->w * h;
             BYTE *b = malloc(n);
             if (!b) return 0;
-            for (i = 0; i < n; i++) b[i] = t->pix[i];
-            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, t->w, h, GL_LUMINANCE, GL_UNSIGNED_BYTE, b);
+            for (i = 0; i < n; i++) b[i] = t->pix[t->w * t->sent + i];
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, t->sent, t->w, h, GL_LUMINANCE, GL_UNSIGNED_BYTE, b);
             free(b);
         } else {
-            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, t->w, t->h, GL_BGRA, GL_UNSIGNED_BYTE, t->pix);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, t->sent, t->w, h, GL_BGRA, GL_UNSIGNED_BYTE, t->pix + t->w * t->sent);
         }
+        t->fresh = t->sent = 0;
     }
     return c->t;
+}
+
+/* and some rows of one that comes later, 2 MB, or 6, as gpu_sdl.c does: the signs of the fight, all at once, were 40 ms */
+static void some_rows(void)
+{
+    int hurry, rows;
+    TEX *t = gfx_soon(&hurry);
+    CARD_TEX *c = t && t->fresh ? place_of(t) : 0;
+
+    if (!c) return;
+    rows = ((hurry ? 6 : 2) << 20) / (t->w * 4);
+    if (rows > (int)t->h - t->sent) rows = t->h - t->sent;
+    glBindTexture(GL_TEXTURE_2D, c->t);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, t->sent, t->w, rows, GL_BGRA, GL_UNSIGNED_BYTE, t->pix + t->w * t->sent);
+    if ((t->sent += rows) == (int)t->h) t->fresh = t->sent = 0;
 }
 
 /* Ninja's numbers for a factor. As the alpha's, one of the colour's is the alpha's: OpenGL does it so */
@@ -356,6 +382,7 @@ static int draw_game(int times)
     }
     glDisable(GL_BLEND);
     glDisable(GL_DEPTH_TEST);
+    some_rows();
     return 1;
 }
 

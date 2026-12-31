@@ -370,12 +370,13 @@ static void record_line(float x, float y, const char *name, const COMBO *c, unsi
     text(x + 62, y, s, 19, WHITE, DARK);
 }
 
+extern unsigned char g_fade_state;       /* 3: the boxes that uncover the fight have gone */
 static void record_over(LAYER *l, int x, int y, int w, int h)
 {
     static int bw, bh, bx, by, was;
     float at = record_side ? 960 - 400 : 24, up = options.meter == 1 ? 52 : 0;      /* over the frame meter, when it is at the bottom */
 
-    if (!inside || !options.records_shown || !best_.times || record_side < 0) {
+    if (!inside || g_paused || g_fade_state != 3 || !options.records_shown || !best_.times || record_side < 0) {     /* only in the fight: not as its menu goes, nor as the screen closes */
         if (l->dots) over_none(l);
         record_shown = 0;
         return;

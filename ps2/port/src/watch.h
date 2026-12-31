@@ -4,7 +4,7 @@
 #ifndef PORT_WATCH_H
 #define PORT_WATCH_H
 
-typedef struct { int up, down, less, more, ok, back, out, clears; int click; } PRESSED;       /* clears: to delete. out: EXIT, with the mouse */
+typedef struct { int up, down, less, more, ok, back, clears; } PRESSED;       /* clears: to delete */
 void watch_open(void);                  /* what there is now */
 int watch_frame(const PRESSED *now);    /* 0 it goes on, 1 out of it; 2 something has changed: it is drawn again */
 void watch_draw(void);
@@ -12,7 +12,6 @@ int watch_exits(void);                  /* he is at EXIT */
 void watch_back(const char *said);      /* the fight has been seen, or could not be: why, or "" */
 
 /* netplay.c's */
-int page_mouse(float x, float y, float w, float h);  /* it is there, in 960 x 720 */
 void page_head(const char *s);
 void page_foot(const char *s);
 

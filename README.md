@@ -64,7 +64,7 @@ If they are not the same, delete it. If they are, and it is still blocked, [tell
 
 In the menus of the PlayStation 2 version, A (cross) accepts and B (circle) goes back; `CONFIRM BUTTON` in F1, `CONTROLS`, makes it the other way, as in the console.
 The buttons that the game draws are those of your gamepad, PlayStation's or Xbox's; `BUTTON ICONS`, in the same page, chooses them by hand.
-Esc asks to leave the game in the PlayStation 2 version's main menu; and in the arcade version, while nobody plays, Esc or B (circle) asks to go back to that menu.
+Esc asks to leave the game in the PlayStation 2 version's main menu, and Esc or B (circle) in its title and its demonstration; and in the arcade version, while nobody plays, Esc or B (circle) asks to go back to that menu. With `--arcade` there is no such menu, and it asks to exit the game.
 All of them can be changed in F1, `CONTROLS`, but Esc. F1, `HELP`, `HOTKEYS` has the rest. [arcade/PLAYING.md](arcade/PLAYING.md) is the whole
 guide; it is written for the arcade version, and most of it is the same in the other.
 
@@ -101,6 +101,26 @@ In the main menu, `NETPLAY`. It is the arcade version, in event mode: both playe
 | `--resolution N` | `auto`, or 1 to 6 times the original size |
 
 `kofxi.exe --help` has them all.
+
+### If your PC is slow
+
+In F1, `VIDEO & SOUND`, `GRAPHICS` is the first option, for the two versions:
+
+| | |
+|---|---|
+| `AUTO` | As it comes. The picture is as large as the window asks and the PC can, up to 1920 x 1440. With less than four processors it begins at 640 x 480; and if the graphics card does not arrive, it goes down by itself and remembers it. Choose `AUTO` again, and it finds out from the start |
+| `LOW` | For slow PCs: 640 x 480, the window in 4:3, no `SCANLINES` nor `CRT`, and no HD faces nor texts |
+| `HIGH` | 1920 x 1440 always, whatever the window: sharper in a small one |
+| `CUSTOM` | You have changed one of those options yourself |
+
+None of them changes how the game plays, nor NETPLAY. What helps besides:
+
+- `RENDERER` in `AUTO`. `SOFTWARE` is the slowest: the processor draws everything. It is only for when there is no graphics card that can.
+- `FRAME METER`, `HITBOXES` and `INPUT HISTORY`, in `TRAINING`, off.
+- A laptop plugged in and not saving energy, and no other programs working behind, those that record or share the screen above all.
+- `V-SYNC` does not make it faster.
+
+`SHOW FPS` tells how it goes: it should stay at 60. If with `LOW` it does not, open an issue with your `kofxi.log`: it says where the time goes.
 
 ### If something goes wrong
 
@@ -154,8 +174,8 @@ They are in the arcade version.
 - By the graphics card (Direct3D 12, Vulkan or OpenGL), at up to 3840 x 2880 or as the window asks. 4:3, or 16:9 with panels at the
   sides for the teams and what each player presses.
 - HD texts, with straight lines and curves: the fight's signs, names, menus, winners' phrases, HOW TO PLAY, the challenges, the
-  gallery and the skill list.
-- HD faces and logo, made from your own files, on your PC, the first time (a minute or two, in the background; 71 MB in `data/hd`). With RESOLUTION at 640 X 480 they are not made, and with less than four processors, not during a fight.
+  gallery, the rankings and the skill list.
+- HD faces and logo, made from your own files, on your PC, the first time (a minute or two, in the background; some 130 MB in `data/hd`). With RESOLUTION at 640 X 480 they are not made, and with less than four processors, not during a fight.
 - `CHARACTERS`, in `VIDEO & SOUND`, for the two versions: `SMOOTH`, as the arcade and the console draw them, or `PIXEL`, sharp. The rest of the picture does not change.
 - The PlayStation 2 version has the arcade's 480 lines whole. The console drew 448, without the 16 at the top and the 16 at the bottom.
 - The best sound of each version in the two: the disc's 48,000 Hz music, the cartridge's effects of the fighters and the board's echo.
@@ -176,7 +196,7 @@ They are in the arcade version.
 ![KEY SETTING, with a PlayStation gamepad and with an Xbox one](docs/images/button-icons.jpg)
 
 - Free play, and the arcade board's most used settings in the menu.
-- The arcade's Yuri and HOW TO PLAY in the PlayStation 2 version too. It loads your save without asking.
+- The arcade's Yuri and HOW TO PLAY in the PlayStation 2 version too. It saves your progress and options by itself, and loads them without asking.
 
 ### Updates
 

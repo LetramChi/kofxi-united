@@ -159,3 +159,15 @@ unsigned shots_got(int p)
 #endif
     return r;
 }
+
+/* A page to try them: what was down as it opened (the button that chose it) is not seen until it is let go */
+static unsigned since[2];
+static int opens;
+static unsigned all_got(int p) { return shots_got(p) | (unsigned)window_slots[p] << 16; }
+void shots_start(void) { opens = 3, since[0] = since[1] = ~0u; }           /* some frames: what is held may still be of before */
+void shots_frame(void)
+{
+    if (opens) { opens--; return; }
+    since[0] &= all_got(0), since[1] &= all_got(1);
+}
+unsigned shots_new(int p) { return all_got(p) & ~since[p]; }

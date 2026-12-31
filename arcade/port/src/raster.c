@@ -785,6 +785,7 @@ static void hd_signs(int times)
     for (i = 0; i < HD_SHEETS; i++) {
         TEX *t = &own[i];
         if (i == HD_SMALL) ready[i] = ready[HD_SELECT] && hd[i].dots;
+        if (i == HD_ICONS) ready[i] = ready[HD_RANK] && hd[i].dots;
         if (ready[i] && i < HD_PORTRAIT) ready[i] = hd_ready(i, times);                /* only those that this frame has: the others may go */
         if (!hd[i].times && made[i]) gpu_forget(t), t->pix = 0, made[i] = 0;
         if (ready[i]) have(i), ready[i] = there(i);
@@ -804,7 +805,8 @@ static void hd_signs(int times)
             if (y > y1) y1 = y;
         }
         if (!hd_place(which, x0, y0, x1, y1, &dx, &dy)) {
-            if (which == HD_SIGNS) which = portrait_gauge(times, x0, y0, x1, y1, &dx, &dy);
+            if (which == HD_SIGNS) { if ((which = portrait_gauge(times, x0, y0, x1, y1, &dx, &dy)) < 0) which = logo_small(times, x0, y0, x1, y1, &dx, &dy); }
+            else if (which == HD_RANK) which = ready[HD_ICONS] && portrait_icon(which, times, x0, y0, x1, y1, &dx, &dy) ? HD_ICONS : -1;
             else which = which == HD_SELECT && ready[HD_SMALL] && portrait_small(times, x0, y0, x1, y1, &dx, &dy) ? HD_SMALL : -1;
             if (which < 0) continue;
             have(which);

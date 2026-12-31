@@ -42,7 +42,7 @@ static void flag(unsigned long *word, unsigned long bit, int on) { *word = on ? 
  * A combo goes on until who takes it can act again, falls to the ground, or the game counts from 1 again.
  * Throws are in it too, that HIT COMBO does not count. */
 COMBO combo[2];                         /* of the side that hits */
-static struct { int over, last, guarded, rest, spent[2]; long had[2]; } taking[2];     /* rest: frames since nothing holds it; spent: until each gauge comes back */
+static struct { int over, last, guarded, rest, spent[2], ours[2]; long had[2], own[2]; } taking[2];     /* rest: frames since nothing holds it; spent: until each gauge comes back; ours: POWER or SKILL has it, and own is what it had before */
 #define COMBO_STAYS 60                  /* frames */
 #define HELD 0x411UL                    /* of a fighter's 1172: it was hit, is on the ground, or guards a hit */
 #define LIFE_WAITS 45                   /* the life and the gauges come back that long after the combo, so that it can be seen */
@@ -148,6 +148,10 @@ void training_frame(void)
         else if (is_for(options.guard_gauge - 3, i) || (is_for(options.guard_gauge, i) && taking[i].rest >= LIFE_WAITS)) s->team[s->current].guard = 112;
         for (k = 0; k < 2; k++) {
             int option = k ? options.skill : options.power, full = k ? 224 : 336;
+            /* with another option that is not for this side it has again what it had: to FULL 1P one goes through FULL, that is for both */
+            if (!game_trains()) taking[i].ours[k] = 0;
+            else if (option > 6 || is_for(option - 3, i) || is_for(option, i)) { if (!taking[i].ours[k]) taking[i].ours[k] = 1, taking[i].own[k] = s->gauge[k]; }
+            else if (taking[i].ours[k]) taking[i].ours[k] = taking[i].spent[k] = 0, taking[i].had[k] = s->gauge[k] = taking[i].own[k];
             /* what is spent is so until nobody is held by a hit */
             if (s->gauge[k] < taking[i].had[k]) taking[i].spent[k] = LIFE_WAITS;
             else if (taking[i].spent[k] && taking[0].rest && taking[1].rest) taking[i].spent[k]--;

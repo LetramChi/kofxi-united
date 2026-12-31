@@ -12,6 +12,7 @@
 #include "gfx.h"
 #include "window.h"
 #include "options.h"
+#include "graphics.h"
 #include "shots.h"
 #include "net.h"
 #include "talk.h"
@@ -213,7 +214,7 @@ int window_png(unsigned long *dots, int w, int h)
 }
 
 static MOUSE mouse;
-void window_mouse(MOUSE *m) { *m = mouse; mouse.moved = mouse.left = mouse.right = mouse.wheel = 0; }
+void window_mouse(MOUSE *m) { *m = mouse; mouse.left = mouse.right = mouse.wheel = 0; }
 
 void window_cursor(int menu) { menu_up = menu; show_pointer(); }
 
@@ -248,7 +249,6 @@ static int heard(unsigned msg, unsigned a, long b)
         if (talk_types() && ((a >= ' ' && a <= '~') || (a > 0xA0 && a < 256))) keys[key_in & 15] = CHAT_TYPED | a, key_in++;
         return 1;
     case WM_MOUSEMOVE:
-        if (mouse.x != (short)LOWORD(b) || mouse.y != (short)HIWORD(b)) mouse.moved = 1;
         mouse.x = (short)LOWORD(b); mouse.y = (short)HIWORD(b);
         return 1;
     case WM_LBUTTONDOWN: mouse.left = 1; return 1;
@@ -322,7 +322,6 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b)
         if (a == VK_F10) return 0;
         break;
     case WM_MOUSEMOVE:
-        if (mouse.x != (short)LOWORD(b) || mouse.y != (short)HIWORD(b)) mouse.moved = 1;
         mouse.x = (short)LOWORD(b); mouse.y = (short)HIWORD(b);
         break;
     case WM_LBUTTONDOWN: mouse.left = 1; break;
@@ -817,7 +816,8 @@ int window_open(void)
 void window_show(void)
 {
     static LARGE_INTEGER hz, next, second;
-    static int frames, fps = -1, ping = -1, slow;
+    static int frames, fps = -1, ping = -1;
+    static double work, shows, away;            /* ms: of the game, of the card, and when the last picture ended */
     LARGE_INTEGER now;
     double from;
     RECT r;
@@ -825,6 +825,7 @@ void window_show(void)
     GetClientRect(win, &r);
     over_fps = options.show_fps && full ? fps : -1, over_ping = ping;
     from = report_clock();
+    if (away) work += from - away;
 #ifdef KOFXI_UNITED
     if (card_on && r.right && r.bottom && !gpu_show(r.right, r.bottom)) another_card(1);        /* minimized, there is nothing to show */
     if (!card_on) picture_now();
@@ -835,6 +836,7 @@ void window_show(void)
     if (!card_on) picture_now();
 #endif
     report_spent(SPENT_CARD, from);
+    shows += report_clock() - from;
     if (!hz.QuadPart) {
         QueryPerformanceFrequency(&hz);
         QueryPerformanceCounter(&next);
@@ -855,12 +857,10 @@ void window_show(void)
 #else
             SetWindowTextA(win, title);
 #endif
-            if (card_on && !options.resolution && !options.speed && !window_paused && fps < 57 && gpu_most > 1) {     /* too much for this card */
-                if (++slow >= 3) gpu_most--, slow = 0, fprintf(stderr, "the picture is drawn %d times the board's at most\n", gpu_most);
-            } else slow = 0;
+            if (card_on && !window_paused && graphics_second(fps, work / frames, shows / frames)) fprintf(stderr, "the picture is drawn %d times the board's at most\n", graphics_most());      /* too much for this card */
         }
         second = now;
-        frames = 0;
+        frames = 0, work = shows = 0;
     }
     next.QuadPart += (LONGLONG)(hz.QuadPart / 59.94 * net_pace());
     for (;;) {
@@ -871,6 +871,7 @@ void window_show(void)
         if (left > hz.QuadPart / 500) Sleep(1);
     }
     if (now.QuadPart - next.QuadPart > hz.QuadPart / 10) next = now;    /* far behind: do not rush */
+    away = report_clock();
 }
 
 int window_key(void) { return key_out < key_in ? keys[key_out++ & 15] : 0; }

@@ -15,8 +15,6 @@
 
 static enum { CLOSED, OPEN, DONE, RESTS } is;       /* DONE: the board is told; RESTS: until all is let go, that it is not a choice in the page behind */
 static int fresh;
-static float mouse_x = -1, mouse_y;                 /* of 960 x 720; -1: it has not moved */
-static int at_x, at_y, high;                        /* the game's picture, in the window */
 int buttons_test;
 
 const char page_back[] = "BACK TO THE MATCH";
@@ -26,7 +24,6 @@ void page_foot(const char *s)
     shape(84, 603, 876, 638, 17, EXITS, 0, 0, 0, 960);
     text_mid(480, 620.5f, s, 20, WHITE, 0);
 }
-int page_mouse(float x, float y, float w, float h) { return mouse_x >= x && mouse_x < x + w && mouse_y >= y && mouse_y < y + h; }
 void page_sound(int sound) { (void)sound; }         /* the board's sounds are of the match, that is the same in the two PCs */
 void page_keeps(void) { net_keeps_buttons(); }
 
@@ -44,7 +41,6 @@ void buttons_frame(void)
     static unsigned long held;
     int asked = buttons_test || (net_plays() && event_checks(net_side())), i, key, r;
     unsigned long pads = 0, now;
-    MOUSE m = { 0 };
 
     if (is == CLOSED && asked) is = OPEN, fresh = 1, held = ~0ul, check_open();
     if (is == DONE && !asked) is = RESTS;
@@ -52,11 +48,8 @@ void buttons_frame(void)
     if (!asked) { check_shuts(); is = RESTS; return; }      /* there is no more time, or no more match */
     for (i = 0; i < 4; i++) pads |= window_pad(i);
     now = pads & ~held, held = pads;
-    window_mouse(&m);
-    mouse_x = -1;
-    if ((m.moved || m.left) && high) mouse_x = (m.x - at_x) * 720.0f / high, mouse_y = (m.y - at_y) * 720.0f / high;
     key = window_key();
-    r = check_frame(key, pads_mean(now), m.left, m.right);
+    r = check_frame(key, pads_mean(now));
     if (r == 1) is = DONE;
     if (r == 2) fresh = 1;
 }
@@ -67,7 +60,6 @@ void buttons_over(int gx, int gy, int gw, int gh)
     int left = event_checks_left(), place[4] = { gx, gy, gw, gh }, all;
     char s[40];
 
-    at_x = gx, at_y = gy, high = gh;
     if (is != OPEN) {
         if (seen) over_none(&over[OVER_CHECK]), over_none(&over[OVER_CHECK_PANEL]), seen = 0;
         return;

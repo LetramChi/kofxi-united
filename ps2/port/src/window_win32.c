@@ -9,6 +9,7 @@
 #include <string.h>
 #include "port.h"
 #include "options.h"
+#include "graphics.h"
 #include "shots.h"
 #include "over.h"
 #include "menu.h"
@@ -49,7 +50,7 @@ static HDC dc;
 static HGLRC gl;
 static GLuint tex;
 static volatile int full, closing, menu_shown;
-static int sound_gaps, most = 3, fps_now = -1;
+static int sound_gaps, fps_now = -1;
 static volatile int keys[16], key_in, key_out;      /* the window's thread writes, the game's reads */
 static MOUSE mouse;
 static char card_name[180];
@@ -135,8 +136,8 @@ static void uncover(void)
     DeleteObject(map);
 }
 
-void window_quit(void) { options_save(); exit(0); }
-void window_again(void) { holding = released = 0, options_save(), port_restart(); }
+void window_quit(void) { port_save_closes(), options_save(); exit(0); }
+void window_again(void) { holding = released = 0, port_save_closes(), options_save(), port_restart(); }
 /* who started this program (a frontend) goes on when it ends: it stays until the other one does */
 static int until_it_ends(HANDLE process)
 {
@@ -232,7 +233,6 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b)
         break;
     case WM_SETCURSOR: if (LOWORD(b) == HTCLIENT && full && !pointer_seen()) { SetCursor(0); return 1; } break;
     case WM_MOUSEMOVE:
-        if (mouse.x != (short)LOWORD(b) || mouse.y != (short)HIWORD(b)) mouse.moved = 1;
         mouse.x = (short)LOWORD(b), mouse.y = (short)HIWORD(b);
         break;
     case WM_LBUTTONDOWN: mouse.left = 1; break;
@@ -653,7 +653,7 @@ static void show(void)
         static int seen;
         int n = options.resolution ? options.resolution : (h + 479) / 480;
         card_flush();
-        n = n < 1 ? 1 : !options.resolution && n > most ? most : n;
+        n = n < 1 ? 1 : !options.resolution && n > graphics_most() ? graphics_most() : n;
         if (!menu_shown && !holding && n != card_times()) {      /* it loses the pictures: not while the game waits, and the last one stays on the screen until there are new ones */
             if (seen) lost = 2;
             card_size(n);
@@ -714,7 +714,7 @@ int window_paste(char *text, int size)
     return *text != 0;
 }
 int window_key(void) { return key_out != key_in ? key_in - key_out > 16 ? (key_out = key_in, 0) : keys[key_out++ & 15] : 0; }
-void window_mouse(MOUSE *m) { *m = mouse; mouse.moved = mouse.left = mouse.right = mouse.wheel = 0; }
+void window_mouse(MOUSE *m) { *m = mouse; mouse.left = mouse.right = mouse.wheel = 0; }
 void window_cursor(int menu) { menu_shown = menu; PostMessageA(win, WM_SETCURSOR, (WPARAM)win, HTCLIENT); }
 void window_apply(void)
 {
@@ -918,6 +918,7 @@ static const char *window_arcade_go(void)
 {
     const char *wrong;
 
+    port_save_closes();                     /* the program may end there */
     window_restart();                       /* chosen in the menu just before: the arcade version takes the one that draws */
     if (pads_on) pads_close(), pads_on = 0;
     u.net = match.now ? &match.line : 0, u.name = match.name, u.set = match.set, u.only_ready = match.ready, u.alone = window_alone, u.replay = match.replay ? match.file : 0, u.said[0] = 0;
@@ -995,7 +996,7 @@ static void stood(double before, double game, double shows)
 static void one_frame(void)
 {
     static LONGLONG next, second, tick, began, ended, work, worst, showing, away;
-    static int shown, seconds, slow;
+    static int shown, seconds;
     LARGE_INTEGER t, f, t0;
     static char title[80];
 
@@ -1029,9 +1030,7 @@ static void one_frame(void)
         fps_now = fps;
         snprintf(title, sizeof title, options.show_fps ? TITLE " - %d fps" : TITLE, fps);
         PostMessageA(win, WM_APP, 0, (LPARAM)title);
-        if (gs_card && !options.resolution && !holding && fps < 57 && !options.speed && most > 1 && (options.present != 2 || (work + showing) * ms / shown > 13)) {        /* too much for this card */
-            if (++slow >= 3) most--, slow = 0, port_log("the picture is drawn %d times the console's at most\n", most);
-        } else slow = 0;
+        if (gs_card && !holding && graphics_second(fps, work * ms / shown, showing * ms / shown)) port_log("the picture is drawn %d times the console's at most\n", graphics_most());     /* too much for this card */
         if ((fps < 59 && !options.speed) || seconds++ % 10 == 0) {      /* for the log: where the time goes */
             MEMORYSTATUSEX m = { sizeof m };
             port_log("frame %u: %d fps; %.1f ms to draw, %.1f to show, the worst %.1f; %d gaps in the sound; %.0f ms with Windows\n", port_frames, fps, work * ms / shown, showing * ms / shown, worst * ms, sound_gaps, away * ms);
@@ -1054,7 +1053,7 @@ static void one_frame(void)
         second = t.QuadPart, shown = 0;
     }
     QueryPerformanceCounter(&t0);
-    if (closing) options_save(), exit(0);
+    if (closing) port_save_closes(), options_save(), exit(0);
 #ifdef WITH_ARCADE
     if (change && !u.left) u.left = window_clock();
 #endif
@@ -1161,7 +1160,7 @@ void window_frame(void)
     if (placing || port_to_menu || port_frames < port_fast) {                        /* on the way to the start positions: as fast as it can, and nothing is shown */
         if (gs_card) card_flush();
         port_pad[0] = port_pad[1] = 0;
-        if (closing) options_save(), exit(0);
+        if (closing) port_save_closes(), options_save(), exit(0);
         return;
     }
     if (change) {}                          /* it goes to black: one_frame */

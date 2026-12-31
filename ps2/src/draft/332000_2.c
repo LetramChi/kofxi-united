@@ -86,12 +86,14 @@ void key_setting_item_task(K_331CA0 *t) {
         break;
 
     case 10:
+#ifndef KOFXI_PORT                      /* the PC port has no VIBRATION */
         menu_part_draw(b + 21, w7064, w7129);
         if (D_009CB258[w->v1C][0]) {
             menu_part_draw(b + 22, w7064 + 0x80, w7129);
         } else {
             menu_part_draw(&b[23], w7064 + 0x80, w7129);
         }
+#endif
         break;
 
     case 12:

@@ -7,7 +7,7 @@
 void netplay_open(void);                /* the menu goes to it */
 void netplay_replays(void);             /* or to REPLAYS (watch.c) */
 int netplay_on(void);                   /* it is seen: the keys and the gamepads are for it */
-void netplay_input(int key, unsigned long pads, int x, int y, int click, int back);     /* what was pressed in this frame; the mouse, in the window's dots, or x -1 */
+void netplay_input(int key, unsigned long pads);     /* what was pressed in this frame */
 int netplay_frame(void);                /* each frame of the game's: 0 it goes on; 1 back to the main menu; 2 to PRACTICE, and the room stays open */
 int netplay_wakes(void);                /* while the game stands still, in the menu or the pause: the room goes on. 1: a match begins */
 void netplay_behind(void);              /* each frame, everywhere: the room that waits */

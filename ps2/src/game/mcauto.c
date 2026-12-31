@@ -2,6 +2,10 @@
 
 #include "game/mcard.h"
 
+#ifdef KOFXI_PORT
+extern void port_save(void);
+#endif
+
 void autosave_check(void);
 void autosave_turn_off(void);
 void autosave_format_start(void);
@@ -15,6 +19,11 @@ void autosave_without_saving_ask(void);
 
 /* 0x2FF690: with saving on, the card screen and the checks (0x2FF700); off, straight on */
 void autosave_start(void) {
+#ifdef KOFXI_PORT                       /* the PC port: always, and nothing is seen (port/src/saved.c) */
+    port_save();
+    task_set_next(card_screen_end);
+    return;
+#endif
     if (g_autosave == 0) {
         task_set_next(card_screen_end);
         return;

@@ -43,6 +43,25 @@ void card_flush(void)                       /* what is waiting, to the card */
     batches_n = dots_n = 0;
 }
 
+/* The first ones of a picture are the game's way of cleaning it: all of one colour, over everything, and again on a part of it. The card has a way of its own, that takes nothing.
+ * How many of them: 0, it is not that. With the colour, and how deep it is */
+int card_clears(const CARD_BATCH *b, int n, const CARD_DOT *d, float colour[4], float *deep)
+{
+    const CARD_DOT *first = &d[b->first];
+    int i, k;
+
+    for (i = 0; i < n; i++) {
+        const CARD_HOW *h = &b[i].how;
+        const CARD_DOT *p = &d[b[i].first];
+        if (h->fbp != b->how.fbp || h->look || h->test || h->ztest || !h->zwrite || h->blend > 1 || b[i].n != 6 || (h->blend && p->c[3] != 128)) break;
+        for (k = 0; k < 6 && !memcmp(p[k].c, first->c, 3) && p[k].c[3] == p->c[3] && p[k].z == first->z; k++) {}
+        if (k < 6 || (!i && (p[0].x > 0 || p[0].y > 0 || p[5].x < 640 || p[5].y < 480 || p[1].x != p[5].x || p[1].y != p[0].y || p[2].x != p[0].x || p[2].y != p[5].y))) break;
+    }
+    if (i) for (k = 0; k < 4; k++) colour[k] = k < 3 ? first->c[k] / 255.0f : 1;
+    *deep = first->z;
+    return i;
+}
+
 int card_open(const CARD *who, int n)
 {
     card_now = who, times = n, batches_n = dots_n = 0;

@@ -10,7 +10,7 @@ typedef struct {
     int x, y, times;                    /* its place in the window, and how many of the window's dots each one is */
 } LAYER;
 enum { ART_BUILT_IN, ART_PNG, ART_NONE };       /* options.art */
-enum { OVER_ART, OVER_BOXES, OVER_METER, OVER_INFO, OVER_COMBO1, OVER_COMBO2, OVER_NET, OVER_NET_ROWS, OVER_NET_EXIT, OVER_PRACTICE, OVER_SKILLS, OVER_MENU, OVER_CURTAIN, OVERS }; /* the first one goes behind the game */
+enum { OVER_ART, OVER_BOXES, OVER_METER, OVER_INFO, OVER_COMBO1, OVER_COMBO2, OVER_NET, OVER_NET_ROWS, OVER_NET_EXIT, OVER_PRACTICE, OVER_SKILLS, OVER_LEAVE, OVER_MENU, OVER_CURTAIN, OVERS }; /* the first one goes behind the game */
 extern LAYER over[OVERS];
 
 void over_place(int sw, int sh, int *x, int *y, int *w, int *h);        /* where the game goes in the window: 4:3 */

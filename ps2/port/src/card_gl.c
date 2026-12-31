@@ -122,7 +122,16 @@ static void gl_draw(const CARD_BATCH *batches, int batches_n, const CARD_DOT *do
     for (i = 0; i < batches_n; i++) {
         const CARD_HOW *h = &batches[i].how;
         int k = card_aim(h->fbp);
-        if (k != aim) glBindFramebuffer(0x8D40, aim_fb[aim = k]);
+        if (k != aim) {
+            float paint[4], deep;
+            int clean = card_clears(&batches[i], batches_n - i, dots, paint, &deep);
+            glBindFramebuffer(0x8D40, aim_fb[aim = k]);
+            if (clean) {
+                glClearColor(paint[0], paint[1], paint[2], paint[3]), glClearDepth(deep), glDepthMask(1), glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+                memset(&was, 0xFF, sizeof was), i += clean - 1;
+                continue;
+            }
+        }
         if (h->look && h->slot != tex) glBindTexture(GL_TEXTURE_2D, slots[tex = h->slot]);
         if (h->look != was.look || h->modulate != was.modulate || h->own_alpha != was.own_alpha || h->blend != was.blend) glUniform4i(uni_how, h->look, h->modulate, h->own_alpha, h->blend);
         if (h->test != was.test || h->against != was.against) uniform2i(uni_test, h->test, h->against);

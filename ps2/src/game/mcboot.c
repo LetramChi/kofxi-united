@@ -5,6 +5,9 @@
 
 extern int printf(const char *fmt, ...);
 extern void sound_drivers_start(void);
+#ifdef KOFXI_PORT
+extern void port_save_read(void);
+#endif
 extern void task_after_current_set(TaskFn);
 extern void task_logos(void);
 extern char D_00403150[];         /* "checking mc %s" */
@@ -88,6 +91,11 @@ void card_find_save(void) {
     int free;
     int type;
 
+#ifdef KOFXI_PORT                       /* the PC port: it is loaded, without a word (port/src/saved.c) */
+    port_save_read();
+    task_set_next(card_screen_end);
+    return;
+#endif
     sceMcGetInfo(0, 0, &type, &free, 0);
     sceMcSync(0, 0, &result);
     if (type != 2) {
@@ -111,15 +119,7 @@ void card_find_save(void) {
     sceMcGetDir(0, 0, D_004030E0, 0, -1, 0);
     sceMcSync(0, 0, &result);
     if (result > 0) {
-#ifdef KOFXI_PORT                       /* the PC port: it is loaded, without a word. If it cannot be, the game says so, once, and goes on */
-        if (card_save_read() > 0) {
-            task_set_next(card_screen_end);
-        } else {
-            card_wait_button(0x11, 0);
-        }
-#else
         card_ask(0x13, TASK(boot_load_check), 0);
-#endif
         return;
     }
     if (free < 0xE1) {

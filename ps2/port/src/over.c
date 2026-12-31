@@ -16,6 +16,7 @@
 #include "netplay.h"
 #include "practice.h"
 #include "skills.h"
+#include "leave.h"
 
 LAYER over[OVERS];
 unsigned long inputs_now[2];            /* what each one presses, as the board has it, START (0x8000) too */
@@ -459,6 +460,7 @@ void over_frame(int sw, int sh, int fps)
     netplay_over(x, y, w, h);
     practice_over(x, y, w, h);
     skills_over(x, y, w, h);
+    leave_over(x, y, w, h);
     curtain_over(sw, sh);
     sides = options.wide && x >= 60;
     now.sw = sw; now.sh = sh; now.fps = fps; now.pressed = options.inputs ? pressed : 0;

@@ -79,6 +79,13 @@ extern void music_volume_edit(void);
 extern void sound_setting_defaults(void);
 extern void task_set(void (*)(void));
 
+#ifdef KOFXI_PORT       /* port/src/unlock.c: the volumes and the music are F1's */
+extern void port_music_turn(void);
+extern void port_volume_turn(int);
+extern void port_sound_defaults(void);
+extern void port_sound_done(void);
+#endif
+
 /* 0x333180 */
 void key_setting_cursor_task(K_333180 *t) {
     R_302AE0 *r;
@@ -149,13 +156,25 @@ void sound_setting_menu(void) {
             g_options_sound = menu_cursor_left_right(g_options_sound, 2);
             break;
         case 1:
+#ifdef KOFXI_PORT
+            port_music_turn();
+#else
             g_music_arranged = menu_cursor_left_right(g_music_arranged, 2);
+#endif
             break;
         case 2:
+#ifdef KOFXI_PORT
+            port_volume_turn(0);
+#else
             g_music_volume = menu_cursor_left_right(g_music_volume, 8);
+#endif
             break;
         case 3:
+#ifdef KOFXI_PORT
+            port_volume_turn(1);
+#else
             music_volume_edit();
+#endif
             break;
         case 4:
             main_menu_column = menu_cursor_left_right(main_menu_column, 0x2F);
@@ -169,6 +188,9 @@ void sound_setting_menu(void) {
         }
         if (e & 1) {
             sound_setting_defaults();
+#ifdef KOFXI_PORT
+            port_sound_defaults();
+#endif
             main_menu_column = 0;
             sound_play(0x126, 0);
         } else if (((e & 0x2000) && g_menu_cursor == 5) || (e & 0x4000)) {
@@ -178,6 +200,9 @@ void sound_setting_menu(void) {
                 sound_play(0x13E, 0);
             }
             music_stop();
+#ifdef KOFXI_PORT
+            port_sound_done();
+#endif
             g_menu_step++;
         }
         break;

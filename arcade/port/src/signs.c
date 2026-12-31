@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "signs.h"
+#include "letter_alone.h"
 
 #define LETTERS 19
 #define EDGE_MAX 8                      /* dots of edge, at the most */
@@ -52,6 +53,7 @@ void signs_look(const TEX *t)
         if (!(cut[i].white = malloc(cut[i].w * cut[i].h))) { cut[0].white = 0; return; }
         for (y = 0; y < cut[i].h; y++) for (x = 0; x < cut[i].w; x++)
             cut[i].white[y * cut[i].w + x] = (unsigned char)(white(t, from[i].x0 + x, from[i].y0 + y) * 255);
+        letter_alone(cut[i].white, cut[i].w, cut[i].h);
     }
 }
 

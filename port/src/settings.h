@@ -23,8 +23,10 @@ typedef struct {
     int fullscreen, show_fps;
     int wide, art, labels, teams, inputs;   /* wide: 16:9, with the sides; inputs: 1 only at the sides, 2 over the game too (over.c) */
     int resolution;                         /* of the picture the card draws: times the game's; 0: as the window asks */
+    int auto_most;                          /* graphics.c: what AUTO has found out that the card can do; 0: nothing yet */
     int renderer, card, sprites, filter, present;   /* BY_...; auto, integrated or dedicated; none to CRT; v-sync: 0 on, 1 with less lag, 2 off */
     int music, effects;                     /* 0 to 10 */
+    int music_version;                      /* 0 the arcade's tunes, 1 the arranged ones: in the arcade version, when the PS2's files are there */
     int reverb;                             /* the arcade board's echo */
     int boxes, meter, combo, speed, swap, time_stop, dummy, dummy_guard, tape, plays, react[3], react_delay, chance[8], dummy_counter, ukemi, throws, record_delay, play_rest, gaps, records_shown;
     int life, life_of[2], guard_gauge, power, skill, no_stun, all_lead;     /* training.c */
@@ -42,7 +44,6 @@ typedef struct {
 #ifdef OF_ARCADE
     int scale, console;                     /* which height, when the window has no size of its own; the port's messages */
     int ps2;                                /* the PS2 version's characters */
-    int music_version;                      /* 0 the original tunes, 1 the arranged ones: the PS2 version's, when its files are there */
     int language_said;                      /* kofxi.ini says the language */
     int demo_sound, play_time, difficulty, versus_limit, cont, cont_service, blood, flash, vs_mode, free_play;
     int board_music, board_effects;         /* the operator's volumes, 0 to 3: on the board's own page */

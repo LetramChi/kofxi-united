@@ -24,7 +24,6 @@ extern int gpu_took;                    /* who has had that window (1 SDL, 2 Ope
 extern int gpu_again;                   /* gpu_open() failed only for that: with a new window it goes on */
 int gpu_times(int w, int h);            /* the picture for a window of that size: times 640 x 480 */
 extern int gpu_drawn;                   /* the last answer */
-extern int gpu_most;                    /* with RESOLUTION in AUTO, no more than those: fewer if the card cannot */
 int gpu_show(int w, int h);             /* the frame in a window of that size; 0: it failed, use something else */
 void gpu_present(void);                 /* the options about when the picture is shown have changed */
 void gpu_forget(struct TEX *t);         /* it is about to be freed */

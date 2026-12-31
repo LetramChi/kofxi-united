@@ -47,7 +47,7 @@ const char *check_device(void)
 static void keeps(void) { if (changed) page_keeps(); changed = 0; }
 void check_shuts(void) { asks = 0, keeps(); }
 static void look(void) { int i; for (i = 0; i < PADS; i++) held[i] = window_pad(i); }
-void check_open(void) { stands = DONE, below = asks = kept = changed = 0, other = -1, drawn = ~0u, look(); }
+void check_open(void) { stands = DONE, below = asks = kept = changed = 0, other = -1, drawn = ~0u, look(), shots_start(); }
 
 static void turn_device(int by)         /* to the next one that is plugged in; the keyboard always is */
 {
@@ -60,11 +60,11 @@ static void turn_device(int by)         /* to the next one that is plugged in; t
 }
 
 /* the buttons one after the other, A to E */
-static int remaps(int key, unsigned long pads, unsigned long fresh, int out)
+static int remaps(int key, unsigned long pads, unsigned long fresh)
 {
     int i, d = asks - 1, skip = 0;
 
-    if (out || key == KEY_ESC || key == KEY_ENTER || pads & PAD_START) { asks = 0, page_sound(GOES_BACK); return 2; }
+    if (key == KEY_ESC || key == KEY_ENTER || pads & PAD_START) { asks = 0, page_sound(GOES_BACK); return 2; }
     used_key[d] = used_pad[d] = 0;
     if (pads & PAD_BACK || key == KEY_DELETE) {
         i = shot_slot(0, d), skip = 1;
@@ -81,28 +81,26 @@ static int remaps(int key, unsigned long pads, unsigned long fresh, int out)
     }
     if (!skip) buttons_changed(), changed = 1;
     page_sound(CHOOSES);
-    if (++asks > 5) asks = below = 0, stands = DONE;       /* and now, to try them. It is not kept yet: writing kofxi.ini may take Windows half a second, and it was seen as the last button staying down */
+    if (++asks > 5) asks = below = 0, stands = DONE, shots_start();       /* and now, to try them. It is not kept yet: writing kofxi.ini may take Windows half a second, and it was seen as the last button staying down */
     return 2;
 }
 
-int check_frame(int key, unsigned long pads, int click, int out)
+int check_frame(int key, unsigned long pads)
 {
     unsigned long fresh[PADS], mine;
-    int i, was = stands, was_below = below, ok = 0, clicked = 0, n = shot_device();
+    int i, was = stands, was_below = below, ok = 0, n = shot_device();
     static char seen[120];
 
     for (i = 0; i < PADS; i++) fresh[i] = window_pad(i) & ~held[i];
-    look();
+    look(), shots_frame();
     mine = n >= 0 ? fresh[n] : 0;
-    if (asks) return remaps(key, pads, mine, out);
-    for (i = 0; i < ROWS; i++) if (page_mouse(at[i].x, at[i].y, at[i].w, 41)) { stands = i, below = 1; if (click) clicked = 1; }
-    if (out) { page_sound(GOES_BACK), keeps(); return 1; }
+    if (asks) return remaps(key, pads, mine);
     if (!below) {
         for (i = 0; i < PADS; i++) if (fresh[i] & ~15ul && i != n && other != i) { other = i; return 2; }
         if (mine & ~15ul && other >= 0) { other = -1; return 2; }
         if (key == KEY_ESC) { page_sound(GOES_BACK), keeps(); return 1; }
-        ok = (shots_got(0) & GOT_START) != 0;
-        for (i = 0; i < PADS; i++) ok |= (held[i] & options.pad[0][DO_START]) != 0;         /* the one that is not 1P's too: to choose it */
+        ok = (shots_new(0) & GOT_START) != 0;
+        for (i = 0; i < PADS; i++) if (i != n) ok |= (held[i] & options.pad[0][DO_START]) != 0;         /* the one that is not 1P's too: to choose it */
         kept = ok ? kept + 1 : 0, ok = 0;
         if (kept > LONG_ENOUGH) { kept = 0, below = 1, stands = other >= 0 ? DEVICE : DONE, page_sound(CHOOSES); return 2; }
     } else {
@@ -111,14 +109,14 @@ int check_frame(int key, unsigned long pads, int click, int out)
         if (key == KEY_RIGHT || pads & PAD_RIGHT) stands = (stands + 1) % ROWS;
         if ((key == KEY_UP || pads & PAD_UP) && stands) stands = DEVICE;
         else if ((key == KEY_DOWN || pads & PAD_DOWN) && !stands) stands = DONE;
-        ok = clicked || key == KEY_ENTER || pads & PAD_A;       /* not START: it does nothing in the game's own menus */
+        ok = key == KEY_ENTER || pads & PAD_A;       /* not START: it does nothing in the game's own menus */
         if (!ok && (key == KEY_ESC || pads & PAD_B)) { page_sound(GOES_BACK), keeps(); return 1; }      /* out of here, as anywhere else: to try them again there is TEST */
         if (ok && stands == DONE) { page_sound(CHOOSES), keeps(); return 1; }
     }
     if (below != was_below) return 2;
     if (ok) {
         page_sound(CHOOSES);
-        if (stands == TEST) { below = 0; return 2; }
+        if (stands == TEST) { below = 0, shots_start(); return 2; }
         if (stands != REMAP) changed = 1;
         if (stands == DEVICE) turn_device(1);
         else if (stands == TYPE) buttons_set(0, shot_type(0) == 0);
@@ -149,7 +147,7 @@ static void control(int d, char *s, int size)
     upper(s);
 }
 
-static unsigned pressed(void) { return below && !asks ? 0 : shots_got(0) | (unsigned)window_slots[0] << 16; }        /* among the options the lever chooses: it is not seen there */
+static unsigned pressed(void) { return below && !asks ? 0 : shots_new(0); }        /* among the options the lever chooses: it is not seen there */
 int check_moves(void) { return pressed() != drawn || (!below && kept); }
 void check_panel(void)
 {

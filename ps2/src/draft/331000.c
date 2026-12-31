@@ -110,6 +110,10 @@ void menu_background_task(K_331180 *t) {
     }
 }
 
+#ifdef KOFXI_PORT
+extern void port_menu_opens(void);         /* port/src/mainmenu.c */
+#endif
+
 /* 0x331760 */
 void option_menu(void) {
     switch (g_menu_step) {
@@ -121,7 +125,7 @@ void option_menu(void) {
     case 1:
         if ((g_menu_frames & 3) == 0) {
             if (g_menu_items_in < 7) {
-#ifdef KOFXI_PORT       /* GRAPHIC SETTING, for a television, is not there: those after it go up */
+#ifdef KOFXI_PORT       /* GRAPHIC SETTING, for a television, is not there: those after it go up. And SAVE & LOAD, the 6, is PC SETTING, the menu of F1: it saves itself */
                 if (g_menu_items_in == 3) {
                     g_menu_items_in++;
                 }
@@ -153,6 +157,12 @@ void option_menu(void) {
         g_menu_cursor = main_menu_row = menu_cursor_up_down(main_menu_row, 8);
 #endif
         if (menu_button_pressed(0x2000, 3)) {
+#ifdef KOFXI_PORT
+            if (g_menu_cursor == 6) {
+                port_menu_opens();
+                break;
+            }
+#endif
             g_active_pad = !(pads[0][1] & 0x2000);
             g_menu_step = 3;
             if (g_menu_cursor == 7) {

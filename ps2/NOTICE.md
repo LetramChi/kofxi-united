@@ -47,6 +47,11 @@ not in this repository. The concert's banner in it is by Keku.
 `port/src/skill_font.h` has the outlines of some letters of Noto Sans JP, copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name
 'Source', under the SIL Open Font License 1.1: `port/res/NotoSansJP-OFL.txt`.
 
+## Mukta
+
+`../port/src/thin.h` has the outlines of letters of Mukta, copyright 2014 Girish Dalvi, Ek Type, under the SIL Open Font License,
+Version 1.1: `port/res/Mukta-OFL.txt`, with the J and the Q changed: the letters of the rankings in HD.
+
 ## Archivo Black
 
 `../port/src/archivo.h` has the outlines of letters of Archivo Black, copyright 2017 The Archivo Black Project Authors

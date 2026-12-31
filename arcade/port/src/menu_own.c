@@ -84,7 +84,7 @@ int menu_own_frame(int key, unsigned long now, const MOUSE *m, int toggle)
     case LEAVE_WAITS: return 1;
     case LEAVE_PLAYS: window_passes = 1; return 0;
 #ifdef KOFXI_UNITED
-    case LEAVE_GOES: united_leave(); return 1;
+    case LEAVE_GOES: if (united->alone) options_save(), exit(0); united_leave(); return 1;
 #endif
     }
     if (key == KEY_ESC && !leave_here()) menu_notice("F1", "MENU");

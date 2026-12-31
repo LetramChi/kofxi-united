@@ -32,7 +32,7 @@ static const char *const file_of[2] = { "data/hd/logo-arcade.bin", "data/hd/logo
 static unsigned *own;                           /* the game's own, 0xAARRGGBB */
 static unsigned char seen[PIECES];
 static int left, failed, none;                  /* left: pieces to see; none: there is no file */
-static struct { int times, make; unsigned *own, *dots; } asked;
+static struct { int times, make; unsigned *own, *dots, *small; } asked;
 static int working, done;
 
 /* ---- how it is made ---- */
@@ -173,6 +173,32 @@ static unsigned *fit(const unsigned char *b, int times)
     return to;
 }
 
+/* The one of the demonstration's fights is this one, smaller and without the mark at its side: by measures, where each dot of it is in the title's */
+enum { SMALL_X = 696, SMALL_Y = 696, SMALL_W = 328, SMALL_H = 136 };
+static unsigned *fit_small(const unsigned char *b, int times)
+{
+    const float each = 1.78602f, left = 25.9338f, top = 6.0432f, reach = each * 4 / times;        /* of the large one's, for one of the new */
+    int w = SMALL_W * times, h = SMALL_H * times, r = (int)(reach + 1), x, y, i, j, k;
+    unsigned *to = malloc(w * h * sizeof *to);
+
+    if (to) for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        float cx = ((x + 0.5f) / times * each + left) * 4 - 0.5f, cy = ((y + 0.5f) / times * each + top) * 4 - 0.5f, s[3] = { 0, 0, 0 }, much = 0, all = 0;
+        int x0 = (int)floorf(cx), y0 = (int)floorf(cy);
+        for (j = -r; j <= r + 1; j++) for (i = -r; i <= r + 1; i++) {
+            float a = reach - fabsf(x0 + i - cx), d = reach - fabsf(y0 + j - cy);
+            int X = x0 + i, Y = y0 + j;
+            const unsigned char *p = b + (Y * W * 4 + X) * 4;
+            if (a <= 0 || d <= 0) continue;
+            all += a *= d;
+            if (X < 0 || Y < 0 || X >= W * 4 || Y >= H * 4 || (X > 465 * 4 && Y > 166 * 4)) continue;
+            for (k = 0; k < 3; k++) s[k] += p[k] * p[3] * a;
+            much += p[3] * a;
+        }
+        to[y * w + x] = much < 1 ? 0 : (unsigned)(much / all + 0.5f) << 24 | (unsigned)(s[0] / much + 0.5f) << 16 | (unsigned)(s[1] / much + 0.5f) << 8 | (unsigned)(s[2] / much + 0.5f);
+    }
+    return to;
+}
+
 static int load(const char *name, unsigned char *b)
 {
     char head[HEAD];
@@ -205,10 +231,10 @@ static void *work(void *unused)
 #elif defined(__linux__)
     if (asked.make) setpriority(PRIO_PROCESS, 0, 19);
 #endif
-    if (b && load(file_of[LOGO_OF], b)) asked.dots = fit(b, asked.times);
+    if (b && load(file_of[LOGO_OF], b)) asked.dots = fit(b, asked.times), asked.small = fit_small(b, asked.times);
     else if (b && asked.make && build(asked.own, LOGO_OF, b)) {
         keep(file_of[LOGO_OF], b);
-        asked.dots = fit(b, asked.times);
+        asked.dots = fit(b, asked.times); asked.small = fit_small(b, asked.times);
     }
     free(b);
     __atomic_store_n(&done, 1, __ATOMIC_RELEASE);
@@ -221,7 +247,7 @@ static void ask(int times, int make)
     pthread_t t;
 
     if (working || failed || (none && !make)) return;
-    asked.times = times; asked.make = make; asked.own = own; asked.dots = 0;
+    asked.times = times; asked.make = make; asked.own = own; asked.dots = asked.small = 0;
     pthread_attr_init(&how); pthread_attr_setdetachstate(&how, PTHREAD_CREATE_DETACHED); pthread_attr_setstacksize(&how, 1 << 20);
     working = !pthread_create(&t, &how, work, 0);
     pthread_attr_destroy(&how);
@@ -256,7 +282,12 @@ static void take(void)
     if (!asked.dots) { if (asked.make) failed = 1; else none = 1; return; }
     free(h->dots);
     h->dots = asked.dots; h->w = W; h->h = H; h->times = asked.times; h->made++;
-    asked.dots = 0;
+    if (asked.small) {
+        h = &hd[HD_LOGOS];
+        free(h->dots);
+        h->dots = asked.small; h->w = SMALL_W; h->h = SMALL_H; h->times = asked.times; h->made++;
+    }
+    asked.dots = asked.small = 0;
 }
 
 int logo_sheet(int times)
@@ -266,6 +297,15 @@ int logo_sheet(int times)
     if (hd[HD_LOGO].dots && hd[HD_LOGO].times == times) return HD_LOGO;
     ask(times, own && !left);
     return -1;
+}
+
+int logo_small(int times, float x0, float y0, float x1, float y1, float *dx, float *dy)
+{
+    if (x0 < SMALL_X - 0.6f || y0 < SMALL_Y - 0.6f || x1 > SMALL_X + SMALL_W + 0.6f || y1 > SMALL_Y + SMALL_H + 0.6f) return -1;
+    if (times > 4) times = 4;
+    if (logo_sheet(times) < 0 || !hd[HD_LOGOS].dots || hd[HD_LOGOS].times != times) return -1;
+    *dx = -SMALL_X; *dy = -SMALL_Y;
+    return HD_LOGOS;
 }
 
 void logo_early(int times)
