@@ -1637,7 +1637,7 @@ char *character_table80(long act);       /* the sound banks of a fighter's voice
 char *character_table84(long act);       /* of its effects, */
 char *demo_sound_table4(void);                    /* and of the demos */
 long sound_bank_send_one(char *p, unsigned char a, unsigned char b);
-PORT_ONLY(void port_effect_of(long ch, long num);)        /* port/src/sound.c */
+PORT_ONLY(void port_effect_of(long ch, long num); unsigned char *port_row_louder(unsigned char *mine, unsigned char *row, long ch);)        /* port/src/sound.c */
 long sdShotResetPrm(long shot);
 
 /* play a sound: id is its table (bits 8-11), its number in the table (bits 0-7) and how it
@@ -1662,6 +1662,7 @@ char sound_play(unsigned long id, SNDFTR *p)
     char name[64];
     unsigned char isadx = 0;
     unsigned char stage = 0;
+    PORT_ONLY(unsigned char louder_row[6];)
     unsigned long req;
     unsigned long mask;
     unsigned long x16;
@@ -1730,6 +1731,7 @@ char sound_play(unsigned long id, SNDFTR *p)
     }
 #ifdef KOFXI_PORT
     tbl += (p ? port_sound_row(id, p->chr) : (unsigned char)id) * 6;
+    if (((id >> 8) & 15) == 2 || ((id >> 8) & 15) == 3) tbl = port_row_louder(louder_row, tbl, act);
 #else
     tbl += (unsigned char)id * 6;
 #endif

@@ -1,22 +1,36 @@
 /* Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md */
-/* louder.h - the blows and effects of the seven characters that the PS2 version added are lower than everybody else's, in the console too: some 1 to 6 decibels there, and 3 to 9
- * against the cartridge's, that are louder. Here they are raised to be level with the rest (the middle one of each character's, by what is loudest in it), and what would go over
- * the top is rounded and not cut. Their voices are level already. */
+/* louder.h - the seven characters that the PS2 version added are lower than everybody else, in the console too. Measured as the loudest half of each sound with
+ * its level in the character's table, the middle one of each character's against the middle one of the other forty: in the PS2 version their effects are 1.5 to
+ * 6.4 decibels lower; in the cartridge's their voices 3 to 6 and their effects 6 to 11, as their tables say 200 where the others' say 235, and its chip makes of
+ * that whole steps of 3 decibels. So:
+ *  - what their tables hold back is given back first, as it costs nothing: louder_level, LOUDER_ROOM;
+ *  - what is still missing is added to the sound itself, and where it would go over the top it is turned down for a moment, and not cut or rounded: a raise of
+ *    0.6.1 that rounded made their sounds dirty. */
 #ifndef PORT_LOUDER_H
 #define PORT_LOUDER_H
 #include <math.h>
 
-enum { LOUDER_PS2, LOUDER_ARCADE };
-static inline float louder_of(int character, int version)               /* 41 Mai, Robert, Mr. Big, Geese, Hotaru, Tung, 47 EX Kyo. 1: as it is */
+enum { LOUDER_PS2, LOUDER_ARCADE, LOUDER_ARCADE_FILES };               /* the last: the voices that the arcade version reads as they are heard */
+#define LOUDER_ROOM 1.27f               /* the PS2 version: 200 in the table, of 255 */
+typedef struct { float times, top, falls; } LOUDER;                    /* how much; the last peak, and how fast it is forgotten: in 40 ms */
+
+static inline int louder_who(int character) { return character >= 41 && character <= 47; }
+static inline int louder_level(int level) { return level + 40 > 255 ? 255 : level + 40; }        /* the arcade version's tables */
+static inline LOUDER louder_of(int character, int version, float rate)      /* 41 Mai, Robert, Mr. Big, Geese, Hotaru, Tung, 47 EX Kyo. times 1: as it is */
 {
-    static const float db[7][2] = { { 2.9f, 5.5f }, { 3.5f, 6.2f }, { 5.2f, 8.2f }, { 0.7f, 3.2f }, { 6.1f, 8.9f }, { 2.9f, 5.6f }, { 2.4f, 5.0f } };
-    return character < 41 || character > 47 ? 1 : powf(10, db[character - 41][version] / 20);
+    static const float db[7][3] = { { 1.6f, 2.4f, 1.3f }, { 2.2f, 2.9f }, { 4.3f, 4.3f }, { 0, 0.3f, 3.1f }, { 3.4f, 3.9f }, { 1.5f, 2.1f }, { 2.3f, 3.1f, 4.6f } };
+    LOUDER k = { 1, 0, 0 };
+    if (!louder_who(character) || rate <= 0) return k;
+    k.times = powf(10, db[character - 41][version] / 20);
+    k.falls = expf(-25 / rate);
+    return k;
 }
-static inline float louder(float sample, float times)
+static inline float louder(float sample, LOUDER *k)
 {
-    float v = fabsf(sample) * times / 32768;
-    if (times == 1) return sample;
-    if (v > 0.7f) v = 0.7f + 0.3f * tanhf((v - 0.7f) / 0.3f);
-    return sample < 0 ? -v * 32768 : v * 32768;
+    float v = fabsf(sample) * k->times;
+    if (k->times == 1) return sample;
+    k->top *= k->falls;
+    if (v > k->top) k->top = v;
+    return sample * k->times * (k->top > 31800 ? 31800 / k->top : 1);
 }
 #endif

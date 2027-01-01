@@ -33,7 +33,7 @@
 #define SFPB 0x42504653                 /* of the programs for the effects processor */
 #define SFOB 0x424F4653                 /* and of where what comes out of it goes */
 
-typedef struct { unsigned char *data; unsigned long size, got; float louder; } BANK;        /* louder.h: 1, as it comes */
+typedef struct { unsigned char *data; unsigned long size, got; int whose; } BANK;          /* whose: the character that has it as an effect, louder.h */
 typedef struct { unsigned char *src; unsigned long size; } BLOCK;       /* what is sent to the driver */
 
 typedef struct {
@@ -128,7 +128,16 @@ long sdMemBlkSetPrm(long h, void *src, long size, void *func, void *arg)
 long sdMemBlkGetStat(long h, long *stat) { *stat = 1; return 0; }       /* 1: it is all sent */
 
 /* that bank is an effect of this character's: those that come from the PS2 version are lower than the rest */
-void port_effect_of(long ch, long num) { banks[num & (BANKS - 1)].louder = louder_of(ch, LOUDER_ARCADE); }
+void port_effect_of(long ch, long num) { banks[num & (BANKS - 1)].whose = ch; }
+
+/* a row of its table of sounds, as it is to be played: those characters' say too little */
+unsigned char *port_row_louder(unsigned char *mine, unsigned char *row, long ch)
+{
+    if (!louder_who(ch) || row[2] < 3 || row[2] > 4) return row;
+    memcpy(mine, row, 6);
+    mine[4] = louder_level(row[4]);
+    return mine;
+}
 
 /* a bank can come in pieces, one a call: its header says how long it is */
 long sdBankDownloadEx(long h, long kind, long num)
@@ -157,7 +166,7 @@ long sdBankDownloadEx(long h, long kind, long num)
         b->size = *(unsigned long *)(s->src + 8);
         b->data = calloc(1, b->size + 4);
         b->got = 0;
-        b->louder = 1;
+        b->whose = 0;
         if (!b->data) return -1;
     }
     n = b->size - b->got < s->size ? b->size - b->got : s->size;
@@ -220,7 +229,6 @@ long sdShotPlay(long h, signed char bank, signed char no, signed char prio)
     if (kind == 0) memcpy(s->pcm, b->data + from, n * 2);
     else if (kind == 1) for (end = 0; end < n; end++) s->pcm[end] = (signed char)b->data[from + end] * 256;
     else adpcm(b->data + from, s->pcm, n);
-    if (b->louder != 1) for (end = 0; end < n; end++) s->pcm[end] = (short)louder(s->pcm[end], b->louder);
     s->n = n;
     s->loop = r[0] & 0x200 && r[2] < n ? r[2] : -1;
     s->pcm[n] = s->loop >= 0 ? s->pcm[s->loop] : 0;
@@ -229,6 +237,12 @@ long sdShotPlay(long h, signed char bank, signed char no, signed char prio)
 /* the note (60 is 44100 Hz) the sample was recorded as, and 256ths of a semitone: all of the
      * game's give a round rate, 22000, 18000, 24000... */
     s->step = floor(pow(2.0, (60 - (r[20] & 0xFF) + (signed char)(r[20] >> 8) / 256.0) / 12.0) * 16777216 + 0.5) / 16777216;    /* pow() is not the same to the last bit in every PC */
+    if (louder_who(b->whose)) {
+        LOUDER k = louder_of(b->whose, LOUDER_ARCADE, (float)(s->step * 44100));
+        for (end = 0; end < n; end++) s->pcm[end] = (short)louder(s->pcm[end], &k);
+        s->pcm[n] = s->pcm[n + 1] = 0;
+        if (s->loop >= 0) s->pcm[n] = s->pcm[s->loop], s->pcm[n + 1] = s->pcm[s->loop + 1 < n ? s->loop + 1 : s->loop];
+    }
     s->own_vol = 255 - (r[10] >> 8);
     s->own_level = r[9] >> 8 & 15;
     s->own_pan = driver.place[r[9] & 31];
@@ -424,6 +438,7 @@ typedef struct {
     short pcm[2][36];                   /* what is decoded: the last four and 32 new ones */
     int n;                              /* how many are in it, less two: the game sees each one end when it always did */
     double at, step;
+    LOUDER louder;                      /* louder.h */
 } ADXT;
 
 static ADXT players[8];
@@ -498,6 +513,7 @@ void ADXT_StartFname(ADXT *p, const char *name)
     p->size = size;
     if (!f || !adx_open(p, f)) leave(f);
     else if (p == players) better_start(name);
+    else if (!strncmp(name, "ADXEA", 5)) p->louder = louder_of((int)(strtoul(name + 3, 0, 16) - 0xEA00) / 16 + 41, LOUDER_ARCADE_FILES, p->rate);      /* disc.c: 16 numbers each */
 }
 
 /* ---- the PS2 version's music ----
@@ -645,6 +661,7 @@ static int adx_open(ADXT *p, unsigned char *f)
     p->n = 2;
     p->at = 1;
     p->step = (double)p->rate / RATE;
+    p->louder = louder_of(0, 0, 0);
     p->stat = PREP;
     p->mute = 0;
     p->wait = 2;
@@ -681,7 +698,7 @@ static int more(ADXT *p)
             v = v < -32768 ? -32768 : v > 32767 ? 32767 : v;
             s2 = s1;
             s1 = v;
-            p->pcm[c][4 + i] = v;
+            p->pcm[c][4 + i] = (short)louder(v, &p->louder);
         }
         p->h1[c] = s1;
         p->h2[c] = s2;

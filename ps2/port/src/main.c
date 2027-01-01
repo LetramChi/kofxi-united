@@ -150,16 +150,17 @@ int port_xbox(void)
     return was;
 }
 
-/* CONFIRM BUTTON: cross and circle change places in the menus, and only there. From the choice of the characters to the end of the fight
- * (scenes 300 to 303) they are the buttons B and D: the colour, the leader, the order of the team, the kicks; but for what is over a
- * fight that has stopped, the menu of START. While one of the two is held they stay as they were: it is one press, not two */
+/* CONFIRM BUTTON: cross and circle change places in the menus, and only there. From the choice of the characters on (scene 300) they are the
+ * buttons B and D: the colour, the leader, the order of the team, the kicks; and after the fight, what CONTINUE SERVICE gives (305) and the
+ * winner's phrase (308). CONTINUE and the names take any button. But for what is over a fight that has stopped, the menu of START. While one
+ * of the two is held they stay as they were: it is one press, not two */
 unsigned port_confirm(int player, unsigned pad)
 {
     static char now[2];
     u16 scene = *(volatile u16 *)0x9BDAB0;
     int stopped = *(volatile u8 *)0x9E9738 != 0;
 
-    if (!(pad & 0x6000)) now[player] = options.confirm && (scene < 0x300 || scene > 0x303 || stopped);
+    if (!(pad & 0x6000)) now[player] = options.confirm && (scene < 0x300 || stopped);
     return now[player] ? (pad & ~0x6000u) | (pad & 0x4000) >> 1 | (pad & 0x2000) << 1 : pad;
 }
 

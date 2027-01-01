@@ -571,7 +571,7 @@ static void repaint(const unsigned *large, const unsigned *own, const CUT *c, co
 /* where the life bars' two of a character are in the picture of the signs: rows of 14 and of 32, and the seven that the arcade has not at the end */
 static void bar_place(int i, int partner, int *x, int *y)
 {
-    if (partner) *x = i < 40 ? i % 32 * 32 : 696 + 32 * (i - 40), *y = i < 40 ? 552 + i / 32 * 32 : 992;
+    if (partner) *x = i < 40 ? i % 32 * 32 : 696 + 32 * (i - 40), *y = i < 40 ? 552 + i / 32 * 32 : 991;
     else if (i < 40) *x = i % 14 * 72, *y = 336 + i / 14 * 72;
     else *x = 696 + (i < 43 ? i - 40 : i - 43) * 72, *y = i < 43 ? 832 : 904;
 }

@@ -971,8 +971,8 @@ static void cross(PAINT *p, float x, float y, float cx, float cy)
 /* where the game has the one of yes and the one of no: with the other CONFIRM BUTTON it is the other way (hd_buttons) */
 enum { CROSSED = 1, XBOX = 2 };                             /* XBOX: those of an Xbox gamepad, over_signs */
 static int signs_are, signs_made;
-static int has_signs(int which) { return which == HD_CHALLENGE || which == HD_RESULTS || which == HD_GALLERY || which == HD_COMMAND || which == HD_ORDER || which == HD_KEYS || which == HD_CSET || which == HD_EDIT; }
-static int says(int which) { return which == HD_ORDER || which == HD_KEYS || which == HD_CSET ? XBOX : CROSSED | XBOX; }         /* what changes there: in those two it is not of yes and no */
+static int has_signs(int which) { return which == HD_CHALLENGE || which == HD_RESULTS || which == HD_GALLERY || which == HD_COMMAND || which == HD_ORDER || which == HD_KEYS || which == HD_CSET || which == HD_EDIT || which == HD_SERVICE; }
+static int says(int which) { return which == HD_ORDER || which == HD_KEYS || which == HD_CSET || which == HD_SERVICE ? XBOX : CROSSED | XBOX; }         /* what changes there: in those two it is not of yes and no */
 static void sign_o(PAINT *p, float x, float y, float cx, float cy) { if (!(signs_made & XBOX)) (signs_made & CROSSED ? cross : circle)(p, x, y, cx, cy); }
 static void sign_x(PAINT *p, float x, float y, float cx, float cy) { if (!(signs_made & XBOX)) (signs_made & CROSSED ? circle : cross)(p, x, y, cx, cy); }
 
@@ -2092,6 +2092,8 @@ static const struct { short sheet; float x, y, r; char is; } shape[] = {
     { HD_COMMAND, 8, 248, 7.9f, 'o' }, { HD_COMMAND, 8, 264, 7.9f, 'x' }, { HD_COMMAND, 40, 248, 7.9f, 't' }, { HD_COMMAND, 40, 264, 7.9f, 's' },
     { HD_KEYS, 16, 464, 10.1f, 's' }, { HD_KEYS, 48, 464, 10.1f, 'c' }, { HD_KEYS, 80, 464, 10.1f, 't' }, { HD_KEYS, 112, 464, 10.1f, 'r' },
     { HD_EDIT, 40, 16, 7.9f, 'o' }, { HD_EDIT, 40, 32, 7.9f, 'x' }, { HD_EDIT, 184, 16, 7.9f, 't' }, { HD_EDIT, 184, 32, 7.9f, 's' },
+    { HD_SERVICE, 27.12f, 76.64f, 27.2f, 's' }, { HD_SERVICE, 283.12f, 76.64f, 27.2f, 't' }, { HD_SERVICE, 27.12f, 140.64f, 27.2f, 'c' }, { HD_SERVICE, 283.12f, 140.64f, 27.2f, 'r' }, { HD_SERVICE, 27.12f, 204.64f, 27.2f, 's' }, { HD_SERVICE, 283.12f, 204.64f, 27.2f, 't' },
+    { HD_SERVICE, 27.12f, 268.64f, 27.2f, 'c' }, { HD_SERVICE, 283.12f, 268.64f, 27.2f, 'r' }, { HD_SERVICE, 27.12f, 364.64f, 27.2f, 's' }, { HD_SERVICE, 283.12f, 364.64f, 27.2f, 't' }, { HD_SERVICE, 27.12f, 428.64f, 27.2f, 'c' }, { HD_SERVICE, 283.12f, 428.64f, 27.2f, 'r' },
     { HD_ORDER, 224, 577.5f, 21, 's' }, { HD_ORDER, 376, 577.5f, 21, 'c' }, { HD_ORDER, 528, 577.5f, 21, 't' } };
 static int over_signs(int n, int times, PAINT *on)
 {
@@ -2101,7 +2103,7 @@ static int over_signs(int n, int times, PAINT *on)
     if (!(signs_made & XBOX)) return 1;
     for (i = 0; ok && i < (int)(sizeof shape / sizeof *shape); i++) {
         static const unsigned ink[4][2] = { { 0xFF35B435, 0xFF7BE67B }, { 0xFFEB3C3C, 0xFFFF8C8C }, { 0xFF2F80F5, 0xFF7DB8FF }, { 0xFFF5BE1E, 0xFFFFE16E } };
-        float cx = shape[i].x - sign[n].x, cy = shape[i].y - sign[n].y, r = shape[i].r, cap = r * 1.12f, across, wide, edge = which == HD_ORDER ? 2 : 1.2f;
+        float cx = shape[i].x - sign[n].x, cy = shape[i].y - sign[n].y, r = shape[i].r, cap = r * 1.12f, across, wide, edge = which == HD_ORDER || which == HD_SERVICE ? 2 : 1.2f;
         char one[2] = { 0, 0 };
         int is = shape[i].is;
         if (shape[i].sheet != which || cx + r < 0 || cx - r > sign[n].w || cy + r < 0 || cy - r > sign[n].h) continue;
@@ -2580,6 +2582,7 @@ static int inked(int n, int times)
     const unsigned *from = sheet[which].dots + sign[n].y * wide + sign[n].x;
     float *had = malloc(w * h * sizeof *had), *part = malloc(W * H * sizeof *part), *second = malloc(W * H * sizeof *second);
 
+    PAINT *on = how == PANEL && signs_made & XBOX ? malloc(W * H * sizeof *on) : 0;
     unsigned at = how == BUTTON ? from[578 % 512 * wide + (sign[n].x == 304 ? 72 : sign[n].x == 152 ? 56 : 62)] : 0;      /* on it, or beside the arcade's letter */
     int glow = 0;
     const float edge = how == BUTTON ? 1 : which == HD_ORDER ? 1.9f : paper == BLACK ? 1.4f : 0.9f;
@@ -2638,14 +2641,17 @@ static int inked(int n, int times)
             k = k < 0 ? 0 : k > 1 ? 1 : k;
             put(&p, hypotf(x - k * 14.4f, y + k * 11.4f) - 0.55f, BLACK);      /* the line from the disc to the one over the name */
             put(&p, d, BLACK);
-            if (d < -1.5f) put(&p, (v - 0.5f) / times, WHITE); else if (d > 2.3f) put(&p, (0.5f - v) / times, ink);
+            if (d < -1.5f) { if (!on) put(&p, (v - 0.5f) / times, WHITE); } else if (d > 2.3f) put(&p, (0.5f - v) / times, ink);
         } else if (how == BUTTON) pad(sign[n].x / 152, X, Y, &p);
         else {
             drawn(which, X, Y, &p);
             put(&p, (0.5f - v) / times, ink);
         }
+        if (on) on[y * W + x] = p;
         to[y * WIDE * times + x] = last = dot_of(&p, last);
     }
+    if (ok && on && (ok = over_signs(n, times, on))) for (last = 0, y = 0; y < H; y++) for (x = 0; x < W; x++) to[y * WIDE * times + x] = last = dot_of(&on[y * W + x], last);      /* the letter, in the place of the shape */
+    free(on);
     if (ok && how == BUTTON && shape && signs_made & XBOX) {
         PAINT *on = malloc(W * H * sizeof *on);
         for (i = 0; on && i < W * H; i++) {             /* the word under it, and then the button */

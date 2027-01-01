@@ -12,6 +12,7 @@
 #include <sys/utsname.h>
 #include <time.h>
 #include <unistd.h>
+#include "lever.h"
 #include "port.h"
 #include "options.h"
 #include "graphics.h"
@@ -400,6 +401,7 @@ static unsigned lever(int player, unsigned b)
 {
     static const unsigned both[2] = { 0x50, 0xA0 };
     static unsigned before[2], last[2];     /* last: of each pair, the one that came last */
+    static LEVER levers[2];
     unsigned was = before[player], fresh = b & ~was;
     int i;
 
@@ -413,7 +415,7 @@ static unsigned lever(int player, unsigned b)
         if (options.socd == 1 && !i) b |= 0x10;
         if (options.socd == 2) b |= last[player] & pair;
     }
-    return b;
+    return lever_passes(&levers[player], b, 0x40, 0x80, 0x20);
 }
 
 unsigned window_pressed[2];

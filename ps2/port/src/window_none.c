@@ -60,4 +60,5 @@ unsigned long window_pad(int n)
     return now;
 }
 void window_key_name(int key, char *s, int size) { snprintf(s, size, "KEY %d", key); }
+void update_netplay(void) {}              /* update.c is only for those with a window */
 #endif

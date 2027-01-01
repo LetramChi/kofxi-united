@@ -118,7 +118,7 @@ void sound_effects_end(void);
 void sound_pause(int i, int on);
 void sound_level(int i, int vol, const int pan[2]);
 void sound_music(int i, int is);
-void sound_louder(int i, float times);
+void sound_louder(int i, int character);
 void sound_volumes(void);
 int sound_frame(const short **data, int extra);
 void sound_record(const char *file);

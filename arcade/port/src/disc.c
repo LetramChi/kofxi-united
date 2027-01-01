@@ -698,6 +698,20 @@ static BUF sound_table(const ROW *r, int n, int size, const u8 *number, u32 firs
     return b;
 }
 
+/* On the PS2 an empty row is silence, and here zeros would be "play ADX0000.ADX", the voice of somebody else: 0xFF is nothing. And a
+ * character may ask for a row past the end of its voices: there its effects follow. 1: they were not so */
+static int rows_right(BUF voices, BUF effects)
+{
+    static const u8 zeros[6], nothing[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+    u32 n = voices.n / 6, i, j;
+    int changed = 0;
+
+    while (n && !memcmp(part(voices, 6 * (n - 1), 6).p, nothing, 6)) n--;
+    for (i = 0; i < n; i++) if (!memcmp(voices.p + 6 * i, zeros, 6)) memset(voices.p + 6 * i, 0xFF, 6), changed = 1;
+    for (j = 0; changed && 6 * (n + j + 1) <= voices.n && 6 * (j + 1) <= effects.n && memcmp(effects.p + 6 * j, nothing, 6); j++) memcpy(voices.p + 6 * (n + j), effects.p + 6 * j, 6);
+    return changed;
+}
+
 static PLACE afs;                       /* DATA/ZDX/KOFXIBGM.AFS, the music and the voices */
 
 static int voices_of(int i, BUF *list, int most)        /* a piece of it: several ADX */
@@ -755,6 +769,7 @@ static void sounds(BUF elf, int who, BLOCK *k)
     }
     k->s[14] = sound_table(rows[0], n[0], 64, number, first);
     k->s[16] = sound_table(rows[1], n[1], n[1] + 1 > 16 ? n[1] + 1 : 16, number, first);
+    rows_right(k->s[14], k->s[16]);
     if (streamed) for (i = 0; i < singles; i++) put(alone[i], "ADX%04X.ADX", (int)first + i);
 }
 
@@ -1141,30 +1156,36 @@ static void make_all(void)
     pictures(fight);                    /* the last one: guest.c looks for one of its files */
 }
 
-/* A folder made before whole() was there gets it now, without the disc. The file "made" says that it has it */
+/* A folder made before whole() or rows_right() was there gets it now, without the disc. The file "made" says what it has: 2 the first, 3 both */
 #define MADE FOLDER_GUEST "/made"
 static void sign(void)
 {
     FILE *f = fopen(MADE, "wb");
-    if (f) { fputs("2\n", f); fclose(f); }
+    if (f) { fputs("3\n", f); fclose(f); }
 }
 
 void guest_mend(void)
 {
-    static const u8 who[] = { 1, 2, 3, 6, 0x12, 0x14, 0x1A, 0x1C, 0x1F, 0x23, 0x26, 0x27, 0x2C, 0x2F };
+    static const u8 who[] = { 1, 2, 3, 6, 0x12, 0x14, 0x1A, 0x1C, 0x1F, 0x23, 0x26, 0x27, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F };
     FILE *f = fopen(MADE, "rb");
     char path[40];
-    u32 i;
+    u32 i, has = 1;
 
-    if (f) { fclose(f); return; }
+    if (f) { if (fscanf(f, "%lu", &has) != 1) has = 1; fclose(f); }
+    if (has >= 3) return;
     if (!setjmp(out_of_here)) {
         for (i = 0; i < sizeof who; i++) {
             BLOCK a;
             BUF b, r;
+            if (has >= 2 && who[i] < 40) continue;
             sprintf(path, FOLDER_GUEST "/%04X.UNI", who[i]);
             b = file_of(path);
             if (who[i] < 40) open_block(own(path + sizeof FOLDER_GUEST), &a);
-            r = whole(b, who[i] < 40 ? &a : 0, who[i]);
+            r = has >= 2 || (who[i] > 40 && who[i] != 0x2C && who[i] != 0x2F) ? b : whole(b, who[i] < 40 ? &a : 0, who[i]);
+            if (who[i] > 40) {
+                open_block(r, &a);
+                if (rows_right(a.s[14], a.s[16]) && r.p == b.p) r = close_block(&a);
+            }
             if (r.p != b.p) {
                 if (!(f = fopen(FOLDER_GUEST "/part", "wb"))) fail("%s cannot be written.", path);
                 if (fwrite(r.p, 1, r.n, f) != r.n) { fclose(f); fail("the disk is full."); }
@@ -1175,7 +1196,7 @@ void guest_mend(void)
             forget(0);
         }
         sign();
-        report_note("the folder guest was of an earlier version: it has now the effects that could not be seen");
+        report_note("the folder guest was of an earlier version: it is up to date now");
     } else report_note("the folder guest could not be put up to date: %s", wrong);
     forget(0);
     free(blocks);
@@ -1196,7 +1217,7 @@ const char *disc_read(FILE *f)
         *wrong = 0;
         sign();
         report_note("the folder guest is made: %lu files, checksum %08lX%s, %.1f s", made_files, made,
-                    made == 0x0BA0C6E0UL ? " (the good one)" : "", (report_clock() - from) / 1000);
+                    made == 0xB7225EBAUL ? " (the good one)" : "", (report_clock() - from) / 1000);
     } else report_note("the PS2 disc: %s", wrong);
     forget(0);
     free(blocks);

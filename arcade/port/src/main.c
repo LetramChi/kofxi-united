@@ -53,6 +53,7 @@
 #include "trial.h"
 #include "net.h"
 #include "portraits.h"
+#include "lever.h"
 #include "talk.h"
 #include "buttons.h"
 #include "room.h"
@@ -104,6 +105,7 @@ static __attribute__((noinline, optimize("no-tree-dse"))) void soil(void)
 unsigned long window_lever(int player, unsigned long b)
 {
     static unsigned long before[2], last[2];    /* last: of each pair, the one that came last */
+    static LEVER levers[2];
     unsigned long pair, was = before[player], new = b & ~was;
 
     before[player] = b & 15;
@@ -115,7 +117,7 @@ unsigned long window_lever(int player, unsigned long b)
         if (options.socd == 1 && pair == 3) b |= 1;
         if (options.socd == 2) b |= last[player] & pair;
     }
-    return b;
+    return lever_passes(&levers[player], b, 2, 4, 8);
 }
 
 int port_nested;
