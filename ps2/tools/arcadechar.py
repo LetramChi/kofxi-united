@@ -22,7 +22,7 @@ ELF_BASE = 0xFFF00
 SOUND_TABLES = 0x392240             # two pointers for each character: voices, effects
 PIECES = {0x29: 137, 0x2A: 140, 0x2B: 143, 0x2C: 146, 0x2E: 149, 0x2D: 152, 0x2F: 155}      # NAME; then NAME_S and NAME_V
 SCALE = (230, 230, 230, 230, 307, 409, 512, 614)
-EMPTY = bytes(6)
+EMPTY = b'\xff' * 6                 # a row with no sound: all zeros would be the arcade's "play ADX0000.ADX"
 
 
 def adx_decode(e):
@@ -109,6 +109,9 @@ def sound_sections(number, packs, elf, first_adx):
     for n in picked[3] + picked[4]:
         if n >= len(src):
             sys.exit('the table names sound %d of %d' % (n, len(src)))
+
+    # a character may ask for rows past the end of its voices: on the PS2 those fall in its effects, which come right after
+    voices = (voices + effects)[:64]
 
     def table(rows, size):
         t = b''

@@ -1728,7 +1728,11 @@ char sound_play(unsigned long id, SNDFTR *p)
     if (tbl == 0) {
         return -1;
     }
+#ifdef KOFXI_PORT
+    tbl += (p ? port_sound_row(id, p->chr) : (unsigned char)id) * 6;
+#else
     tbl += (unsigned char)id * 6;
+#endif
     req = id;
     no = (tbl[1] << 8) + tbl[0];
     if (((id >> 8) & 15) == 6) {

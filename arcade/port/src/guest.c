@@ -331,6 +331,19 @@ void port_winner_movie(void *movie)
     for (i = 0; i < 3; i++) if (won[i]) winner_place(movie, i, g_victory_members[i], won[i], winner_wide(i, won[i]), winner_high(i, won[i]));
 }
 
+/* Three of the common effects sound different on the PS2 than on the cartridge (its table at 0x398F00, compared sample by
+ * sample with COMMON.SNB): the cartridge's 0x28 lasts almost three seconds, and was heard on EX Kyo's upward kicks. This is
+ * apart from port_sound, and used when the row is looked up: a request may go twice through port_sound, and there 0x2A is
+ * something else */
+unsigned port_sound_row(unsigned long id, long ch)
+{
+    static const unsigned char other[][2] = { { 0x28, 0x2A }, { 0x38, 0x26 }, { 0x3B, 0x3D } };
+    unsigned i;
+
+    if (ch >= 41 && ch <= 47 && (id >> 8 & 15) == 1) for (i = 0; i < sizeof other / sizeof *other; i++) if ((id & 255) == other[i][0]) return other[i][1];
+    return id & 255;
+}
+
 /* the added characters come from another game (NeoGeo Battle Coliseum) and ask for its common sounds: the PS2 changes the
  * numbers for this game's before playing them (its 0x14E3F0, tables 0x3997E0 and 0x3997D0) */
 unsigned long port_sound(unsigned long id, long ch, unsigned motion)
