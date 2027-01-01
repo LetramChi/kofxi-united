@@ -43,6 +43,7 @@ long port_beaten(long i, long ch);
 void port_speakers(unsigned char *ch, unsigned char *vs);
 long port_lift(const char *phrases, long n);
 unsigned long port_sound(unsigned long id, long ch, unsigned motion);
+unsigned port_sound_row(unsigned long id, long ch);
 unsigned long port_kind(long ch);
 long port_theme(long ch);
 long port_rank(long id, long frame);
