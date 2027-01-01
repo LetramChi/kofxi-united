@@ -7,6 +7,7 @@
 #include <math.h>
 #include "port.h"
 #include "point.h"
+#include "louder.h"
 
 static u32 be32(const u8 *p) { return p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3]; }
 static u32 be16(const u8 *p) { return p[0] << 8 | p[1]; }
@@ -203,6 +204,16 @@ static int echo_steps(const u8 *bank, int n)            /* 127: none */
     return 127;
 }
 
+/* the characters that the PS2 version adds: their effects, at 12,000 Hz, are lower than the rest's */
+static float louder_effect(const u8 *bank, const u8 *sound)
+{
+    static const u8 who[] = { 41, 42, 43, 44, 46, 45, 47 };       /* from piece 137, three each */
+    int i;
+
+    for (i = 0; i < 16 && loaded[i].at != bank; i++) {}
+    return i == 16 || loaded[i].piece < 137 || loaded[i].piece > 157 || be32(sound + 8) != 12000 ? 1 : louder_of(who[(loaded[i].piece - 137) / 3], LOUDER_PS2);
+}
+
 static int arcade_effect(const u8 *bank, int n)         /* which one is to be heard for that sound of that bank, or -1 */
 {
     int i, e;
@@ -321,6 +332,7 @@ void ADXT_StartMemIdx(PLAYER *p, const u8 *bank, int n)                        /
     sdShotStop(p);
     if (n < 0 || n >= (int)be32(bank + 4)) { p->state = 5; return; }
     start(p, bank + be32(bank + 8 + 8 * n), be32(bank + 12 + 8 * n), bank == common12 && common ? common + be32(common + 8 + 8 * n) : 0, arcade_effect(bank, n), echo_steps(bank, n));
+    if (p->state == 3) sound_louder(VOICE(p), louder_effect(bank, p->data));
 }
 int ADXT_GetStat(PLAYER *p) { return p ? p->state : 0; }
 void ADXT_Pause(PLAYER *p, int on) { if (p) p->paused = on, sound_pause(VOICE(p), on); }            /* ADXT_Pause */

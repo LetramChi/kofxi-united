@@ -4,6 +4,8 @@
 #define PORT_NETPLAY_H
 #include "line.h"
 
+int netplay_first(void);                /* he is in its first page, with no room */
+void netplay_shut(void);                /* and back to the menu from it */
 void netplay_open(void);                /* the menu goes to it */
 void netplay_replays(void);             /* or to REPLAYS (watch.c) */
 int netplay_on(void);                   /* it is seen: the keys and the gamepads are for it */

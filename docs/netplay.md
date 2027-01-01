@@ -159,15 +159,38 @@ only lets in who it has called. What is done is to **ask the router to open the 
 - What the router says is not believed: only one of this network, by number, with limits. If its own address outside is not of internet there is another router after it (the company's), and the port is of no use.
 - `netplay_open_port = OFF`, in kofxi.ini, does not ask.
 
-**One strict, one ordinary, and no port open** (28 Dec 2026): it is done with many ports, by itself, five seconds after the two know of each other and still do not hear (`hard` in `room.c`).
+**One strict, one ordinary, and no port open** (28 Dec 2026): it is done with many ports, by itself (`hard` in `room.c`). Each one tells the code server how his router is, so with one of each it begins a second after the two know of each other (31 Dec 2026; it was five): an open port is heard before that. If one of the routers is not known, five seconds.
 
 - The strict side opens 200 ports more, and from each one calls the other side: its router gives 200 ports outside, that nobody knows, and each one lets that side in.
 - The ordinary side calls the strict one's address at ports at random, 16 a frame, up to 3000 (and as many again at 14 s). With 200 of 64,512 open, one of 3000 is right 999 times of 1000.
 - The port that hears a note signed with the code is the room's from then on, and goes to the match as any other. The rest are closed.
 - Who does which is known: STUN has said if this router is strict. Only the address that the code server gave is called, and only until they meet.
-- It takes 5 to 8 s more. Two ordinary routers, or an open port, never get to it.
+- The two meet some 1.6 s after the code is found (8 times, either of them the strict one; it was 5 to 8 s). Two ordinary routers, or an open port, never get to it.
 
-If both are strict it cannot be done: there would be 4000 million pairs. After 25 s it says THE TWO NETWORKS DO NOT LET YOU CONNECT. Left are IPv6 (written, not tried yet) and a relay.
+If both are strict it cannot be done: there would be 4000 million pairs. After 12 s it says THE TWO NETWORKS DO NOT LET YOU CONNECT (25 if it is not known how both are). Left are IPv6 (written, not tried yet) and a relay.
+
+**The open rooms** (31 December 2026; `meet_rooms` in `meet.c`, `hall_opens` in `hall.c`, the page OPENS of `netplay.c`): OPEN ROOMS, in NETPLAY, is the list of those that anyone may go into.
+
+- A room is only for who has its code until its host puts WHO CAN JOIN in ANYONE. It is asked for each room, and is not kept: who joins may see the IP of the host's PC.
+- Who waits goes first, then those of the same country, then the last ones that came. In one where there are two already, WATCH. Rooms of another version of the game are only counted.
+- Nothing is asked until the page is opened or REFRESH is pressed. In NETPLAY's first page there is no number of rooms, for that reason.
+- If somebody comes and the two cannot connect, the host tells the server (26 s, or 13 if both routers are strict) and the room is free for another one. **It was not so until now**: the question that says it was cut at 120 letters, so
+  after a guest by internet had left, the room said that it was full to anybody else until it was closed.
+- `KOFXI_OPEN_ROOM=1` with `--net-room host`: in the list, for tests.
+
+**A room with turns** (31 December 2026; `turns.c`, the page TURN of `netplay.c`, and `comes` to `lineSays` in the server): up to ten, and who creates it is one more: he may play, wait or only watch.
+
+- The server keeps the line, for it knows at once who comes and goes, and says it to all each time that it changes (`HALL_LINE`). All of them are in by the hall's WebSocket.
+- The two whose turn it is get a number, a code of their own and each other's addresses by that same line (`meet_hand`: the code server is not asked for anything), and `room_pair` joins them as any two: strict routers, key, ping, READY.
+- When the set ends, who loses goes to the end of the line, and the winner keeps his side. TURNS can also be HOST STAYS. If the set was left in the middle, who was behind goes; with the same, the last one that came.
+  CASUAL, with somebody waiting, is one fight. Nobody waiting: the same two go on, by the same line.
+- The match ends by itself four seconds after the set, or after a CASUAL fight, if somebody waits: 1P's program presses a button that no gamepad has (`EVENT_TURN`), so it is an input as any other, in the same frame for the two.
+- PASS gives the turn to the next one, or leaves it if nobody waits. WATCH is out of the line. Who does not say READY in 30 s, with his rival ready and others waiting, gives his turn. Nothing of it can be done in the middle of a match.
+- The fight goes from 1P's program to the others through the server, as it went from the host's. SEE IT asks for it again from its beginning.
+- If the two cannot connect, the last one that came goes to watch, and it is said in the chat. If they had connected and lost each other, they are tried again.
+- Who loses his line keeps his place for 20 s. If the host leaves, the room is of who has been in it for longer, with the same code and still in the list if it was; it is over when nobody is left.
+- Without internet, or with a server of before, the room is for two and who watches, as it was.
+- `KOFXI_NET_RANDOM=5` presses buttons at random in the matches of the menu too, for tests.
 
 **What the log says** (`kofxi.log`; the one of the time before is `kofxi-before.log`). A line for each thing that happens to the room, with how it goes and no address:
 
@@ -175,7 +198,7 @@ If both are strict it cannot be done: there would be 4000 million pairs. After 2
     its port: it does not know how; the other one: router STRICT, 1 near, 2 by IPv4, 0 by IPv6
 
 - Either log is enough for both routers: each one tells the code server how his is, and the server tells the other.
-- The guest gives up after 25 s. The host goes on waiting with his code, and writes that line after 26.
+- The guest gives up after 25 s, or 12 if both routers are strict. The host goes on waiting with his code, and writes that line after 26, or 13.
 - Who watches: `watching: no such room (404)`. The host's own line for them: `spectators, the host's line: open`.
 
 *Here:* `port/src/line.c` (the port, the addresses and the keys, over `port/monocypher`), `meet.c` (STUN and the code server), `router.c`, `room.c` (the room, that joins it all), `link_take` in `arcade/port/src/link.c`. For another
@@ -303,7 +326,7 @@ What has to pass, and what came out on 27 December 2026:
 | Desync on purpose in frame 2,500 | found, both told: frame 2,500 |
 | Two homes, by code, 3,000 frames | in; 0 different |
 | The same home by code, with internet and without it | in; 0 different |
-| One router strict, the host's or the guest's, and none opens ports | in, with many ports, in 5 to 8 s; 1,480 frames, 0 different |
+| One router strict, the host's or the guest's, and none opens ports | in, with many ports, in 1.6 s; 1,480 frames, 0 different |
 | Both strict, and none opens ports | not in, and it says so |
 | The same, and the router of any of the two opens them (miniupnpd, by NAT-PMP and by UPnP) | in; 0 different; the port is shut at the end |
 | A router that answers rubbish | the code comes all the same; ASan finds nothing |
@@ -334,7 +357,7 @@ change the fight, how to go straight to the character select, and the checksum.
 ## 10. Not done yet
 
 - By hand, in one network, there is also `kofxi-dev.exe --net-host` and `kofxi-dev.exe --net-join ADDRESS:7845` (test builds only).
-- IPv6 tried; a relay, for two that cannot; the list of open rooms, and with it the players' addresses hidden (a relay).
+- IPv6 tried; a relay, for two that cannot; the players' addresses hidden (a relay).
 - Reconnection. The players' names in the fight, for the players.
 
 ## The button check

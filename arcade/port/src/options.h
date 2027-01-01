@@ -19,6 +19,9 @@ void board_apply(void);                 /* the game takes the board's settings a
 void event_frame(void);                 /* after each frame */
 void event_draw(void);                  /* what is behind its screen */
 void event_over(int gx, int gy, int gw, int gh);        /* its screen, and in a fight the set's score */
+int event_won(void);                    /* who has won the last fight, or -1 */
+int event_asks(void);                   /* between two fights, for how many frames, if the match may end here: the set is over, or there is none */
+#define EVENT_TURN 0x4000               /* 1P's program presses it when somebody waits for his turn: no gamepad has it. The match ends, for the two in the same frame */
 int event_set(int won[2], int *number); /* to how many wins it is, or 0 */
 int event_shows(void);                  /* it is up */
 int event_looks(void);                  /* it needs the next frame drawn */

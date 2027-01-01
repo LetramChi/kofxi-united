@@ -23,12 +23,15 @@ int room_reach(void);
 int room_server_fails(void);            /* ROOM_NEAR for that: there is internet, but the code server has an error */
 int room_meets(void);                   /* who joins: the room is there, and it is being reached by internet */
 int room_line(NETLINE *l);                 /* ROOM_STARTS: the line, for the match */
+/* the two whose turn it is, in a room with a line (turns.h): with a code of their own, and their addresses by meet_mine and meet_theirs. host: 1P */
+int room_pair(int host, const char *code, const char *name, int set);
 int room_look(void);                    /* for the ones of this network */
 int room_call(const char *code, const char *name);      /* after room_look: to that one */
 int room_frame(void);                   /* in each frame of the menu. What there is: ROOM_* */
 int room_state(void);
 int room_hosts(void);                   /* this one is of here */
 extern void (*room_note)(const char *line);     /* for the log, if there is one: what happens, without addresses */
+void room_seen(void);                   /* the one created is only to be found by those of this network: they come in by the hall (turns.h) */
 void room_close(void);                  /* and after the match: the router shuts the port. The other player is told */
 const char *room_version(void);         /* as the code server has it */
 const ROOM *room_mine(void);            /* the one created, or the one called */

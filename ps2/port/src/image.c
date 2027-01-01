@@ -11,6 +11,7 @@
 #include <windows.h>
 #else
 #include <sys/mman.h>
+#include <dlfcn.h>
 #include <ucontext.h>
 #include <execinfo.h>
 #endif
@@ -69,9 +70,22 @@ static const char *where_is(unsigned at)
         snprintf(s[n], sizeof s[n], "%.60s+%X", name ? name + 1 : file, at - (unsigned)m);
         return s[n];
     }
+#else
+    static char s[2][100];
+    static int n;
+    Dl_info is;
+    if (at > 0x50000000 && dladdr((void *)at, &is) && is.dli_fname) {
+        const char *name = strrchr(is.dli_fname, '/');
+        n = !n;
+        snprintf(s[n], sizeof s[n], "%.60s+%X", name ? name + 1 : is.dli_fname, at - (unsigned)is.dli_fbase);
+        return s[n];
+    }
 #endif
     return port_where(at);
 }
+
+int port_elsewhere;                         /* the arcade version is on */
+volatile unsigned port_waited;              /* pictures of the menu and of the pause: with them it is not stuck */
 
 #ifdef _WIN32
 __asm__(".section .ps2,\"bwx\"\n.space 0x1F2F000\n.text\n");
@@ -86,8 +100,6 @@ static void trail(unsigned *s)
 }
 
 /* if no frame comes in ten seconds: the log says where it is */
-int port_elsewhere;                         /* the arcade version is on */
-volatile unsigned port_waited;              /* pictures of the menu and of the pause: with them it is not stuck */
 static HANDLE game;
 static DWORD WINAPI watch(void *p)
 {
@@ -133,7 +145,7 @@ static void crash(int sig, siginfo_t *si, void *u)
     if (ip >= CODE && ip < DATA + 1)
         fprintf(stderr, "\nframe %u: func_%08X is not written yet; from %s (%08X)\n", port_frames, ip - 1, port_where(s[0]), s[0]);
     else
-        fprintf(stderr, "\nframe %u: signal %d at %08X in %s (address %p)\n", port_frames, sig, ip, port_where(ip), si->si_addr);
+        fprintf(stderr, "\nframe %u: signal %d at %08X in %s (address %p)%s\n", port_frames, sig, ip, where_is(ip), si->si_addr, port_elsewhere ? ", in the arcade version" : "");
     for (i = 0; i < 600 && n < 14; i++) if (s[i] > 0x40000000 && s[i] < 0x40000000 + 0x900000) {
         const char *w = port_where(s[i]);
         if (*(unsigned char *)(s[i] - 5) == 0xE8 || *(unsigned char *)(s[i] - 2) == 0xFF) fprintf(stderr, "   %08X %s\n", s[i], w), n++;
@@ -149,6 +161,9 @@ int port_ends_with;
 #ifdef _WIN32
 static void ends(void) { fflush(0); TerminateProcess(GetCurrentProcess(), port_ends_with); }
 void port_ends(void) { atexit(ends); }      /* before any other, so that it is the last one */
+#elif defined WITH_SDL
+static void ends(void) { fflush(0); _exit(port_ends_with); }
+void port_ends(void) { atexit(ends); }
 #else
 void port_ends(void) { }
 #endif

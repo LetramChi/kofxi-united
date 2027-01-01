@@ -24,6 +24,8 @@
 #include "back.h"
 #include "link.h"
 #include "net.h"
+#include "version.h"
+#include "release.h"
 #include "talk.h"
 #include "buttons.h"
 
@@ -63,7 +65,7 @@ static unsigned long *sums, sums_room;
 static struct { unsigned long backs, frames, most, waits, changes; double waited, longest, ahead; unsigned long n; } told;
 
 /* what the one who waits says */
-typedef struct { unsigned long proto, build, seed; int ps2, delay, calm, stage, language, event_time, set; char name[2][28]; double stamp; } TERMS;       /* names: ROOM_NAME letters, and a 0 */
+typedef struct { unsigned long proto, build, seed; int ps2, delay, calm, stage, language, event_time, set; char name[2][28]; double stamp __attribute__((aligned(8))); } TERMS;       /* names: ROOM_NAME letters, and a 0 */
 static TERMS terms;
 
 static void closes(void);
@@ -78,12 +80,11 @@ int net_gone(void) { return state == GONE; }
 int net_plays(void) { return state == PLAYS; }
 const char *net_says(void) { return says; }
 
-static unsigned long build(void)        /* the same program */
+static unsigned long build(void)        /* the same program: made of the same source, in Windows or in Linux */
 {
-    const char *p = __DATE__ __TIME__;
+    const char *p = SOURCE RELEASE;
     unsigned long sum = 2166136261UL;
     for (; *p; p++) sum = (sum ^ (unsigned char)*p) * 16777619UL;
-    for (p = report_version(); *p; p++) sum = (sum ^ (unsigned char)*p) * 16777619UL;
     return sum;
 }
 
@@ -444,7 +445,7 @@ void net_frame(void)
         }
         /* a new frame. It can be guessed if there is where to go back to */
         {
-            unsigned short b = my_buttons();
+            unsigned short b = my_buttons() | (!me && net_hall && event_asks() > 240 && net_hall->waiting() ? EVENT_TURN : 0);
             int guess = can && !back_beyond() ? back_held() + 1 : 0;
 
             steady = can ? steady + 1 : 0;

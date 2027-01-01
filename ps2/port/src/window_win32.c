@@ -1164,7 +1164,7 @@ void window_frame(void)
         return;
     }
     if (change) {}                          /* it goes to black: one_frame */
-    else if (curtain >= 1 && dark > 0 && (dark > DARK_MOST - 10 || hd_busy() || gs_hd_waits())) dark--;
+    else if (curtain >= 1 && dark > 0 && (dark > DARK_MOST - 3 || hd_busy() || gs_hd_waits())) dark--;
     else if (curtain > 0 && curtain == 1 && seen_from) port_log("from the arcade version to the first picture: %.0f ms\n", window_clock() - seen_from), seen_from = 0, curtain -= 1 / 60.0f;
     else if (curtain > 0) curtain -= curtain > 0.9f ? 1 / 60.0f : 1 / 30.0f;           /* softly: some 0.6 s */
     one_frame();

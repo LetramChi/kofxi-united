@@ -9,6 +9,7 @@
 #include "options.h"
 #include "point.h"
 #include "effects.h"
+#include "louder.h"
 
 #define VOICES 32
 typedef struct {
@@ -16,6 +17,7 @@ typedef struct {
     int on, paused, ch, block, c1, c2;
     const u8 *file;                         /* the ADX, whole */
     const short *plain;                     /* or plain samples, `total` of them */
+    float louder;                           /* louder.h: 1, as it comes */
     float trim;                             /* how much louder or softer than it comes */
     float gain, echo;                       /* how loud it is, before its place; and how much of that goes to the echo */
     u32 pos, end, total, done;              /* bytes; samples */
@@ -59,7 +61,7 @@ void sound_start(int i, const u8 *f, u32 size)          /* size 0: it is in memo
     u32 rate = be32(f + 8), first = be16(f + 2) + 4;
     int k;
 
-    v->on = 0, v->plain = 0, v->trim = 1, v->echo = 0;
+    v->on = 0, v->plain = 0, v->trim = v->louder = 1, v->echo = 0;
     if (be16(f) != 0x8000 || f[4] != 3 || f[6] != 4 || f[7] < 1 || f[7] > 2 || f[5] < 3 || !rate) return;
     v->file = f, v->ch = f[7], v->block = f[5], v->pos = first, v->total = be32(f + 12), v->done = 0;
     v->end = size ? size : first + (v->total + 31) / 32 * v->block * v->ch;
@@ -89,6 +91,7 @@ void sound_start_plain(int i, const short *pcm, u32 n, u32 rate, float gain)
     v->gl[0] = -1;
     v->paused = 0, v->on = 1;
 }
+void sound_louder(int i, float times) { voices[i].louder = times; }
 void sound_music(int i, int is) { voices[i].music = is; }      /* or one of the effects: they have volumes of their own */
 void sound_volumes(void)                    /* the options have changed */
 {
@@ -136,7 +139,7 @@ static int more(VOICE *v)
             s = d * scale + ((v->c1 * s1 + v->c2 * s2) >> 12);
             s = s < -32768 ? -32768 : s > 32767 ? 32767 : s;
             s2 = s1, s1 = s;
-            v->pcm[c][3 + i] = s;
+            v->pcm[c][3 + i] = louder(s, v->louder);
         }
         v->h1[c] = s1, v->h2[c] = s2;
         v->pos += v->block;

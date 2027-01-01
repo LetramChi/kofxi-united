@@ -16,7 +16,8 @@ typedef struct {
     unsigned long format, check, when[2], frames, moves, sums, kos;
     char version[16];
     signed char winner;
-    unsigned char people, who[2][3], stage, ps2, unk[2];
+    unsigned char people, who[2][3], stage, ps2;
+    unsigned short loads;               /* frames the screen before the fight stayed after its files were in: LOADING SCREENS. It was 0 always before 0.7 */
     unsigned long seed, clock, held[2], ko[6];          /* ko: the frames in which somebody was beaten */
     unsigned char mode[MODE_SIZE], settings[16], stages[2], order[17], pad;
 } REPLAY_HEAD;

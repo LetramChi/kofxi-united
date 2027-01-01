@@ -25,6 +25,8 @@ void replay_input_was(void);            /* the buttons there are */
 int replay_frame(void);                 /* after it. 1: it has all been seen */
 int replay_stage(int mine);             /* the option there was */
 int replay_ps2(int mine);
+int replay_loads(void);                 /* frames that the screen before the fight stayed */
+void replay_loads_one(void);            /* one more, of the one being written */
 int replay_skips(void);                 /* this frame is not shown: it goes fast */
 enum { IS_SEEN, IS_READY, IS_GOING, IS_WRONG };
 typedef struct { int says, taken, people, second, length, going, ko[6]; } REPLAY_IS;   /* taken: whose place he has, 1 or 2; the rest in seconds; ko 0: no more */

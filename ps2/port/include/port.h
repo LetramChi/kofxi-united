@@ -22,6 +22,7 @@ int window_restart(void);                   /* what the options say of the card,
 int disc_good(const char *path);            /* it is the disc, and nobody has touched its program */
 int disc_near(char *path, int size);        /* there is one next to the program, with any name. -1: only others that will not do */
 void folders_open(void);                    /* folders.c */
+void port_folder(const char *path);         /* a new one, with those it is in */
 typedef struct INI INI;                     /* ini.c: kofxi.ini, written without the game waiting */
 INI *ini_new(void);
 void ini_put(INI *t, const char *format, ...);
@@ -64,7 +65,7 @@ typedef struct { float x, y, z, u, v; u8 c[4]; } CARD_DOT;      /* in dots of th
  * things 1 or 2 apart next to the end of the console's 32 bits, and decimals are finest next to 0 */
 typedef struct { u32 fbp; int slot, look, modulate, own_alpha, blend, test, against, ztest, zwrite; } CARD_HOW;
 typedef struct { CARD_HOW how; int first, n; } CARD_BATCH;
-#define CARD_OWN 74                         /* the last ones: the pictures of hd.c */
+#define CARD_OWN 75                         /* the last ones: the pictures of hd.c */
 #define CARD_SLOTS (1024 + CARD_OWN)
 #define CARD_AIMS 2                         /* the two pictures the game draws on in turn */
 typedef struct {                            /* each one that knows how to draw */
@@ -117,6 +118,7 @@ void sound_effects_end(void);
 void sound_pause(int i, int on);
 void sound_level(int i, int vol, const int pan[2]);
 void sound_music(int i, int is);
+void sound_louder(int i, float times);
 void sound_volumes(void);
 int sound_frame(const short **data, int extra);
 void sound_record(const char *file);
@@ -143,7 +145,9 @@ void window_quit(void);                     /* the program ends */
 void window_arcade(void);                   /* the arcade version, in the same place. It comes back when the player does */
 extern int window_alone;                    /* --arcade: there is no going back */
 extern int port_full;
-extern unsigned short port_from[];          /* Windows: the folder it was started from */
+#ifdef _WIN32
+extern unsigned short port_from[];          /* the folder it was started from */
+#endif
 int window_progress(int percent);           /* taking the files from the disc; 0: the player closed it */
 int window_pick(char *path, int size);      /* the player's disc image; 0: none */
 /* what the console has further up, here after its memory: the scratchpad (0x70000000) and the registers (0x10000000) */

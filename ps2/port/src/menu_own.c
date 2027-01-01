@@ -1,7 +1,7 @@
 /* Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md */
 /* menu_own.c - what is only of the console's version in the menu (menu.c, that is of the two): the box of the new versions, the keys of the dummy, and NETPLAY, that takes what is
  * pressed while it is open */
-#if defined _WIN32 || defined MENU_BENCH
+#if defined _WIN32 || defined WITH_SDL || defined MENU_BENCH
 #include <stdio.h>
 #include <string.h>
 #include "port.h"
@@ -18,7 +18,14 @@
 #include "curtain.h"
 #include "release.h"
 
+#ifdef _WIN32
+#define EACH_SYSTEM(windows, linux_) windows
+#else
+#define EACH_SYSTEM(windows, linux_) linux_
+#endif
+
 void sound_volumes(void);
+extern u32 gs_width;                    /* gs.c: 0 until the game has its first picture */
 int port_exit_escape(void);             /* mainmenu.c */
 int port_escape_backs(void);
 
@@ -51,6 +58,7 @@ int menu_own_key(int key, int *step)
 
 /* ---- a new version (update.c): a row of the menu, and a box by itself as soon as it is known, over whatever there is but a fight ---- */
 static int news_x, news_y;                      /* the box's place in its layer, that covers the window to darken it */
+static int news_net, news_stays;                /* it is NETPLAY that asks for it; the new one is ready, and could not be started */
 static int news, news_at, news_for, news_said;      /* the box is seen; which of its three; pictures since it came; it has been seen, or its end was said */
 
 static const char *look_says(char *s, int size)
@@ -67,7 +75,7 @@ static const char *look_helps(void)
 {
     int u = update_state();
     return u == UPDATE_FAILED ? update_why() : u == UPDATE_READY ? "THE PROGRAM STARTS AGAIN. IF NOT, IT IS THERE THE NEXT TIME" : u == UPDATE_THERE || u == UPDATE_LOADS ?
-           "THIS VERSION GOES TO BACKUP/KOFXI.EXE.OLD" : "ASKS GITHUB FOR THE LAST RELEASE";
+           EACH_SYSTEM("THIS VERSION GOES TO BACKUP/KOFXI.EXE.OLD", "THIS VERSION GOES TO BACKUP/KOFXI-UNITED.OLD") : "ASKS GITHUB FOR THE LAST RELEASE";
 }
 
 /* the same row in the arcade version's menu (united.h) */
@@ -89,27 +97,28 @@ int menu_news_go(void)
 static void news_draw(LAYER *l)
 {
     static const char *const what[] = { "UPDATE NOW", "SKIP THIS VERSION", "REMIND ME LATER" };
+    static const char *const net[] = { "UPDATE NOW", "BACK" };
     static const char *const help[] = { "THE GAME STARTS AGAIN WITH IT", "UNTIL THERE IS ANOTHER ONE", "THE NEXT TIME IT STARTS" };
     int u = update_state(), i;
     char s[60];
 
     over_box(l, 0, 0, NEWS_W, NEWS_H, 0xF40E0F13UL);
     over_box(l, 0, 0, NEWS_W, 2, C_ORANGE);
-    over_write(l, 12, 12, 1, "NEW UPDATE AVAILABLE", C_ORANGE);
+    over_write(l, 12, 12, 1, news_net ? "NETPLAY NEEDS THE LAST VERSION" : "NEW UPDATE AVAILABLE", C_ORANGE);
     snprintf(s, sizeof s, "V%s   YOU HAVE V" RELEASE, update_version());
     over_write(l, 12, 26, 1, s, C_WHITE);
     over_box(l, 10, 38, NEWS_W - 20, 1, 0xFF34363EUL);
-    if (u == UPDATE_THERE) for (i = 0; i < 3; i++) {
+    if (u == UPDATE_THERE) for (i = 0; i < 3 - news_net; i++) {
         if (i == news_at) over_box(l, 8, 45 + i * 14, NEWS_W - 16, 13, C_ORANGE);
-        over_write(l, 14, 48 + i * 14, 1, what[i], i == news_at ? 0xFF101010UL : C_GREY);
+        over_write(l, 14, 48 + i * 14, 1, news_net ? net[i] : what[i], i == news_at ? 0xFF101010UL : C_GREY);
     } else if (u == UPDATE_LOADS) {
         snprintf(s, sizeof s, "DOWNLOADING   %d%%", update_done());
         over_write(l, 14, 50, 1, s, C_WHITE);
         over_box(l, 14, 64, NEWS_W - 28, 6, 0xFF34363EUL);
         over_box(l, 14, 64, (NEWS_W - 28) * update_done() / 100, 6, C_ORANGE);
-    } else over_write(l, 14, 50, 1, u == UPDATE_READY ? "READY: IT STARTS AGAIN" : update_why(), C_WHITE);
+    } else over_write(l, 14, 50, 1, u == UPDATE_READY ? news_stays ? "READY: CLOSE THE GAME AND OPEN IT AGAIN" : "READY: IT STARTS AGAIN" : update_why(), C_WHITE);
     over_box(l, 10, NEWS_H - 26, NEWS_W - 20, 1, 0xFF34363EUL);
-    over_write(l, 12, NEWS_H - 16, 1, u == UPDATE_THERE ? help[news_at] : u == UPDATE_LOADS ? "ESC: GO ON PLAYING MEANWHILE" : u == UPDATE_READY ? "" : "ESC: BACK. F1, UPDATES: TRY AGAIN", C_DIM);
+    over_write(l, 12, NEWS_H - 16, 1, u == UPDATE_THERE ? news_net && news_at ? "ALL THE PLAYERS NEED THE SAME ONE" : help[news_at] : u == UPDATE_LOADS ? "ESC: GO ON PLAYING MEANWHILE" : u == UPDATE_READY ? news_stays ? "ESC: BACK" : "" : "ESC: BACK. F1, UPDATES: TRY AGAIN", C_DIM);
 }
 
 /* 1: the box is there and the game waits */
@@ -118,6 +127,12 @@ static int news_frame(int key, unsigned long fresh, const MOUSE *m)
     const LAYER *l = &over[OVER_MENU];
     int u = update_state(), ok, back;
 
+    if (!news && netplay_on()) {                /* he may have skipped it, or never looks: for NETPLAY it is needed */
+        if (!netplay_first() || !update_newer() || !gs_width) return 0;
+        news = news_net = 1, news_at = news_for = 0;
+        if (news_said < 1) news_said = 1;
+        window_cursor(1);
+    }
     if (!news) {
         if (u == UPDATE_READY && news_said < 2) {       /* it came while the game went on */
             char s[60];
@@ -126,30 +141,31 @@ static int news_frame(int key, unsigned long fresh, const MOUSE *m)
             menu_notice(s, 0);
         }
         if (news_said || u != UPDATE_THERE || options.updates != UPDATES_ASK || options.skipped == update_number()) return 0;
-        if (port_playing() || curtain > 0 || port_frames < 2) return 0;         /* a fight ends first; and there has to be a window to see it in */
+        if (port_playing() || curtain > 0 || !gs_width) return 0;               /* a fight ends first; and there has to be a picture to see it on: without one nothing is shown, and the game would wait in black */
         news = news_said = 1, news_at = news_for = 0, menu_redraw();
         window_cursor(1);
     }
     menu_redraw();
     ok = key == KEY_ENTER || fresh & PAD_A, back = key == KEY_ESC || fresh & PAD_B || m->right;
-    if (u == UPDATE_READY) {
+    if (u == UPDATE_READY && !news_stays) {
         news_said = 2;
-        if (++news_for > 60) news = 0, window_cursor(0), window_other();       /* it only comes back if it could not */
+        if (++news_for > 60) news = news_net, window_cursor(0), window_other(), news_stays = 1;       /* it only comes back if it could not */
         return 1;
     }
     if (u == UPDATE_THERE) {
-        if (key == KEY_UP || fresh & PAD_UP || m->wheel > 0) news_at = (news_at + 2) % 3;
-        if (key == KEY_DOWN || fresh & PAD_DOWN || m->wheel < 0) news_at = (news_at + 1) % 3;
+        if (key == KEY_UP || fresh & PAD_UP || m->wheel > 0) news_at = (news_at + 2 - news_net) % (3 - news_net);
+        if (key == KEY_DOWN || fresh & PAD_DOWN || m->wheel < 0) news_at = (news_at + 1) % (3 - news_net);
         if (m->left) {
             int x = (m->x - l->x) / l->times - news_x, y = (m->y - l->y) / l->times - news_y - 45;
-            if (x >= 8 && x < NEWS_W - 8 && y >= 0 && y < 42) news_at = y / 14, ok = 1;
+            if (x >= 8 && x < NEWS_W - 8 && y >= 0 && y < 42 - 14 * news_net) news_at = y / 14, ok = 1;
         }
         if (++news_for < 30) return 1;          /* who was pressing for something else does not choose here */
         if (ok && !news_at) { news_for = 0, update_load(); return 1; }
-        if (ok && news_at == 1) options.skipped = update_number(), options_save();
+        if (ok && news_at == 1 && !news_net) options.skipped = update_number(), options_save();
         if (!ok && !back) return 1;
-    } else if (!back && !(ok && u == UPDATE_FAILED)) return 1;
-    news = 0;
+    } else if (!back && !(ok && (u == UPDATE_FAILED || u == UPDATE_READY))) return 1;
+    if (news_net) netplay_shut();
+    news = news_net = 0;
     window_cursor(0);
     return 1;
 }
@@ -180,7 +196,7 @@ int menu_own_draw(LAYER *l, int sw, int sh)
 
 int menu_own_frame(int key, unsigned long now, const MOUSE *m, int toggle)
 {
-    if (!netplay_on() && news_frame(key_means(key, !options.confirm), now, m)) return 1;
+    if (news_frame(key_means(key, !options.confirm), now, m)) return 1;
     if (netplay_on() && !toggle) {
         netplay_input(netplay_letters() ? key : key_means(key, !options.confirm), pads_mean(now));
         return 0;

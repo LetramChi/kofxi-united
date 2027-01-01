@@ -7,6 +7,11 @@
 #include <string.h>
 #ifdef _WIN32
 #include <windows.h>
+#elif defined WITH_SDL
+#include <limits.h>
+#include <unistd.h>
+#endif
+#if defined _WIN32 || defined WITH_SDL
 #include "window.h"
 #include "pads.h"
 #endif
@@ -87,6 +92,9 @@ static unsigned port_point[2];              /* tests: the training point is kept
 unsigned port_fast;                         /* tests: up to this frame as fast as it can, and nothing is shown */
 #ifdef _WIN32
 unsigned short port_from[MAX_PATH];         /* the folder it was started from */
+#elif defined WITH_SDL
+char port_from[1024];                       /* the same, and the command line: window_sdl.c */
+char **port_said;
 #endif
 int port_full = -1;                         /* the command line: 1 in full screen, 0 in a window */
 /* tests: "FRAME:ADDRESS=VALUE,...", 16 bits in the console's memory, in that frame */
@@ -133,7 +141,7 @@ int port_xbox(void)
     static int was;
 
     if (options.icons) return options.icons == 2;
-#ifdef _WIN32
+#if defined _WIN32 || defined WITH_SDL
     for (int i = 0; i < 2; i++) {
         int n = options.device[i] - 1;
         if (n >= 0 && (pads_name(n) || window_pad(n))) { was = pads_named(n) == NAMED_XBOX; break; }
@@ -359,7 +367,10 @@ static int command_line(int argc, char **argv, const char **disc)
         if (!strcmp(o, "--fullscreen")) port_full = 1;
         else if (!strcmp(o, "--windowed")) port_full = 0;
         else if (!strcmp(o, "--arcade")) cli.arcade = window_alone = 1;
-#if defined KOFXI_DEV && defined _WIN32
+#ifndef _WIN32
+#define _putenv(s) putenv(strdup(s))
+#endif
+#if defined KOFXI_DEV && (defined _WIN32 || defined WITH_SDL)
         else if (!strcmp(o, "--net-host")) cli.arcade = 1, _putenv("KOFXI_NET=host");                  /* arcade/port/src/net.c */
         else if (!strcmp(o, "--net-join") && v) {
             static char to[80];
@@ -410,6 +421,12 @@ static int command_line(int argc, char **argv, const char **disc)
         n = GetFullPathNameA(cli.data, sizeof whole, whole, 0);
         if (n > 0 && n < sizeof whole) cli.data = whole;
     }
+#elif defined WITH_SDL
+    {
+        static char whole[2][PATH_MAX];
+        if (*disc && realpath(*disc, whole[0])) *disc = whole[0];
+        if (cli.data && realpath(cli.data, whole[1])) cli.data = whole[1];
+    }
 #endif
     (void)n;
     return 0;
@@ -421,6 +438,37 @@ int port_to_menu;
 int port_playing(void) { return (*(volatile u16 *)0x9BDAB0 & 0xFF00) == 0x300; }
 void port_restart(void) { longjmp(again, 1); }
 
+#ifdef WITH_SDL
+/* The program's files are beside it, as in Windows: next to the AppImage, that is not where the program runs. If that folder cannot be written, in the
+ * one that is for it in the player's */
+static void here_it_is(void)
+{
+    const char *image = getenv("APPIMAGE"), *home = getenv("HOME"), *data = getenv("XDG_DATA_HOME");
+    char here[PATH_MAX] = "", *c;
+    ssize_t n;
+
+    if (!getcwd(port_from, sizeof port_from)) *port_from = 0;
+    if (image && *image) snprintf(here, sizeof here, "%s", image);
+    else if ((n = readlink("/proc/self/exe", here, sizeof here - 1)) > 0) here[n] = 0;
+    if ((c = strrchr(here, '/'))) *c = 0;
+    if (!*here || access(here, W_OK) || chdir(here)) {
+        if (data && *data == '/') snprintf(here, sizeof here, "%s", data);
+        else snprintf(here, sizeof here, "%s/.local/share", home ? home : ".");
+        port_folder(here), snprintf(here + strlen(here), sizeof here - strlen(here), "/kofxi-united"), port_folder(here);
+        if (chdir(here)) fprintf(stderr, "%s cannot be written\n", here);
+    }
+    if (getenv("KOFXI_SAME_LOG")) {                     /* the program has started itself again: it goes on in the same one */
+        unsetenv("KOFXI_SAME_LOG");
+        if (!freopen(PROGRAM ".log", "a", stderr)) return;
+    } else {                                            /* the one of the last time stays: who tells of a fault has often opened the game again */
+        remove(PROGRAM "-before.log");
+        rename(PROGRAM ".log", PROGRAM "-before.log");
+        if (!freopen(PROGRAM ".log", "w", stderr)) return;
+    }
+    setvbuf(stderr, 0, _IONBF, 0);
+}
+#endif
+
 int main(int argc, char **argv)
 {
     static char *args[] = { "cdrom0:\\SLPS_256.60;1", 0 };
@@ -429,6 +477,9 @@ int main(int argc, char **argv)
     static void *elf;
     int i;
 
+#ifdef WITH_SDL
+    port_said = argv;
+#endif
     port_ends();
     i = command_line(argc, argv, &disc);
     if (i < 0) return 0;
@@ -449,6 +500,8 @@ int main(int argc, char **argv)
         }
         setvbuf(stderr, 0, _IONBF, 0);
     }
+#elif defined WITH_SDL
+    if (!port_last_frame || port_windowed) here_it_is();
 #endif
     folders_open();
     options_load();
@@ -457,7 +510,7 @@ int main(int argc, char **argv)
     if (cli.resolution >= 0) options_once(&options.resolution, cli.resolution);
     if (cli.data) data_once = cli.data;
     if (!port_last_frame || port_windowed) with_window = window_open();
-#ifdef _WIN32
+#if defined _WIN32 || defined WITH_SDL
     if (with_window && !port_last_frame) update_begin();        /* before the files: the answer is there when the game is seen */
 #endif
     if (disc && port_last_frame) { if (!disc_open(disc)) port_fail("%s: not the disc", disc); }     /* tests: the image itself */

@@ -354,6 +354,12 @@ long round_files_load(void)
             clip_play(1, 1, 0);
             clip_play(0, 1, 0);
             g_round_files_step++;
+#ifdef KOFXI_PORT
+            {
+                void port_loads_seen(void);
+                port_loads_seen();
+            }
+#endif
         }
         break;
     case 2:
@@ -392,6 +398,14 @@ long round_files_load(void)
         }
         break;
     case 9:
+#ifdef KOFXI_PORT                       /* LOADING SCREENS */
+        {
+            int port_loads_wait(void);
+            if (port_loads_wait()) {
+                break;
+            }
+        }
+#endif
         clip_play(14, 1, 0);
         g_round_files_step++;
     case 10:

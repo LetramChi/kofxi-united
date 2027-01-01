@@ -30,6 +30,17 @@ O      := $(B)/linux
 P      :=
 EXE    := $(O)/kofxi-ps2
 LINK   := -no-pie -Wl,-Ttext-segment=0x40000000 -lpthread
+# LINUX=1: with a window, sound, gamepads and the arcade version, for who plays. Without it, the one for the tests
+ifdef LINUX
+SDL    := $(R)/build/sdl-linux32
+TLS    := $(R)/build/tls-linux32
+O      := $(B)/linux-sdl$(if $(DEV),-dev)
+EXE    := $(O)/kofxi-united
+ARCADE := $(patsubst %/port/Makefile,%,$(wildcard $(R)/../arcade/port/Makefile))
+UNITED := $(ARCADE)/build/port-united-linux$(if $(DEV),-dev)/atomiswave.o
+LINK   += -Wl,-z,noexecstack -static-libgcc -static-libstdc++ -s $(SDL)/lib/libSDL3.a $(TLS)/lib/libmbedtls.a $(TLS)/lib/libmbedx509.a $(TLS)/lib/libmbedcrypto.a \
+          -Wl,-Bstatic -lstdc++ -Wl,-Bdynamic -ldl -lm
+endif
 endif
 OPT    ?= -O1 -g
 # the console's fields of bits, not Microsoft's
@@ -41,7 +52,7 @@ ZERO   := -ftrivial-auto-var-init=zero -fno-aggressive-loop-optimizations
 # names of the C library: the game's own, not the PC's
 OWN    := $(foreach f,abs printf sprintf vsprintf memcpy memset strcmp strcpy strncpy rand sqrtf atanf main,-D$(f)=game_$(f))
 GAME   := $(FLAGS) $(ZERO) -std=gnu89 -w -fno-builtin -Dlong="long long" -DKOFXI_PORT -I$(R)/include $(OWN)
-PORT   := $(FLAGS) -O2 -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -std=gnu11 -Wall -Wno-unused-function -Iinclude -I$(R)/include -Isrc -I$(BOTH) $(if $(DEV),-DKOFXI_DEV)
+PORT   := $(FLAGS) -O2 -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -std=gnu11 -Wall -Wno-unused-function -Iinclude -I$(R)/include -Isrc -I$(BOTH) $(if $(DEV),-DKOFXI_DEV) $(if $(LINUX),-DWITH_SDL)
 # Vans's languages, as he publishes them, inside the program (port/src/language.c)
 PATCH  := $(wildcard $(R)/build/KOFXI_International_PS2.xdelta)
 CSRC   := $(notdir $(wildcard $(R)/src/game/*.c $(R)/src/draft/*.c))
@@ -56,12 +67,19 @@ $(O)/windows.ld: Makefile | $(O)
 
 ifneq ($(UNITED),)
 $(UNITED): FORCE
-	$(MAKE) -C $(ARCADE)/port united DEV=$(DEV) SDL=$(abspath $(SDL)) VANS=$(abspath $(PATCH))
+	$(MAKE) -C $(ARCADE)/port united$(if $(LINUX),-linux) DEV=$(DEV) SDL=$(abspath $(SDL)) VANS=$(abspath $(PATCH))
 FORCE:
+ifdef LINUX
+$(O)/port_window_sdl.o: PORT += -I$(ARCADE)/port/src
+$(O)/port_window_sdl.o $(O)/port_desk.o: PORT += -I$(SDL)/include
+# the library's own structures: not laid out as the console's
+$(O)/port_secure.o: PORT := $(filter-out -malign-double,$(PORT)) -DWITH_TLS -DMBEDTLS_THREADING_C -DMBEDTLS_THREADING_PTHREAD -I$(TLS)/include
+else
 $(O)/port_window_win32.o: PORT += -DWITH_ARCADE -I$(ARCADE)/port/src
 $(O)/icon.o: kofxi.rc $(BOTH)/release.h $(ARCADE)/port/res/kofxi.ico | $(O)
 	i686-w64-mingw32-windres -I $(ARCADE)/port/res -I $(BOTH) -O coff $(if $(DEV),-DKOFXI_DEV) $< -o $@
 ICON   := $(O)/icon.o
+endif
 endif
 $(EXE): $(if $(WIN),$(O)/windows.ld) $(UNITED) $(ICON) $(GOBJ) $(POBJ) $(R)/tools/portsyms.py
 	cd $(R) && python3 tools/portsyms.py link build/rebuilt.elf $(patsubst $(R)/%,%,$(O)) "$(P)" $(NM) $(patsubst $(R)/%,%,$(GOBJ) $(POBJ))
@@ -85,6 +103,8 @@ define compile
 	python3 $(R)/tools/portsyms.py rename $(O)/port_$*.s
 	$(CC) -m32 -c -o $@ $(O)/port_$*.s
 endef
+$(O)/port_older.o: src/older.c | $(O)
+	$(CC) -m32 -O2 $(if $(LINUX),-DWITH_SDL) -D_FILE_OFFSET_BITS=64 -fno-pic -fno-builtin -c -o $@ $<
 $(O)/port_%.o: src/%.c $(wildcard include/*.h src/*.h $(BOTH)/*.h) | $(O)
 	$(compile)
 $(O)/port_%.o: $(BOTH)/%.c $(wildcard include/*.h src/*.h $(BOTH)/*.h) | $(O)
@@ -107,6 +127,24 @@ sdl:
 	  -DSDL_AUDIO=OFF -DSDL_OPENGL=OFF -DSDL_OPENGLES=OFF -DSDL_RENDER=OFF -DSDL_CAMERA=OFF -DSDL_SENSOR=OFF -DSDL_POWER=OFF \
 	  -DSDL_DIALOG=OFF -DSDL_TRAY=OFF -DCMAKE_INSTALL_PREFIX=$(abspath $(R))/build/sdl-win32
 	ninja -C $(R)/build/sdl-obj install
+# for Linux, of 32 bits as the program. The headers of what it opens as it runs: docs/linux.md
+sdl-linux:
+	test -d $(R)/build/sdl-src || git clone -q --depth 1 -b release-3.4.22 https://github.com/libsdl-org/SDL $(R)/build/sdl-src
+	cd $(R)/build/sdl-src && git checkout -q . && git apply ../../port/sdl.patch     # see the patch
+	PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig cmake -S $(R)/build/sdl-src -B $(R)/build/sdl-obj-linux -G Ninja -DCMAKE_BUILD_TYPE=MinSizeRel \
+	  -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32 -DCMAKE_SYSTEM_PROCESSOR=i686 -DCMAKE_LIBRARY_ARCHITECTURE=i386-linux-gnu -DCMAKE_PREFIX_PATH=/usr/lib/i386-linux-gnu \
+	  -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_EXAMPLES=OFF -DSDL_OPENGL=OFF -DSDL_OPENGLES=OFF -DSDL_RENDER=OFF -DSDL_CAMERA=OFF -DSDL_SENSOR=OFF \
+	  -DSDL_POWER=OFF -DSDL_DIALOG=OFF -DSDL_TRAY=OFF -DSDL_HAPTIC=OFF -DSDL_KMSDRM=OFF -DSDL_JACK=OFF -DSDL_SNDIO=OFF -DSDL_HIDAPI_LIBUSB=OFF -DSDL_LIBURING=OFF \
+	  -DCMAKE_INSTALL_PREFIX=$(abspath $(R))/build/sdl-linux32
+	ninja -C $(R)/build/sdl-obj-linux install
+# Mbed TLS, for the rooms by internet and the new versions
+MBED   := mbedtls-3.6.5
+tls-linux:
+	test -d $(R)/build/tls-src || { mkdir -p $(R)/build/tls-src && curl -sL https://github.com/Mbed-TLS/mbedtls/releases/download/$(MBED)/$(MBED).tar.bz2 -o $(R)/build/tls.tar.bz2 && \
+	  echo "4a11f1777bb95bf4ad96721cac945a26e04bf19f57d905f241fe77ebeddf46d8  $(R)/build/tls.tar.bz2" | sha256sum -c && tar xjf $(R)/build/tls.tar.bz2 --strip-components=1 -C $(R)/build/tls-src; }
+	cmake -S $(R)/build/tls-src -B $(R)/build/tls-obj -G Ninja -DCMAKE_BUILD_TYPE=MinSizeRel "-DCMAKE_C_FLAGS=-m32 -ffile-prefix-map=$(abspath $(R))/= -DMBEDTLS_THREADING_C -DMBEDTLS_THREADING_PTHREAD" -DENABLE_PROGRAMS=OFF \
+	  -DENABLE_TESTING=OFF -DCMAKE_INSTALL_PREFIX=$(abspath $(R))/build/tls-linux32
+	ninja -C $(R)/build/tls-obj install
 clean:
 	rm -rf $(B)
-.PHONY: all clean sdl FORCE
+.PHONY: all clean sdl sdl-linux tls-linux FORCE

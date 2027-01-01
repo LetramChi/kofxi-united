@@ -276,12 +276,14 @@ static int room_here(void)
         if (is == ROOM_FAILED) { fprintf(stderr, "room: %s\n", room_wrong()); return 0; }
         if (host && !shown && *room_mine()->code) shown = 1, *meet_token() ? hall_host(meet_code(), meet_token(), room_version()), net_hall = &hall_here : 0, fprintf(stderr, "room: %s, %s\n", room_mine()->code, room_reach() == ROOM_ANYWHERE ? "for anyone" : "this network");
         if (is == ROOM_FOUND && shown < 2) shown = 2, room_is(1, 0), fprintf(stderr, "room: with %s\n", room_rival());
+        if (net_hall && host && getenv("KOFXI_OPEN_ROOM")) hall_opens(1, room_mine()->set, room_state() != ROOM_WAITS, name);        /* tests: it is in the list */
         if (net_hall) net_hall->frame(), hall_next(0, shown_to, sizeof shown_to);
 #ifndef _WIN32
         usleep(1000);
 #endif
         window_rest();
     }
+    if (host && getenv("KOFXI_OPEN_ROOM")) hall_plays(1);
     fprintf(stderr, "room: starts, %d ms\n", room_ping());
     return room_line(&line) && (net_line = &line);
 }
@@ -438,11 +440,19 @@ UNITED *united;
 
 /* The PS2 version waits in the middle of whatever it was doing while this one is played, and this one while the other is: so it has a
  * stack of its own, a fiber of Windows. All of it goes on being one thread. */
+#ifdef _WIN32
 #define API(type) __declspec(dllimport) type __stdcall
 API(void *) ConvertThreadToFiber(void *);
 API(void *) CreateFiberEx(unsigned long commit, unsigned long reserve, unsigned long flags, void (__stdcall *run)(void *), void *);
 API(void) SwitchToFiber(void *);
 static void *theirs, *ours;
+#else                                   /* and in Linux a context, with its stack */
+#include <sys/mman.h>
+#include <ucontext.h>
+#define STACK (8 << 20)
+static ucontext_t contexts[2], *theirs, *ours, *runs;
+static void SwitchToFiber(ucontext_t *to) { ucontext_t *from = runs; runs = to; swapcontext(from, to); }
+#endif
 static const char *answer;
 
 /* the greeting, once they have found each other in the menu. 0: well */
@@ -454,6 +464,7 @@ static const char *greet(void)
     net_line = united->net;
     net_my_name = united->name;
     net_set = united->set;
+    if (getenv("KOFXI_NET_RANDOM")) net_random = strtoul(getenv("KOFXI_NET_RANDOM"), 0, 0);       /* tests */
     while (!(is = net_meet())) {
         window_input();
         window_rest();
@@ -568,7 +579,11 @@ static const char *begin(void)
     return 0;
 }
 
+#ifdef _WIN32
 static void __stdcall own(void *unused)
+#else
+static void own(void)
+#endif
 {
     for (;;) {                          /* again only if it could not start */
         answer = begin();
@@ -581,8 +596,20 @@ const char *atomiswave_run(UNITED *with)
     unsigned long csr = _mm_getcsr();
 
     united = with;
+#ifdef _WIN32
     if (!theirs) theirs = ConvertThreadToFiber(0);
     if (!ours) ours = CreateFiberEx(65536, 8 << 20, 1, own, 0);         /* 1: with the floating point's registers */
+#else
+    if (!ours) {
+        void *stack = mmap(0, STACK, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_STACK, -1, 0);
+        if (stack != MAP_FAILED && !getcontext(&contexts[1])) {
+            mprotect(stack, 4096, PROT_NONE);       /* past its end there is nothing: it is seen */
+            contexts[1].uc_stack.ss_sp = stack, contexts[1].uc_stack.ss_size = STACK, contexts[1].uc_link = 0;
+            makecontext(&contexts[1], own, 0);
+            theirs = runs = &contexts[0], ours = &contexts[1];
+        }
+    }
+#endif
     if (!theirs || !ours) return "There is no memory for the arcade version.";
     SwitchToFiber(ours);
     _mm_setcsr(csr);

@@ -82,3 +82,11 @@ The keys and the ciphering of the match by internet are Monocypher's (https://mo
 
 `kofxi.exe` may include SDL 3 (https://libsdl.org), copyright Sam Lantinga, under the zlib license. It is not in this
 repository: `make -C port sdl` gets it.
+
+The Linux program (`docs/linux.md`, in the root) also has:
+
+- Mbed TLS (https://www.trustedfirmware.org/projects/mbed-tls), copyright The Mbed TLS Contributors, under the Apache License 2.0. It is not in this repository either:
+  `make sdl-linux` gets it.
+- in the AppImage, apart from the program and only for systems without them, libraries of Ubuntu as they are (X11, Wayland, PulseAudio, Vulkan's loader and what they need), each
+  one under its own license: `usr/share/doc/libraries` has the licenses, the packages and where their source is.
+- the AppImage's own start (https://github.com/AppImage/type2-runtime), under the MIT license.

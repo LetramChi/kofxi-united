@@ -3,7 +3,7 @@
  * layer of its own (over.h), so the game's picture stays as it was behind it. It is compiled once for each version: menu_own.c has what is only of one */
 #include "options.h"
 #include "graphics.h"
-#if defined _WIN32 || defined OF_ARCADE || defined MENU_BENCH
+#if defined _WIN32 || defined WITH_SDL || defined OF_ARCADE || defined MENU_BENCH
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -518,6 +518,9 @@ static void turn(const OPTION *o, int by)
     int v = *o->value + by;
 
     if (o->value == &options.resolution) graphics_again();
+#ifdef WITH_SDL
+    if (o->value == &options.renderer && (v == 2 || v == 3)) v = by > 0 ? 4 : 1;        /* DIRECT3D 12 and OPENGL are only in Windows */
+#endif
     *o->value = v > o->max ? (o->names ? o->min : o->max) : v < o->min ? (o->names ? o->max : o->min) : v;
     changed();
 }

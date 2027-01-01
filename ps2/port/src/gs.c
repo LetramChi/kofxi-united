@@ -1092,6 +1092,7 @@ static int card_slot(const ORDER *o, u32 ua, u32 ub, u32 va, u32 vb)      /* wit
     if (!k->text && o->tex == BYTES && w == 256 && h == 256 && c->tw == 8 && c->th == 8 && (looked = dots, k->at = portrait_look(dot_seen))) k->text = 1 + HD_PORTRAIT;
     if (!k->text && w == 128 && h == 128 && c->tw == 7 && c->th == 7 && (looked = dots, looked_w = 128, k->at = portrait_team_look(dot_seen), looked_w = 256, k->at)) k->text = 1 + HD_TEAM;
     if (!k->text && o->tex == COLOURS && w == 64 && h == 64 && c->tw == 6 && c->th == 6 && (looked = dots, looked_w = 64, k->at = logo_look(dot_seen), looked_w = 256, k->at)) k->text = 1 + HD_LOGO;
+    if (!k->text && o->tex == BYTES && w == 32 && h == 32 && c->tw == 5 && c->th == 5 && (looked = dots, looked_w = 32, k->at = hd_tile(dot_seen), looked_w = 256, k->at)) k->text = 1 + HD_EDIT;
     k->what = what, kept_at[where] = i + 1, kept_what[sum] = i + 1;
     card_texture(i, w, h, dots);
     return i;
@@ -1187,7 +1188,7 @@ static int card_hd(int slot, const float *a, CARD_DOT *d, int n, CARD_HOW *how)
     int t = kept[slot].at - 1, which = kept[slot].text - 1;
     int own, i, N;
     const HD *b;
-    int tiled = which == HD_SIGNS || (which >= HD_SELECT && which <= HD_WIN) || (which >= HD_CONTINUE && which != HD_PHRASES && which < HD_PORTRAIT);
+    int tiled = which == HD_SIGNS || (which >= HD_SELECT && which <= HD_WIN) || (which >= HD_CONTINUE && which != HD_PHRASES && which != HD_EDIT && which < HD_PORTRAIT);
     float small[4];
     float x = tiled ? (t & 3) * 256 : 0, y = tiled ? (t >> 2) * 256 : 0, dx, dy;      /* a tells of the whole texture, not of the part that is kept */
 
@@ -1195,6 +1196,7 @@ static int card_hd(int slot, const float *a, CARD_DOT *d, int n, CARD_HOW *how)
     if (which == HD_PORTRAIT) which = portrait_sheet(kept[slot].at, card_times());
     else if (which == HD_TEAM) which = portrait_team(kept[slot].at, card_times());
     else if (which == HD_LOGO) which = logo_sheet(card_times()), x = LOGO_X(kept[slot].at), y = LOGO_Y(kept[slot].at);
+    else if (which == HD_EDIT) x = (t & 15) * 32, y = (t >> 4) * 32;
     if (which >= 0 && portrait_icon(which, card_times(), x + a[0], y + a[2], x + a[1], y + a[3], &dx, &dy)) which = HD_ICONS;
     if (which < 0 || which == HD_FACES1 || (which < HD_PORTRAIT && !hd_ready(which, card_times()))) return 0;
     own = CARD_SLOTS - CARD_OWN + which; b = &hd[which];

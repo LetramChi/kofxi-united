@@ -6,7 +6,7 @@
  * Each one has a place, 1 to 4, in the order they are plugged in. If it is unplugged and comes back it has the same one:
  * it is known by its serial number, or by where it was plugged and its model, or by its model only. Another one takes the
  * first place where there is nobody, so what replaces a broken one is of the same player. */
-#ifdef _WIN32
+#if defined _WIN32 || defined WITH_SDL
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>

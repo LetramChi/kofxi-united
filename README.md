@@ -1,7 +1,7 @@
 # KOF XI United
 
 **The King of Fighters XI, arcade (Atomiswave) and PlayStation 2: both versions rebuilt from C, and one native program for Windows
-that plays the two.** It is not an emulator.
+and Linux that plays the two.** It is not an emulator.
 
 - **One program, two versions, in one window.** `ATOMISWAVE`, in the PlayStation 2 version's main menu, goes to the arcade version. They share the
   options, the controls and the training tools, and look and sound the same.
@@ -26,7 +26,7 @@ that plays the two.** It is not an emulator.
 
 ## Play
 
-You need Windows 10 or 11, some 1.5 GB of disc space, and:
+You need Windows 10 or 11, or Linux ([a Steam Deck too](#linux-and-steam-deck)), some 1.5 GB of disc space, and:
 
 - **Your disc image of the PlayStation 2 version** (`.iso`): The King of Fighters XI, Japan, SLPS-25660, not modified.
 - **Your arcade ROM set**, `kofxi.zip`, the one MAME and Flycast use. It is optional: it adds the arcade version, and its effects and
@@ -76,17 +76,25 @@ In the main menu, `NETPLAY`. It is the arcade version, in event mode: both playe
 |---|---|
 | `CREATE ROOM`, with left and right for the set. The code is copied by itself: send it | `ENTER CODE`: type it or paste it, and `JOIN` |
 
+- **Private or open**: a room is private at first, and only who has its code can join. Put `WHO CAN JOIN` in `ANYONE` and it is also in `OPEN ROOMS`, with your name, country, set and score: anyone may join or watch from there, without a code. Who joins may see the IP of your PC, as in any direct connection. The two kinds have the same: up to ten, turns and chat.
 - In the room you see each other, the set and the ping. The match starts when both say `READY`. If the host changes the set, both have to say it again.
 - `BUTTONS`, in the room and while you wait for your rival: press each one to see what the fight gets. Hold START, and you can choose the controller, `TYPE A` or `TYPE B`, or `REMAP` them. It is the same as in F1, for the two versions, and it is there between matches too.
 - While you wait you can go to `PRACTICE`: the room stays open, the game tells you when your rival is there, and holding START takes you back to the room.
 - After the match, `EXIT` goes back to the same room, for another set.
-- **To watch**: the same code, and `WATCH`. Up to eight see each fight two or three seconds later, and it stays in their `REPLAYS` if they keep the ones of NETPLAY. The host can take one out, or play with `SPECTATORS OFF`.
+- **Several in a room**, up to ten: who waits is in `NEXT`, the winner stays and who loses goes to the end of the line. `PASS` gives your turn away, and `WATCH` is only to look; the host may do it too. If he leaves, the room goes on.
+- **To watch**: the same code, and `WATCH`. Up to eight see each fight two or three seconds later, and it stays in their `REPLAYS` if they keep the ones of NETPLAY. The host can take anybody out.
 - **Chat**: in the room and between fights, for all. In a fight only the two players write, and nobody else sees it: `T` on the keyboard, or hold BACK on the gamepad for the phrases. Nothing of it is kept.
-- `WHO CAN JOIN` has to say `ANYONE WITH THE CODE`. If it says `ONLY THIS NETWORK`, that PC has not reached the code server, and the line below says if it is your internet or the server.
+- If `WHO CAN JOIN` says `ONLY THIS NETWORK`, and not `ONLY WITH THE CODE`, that PC has not reached the code server, and the line below says if it is your internet or the server.
 - If Windows asks about the firewall, allow it in both.
 - The two PCs talk directly to each other, ciphered. The code server only introduces them. If somebody watches, the fight's buttons, the names and what is said out of the fights go to him through that server, that does not keep them. As in any direct connection, each one could find out the other's IP address; the game never shows it.
 - The game asks your router to open the port, by UPnP or NAT-PMP, and to shut it when you leave (`netplay_open_port = OFF` in `kofxi.ini` does not). If one of the two routers does it, nearly any two networks connect.
 - If neither does, some networks do not let two PCs connect directly, mobile data above all. The game says so. Try with another connection.
+
+### Linux and Steam Deck
+
+The release has `kofxi-united-X.Y.Z-linux.AppImage`: put it in a folder with your files, let it run, and open it. In a Steam Deck, add it to Steam as a non-Steam game;
+the menu of the options is START + BACK there. It needs the 32-bit libraries that come with Steam. Windows and Linux play online with each other, if both have the same release.
+[docs/linux.md](docs/linux.md) has the rest.
 
 ### For frontends
 
@@ -154,15 +162,15 @@ The PlayStation 2 version's PRACTICE has four pages. L1 and R1 (LB and RB) go fr
 
 They are in the arcade version.
 
-| A room | After a match |
+| The open rooms | A room, and who waits for his turn |
 |---|---|
-| ![A room: the two players, who watches and the chat](docs/images/netplay.jpg) | ![REMATCH, order, leader, characters or exit](docs/images/arcade-event.jpg) |
+| ![The rooms that anyone may join, with their country, set and score](docs/images/open-rooms.jpg) | ![A room: the two who play, the line, who watches and the chat](docs/images/netplay.jpg) |
 
-| Your buttons, before the fight |
-|---|
-| ![BUTTON CHECK: the lever and the five buttons, with what each one does](docs/images/button-check.jpg) |
+| Your buttons, before the fight | After a match |
+|---|---|
+| ![BUTTON CHECK: the lever and the five buttons, with what each one does](docs/images/button-check.jpg) | ![REMATCH, order, leader, characters or exit](docs/images/arcade-event.jpg) |
 
-- **Netplay** with rollback (GekkoNet): rooms by code, a button check before the fight and between matches, both say READY, the delay chosen from the ping, rematches without leaving, PRACTICE while
+- **Netplay** with rollback (GekkoNet): rooms by code or open to anyone, with turns for up to ten, a button check before the fight and between matches, both say READY, the delay chosen from the ping, rematches without leaving, PRACTICE while
   you wait, spectators with the same code, chat, and the ping beside the frames per second. The meter and the hitboxes are off in the match, and are there in its replay.
 - **Event mode**, for tournaments and for two friends: no coins, sets to 3, 5 or 10, and after each match both choose between REMATCH,
   the order, the leader, other characters or EXIT.
@@ -206,24 +214,28 @@ The program can update itself. In F1, `UPDATES`, in both versions:
 |---|---|
 | `ASK ME` | As it comes. When there is a new release, it tells you as soon as the game opens |
 | `AUTOMATIC` | It gets it by itself, for the next time you play |
-| `OFF` | It never looks |
+| `OFF` | It only looks when you go to NETPLAY |
 
-The version you had stays in `backup/kofxi.exe.old`. To go back, delete `kofxi.exe`, move that one to its place and take the `.old` off its name.
+NETPLAY is only for the last release: if there is a newer one, it asks you to update before you go in, also if you had skipped it.
+
+The version you had stays in `backup/kofxi.exe.old` (`backup/kofxi-united.old` in Linux). To go back, delete `kofxi.exe`, move that one to its place and take the `.old` off its name.
 
 ### Not there yet
 
-- Netplay for networks that do not allow any direct connection, and a list of open rooms.
+- Netplay for networks that do not allow any direct connection, and the two players' addresses hidden from each other.
 - The event mode and the replays in the PlayStation 2 version.
-- Systems other than Windows.
+- macOS.
 
 ## Build
 
-On Linux, or WSL on Windows, with MinGW-w64 (32 bits), Python 3, CMake, Ninja and git:
+For Windows, on Linux or WSL, with MinGW-w64 (32 bits), Python 3, CMake, Ninja and git:
 
 ```
 make sdl      # once: SDL 3
 make          # ps2/build/port/win/kofxi.exe, with the two games
 ```
+
+For Linux it is `make sdl-linux` and `make linux`: [docs/linux.md](docs/linux.md).
 
 Nothing of the games is needed for that. To check that the C still gives SNK's own programs, `make check-arcade` needs your ROM
 set and Sega's SDK ([arcade/BUILDING.md](arcade/BUILDING.md)), and `make check-ps2` needs your disc and Metrowerks' compiler

@@ -76,6 +76,8 @@ static void controls(void);
 const char *replay_wrong(void) { return why; }
 int replay_playing(void) { return state >= WAITS; }
 int replay_stage(int mine) { return replay_playing() ? head.stage : mine; }
+int replay_loads(void) { return head.loads; }
+void replay_loads_one(void) { if (state == WRITES) head.loads++; }
 int replay_ps2(int mine) { return replay_playing() ? head.ps2 : mine; }
 
 /* ---- the state a fight begins with ---- */

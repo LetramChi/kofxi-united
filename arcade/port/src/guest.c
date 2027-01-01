@@ -197,6 +197,36 @@ void port_select(void *grid, void *textures)
     p[27].left = 44;
 }
 
+/* The motions that the commands ask for are a list common to all: how many, where each one begins, and in each one its steps, from the last one back: within how many frames and
+ * for how many held, which directions count, and which are good. The cartridge has 117. Robert's Ryuzan Sho (moves 0xC5 and 0xC6) asks for the 119th, that only the disc has:
+ * so he could not do it here. It is described again: down, held for half a second; up within 18 frames; and the kick within 8. None of the seven asks for any other that is not there */
+#define CARTRIDGE 117
+#define RYUZAN 118
+#define STEP(within, held) ((within) | (held) << 5)
+#define ANY_UP 0x31
+#define ANY_DOWN 0xC2
+void *port_motions(void *table)
+{
+    static const unsigned short own[] = { 2, STEP(8, 0), 0xFF, ANY_UP, STEP(18, 30), 0xFF, ANY_DOWN };
+    static unsigned short made[2048];
+    static const void *from;
+    const unsigned short *p = table;
+    unsigned i, k, n, at = 1 + RYUZAN + 1;
+
+    if (!p || *p != CARTRIDGE) return table;
+    if (from == table) return made;
+    for (i = 0; i <= RYUZAN; i++) {
+        const unsigned short *q = i < CARTRIDGE ? p + p[1 + i] / 2 : own;
+        n = 1 + 3 * q[0];
+        if (at + n > sizeof made / sizeof *made) return table;
+        made[1 + i] = at * 2;
+        for (k = 0; k < n; k++) made[at++] = q[k];
+    }
+    made[0] = RYUZAN + 1;
+    from = table;
+    return made;
+}
+
 /* a character at random */
 long port_pick(long unused)
 {

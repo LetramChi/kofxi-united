@@ -39,7 +39,7 @@ typedef struct {
     const void *begins;                 /* and the rest comes by the hall; 0: there is none. room: who plays, and the set */
     int begins_n;
     const HALL_IS *room;
-    double left;                        /* when he chose to come, by report_clock. 0: not measured */
+    double left __attribute__((aligned(8)));        /* when he chose to come, by report_clock. 0: not measured */
     int only_ready;                     /* it only gets its files, if they are not there */
     int people;                         /* the PS2 version's files are there */
     int alone;                          /* the player asked for this one in the command line: it does not offer to go to the other */

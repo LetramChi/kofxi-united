@@ -92,6 +92,7 @@ static void with_them(void)
     for (i = 0; i < 2; i++) snprintf(now.name[i], sizeof now.name[i], "%s", net_name(i) ? net_name(i) : "");
     event_set(won, &n);
     now.set = options.set, now.won[0] = won[0], now.won[1] = won[1];
+    net_hall->score(won[0], won[1], event_won());
     now.state = in_fight() ? HALL_FIGHTS : HALL_BETWEEN, now.people = net_hall->people();
     if (now.people && memcmp(&was, &now, sizeof now)) was = now, net_hall->send(0, &now, sizeof now);
     while ((id = net_hall->came())) net_hall->send(id, &now, sizeof now), replay_for(id);

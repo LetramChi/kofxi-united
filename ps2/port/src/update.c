@@ -6,13 +6,25 @@
  * running, is moved to `backup/kofxi.exe.old` (Windows lets a program that runs change its name, not be written), and the new one takes its
  * place and its name: only the one before is kept. If anything fails before that, nothing has changed. It is called .old so that nobody opens it by mistake. To go back: that one, in its place and without the .old, by hand.
  *
+ * In Linux it is the same with the AppImage, that is one file and is in the release as it is: the one before is `backup/kofxi-united.old`. Without one (who has compiled the
+ * program himself) it only says that there is a new version.
+ *
  * Nothing else is touched: data, saves, replays and kofxi.ini stay. The program of `make dev` never looks, but with KOFXI_UPDATE_SERVER (tests). */
+#if defined _WIN32 || defined WITH_SDL
 #ifdef _WIN32
 #include <windows.h>
 #include <winhttp.h>
+#else
+#include <fcntl.h>
+#include <pthread.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include "secure.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "port.h"
 #include "options.h"
 #include "release.h"
@@ -27,7 +39,11 @@
 static volatile int state, percent;
 static char version[24], address[300], sum[65], why[60];
 static int number, size;
+#ifdef _WIN32
 static WCHAR me[MAX_PATH];
+#else
+static char me[1200];                           /* the AppImage, or "" */
+#endif
 
 static int now(void) { return __atomic_load_n(&state, __ATOMIC_ACQUIRE); }
 static void is(int s) { __atomic_store_n(&state, s, __ATOMIC_RELEASE); }
@@ -37,7 +53,11 @@ const char *update_version(void) { return version; }
 int update_number(void) { return number; }
 const char *update_why(void) { return why; }
 
+#ifdef _WIN32
 const unsigned short *update_program(void) { return me; }
+#else
+const char *update_file(void) { return *me ? me : "/proc/self/exe"; }
+#endif
 
 static const char *tests(void)
 {
@@ -87,6 +107,17 @@ static void sha256(const unsigned char *p, int n, char *hex)
 }
 
 /* ---- what is asked for by HTTPS. 0, and why, if it did not come ---- */
+#ifndef _WIN32
+static unsigned char *get(const char *url, int most, int *n)
+{
+    int status;
+    unsigned char *to = secure_get(url, 0, most, n, &status, &percent);
+
+    strcpy(why, "NO INTERNET, OR GITHUB DOES NOT ANSWER");
+    if (to && status != 200) snprintf(why, sizeof why, "GITHUB ANSWERS %d", status), free(to), to = 0;
+    return to;
+}
+#else
 static unsigned char *get(const char *url, int most, int *n)
 {
     static HMODULE lib;
@@ -139,6 +170,7 @@ static unsigned char *get(const char *url, int most, int *n)
     pWinHttpCloseHandle(all);
     return to;
 }
+#endif
 
 /* ---- is there a new one? ---- */
 static int in_one(const char *s, int *all)      /* "0.2.10": 0, 2 and 10, and nothing after */
@@ -178,7 +210,11 @@ static int looks(void)
     strcpy(why, "GITHUB'S ANSWER IS NOT UNDERSTOOD");
     if (!text((char *)all, "tag_name", tag, sizeof tag) || *tag != 'v' || !in_one(tag + 1, &number)) { free(all); return UPDATE_FAILED; }
     strcpy(version, tag + 1);
+#ifdef _WIN32
     snprintf(name, sizeof name, "/kofxi-united-%s.zip", version);
+#else
+    snprintf(name, sizeof name, "/kofxi-united-%s-linux.AppImage", version);
+#endif
     for (s = (char *)all; !found && (t = text(s, "browser_download_url", a, sizeof a)); s = t + 1) {
         if (strlen(a) < strlen(name) || strcmp(a + strlen(a) - strlen(name), name) || (!tests() && strncmp(a, FROM, sizeof FROM - 1))) continue;
         *d = 0;                                 /* its sum is before it, and after the one of any other file */
@@ -189,10 +225,41 @@ static int looks(void)
     free(all);
     if (number <= mine[0] * 10000 + mine[1] * 100 + mine[2]) return UPDATE_LATEST;
     if (!found) { strcpy(why, "THE NEW VERSION HAS NO FILE"); return UPDATE_FAILED; }
+#ifndef _WIN32
+    if (!*me) { strcpy(why, "ONLY THE APPIMAGE GETS IT BY ITSELF"); return UPDATE_FAILED; }
+#endif
     return UPDATE_THERE;
 }
 
 /* ---- the new one, in the place of this one ---- */
+#ifndef _WIN32
+static int loads(void)
+{
+    char folder[1100], fresh[1200], before[1200], hex[65], *c;
+    unsigned char *all;
+    int n, f, ok;
+
+    percent = 0;
+    if (!*me || !(all = get(address, MOST, &n))) return UPDATE_FAILED;
+    sha256(all, n, hex);
+    strcpy(why, "WHAT CAME IS NOT WHAT GITHUB SAYS");
+    if ((size && n != size) || strcmp(hex, sum) || n < 1 << 20 || memcmp(all, "\177ELF", 4)) { free(all); return UPDATE_FAILED; }
+    strcpy(why, "THIS FOLDER CANNOT BE WRITTEN");
+    snprintf(folder, sizeof folder, "%s", me);
+    if ((c = strrchr(folder, '/'))) *c = 0;
+    snprintf(fresh, sizeof fresh, "%s/kofxi-update.new", folder);
+    snprintf(before, sizeof before, "%s/backup", folder), mkdir(before, 0755);
+    snprintf(before, sizeof before, "%s/backup/kofxi-united.old", folder);
+    f = open(fresh, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0755);
+    ok = f >= 0 && write(f, all, n) == n && !fsync(f);
+    if (f >= 0 && close(f)) ok = 0;
+    free(all);
+    if (ok) ok = !rename(me, before);
+    if (ok && rename(fresh, me)) rename(before, me), ok = 0;       /* what runs goes on: it is the same file with another name */
+    if (!ok) unlink(fresh);
+    return ok ? UPDATE_READY : UPDATE_FAILED;
+}
+#else
 static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8; }
 static unsigned whole(const unsigned char *p) { return word(p) | word(p + 2) << 16; }
 
@@ -276,23 +343,35 @@ static int loads(void)
     if (about) free(read);
     return n ? UPDATE_READY : UPDATE_FAILED;
 }
+#endif
 
 /* ---- the thread ---- */
+#ifdef _WIN32
+#define KEPT "backup/kofxi.exe.old"
 static DWORD WINAPI thread(void *load)
+#else
+#define KEPT "backup/kofxi-united.old"
+static void *thread(void *load)
+#endif
 {
     int s = load ? loads() : looks();
 
     if (s == UPDATE_FAILED) port_log("a new version: %s\n", why);
-    else port_log("versions: the last one is %s%s\n", version, s == UPDATE_LATEST ? "" : s == UPDATE_THERE ? ", newer than this one" : ". It is in its place, and this one is backup/kofxi.exe.old");
-    if (s == UPDATE_THERE && options.updates == UPDATES_AUTOMATIC) is(UPDATE_LOADS), s = loads(), port_log("%s\n", s == UPDATE_READY ? "it is in its place, and this one is backup/kofxi.exe.old" : why);
+    else port_log("versions: the last one is %s%s\n", version, s == UPDATE_LATEST ? "" : s == UPDATE_THERE ? ", newer than this one" : ". It is in its place, and this one is " KEPT);
+    if (s == UPDATE_THERE && options.updates == UPDATES_AUTOMATIC) is(UPDATE_LOADS), s = loads(), port_log("%s\n", s == UPDATE_READY ? "it is in its place, and this one is " KEPT : why);
     is(s);
     return 0;
 }
 static void begins(int s)
 {
-    HANDLE t;
     is(s);
+#ifdef _WIN32
+    HANDLE t;
     if ((t = CreateThread(0, 1 << 18, thread, s == UPDATE_LOADS ? &state : 0, STACK_SIZE_PARAM_IS_A_RESERVATION, 0))) CloseHandle(t);
+#else
+    pthread_t t;
+    if (!pthread_create(&t, 0, thread, s == UPDATE_LOADS ? (void *)&state : 0)) pthread_detach(t);
+#endif
     else strcpy(why, "THIS PC HAS NO MEMORY LEFT"), is(UPDATE_FAILED);
 }
 
@@ -305,22 +384,39 @@ void update_look(void)
 #endif
     begins(UPDATE_ASKS);
 }
+int update_newer(void)
+{
+    static const int mine[] = { RELEASE_NUMBERS };
+    int s = now();
+    return s == UPDATE_THERE || s == UPDATE_LOADS || s == UPDATE_READY || (s == UPDATE_FAILED && *address && number > mine[0] * 10000 + mine[1] * 100 + mine[2]);
+}
+void update_netplay(void)
+{
+    static time_t last;
+    time_t t = time(0);
+    if (update_newer() || now() == UPDATE_ASKS || (last && t - last < 600)) return;
+    last = t, update_look();
+}
 void update_load(void) { if (now() == UPDATE_THERE || (now() == UPDATE_FAILED && *address)) begins(UPDATE_LOADS); }
 
 void update_begin(void)
 {
-    WIN32_FIND_DATAW d;
-    HANDLE h;
-    WCHAR all[MAX_PATH], one[MAX_PATH], name[MAX_PATH + 8];
     static int once;
 
     if (once++) return;                         /* RESTART GAME comes here too */
+#ifdef _WIN32
+    WIN32_FIND_DATAW d;
+    HANDLE h;
+    WCHAR all[MAX_PATH], one[MAX_PATH], name[MAX_PATH + 8];
     GetModuleFileNameW(0, me, MAX_PATH);        /* its name of now: once it is in backup Windows gives that one */
     beside(all, L"backup\\*.tmp");
     if ((h = FindFirstFileW(all, &d)) != INVALID_HANDLE_VALUE) {
         do swprintf(name, MAX_PATH + 8, L"backup\\%ls", d.cFileName), beside(one, name), DeleteFileW(one); while (FindNextFileW(h, &d));
         FindClose(h);
     }
+#else
+    if (getenv("APPIMAGE")) snprintf(me, sizeof me, "%s", getenv("APPIMAGE"));
+#endif
 #ifdef KOFXI_DEV
     if (!tests()) return;
 #endif

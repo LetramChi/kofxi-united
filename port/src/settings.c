@@ -7,6 +7,7 @@
 #include "options.h"
 #include "shots.h"
 #include "window.h"
+#include "desk.h"
 
 OPTIONS options;
 
@@ -43,6 +44,7 @@ static const char *const recovers[] = { "NORMAL", "RECOVERS", "RECOVERS FOR 1P",
 static const char *const gauges[] = { "NORMAL", "RECOVERS", "RECOVERS FOR 1P", "RECOVERS FOR 2P", "ALWAYS FULL", "FULL FOR 1P", "FULL FOR 2P", 0 };
 static const char *const dummies[] = { "OFF", "STANDS", "CROUCHES", "JUMPS", "JUMPS FORWARD", "JUMPS BACK", 0 };
 static const char *const dummy_guards[] = { "OFF", "GUARD", "ALL GUARD", "RANDOM", "1HIT-GUARD", "2HIT-GUARD", "3HIT-GUARD", "CRASH", 0 };
+static const char *const paces[] = { "FAST", "NORMAL", 0 };
 static const char *const escapes[] = { "OFF", "ALWAYS", "RANDOM", 0 };
 static const char *const delays[] = { "FIRST MOVE", "IN 1 SECOND", "IN 2 SECONDS", "IN 3 SECONDS", 0 };
 static const char *const amounts[] = { "100%", "75%", "50%", "25%", "ONE HIT", 0 };
@@ -170,6 +172,7 @@ const OPTION option_table[] = {
 #ifndef OF_ARCADE
     { GAME, "story_scenes", "STORY SCENES", &options.scenes, 0, 1, 1, off_on, 0, "IN ARCADE PLAY. THE GALLERY HAS THEM ALWAYS" },
 #endif
+    { GAME, "loading_screens", "LOADING SCREENS", &options.loads, 0, 1, 0, paces, 0, "THE NEXT STAGE SCREEN. NORMAL: SOME SECONDS, LIGHT PUNCH OR START TO GO ON" },
     { GAME, "hidden_characters", "HIDDEN CHARACTERS", &options.hidden, 0, 1, 1, release, 0, EACH("ADELHEID, GAI, SILBER, JAZU AND HAYATE", "ALL BUT SHION AND MAGAKI. YOUR SAVE KEEPS WHAT YOU EARN"), "CHARACTERS" },
     { GAME, "boss_characters", "BOSS CHARACTERS", &options.bosses, 0, 1, 1, locks, 0, "SHION AND MAGAKI" },
 #ifdef OF_ARCADE
@@ -269,7 +272,7 @@ static int shared(const OPTION *o)
 #ifdef ARCADE_ALONE
     return 0;
 #else
-    return o->value == &options.language || o->value == &options.how_to_play || o->value == &options.hidden || o->value == &options.bosses
+    return o->value == &options.language || o->value == &options.how_to_play || o->value == &options.loads || o->value == &options.hidden || o->value == &options.bosses
            || o->value == &options.same || o->value == &options.select_time;
 #endif
 }
@@ -347,6 +350,9 @@ void options_defaults(int page)
 {
     int i;
     for (i = 0; i < COUNT; i++) if (page < 0 || option_table[i].page == page) *option_table[i].value = option_table[i].def;
+#ifdef WITH_SDL
+    if (desk_console() && (page < 0 || page == CONTROLS)) options.menu_button = BY_BOTH;      /* the GUIDE button is Steam's there */
+#endif
 }
 
 static struct { int *value, was, is; } once[8];

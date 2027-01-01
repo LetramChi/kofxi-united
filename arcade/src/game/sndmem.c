@@ -1637,6 +1637,7 @@ char *character_table80(long act);       /* the sound banks of a fighter's voice
 char *character_table84(long act);       /* of its effects, */
 char *demo_sound_table4(void);                    /* and of the demos */
 long sound_bank_send_one(char *p, unsigned char a, unsigned char b);
+PORT_ONLY(void port_effect_of(long ch, long num);)        /* port/src/sound.c */
 long sdShotResetPrm(long shot);
 
 /* play a sound: id is its table (bits 8-11), its number in the table (bits 0-7) and how it
@@ -1961,6 +1962,7 @@ char sound_play(unsigned long id, SNDFTR *p)
             if (!sound_bank_send_one(character_table84(act), no, b100)) {
                 return -1;
             }
+            PORT_ONLY(port_effect_of(act, b100);)
         } else {
             return -1;
         }

@@ -1,6 +1,6 @@
 /* Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md */
 /* window_none.c - no window: the tests */
-#ifndef _WIN32
+#if !defined _WIN32 && !defined WITH_SDL
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>

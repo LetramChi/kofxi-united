@@ -155,6 +155,7 @@ static void ball(LAYER *l, float cx, float cy, float r, unsigned long c, int ful
 static int first_to(void) { static const int n[4] = { 0, 3, 5, 10 }; return n[options.set & 3]; }
 int event_set(int won[2], int *number) { won[0] = set.won[0]; won[1] = set.won[1]; *number = set.number + 1; return first_to(); }
 /* between the matches of a set, all of them; when it ends, only a new one, that begins with the characters, or EXIT */
+int event_won(void) { return winner; }
 static int choices(void) { return (set.over ? 2 : 5) + (net_on() != 0); }
 static int choice_of(int at) { int n = choices(); return at == n - 1 ? EXIT : net_on() && at == n - 2 ? BUTTONS : set.over ? CHARACTERS : at; }
 int event_checks(int i) { return showing && side[i & 1].checks; }
@@ -410,10 +411,13 @@ static void go(int what, void *task)
     }
 }
 
+int event_asks(void) { return showing && g_scene_number == 774 && (set.over || !first_to()) ? frames : 0; }
+
 static void run(void *task)
 {
     int i, what;
 
+    if ((port_pad[0] | port_pad[1]) & EVENT_TURN && frames >= 30) { go(EXIT, task); return; }
     if ((side[0].checks || side[1].checks) && frames >= 30) {
         if (++waited >= WAITS_FOR) side[0].checks = side[1].checks = 0;
     } else frames++;

@@ -20,6 +20,7 @@
 #include "sound.h"
 #include "options.h"
 #include "effects.h"
+#include "louder.h"
 #include "point.h"
 #include "united.h"
 
@@ -32,7 +33,7 @@
 #define SFPB 0x42504653                 /* of the programs for the effects processor */
 #define SFOB 0x424F4653                 /* and of where what comes out of it goes */
 
-typedef struct { unsigned char *data; unsigned long size, got; } BANK;
+typedef struct { unsigned char *data; unsigned long size, got; float louder; } BANK;        /* louder.h: 1, as it comes */
 typedef struct { unsigned char *src; unsigned long size; } BLOCK;       /* what is sent to the driver */
 
 typedef struct {
@@ -126,6 +127,9 @@ long sdMemBlkSetPrm(long h, void *src, long size, void *func, void *arg)
 
 long sdMemBlkGetStat(long h, long *stat) { *stat = 1; return 0; }       /* 1: it is all sent */
 
+/* that bank is an effect of this character's: those that come from the PS2 version are lower than the rest */
+void port_effect_of(long ch, long num) { banks[num & (BANKS - 1)].louder = louder_of(ch, LOUDER_ARCADE); }
+
 /* a bank can come in pieces, one a call: its header says how long it is */
 long sdBankDownloadEx(long h, long kind, long num)
 {
@@ -153,6 +157,7 @@ long sdBankDownloadEx(long h, long kind, long num)
         b->size = *(unsigned long *)(s->src + 8);
         b->data = calloc(1, b->size + 4);
         b->got = 0;
+        b->louder = 1;
         if (!b->data) return -1;
     }
     n = b->size - b->got < s->size ? b->size - b->got : s->size;
@@ -215,6 +220,7 @@ long sdShotPlay(long h, signed char bank, signed char no, signed char prio)
     if (kind == 0) memcpy(s->pcm, b->data + from, n * 2);
     else if (kind == 1) for (end = 0; end < n; end++) s->pcm[end] = (signed char)b->data[from + end] * 256;
     else adpcm(b->data + from, s->pcm, n);
+    if (b->louder != 1) for (end = 0; end < n; end++) s->pcm[end] = (short)louder(s->pcm[end], b->louder);
     s->n = n;
     s->loop = r[0] & 0x200 && r[2] < n ? r[2] : -1;
     s->pcm[n] = s->loop >= 0 ? s->pcm[s->loop] : 0;

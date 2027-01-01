@@ -29,6 +29,16 @@ static int there(const char *path)
 #endif
 }
 
+void port_folder(const char *path)
+{
+    char s[1024];
+    char *c;
+
+    snprintf(s, sizeof s, "%s", path);
+    for (c = s + 1; (c = strchr(c, '/')); *c++ = '/') *c = 0, mkdir(s, 0755);
+    mkdir(s, 0755);
+}
+
 static int move(const char *from, const char *to)
 {
     if (!there(from) || there(to)) return 0;

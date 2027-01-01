@@ -14,6 +14,7 @@
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <unistd.h>
+#include "secure.h"
 #endif
 #include <stdio.h>
 #include <stdlib.h>
@@ -42,7 +43,7 @@ static double clock_ms(void)
 enum { WORKS, DONE, LEFT };                     /* LEFT: nobody waits for it any more */
 typedef struct {
     int state, post, status, found;             /* status: 0, there was no answer */
-    char path[120], body[900], answer[1600];
+    char path[600], body[900], answer[6000];
     NETPLACE names[2];                             /* path is empty: the two servers' addresses are looked for */
 } JOB;
 
@@ -70,7 +71,7 @@ static void http(JOB *j, const char *server)
     if (!lib) return;
     USES(WinHttpOpen); USES(WinHttpConnect); USES(WinHttpOpenRequest); USES(WinHttpSetTimeouts); USES(WinHttpSendRequest);
     USES(WinHttpReceiveResponse); USES(WinHttpQueryHeaders); USES(WinHttpReadData); USES(WinHttpCloseHandle);
-    wchar_t host[120], path[120];
+    wchar_t host[120], path[600];
     HINTERNET all, at = 0, ask = 0;
     DWORD status = 0, size = sizeof status, got;
     int safe = !strncmp(server, "https://", 8), n = 0, port = safe ? 443 : 80;
@@ -79,7 +80,7 @@ static void http(JOB *j, const char *server)
     snprintf(name, sizeof name, "%s", strstr(server, "://") ? strstr(server, "://") + 3 : server);
     if ((c = strchr(name, ':'))) *c = 0, port = atoi(c + 1);
     MultiByteToWideChar(CP_UTF8, 0, name, -1, host, 120);
-    MultiByteToWideChar(CP_UTF8, 0, j->path, -1, path, 120);
+    MultiByteToWideChar(CP_UTF8, 0, j->path, -1, path, 600);
     if (!pWinHttpOpen || !(all = pWinHttpOpen(L"kofxi-united", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, 0, 0, 0))) return;
     pWinHttpSetTimeouts(all, 5000, 5000, 5000, 5000);
     if ((at = pWinHttpConnect(all, host, port, 0)) &&
@@ -96,31 +97,16 @@ static void http(JOB *j, const char *server)
     pWinHttpCloseHandle(all);
 }
 #else
-static void http(JOB *j, const char *server)    /* tests, with a server in this PC: http only */
+static void http(JOB *j, const char *server)
 {
-    char name[120], port[8] = "80", s[1400], *c;
-    struct addrinfo how = { 0 }, *who = 0;
-    struct timeval most = { 5, 0 };
-    int k, n = 0, got;
+    char url[800];
+    unsigned char *all;
+    int n;
 
-    if (strncmp(server, "http://", 7)) return;
-    snprintf(name, sizeof name, "%s", server + 7);
-    if ((c = strchr(name, ':'))) *c = 0, snprintf(port, sizeof port, "%s", c + 1);
-    how.ai_family = AF_INET, how.ai_socktype = SOCK_STREAM;
-    if (getaddrinfo(name, port, &how, &who) || !who) return;
-    k = socket(AF_INET, SOCK_STREAM, 0);
-    setsockopt(k, SOL_SOCKET, SO_RCVTIMEO, &most, sizeof most);
-    if (!connect(k, who->ai_addr, who->ai_addrlen)) {
-        got = snprintf(s, sizeof s, "%s %s HTTP/1.0\r\nHost: %s\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: %d\r\n\r\n%s", j->post ? "POST" : "GET", j->path, name,
-                       j->post ? (int)strlen(j->body) : 0, j->post ? j->body : "");
-        if (write(k, s, got) == got) {
-            while (n < (int)sizeof s - 1 && (got = read(k, s + n, sizeof s - 1 - n)) > 0) n += got;
-            s[n] = 0;
-            if (sscanf(s, "HTTP/%*s %d", &j->status) == 1 && (c = strstr(s, "\r\n\r\n"))) snprintf(j->answer, sizeof j->answer, "%s", c + 4);
-        }
-    }
-    close(k);
-    freeaddrinfo(who);
+    snprintf(url, sizeof url, "%s%s", server, j->path);
+    if ((all = secure_get(url, j->post ? j->body : 0, 65536, &n, &j->status, 0))) snprintf(j->answer, sizeof j->answer, "%s", (char *)all);
+    else j->status = 0;
+    free(all);
 }
 #endif
 
@@ -185,6 +171,8 @@ static double began, asked;
 static int status;                              /* of the server's last answer */
 static double came_at;                          /* since when there is somebody */
 static char gone[200], came[200];               /* who came and has left, and who is there: how the server says them */
+static int hand, hand_told;                     /* meet_hand */
+static char hand_in[900];
 static int slow;                                /* the server did not answer: how many times */
 
 static const char *value(const char *text, const char *name, char *to, int room)        /* of the lines "name=value" */
@@ -216,7 +204,7 @@ void meet_look(const DOORS *d)
     doors = d;
     state = MEET_OFF, there_n = slow = status = 0, *code = *token = *gone = *came = 0;
     memset(mirror, 0, sizeof mirror);
-    told_at = ask_now = 0;
+    told_at = ask_now = hand = hand_told = *hand_in = 0;
     began = clock_ms(), asked = 0;
     names = begins(0, "", "");
 }
@@ -229,6 +217,10 @@ static void who(const char *name, const char *v)
 }
 void meet_host(const char *name, const char *v) { hosts = 1; who(name, v); }
 void meet_join(const char *c, const char *name, const char *v) { hosts = 0; snprintf(code, sizeof code, "%s", c); who(name, v); }
+
+void meet_hand(int host, const char *name, const char *v) { hosts = host, who(name, v), hand = 1; }
+void meet_theirs(const char *lines) { snprintf(hand_in, sizeof hand_in, "%s", lines); }
+void meet_detach(void) { leave(&job), *token = 0; }
 
 void meet_rests(int yes, const DOORS *d)
 {
@@ -317,6 +309,7 @@ static void form(char *to, int room)
 }
 
 static char his_nat[12];                        /* the other one's router, as he has said it: ordinary, STRICT */
+int meet_his(void) { return !there_n ? -1 : !strcmp(his_nat, "STRICT") ? 1 : !strcmp(his_nat, "ordinary") ? 0 : -1; }
 static void reads_places(const char *answer)
 {
     static const char *const kinds[] = { "lan", "v6", "pub" };
@@ -342,6 +335,20 @@ static double between(double now)               /* two questions of the host */
     return now - began < 120000 ? 1000 : 3000;          /* less often when it has waited for long */
 }
 
+static int by_hand(double now)
+{
+    int seen = mirror[0].has && mirror[1].has;
+    if (state == MEET_ASKS && (seen || now - began > 2500) && (router_there(0) || now - began > 2000)) state = MEET_OPEN;
+    if (state == MEET_OPEN && *hand_in) reads_places(hand_in), came_at = now, state = MEET_FOUND;
+    return state;
+}
+const char *meet_mine(void)
+{
+    static char s[1000];
+    if (!hand || hand_told || state < MEET_OPEN || state == MEET_NO_NET) return 0;
+    form(s, sizeof s), hand_told = 1;
+    return s;
+}
 int meet_frame(void)
 {
     double now = clock_ms();
@@ -351,6 +358,7 @@ int meet_frame(void)
     if (!doors) return MEET_OFF;
     look(now);
     if (state == MEET_OFF || state >= MEET_NO_NET) return state;
+    if (hand) return by_hand(now);
     if (job && ended(job)) {
         const char *a = job->answer;
         value(a, "error", t, sizeof t);
@@ -383,6 +391,43 @@ int meet_frame(void)
         job = begins(0, s, "");
     }
     return state;
+}
+
+/* ---- the open rooms ---- */
+static JOB *list_job;
+void meet_rooms_ask(const char *v)
+{
+    char s[120], t[80];
+    leave(&list_job);
+    coded(t, sizeof t, v);
+    snprintf(s, sizeof s, "/v1/rooms?ver=%s", t);
+    list_job = begins(0, s, "");
+}
+int meet_rooms(MEET_ROOM *to, int most, int *others)
+{
+    char s[120], id[16], *p, *part[7];
+    int i, k, n = 0, all;
+
+    if (!list_job) return ROOMS_NOT;
+    if (!ended(list_job)) return ROOMS_COME;
+    if (list_job->status != 200 || !*value(list_job->answer, "rooms", s, sizeof s)) return ROOMS_NOT;
+    all = atoi(s);
+    *others = atoi(value(list_job->answer, "others", s, sizeof s));
+    for (i = 0; i < all && n < most; i++) {
+        MEET_ROOM *r = &to[n];
+        snprintf(id, sizeof id, "r%d", i);
+        value(list_job->answer, id, s, sizeof s);
+        for (k = 0, p = s; k < 7 && p; k++) { part[k] = p; if (k < 6 && (p = strchr(p, '|'))) *p++ = 0; }
+        if (k < 7 || strlen(part[0]) != 6) continue;
+        memset(r, 0, sizeof *r);
+        strcpy(r->code, part[0]), r->state = atoi(part[1]), r->set = atoi(part[2]) & 3, r->people = atoi(part[5]);
+        snprintf(r->from, sizeof r->from, "%.2s", part[3]), snprintf(r->won, sizeof r->won, "%.7s", part[4]);
+        for (k = 0, p = part[6]; *p && k < 24; p++)             /* it comes in UTF-8 */
+            if ((*p & 0xFC) == 0xC0 && p[1]) p++, r->name[k++] = (p[-1] & 3) << 6 | (*p & 0x3F);
+            else if (!(*p & 0x80)) r->name[k++] = *p;
+        n++;
+    }
+    return n;
 }
 
 int meet_fails(void) { return state == MEET_NO_NET && status >= 500; }

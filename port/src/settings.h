@@ -30,7 +30,7 @@ typedef struct {
     int reverb;                             /* the arcade board's echo */
     int boxes, meter, combo, speed, swap, time_stop, dummy, dummy_guard, tape, plays, react[3], react_delay, chance[8], dummy_counter, ukemi, throws, record_delay, play_rest, gaps, records_shown;
     int life, life_of[2], guard_gauge, power, skill, no_stun, all_lead;     /* training.c */
-    int same, select_time, stage, hidden, bosses, language, how_to_play;
+    int same, select_time, stage, hidden, bosses, language, how_to_play, loads;
     int updates;                            /* UPDATES_*: off, ask, automatic */
     int confirm;                            /* 0 circle, as in Japan; 1 cross */
     int menu_button;                        /* what opens the menu besides F1 */

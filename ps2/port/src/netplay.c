@@ -17,22 +17,33 @@
 #include "hall.h"
 #include "chat.h"
 #include "check.h"
+#include "lands.h"
+#include "turns.h"
+#include "update.h"
 
 void sound_play(s32 sound, s32 how);
 enum { MOVES = 0x125, CHOOSES = 0x126, GOES_BACK = 0x13E };
 
-enum { CLOSED, MAIN, WAITS, CODE, FOUND, NAME, LIST, FILES, SAYS, LOOKS } page;       /* FOUND: the room, with the two; LOOKS: who watches it */
-enum { CREATE, ENTER, NAMED, OUT, ITEMS };
+enum { CLOSED, MAIN, WAITS, CODE, FOUND, NAME, LIST, FILES, SAYS, LOOKS, OPENS, TURN } page;       /* FOUND: the room, with the two; LOOKS: who watches it; OPENS: the open ones; TURN: the room, with its line (turns.h) */
+enum { CREATE, ENTER, LISTS, NAMED, OUT, ITEMS };
 #define ROW(i) (212 + 54 * (i))                 /* the first page's */
 static int cursor, t, leaving, goes_to;         /* frames in this page; and since it goes to another */
 static int fresh;                               /* something has changed: it is drawn again */
 static char name[ROOM_NAME + 1], code[ROOM_CODE + 1], says[120];
 static int set, loaded, boxes, picked, choice;
-enum { COPIES, SEES, TRAINS, CLOSES, CHOICES };       /* in YOUR ROOM */
+enum { INVITES, COPIES, SEES, TRAINS, CLOSES, CHOICES };       /* in YOUR ROOM */
 enum { THE_SET, THE_PEOPLE, SAYS_READY, TESTS, WRITES, PLAYS_ALONE, GOES };        /* where he is in the room */
 enum { THE_LINES, THE_PHRASES, THE_NAMES };     /* what its box has */
 static int stands = SAYS_READY, box, phrase, person, full, full_watch, lets = 1, comes;   /* full: the code is whole, and it is JOIN or WATCH; comes: from PRACTICE to the room */
 static int ends;                                /* it is going out of it */
+static unsigned enters_at;                      /* it is asked for, by the hall: since when */
+static int enters_play, host_was;               /* host_was: whose room it was */
+static int invites;                             /* his room is in the list of the open ones: he says so in each room */
+static unsigned invited;                             /* since when it is being asked for */
+#define SEEN 6                                  /* open rooms at once */
+static MEET_ROOM opens[50];
+static int opens_n = ROOMS_COME, opens_at, opens_top, others, asked_list;      /* opens_at: the one he is at, or opens_n: REFRESH, or one more: EXIT */
+static int goes_practice;
 static int checks;                              /* BUTTON CHECK is over the room, or over the one that waits */
 static HALL_IS told;                            /* who watches: how the room is */
 static int waits, notes;                        /* the room is open and he is in PRACTICE; frames that what is said there is still to be seen */
@@ -74,6 +85,16 @@ static void leave(int to) { if (!leaving) leaving = 1, goes_to = to; }
 static void the_room(void);
 static void ends_room(void);
 static int has_left;                    /* frames that YOUR ROOM still says it */
+static void the_turn(void);
+static void turn_behind(void);
+static int line_frame(void);
+static int reach(void) { return turns_on() ? ROOM_ANYWHERE : room_reach(); }
+static const char *no_hall(int s)       /* why it is not there, or not any more */
+{
+    static const char *const over[] = { "WATCHING NEEDS INTERNET", "NOBODY HAS THAT ROOM. IS THE CODE RIGHT ?", "THE OTHER PLAYERS HAVE ANOTHER VERSION", "THERE IS NO PLACE FOR ONE MORE",
+                                            "THIS ROOM IS NOT TO BE WATCHED", "THE HOST HAS TAKEN YOU OUT OF THE ROOM", "THE ROOM IS CLOSED" };
+    return over[s - HALL_NO_NET];
+}
 static void to_log(const char *line)
 {
     time_t now = time(0);
@@ -96,15 +117,19 @@ void netplay_replays(void)
     watch_open();
     go(window_match_there() ? LIST : FILES);
 }
+int netplay_first(void) { return page == MAIN && !leaving && !watches; }
+void netplay_shut(void) { if (netplay_first()) leave(CLOSED); }
 void netplay_open(void)
 {
     watches = 0;
+    update_netplay();
     if (!loaded) load();
     arcade_ahead();
     cursor = CREATE;
     memset(&in, 0, sizeof in);
     comes = 0;
-    if (waits) waits = 0, choice = COPIES, the_room(), go(room_frame() == ROOM_FOUND ? FOUND : WAITS);         /* he comes back to his room */
+    if (waits && turns_on()) waits = 0, choice = COPIES, the_turn(), go(hall_line()->n > 1 ? TURN : WAITS);
+    else if (waits) waits = 0, choice = COPIES, the_room(), go(room_frame() == ROOM_FOUND ? FOUND : WAITS);         /* he comes back to his room */
     else go(window_match_there() ? MAIN : FILES);
 }
 
@@ -116,6 +141,13 @@ void netplay_back(const char *said, const NETLINE *l)
     int gone = said && !strcmp(said, "THE OTHER PLAYER HAS GONE");
 
     hall_plays(0);
+    if (turns_on()) {
+        turns_back(l, gone);
+        the_turn();
+        if (*said) chat_add(CHAT_SAYS, "", said);
+        go(TURN);
+        return;
+    }
     if (l && !l->taken && room_back(l, gone)) {
         the_room();
         if (gone) chat_empty(), has_left = 300, choice = COPIES;
@@ -131,6 +163,7 @@ void netplay_back(const char *said, const NETLINE *l)
 /* a fight has been seen, or it was left: said */
 void netplay_watched(const char *said)
 {
+    if (page == TURN) { fresh = 1; if (*said) chat_add(CHAT_SAYS, "", said); return; }
     if (page != LOOKS) return;
     fresh = 1;
     if (*said) hall_close(), chat_empty(), tell(said);
@@ -150,13 +183,14 @@ static void heard(int who, const char *whose, const char *text)
 }
 static void says_it(const char *text)
 {
-    if (page == LOOKS) {                /* it is seen when it comes back from the host: in the same place for all */
+    if (page == LOOKS || page == TURN) {                /* it is seen when it comes back from the host: in the same place for all */
         char s[ROOM_SAID + 2] = "T";
         room_clean(s + 1, text, ROOM_SAID);
         hall_send(0, s, strlen(s));
     } else if (room_say(room_hosts() ? CHAT_1P : CHAT_2P, 0, text)) heard(room_hosts() ? CHAT_1P : CHAT_2P, name, text);
 }
 
+static char room_code[ROOM_CODE + 1];           /* of the one he has created or gone into, when it has a line */
 static void tends(int state)            /* in each frame, whatever is seen */
 {
     static HALL_IS was;
@@ -167,8 +201,9 @@ static void tends(int state)            /* in each frame, whatever is seen */
 
     room_talk = heard;
     if (!room_hosts() || state == ROOM_NONE || state == ROOM_FAILED) return;
-    if (*meet_token() && strcmp(asked_for, meet_code())) strcpy(asked_for, meet_code()), hall_host(meet_code(), meet_token(), room_version()), hall_lets(lets), memset(&was, 0, sizeof was);
+    if (*meet_token() && strcmp(asked_for, meet_code())) strcpy(asked_for, meet_code()), snprintf(room_code, sizeof room_code, "%s", meet_code()), hall_line_host(meet_code(), meet_token(), *name ? name : "PLAYER 1", room_version(), room_mine()->set), turns_begin(*name ? name : "PLAYER 1"), host_was = 0, hall_lets(lets), memset(&was, 0, sizeof was);
     if (hall_frame() == HALL_OFF) return;
+    hall_opens(invites, room_mine()->set, state != ROOM_WAITS, *name ? name : "PLAYER 1");
     while ((n = hall_next(&from, b, sizeof b - 1)) >= 0) {
         const char *who = 0;
         b[n] = 0;
@@ -197,7 +232,7 @@ static void tends(int state)            /* in each frame, whatever is seen */
         }
     }
 }
-static void ends_room(void) { room_close(), hall_close(), chat_empty(), waits = 0, room_watched(0); }
+static void ends_room(void) { enters_at = 0, turns_end(), room_close(), hall_close(), chat_empty(), waits = 0, room_watched(0); }
 
 /* the game's frames while the room is open and he plays PRACTICE. What has just happened is said large, and then small; START, held, goes to the room */
 #define LOUD 420
@@ -214,6 +249,7 @@ void netplay_behind(void)
 
     if (notes && !waits) notes--;
     if (!waits || page != CLOSED) { was = 0; return; }
+    if (turns_on()) { turn_behind(); return; }
     state = room_frame();
     tends(state);
     if (state == ROOM_FAILED) { snprintf(note, sizeof note, "%s", room_wrong()), *under = 0, loud = notes = 480, ends_room(), sound_play(GOES_BACK, 0); return; }
@@ -253,7 +289,8 @@ void netplay_behind(void)
 int netplay_wakes(void)
 {
     if (page == CLOSED) { netplay_behind(); return 0; }
-    if (leaving || (page != WAITS && page != CODE && page != FOUND)) return 0;
+    if (leaving || (page != WAITS && page != CODE && page != FOUND && page != TURN)) return 0;
+    if (turns_on()) return line_frame() == ROOM_STARTS;
     tends(room_frame());
     return room_frame() == ROOM_STARTS;
 }
@@ -296,7 +333,7 @@ static int line, column, small, moves;          /* moves: only what is over the 
 static char name_was[ROOM_NAME + 1];
 static const char keys[4][KEYS_WIDE + 1] = { "ABCDEFGHIJKLM", "NOPQRSTUVWXYZ", "0123456789-._", "\xD1|()[]!?+*&#/" };
 static char key_letter(int i, int j) { char c = keys[i][j]; return small && ((c >= 'A' && c <= 'Z') || c == '\xD1') ? c + 32 : c; }
-int netplay_types(void) { return !checks && (page == NAME || ((page == FOUND || page == LOOKS) && box == THE_LINES)) && !leaving; }
+int netplay_types(void) { return !checks && (page == NAME || ((page == FOUND || page == LOOKS || page == TURN) && box == THE_LINES)) && !leaving; }
 int netplay_letters(void) { return page == NAME || page == CODE || checks; }
 static void aim(int i, int j) { if (line != i || column != j) line = i, column = j, moves = 1, sound_play(MOVES, 0); }
 static void adds(char c)
@@ -312,11 +349,27 @@ static const char *said_set(int set)
     snprintf(s, sizeof s, "THE SET IS NOW %s. READY AGAIN ?", sets[set & 3]);
     return s;
 }
+static void asks_list(void)             /* not more than once in three seconds: each one is a request to the server */
+{
+    if (opens_n >= 0 && asked_list && port_frames - asked_list < 180) return;
+    asked_list = port_frames, opens_n = ROOMS_COME, fresh = 1;
+    meet_rooms_ask(room_version());
+}
 static void call(void)
 {
     if (!room_call(code, name)) return;
     boxes = 1;
     fresh = 1;
+}
+/* with the code, to play or only to watch: by the hall, if the room has a line; if not, as two alone (one without internet, or with a code server of before) */
+static void enters(int play)
+{
+    room_close();
+    chat_empty(), memset(&told, 0, sizeof told);
+    hall_line_join(code, *name ? name : "PLAYER", room_version(), play);
+    turns_begin(*name ? name : "PLAYER");
+    snprintf(room_code, sizeof room_code, "%s", code);
+    host_was = 0, enters_at = port_frames | 1, enters_play = play, boxes = fresh = 1;
 }
 static void look_at(void)               /* WATCH */
 {
@@ -348,7 +401,190 @@ static int writes(int key, int up, int down, int less, int more, int ok, int bac
     }
     return 0;
 }
+static void enters_goes(void)
+{
+    int s = hall_frame();
+    unsigned since = port_frames - enters_at;
+
+    if (turns_on()) { enters_at = 0, the_turn(), sound_play(CHOOSES, 0), go(TURN); return; }
+    if (s <= HALL_LOST && since < (s == HALL_OPEN ? 240u : 900u)) return;
+    enters_at = 0;
+    if (s == HALL_VERSION || s == HALL_FULL || s == HALL_REMOVED) { ends_room(); tell(no_hall(s)); return; }
+    turns_end(), hall_close();
+    if (!enters_play) { look_at(); return; }
+    if (!room_look()) { tell(room_wrong()); return; }
+    call();
+}
 static void phrases(void) { box = THE_PHRASES, phrase = 0, fresh = 1, sound_play(CHOOSES, 0); }
+
+/* ---- the room with a line: who plays, who waits and who watches ---- */
+enum { T_SET, T_RULE, T_NAMES, T_FIRST, T_LAST = T_FIRST + 4, T_GOES };
+enum { D_READY, D_PASS, D_BUTTONS, D_CHAT, D_PRACTICE, D_WATCH, D_FIGHT };
+static int does(int i)                  /* what each button of below does now; -1: there is none there */
+{
+    static const signed char plays[] = { D_READY, D_PASS, D_BUTTONS, D_CHAT, D_PRACTICE }, waits_[] = { D_WATCH, D_PRACTICE, D_BUTTONS, D_CHAT, -1 }, sees[] = { D_FIGHT, D_WATCH, D_PRACTICE, D_BUTTONS, D_CHAT };
+    const HALL_ONE *o = hall_me();
+    return o && (o->role == ROLE_1P || o->role == ROLE_2P) ? plays[i] : hall_line()->plays ? sees[i] : waits_[i];
+}
+static void the_turn(void) { stands = T_FIRST, box = THE_LINES, checks = 0, fresh = 1, chat_written(); }
+static int is_host(void) { return hall_line()->me == hall_line()->host; }
+static const HALL_ONE *other_one(int k)          /* the one k, of all but him */
+{
+    const HALL_LINE *l = hall_line();
+    int i;
+    for (i = 0; i < l->n; i++) if (l->who[i].id != l->me && !k--) return &l->who[i];
+    return 0;
+}
+
+/* in each frame, in the room and in PRACTICE. ROOM_*: with the other one of his turn */
+static int line_frame(void)
+{
+    static unsigned char b[HALL_LONG];
+    static char was_rule, was_set;
+    const HALL_LINE *l = hall_line();
+    char s[ROOM_SAID + 1];
+    int n, from, i, state;
+
+    hall_frame();
+    state = turns_frame(checks ? 3 : waits && page == CLOSED ? 1 : room_state() == ROOM_FOUND && room_ready() ? 2 : 0);
+    if (l->host != host_was) {
+        if (host_was && l->n && l->host) {
+            for (i = 0; i < l->n; i++) if (l->who[i].id == l->host) snprintf(s, sizeof s, l->host == l->me ? "THE ROOM IS YOURS NOW" : "THE ROOM IS NOW OF %.24s", l->who[i].name), chat_add(CHAT_SAYS, "", s), fresh = 1;
+            if (is_host()) invites = l->open, invited = port_frames;
+        }
+        host_was = l->host;
+    }
+    if (is_host()) {
+        hall_opens(invites, l->set, l->n > 1, *name ? name : "PLAYER 1");
+        if (!turns_paired() && room_state() == ROOM_WAITS) room_seen(), room_frame();          /* those of this network still find it */
+    }
+    while ((n = hall_next(&from, b, sizeof b - 1)) >= 0) {
+        b[n] = 0;
+        if (*b == 't' && n > 1) {
+            const HALL_ONE *o = 0;
+            for (i = 0; i < l->n; i++) if (l->who[i].id == from) o = &l->who[i];
+            room_clean(s, (char *)b + 1, ROOM_SAID);
+            if (*s && (o || !from)) chat_add(!o ? CHAT_SAYS : o->role == ROLE_1P ? CHAT_1P : o->role == ROLE_2P ? CHAT_2P : CHAT_WATCHES, o ? o->name : "", s), fresh = 1, sound_play(MOVES, 0);
+        } else if (*b == 'T' && n == sizeof(HALL_SAYS)) {
+            HALL_SAYS *k = (HALL_SAYS *)b;
+            k->name[24] = k->text[63] = 0;
+            room_clean(s, k->text, ROOM_SAID);
+            chat_add(k->who < CHAT_SAYS ? k->who : CHAT_SAYS, k->name, s), fresh = 1, sound_play(MOVES, 0);
+        } else if (*b == 'S' && n == sizeof told) memcpy(&told, b, n), told.name[0][24] = told.name[1][24] = 0;
+        else if (*b == 'F' && page == TURN && !leaving && !checks && turns_mine() < 0 && window_match_there()) { window_watch(b, n, &told); break; }
+    }
+    if (was_set != l->set || was_rule != l->host_stays) {
+        if (l->number > 1 && l->n > 1) { snprintf(s, sizeof s, was_set != l->set ? "THE SET IS NOW %s" : l->host_stays ? "NOW THE HOST STAYS, WIN OR LOSE" : "NOW THE WINNER STAYS", sets[l->set & 3]); chat_add(CHAT_SAYS, "", s); }
+        was_set = l->set, was_rule = l->host_stays;
+    }
+    return state;
+}
+
+static int turn_page(int key, unsigned long p, int up, int down, int less, int more, int ok, int back)     /* 1: nothing else is to be done in this frame */
+{
+    static unsigned was;
+    const HALL_LINE *l = hall_line();
+    const HALL_ONE *me;
+    int state = line_frame(), i, n, side = turns_mine(), now;
+    static int how_was, listed_was, side_was, turned;        /* turned: his turn has just come or gone: what he was going to press is not for the new buttons */
+    char s[40];
+
+    if ((i = hall_frame()) > HALL_LOST) { ends_room(), sound_play(GOES_BACK, 0), tell(no_hall(i)); return 1; }
+    now = l->number ^ room_seconds() << 20 ^ turns_left() << 12 ^ (room_ping() / 5) << 4 ^ state << 27;
+    if ((unsigned)now != was || how_was != i) was = now, how_was = i, fresh = 1;
+    i = hall_listed() | (port_frames - invited > 480) << 4;
+    if (i != listed_was) listed_was = i, fresh = 1;
+    if (side != side_was) { if (side < 0 || side_was < 0) turned = 40, stands = T_FIRST; side_was = side; }
+    if (turned) turned--;
+    if (state == ROOM_STARTS) {
+        NETLINE line;
+        if (side == 0) hall_plays(1);
+        if (room_line(&line)) window_match(&line, name, l->set);
+        memset(&in, 0, sizeof in);
+        return 1;
+    }
+    if (page == WAITS) {
+        if (l->n > 1) { n = checks, sound_play(CHOOSES, 0), chat_empty(), the_turn(), checks = n, go(TURN); return 1; }
+        return 0;
+    }
+    if (l->n < 2 && is_host() && !checks) { sound_play(GOES_BACK, 0), chat_empty(), go(WAITS), has_left = 300, choice = COPIES; return 1; }
+    if (chat_unseen()) chat_seen();
+    if (checks) return 0;
+    memset(&in, 0, sizeof in);
+    if (!(me = hall_me())) return 1;
+    if (box == THE_NAMES) {
+        n = l->n - 1;
+        if (person >= n) person = n - 1;
+        if (n && (up || down || less || more)) person = (person + (up || less ? n - 1 : 1)) % n, sound_play(MOVES, 0), fresh = 1;
+        if (n && ok) {
+            const HALL_ONE *o = other_one(person);
+            if (l->plays && (o->role == ROLE_1P || o->role == ROLE_2P)) return 1;            /* not in the middle of their match */
+            snprintf(s, sizeof s, "X%d", o->id), hall_tell(s), chat_take_out(o->name), sound_play(GOES_BACK, 0);
+        }
+        if (n < 1 || ok || back) box = THE_LINES, fresh = 1;
+        return 1;
+    }
+    if (writes(key, up, down, less, more, ok, back)) return 1;
+    if (stands >= T_FIRST && stands <= T_LAST && does(stands - T_FIRST) < 0) stands = T_FIRST, fresh = 1;
+    n = stands;
+    if (up) stands = stands == T_GOES ? T_FIRST : stands >= T_FIRST ? is_host() ? T_NAMES : stands : stands ? stands - 1 : T_GOES;
+    if (down) stands = stands == T_GOES ? is_host() ? T_SET : T_FIRST : stands >= T_FIRST ? T_GOES : stands + 1;
+    if (less || more) {
+        if (stands == T_SET || stands == T_RULE) {
+            if (l->plays) return 1;
+            if (stands == T_SET) snprintf(s, sizeof s, "E%d", (l->set + (less ? 3 : 1)) & 3); else strcpy(s, l->host_stays ? "UW" : "UH");
+            hall_tell(s), sound_play(MOVES, 0), fresh = 1;
+        } else if (stands != T_NAMES) do {
+            stands = less ? stands == T_FIRST ? T_GOES : stands - 1 : stands == T_GOES ? T_FIRST : stands + 1;
+        } while (stands != T_GOES && does(stands - T_FIRST) < 0);
+    }
+    if (n != stands) sound_play(MOVES, 0), fresh = 1;
+    if (back || (ok && stands == T_GOES)) { sound_play(GOES_BACK, 0); ends_room(); leave(MAIN); return 1; }
+    if (!ok || turned) return 1;
+    fresh = 1;
+    if (stands == T_NAMES) { if (l->n > 1) box = THE_NAMES, person = 0, sound_play(CHOOSES, 0); return 1; }
+    if (stands < T_FIRST) return 1;
+    switch (does(stands - T_FIRST)) {
+    case D_READY: if (state == ROOM_FOUND) room_is(!room_ready(), 0), sound_play(room_ready() ? CHOOSES : GOES_BACK, 0); break;
+    case D_PASS: if (!l->plays) hall_tell(hall_waiting() ? "N" : "Q0"), sound_play(CHOOSES, 0); break;
+    case D_WATCH: hall_tell(me->role ? "Q0" : "Q1"), sound_play(CHOOSES, 0); break;
+    case D_FIGHT: hall_tell("F"), sound_play(CHOOSES, 0); break;
+    case D_BUTTONS: checks_it(); break;
+    case D_CHAT: phrases(); break;
+    case D_PRACTICE: sound_play(CHOOSES, 0); if (state == ROOM_FOUND) room_is(0, 1); waits = 1, notes = 1, *note = loud = 0, page = CLOSED, goes_practice = 1; break;
+    }
+    return 1;
+}
+
+/* in PRACTICE, while he waits for his turn or for his rival */
+static void turn_behind(void)
+{
+    static int side_was = -1, he_was;
+    extern u16 port_pad[];
+    int state = line_frame(), s = hall_frame(), side = turns_mine(), he;
+    const HALL_LINE *l = hall_line();
+    const HALL_ONE *o = side < 0 ? 0 : hall_role(ROLE_2P - side);
+
+    if (s > HALL_LOST) { snprintf(note, sizeof note, "%s", no_hall(s)), *under = 0, loud = notes = 480, ends_room(), sound_play(GOES_BACK, 0); return; }
+    if (comes) return;
+    held_for = port_pad[0] & 8 && l->n > 1 ? held_for + 1 : 0;
+    if (held_for > 55) { held_for = 0, comes = 1, options_save(), port_to_menu = 1, port_restart(); side_was = -1; return; }
+    if (state == ROOM_FOUND) room_is(0, 1);
+    he = o ? o->is == 2 : 0;
+    if (side != side_was || he != he_was) {
+        if (side >= 0 && (side != side_was || he)) loud = LOUD, sound_play(CHOOSES, 0);
+        side_was = side, he_was = he;
+    }
+    if (loud) loud--;
+    if (side >= 0) {
+        int left = turns_left();
+        if (left && left < 16) snprintf(note, sizeof note, "%s IS READY. YOUR TURN ENDS IN %d", o ? o->name : "", left), loud = loud > 30 ? loud : 30;
+        else snprintf(note, sizeof note, he ? "%s IS READY" : "YOUR TURN, WITH %s", o ? o->name : "");
+    } else if (hall_me() && hall_me()->role >= ROLE_LINE) snprintf(note, sizeof note, "YOUR TURN : %d IN THE LINE", hall_me()->role - 2);
+    else snprintf(note, sizeof note, "ROOM %.3s-%.3s : %d IN IT", room_code, room_code + 3, l->n);
+    snprintf(under, sizeof under, "%s", l->n > 1 ? "HOLD START : YOUR ROOM" : "");
+    notes = 1;
+}
 
 int netplay_frame(void)
 {
@@ -364,7 +600,7 @@ int netplay_frame(void)
         memset(&in, 0, sizeof in);
         if (++leaving < 10) return 0;
         if (goes_to == CLOSED) { ends_room(); page = CLOSED; return 1; }
-        if (ends) ends = checks = 0, stands = SAYS_READY;
+        if (ends) ends = checks = 0, stands = page == TURN ? (int)T_FIRST : (int)SAYS_READY;
         go(goes_to);
         return 0;
     }
@@ -374,15 +610,22 @@ int netplay_frame(void)
     more = key == KEY_RIGHT || p & PAD_RIGHT;
     ok = key == KEY_ENTER || p & PAD_A;         /* not START: in the game's own menus it does nothing */
     back = key == KEY_ESC || p & PAD_B;
-    if (page == WAITS || page == FOUND) {
+    if (page == WAITS || page == FOUND || page == TURN) {
         static char mine[120];
         if (strcmp(mine, check_device())) snprintf(mine, sizeof mine, "%s", check_device()), fresh = 1;         /* a gamepad comes or goes */
     }
-    if (page == WAITS || page == CODE || page == FOUND) {
+    if ((page == WAITS || page == TURN) && turns_on()) { if (turn_page(key, p, up, down, less, more, ok, back)) { if (!goes_practice) return 0; goes_practice = 0; return 2; } }
+    else if (page == CODE && enters_at) {
+        if (back) { sound_play(GOES_BACK, 0); ends_room(); leave(MAIN); }
+        else enters_goes();
+        memset(&in, 0, sizeof in);
+        return 0;
+    } else if (page == WAITS || page == CODE || page == FOUND) {
         state = room_frame();
         tends(state);
-        if (page == WAITS && !copied && *room_mine()->code) copied = 1, window_copy(room_mine()->code), fresh = 1;       /* it has come, from the code server */
-        if ((page == CODE ? room_meets() : page == WAITS ? room_reach() : 0) != reaches) reaches = page == CODE ? room_meets() : page == WAITS ? room_reach() : 0, fresh = 1;
+        { static int listed; int n = hall_listed() | (hall_listed() != LISTED && port_frames - invited > 480) << 4; if (page == WAITS && n != listed) listed = n, fresh = 1; }
+        if (page == WAITS && !copied && *room_mine()->code) copied = 1, window_copy(turns_on() ? room_code : room_mine()->code), fresh = 1;       /* it has come, from the code server */
+        if ((page == CODE ? room_meets() : page == WAITS ? reach() : 0) != reaches) reaches = page == CODE ? room_meets() : page == WAITS ? reach() : 0, fresh = 1;
         if (state != was || (page == FOUND && room_seconds() * 100000 + room_he_is() * 10000 + room_ping() / 5 != ping_was)) fresh = 1;
         was = state, ping_was = room_seconds() * 100000 + room_he_is() * 10000 + room_ping() / 5;
         if (state == ROOM_FOUND && page != FOUND) { sound_play(CHOOSES, 0); if (page == CODE) chat_empty(); n = checks, the_room(); if (n) checks = 1, room_checks(); room_turned(); go(FOUND); return 0; }
@@ -418,10 +661,14 @@ int netplay_frame(void)
         if (cursor == CREATE) {
             room_note = hall_note = to_log;
             if (!room_create(name, set)) { tell(room_wrong()); break; }
-            copied = has_left = 0;
+            copied = has_left = invites = 0;
             chat_empty();
             choice = COPIES;
             leave(WAITS);
+        } else if (cursor == LISTS) {
+            asks_list();
+            opens_at = opens_top = 0;
+            leave(OPENS);
         } else {
             room_note = hall_note = to_log;
             if (!room_look()) { tell(room_wrong()); break; }
@@ -431,13 +678,40 @@ int netplay_frame(void)
         break;
     case WAITS:
         n = choice;
-        if (up || less) choice = (choice + CHOICES - 1) % CHOICES;
+        if (choice == INVITES && (less || more || ok)) {
+            if (reach() == ROOM_ANYWHERE) invites = !invites, invited = port_frames, sound_play(MOVES, 0), fresh = 1;
+            break;
+        }
+        if (up || less) choice = choice == COPIES && less ? CLOSES : (choice + CHOICES - 1) % CHOICES;
         if (down || more) choice = (choice + 1) % CHOICES;
         if (n != choice) sound_play(MOVES, 0), fresh = 1;
         if (back || (ok && choice == CLOSES)) { sound_play(GOES_BACK, 0); ends_room(); leave(MAIN); }
-        else if (ok && choice == COPIES) sound_play(CHOOSES, 0), window_copy(room_mine()->code);
+        else if (ok && choice == COPIES) sound_play(CHOOSES, 0), window_copy(turns_on() ? room_code : room_mine()->code);
         else if (ok && choice == SEES) checks_it();
         else if (ok) { sound_play(CHOOSES, 0); waits = 1, notes = 1, *note = loud = 0, page = CLOSED; return 2; }
+        break;
+    case OPENS:
+        if (opens_n == ROOMS_COME) {
+            if ((n = meet_rooms(opens, sizeof opens / sizeof *opens, &others)) != ROOMS_COME) opens_n = n, fresh = 1, opens_at = opens_top = 0;
+        }
+        n = opens_n < 0 ? 0 : opens_n, i = opens_at;
+        if (opens_at > n + 1) opens_at = n;
+        if (up) opens_at = opens_at ? opens_at - 1 : n + 1;
+        if (down) opens_at = opens_at > n ? 0 : opens_at + 1;
+        if (less || more) opens_at = opens_at == n ? n + 1 : opens_at > n ? n : n;
+        if (opens_at < n && opens_at < opens_top) opens_top = opens_at;
+        if (opens_at < n && opens_at >= opens_top + SEEN) opens_top = opens_at - SEEN + 1;
+        if (i != opens_at) sound_play(MOVES, 0), fresh = 1;
+        if (back || (ok && opens_at > n)) { sound_play(GOES_BACK, 0); leave(MAIN); break; }
+        if (!ok || opens_n == ROOMS_COME) break;
+        sound_play(CHOOSES, 0);
+        if (opens_at == n) { asks_list(); break; }
+        room_note = hall_note = to_log;
+        if (!room_look()) { tell(room_wrong()); break; }
+        snprintf(code, sizeof code, "%s", opens[opens_at].code);
+        full = boxes = 1, picked = full_watch = 0;
+        go(CODE);
+        enters(1);
         break;
     case CODE:
         n = room_list(list, 4);
@@ -454,7 +728,7 @@ int netplay_frame(void)
             if (less || more || up || down) full_watch = !full_watch;
             if (key == KEY_BACKSPACE) { full = 0, code[ROOM_CODE - 1] = 0, boxes = fresh = 1; break; }
             if (less || more || up || down) sound_play(MOVES, 0), fresh = 1;
-            if (ok) { sound_play(CHOOSES, 0); if (full_watch) look_at(); else call(); }
+            if (ok) { sound_play(CHOOSES, 0); enters(!full_watch); }
             break;
         }
         n = strlen(code);
@@ -530,11 +804,9 @@ int netplay_frame(void)
     case LOOKS: {
         static unsigned char b[HALL_LONG];
         static int is_was;
-        static const char *const over[] = { "WATCHING NEEDS INTERNET", "NOBODY HAS THAT ROOM. IS THE CODE RIGHT ?", "THE OTHER PLAYERS HAVE ANOTHER VERSION", "THERE IS NO PLACE FOR ONE MORE",
-                                            "THIS ROOM IS NOT TO BE WATCHED", "THE HOST HAS TAKEN YOU OUT OF THE ROOM", "THE ROOM IS CLOSED" };
         i = hall_frame();
         if (i != is_was) is_was = i, fresh = 1;
-        if (i > HALL_LOST) { hall_close(), chat_empty(), sound_play(GOES_BACK, 0), tell(over[i - HALL_NO_NET]); break; }
+        if (i > HALL_LOST) { hall_close(), chat_empty(), sound_play(GOES_BACK, 0), tell(no_hall(i)); break; }
         while ((n = hall_next(0, b, sizeof b)) >= 0) {
             if (*b == 'S' && n == sizeof told) memcpy(&told, b, n), told.name[0][24] = told.name[1][24] = 0, fresh = 1;
             else if (*b == 'T' && n == sizeof(HALL_SAYS)) {
@@ -735,6 +1007,83 @@ static void the_box(void)
 
 static void the_buttons(float y) { const char *s = check_device(); text_mid(480, y, s, wide_of(s, 18) > 740 ? 18 * 740 / wide_of(s, 18) : 18, WHITE, DARK); }
 
+static void turn_draw(void)
+{
+    static const char *const names_of[] = { "READY", "PASS", "BUTTONS", "CHAT", "PRACTICE", "WATCH", "SEE IT" };
+    const HALL_LINE *l = hall_line();
+    const HALL_ONE *me = hall_me(), *a = hall_role(ROLE_1P), *b = hall_role(ROLE_2P), *o;
+    char s[160];
+    int i, n, k, all, left = room_seconds(), ends_in = turns_left(), side = turns_mine(), p = room_ping();
+    float size, w;
+
+    if (left) snprintf(s, sizeof s, "CHARACTER SELECT IN %d", left), text(110, 122, s, 28, WHITE, DARK);
+    else if (ends_in && ends_in < 16) snprintf(s, sizeof s, "YOUR TURN ENDS IN %d", ends_in), text(110, 124, s, 25, WHITE, DARK);
+    else snprintf(s, sizeof s, "CODE  %.3s-%.3s", room_code, room_code + 3), text(110, 130, s, 22, WHITE, DARK);
+    page_head(is_host() ? "YOUR ROOM" : "THE ROOM");
+    snprintf(s, sizeof s, "%d  -  %d", l->won[0], l->won[1]);
+    the_two(a ? a->name : "...", b ? b->name : "...", l->plays ? s : "VS");
+    if (l->plays) text_mid(480, 221, "PLAYING", 20, WHITE, DARK);
+    else for (i = 0; i < 2; i++) if ((o = i ? b : a)) plate(i ? 700 : 260, o->is == 2 ? ROOM_READY : o->is == 1 ? ROOM_TRAINS : o->is == 3 ? ROOM_CHECKS : ROOM_THINKS);
+    cell(130, "SET", sets[l->set & 3], stands == T_SET, 1);
+    cell(372, "TURNS", l->host_stays ? "HOST STAYS" : "WINNER STAYS", stands == T_RULE, 1);
+    if (side < 0) snprintf(s, sizeof s, "%d", l->n); else if (room_state() != ROOM_FOUND || p < 0) strcpy(s, "..."); else snprintf(s, sizeof s, "%d MS", p / 5 * 5);
+    cell(614, side < 0 ? "IN THE ROOM" : "PING", s, 0, 0);
+    if (box == THE_PHRASES) the_box();
+    else if (box == THE_NAMES) {
+        shape(110, 302, 850, 516, 16, 0xD0202020u, DARK, 2, 0, 960);
+        for (i = 0; (o = other_one(i)); i++) {
+            float x = 128 + (i & 1) * 358, y = 308 + (i >> 1) * 41;
+            shape(x, y, x + 346, y + 37, 15, i == person ? CHOSEN : EXITS, DARK, 2, 0, 960), text_mid(x + 173, y + 18.5f, o->name, wide_of(o->name, 20) > 320 ? 20 * 320 / wide_of(o->name, 20) : 20, WHITE, 0);
+        }
+    } else {
+        int most = 5;
+        shape(110, 302, 372, 516, 16, 0xD0202020u, stands == T_NAMES ? CHOSEN : DARK, stands == T_NAMES ? 5 : 2, 0, 960);
+        text(128, 321, "NEXT", 20, CHOSEN, 0);
+        for (i = n = 0; i < l->n; i++) n += l->who[i].role == ROLE_WATCH;
+        if (!n) most = 6;
+        all = hall_waiting();
+        if (!all) text(128, 352, "NOBODY WAITS", 16, 0xFFB4B4B4u, 0);
+        for (i = 0; i < all && i < most; i++) {
+            float y = 336 + 28 * i;
+            if (!(o = hall_role(ROLE_LINE + i))) break;
+            if (i == most - 1 && all > most) { snprintf(s, sizeof s, "AND %d MORE", all - i); text(134, y + 13, s, 16, 0xFFB4B4B4u, 0); break; }
+            shape(122, y, 360, y + 26, 12, o == me ? CHOSEN : EXITS, 0, 0, 0, 960);
+            snprintf(s, sizeof s, "%d", i + 1), text(134, y + 13, s, 17, WHITE, 0);
+            w = o->id == l->host || o == me ? 130 : 188, size = wide_of(o->name, 17) > w ? 17 * w / wide_of(o->name, 17) : 17;
+            text(158, y + 13, o->name, size, WHITE, 0);
+            if (o == me || o->id == l->host) text_end(350, y + 13, o == me ? "YOU" : "HOST", 13, o == me ? WHITE : 0xFF7BE8D8u, 0);
+        }
+        if (n) {
+            text(128, 484, "WATCHING", 14, 0xFFB4B4B4u, 0);
+            for (*s = i = k = 0; i < l->n; i++) if (l->who[i].role == ROLE_WATCH) k += snprintf(s + k, k < (int)sizeof s ? sizeof s - k : 0, "%s%s", k ? ",  " : "", &l->who[i] == me ? "YOU" : l->who[i].name);
+            size = wide_of(s, 16) > 232 ? 16 * 232 / wide_of(s, 16) : 16;
+            if (size < 10) snprintf(s, sizeof s, "%d PLAYERS", n), size = 16;
+            text(128, 503, s, size, WHITE, 0);
+        }
+        shape(384, 302, 850, 516, 16, 0xD0202020u, DARK, 2, 0, 960);
+        chat_draw(400, 310, 836, 464, 19, CHAT_LINES, 1);
+        shape(396, 472, 838, 508, 12, WHITE, DARK, 2, 0, 960);
+        if (*chat_writing()) {
+            snprintf(s, sizeof s, "%s_", chat_writing());
+            text(410, 490, s, wide_of(s, 19) > 412 ? 19 * 412 / wide_of(s, 19) : 19, ORANGE, 0);
+        } else text(410, 490, "WRITE HERE", 18, 0xFFB4B4B4u, 0);
+    }
+    for (n = i = 0; i < 5; i++) n += does(i) >= 0;
+    w = (740 - 6.0f * (n - 1)) / n;
+    for (i = 0; i < n; i++) {
+        float x = 110 + (w + 6) * i;
+        const char *t = does(i) == D_READY && room_ready() && room_state() == ROOM_FOUND ? "NOT YET" : does(i) == D_WATCH && !(me && me->role) ? "PLAY" : names_of[does(i)];
+        shape(x, 528, x + w, 569, 20, (stands == T_FIRST + i && box == THE_LINES) || (does(i) == D_CHAT && box == THE_PHRASES) ? CHOSEN : EXITS, DARK, 3, 0, 960), text_mid(x + w / 2, 548.5f, t, 22, WHITE, 0);
+    }
+    the_buttons(586);
+    i = stands >= T_FIRST && stands <= T_LAST ? does(stands - T_FIRST) : -1;
+    page_foot(hall_frame() == HALL_LOST ? "THE LINE HAS GONE. TRYING AGAIN..." : box == THE_NAMES ? "ACCEPT : TAKE HIM OUT OF THE ROOM" : box == THE_PHRASES ? "CHOOSE WHAT TO SAY" : *chat_writing() ? "ENTER : SEND IT" :
+              stands == T_SET ? "LEFT / RIGHT : ANOTHER SET" : stands == T_RULE ? "WHO GOES ON PLAYING WHEN THE SET ENDS" : stands == T_NAMES ? "ACCEPT : TAKE SOMEBODY OUT" : stands == T_GOES ? is_host() ? "YOU LEAVE : THE ROOM GOES ON WITH THE OTHERS" : "IT LEAVES THE ROOM" :
+              i == D_PASS ? hall_waiting() ? "PASS : YOUR TURN IS FOR THE NEXT ONE" : "NOBODY WAITS : YOU ONLY WATCH" : i == D_WATCH ? me && me->role ? "WATCH : YOU LEAVE THE LINE, AND STAY HERE" : "PLAY : YOU WAIT FOR YOUR TURN" :
+              i == D_FIGHT ? "THE FIGHT, FROM ITS BEGINNING" : i == D_BUTTONS ? "TRY THEM BEFORE THE FIGHT, AND CHANGE THEM" : i == D_CHAT ? "TYPE AND PRESS ENTER, OR CHOOSE A PHRASE" : i == D_PRACTICE ? "PLAY WHILE YOU WAIT : THE ROOM GOES ON" :
+              side < 0 ? "WAITING FOR SOMEBODY TO PLAY WITH" : room_state() != ROOM_FOUND ? "CONNECTING THE TWO..." : left ? "ANY OF THE TWO CAN STOP IT" : room_ready() ? "WAITING FOR THE OTHER PLAYER" : "IT STARTS WHEN BOTH ARE READY");
+}
+
 static void a_key(int i, int j, int chosen)
 {
     static const char *const does[4] = { "a / A", "SPACE", "DELETE", "DONE" };
@@ -771,7 +1120,7 @@ void netplay_over(int x, int y, int w, int h)
 
     LAYER *l = &over[OVER_NET], *rows = &over[OVER_NET_ROWS], *way_out = &over[OVER_NET_EXIT];
     static char noted[80];
-    static float moved[4];
+    static float moved[5];
     int first, exits, calls;
 
     if (page == CLOSED) {
@@ -804,7 +1153,7 @@ void netplay_over(int x, int y, int w, int h)
     *noted = 0;
     first = bw != w || bh != h || bx != x || by != y || fresh;
     /* what comes in and goes out has layers of its own: the rest is drawn only when it changes */
-    exits = checks ? 0 : page == MAIN ? cursor == OUT : page == WAITS ? choice == CLOSES : page == LIST ? watch_exits() : page == FOUND || page == LOOKS ? stands == GOES && box == THE_LINES : page == SAYS;
+    exits = checks ? 0 : page == MAIN ? cursor == OUT : page == WAITS ? choice == CLOSES : page == OPENS ? opens_at > (opens_n < 0 ? 0 : opens_n) : page == LIST ? watch_exits() : page == TURN ? stands == T_GOES && box == THE_LINES : page == FOUND || page == LOOKS ? stands == GOES && box == THE_LINES : page == SAYS;
     if (first || moved[3] != slide(1)) {
         moved[3] = slide(1);
         if (pen_part(way_out, x, y, h, 716, 596, 892, 646)) exit_button(exits);
@@ -812,12 +1161,14 @@ void netplay_over(int x, int y, int w, int h)
     if (page == NAME) { if ((first || moves) && pen_part(rows, x, y, h, 126, 172, 890, 534)) the_name(); moves = 0; }
     else if (checks) { if ((first || check_moves()) && pen_part(rows, x, y, h, CHECK_PART)) check_panel(); }
     else if (page != MAIN) { if (rows->dots) over_none(rows); }
-    else if (first || moved[0] != slide(0) || moved[1] != slide(1) || moved[2] != slide(2)) {
+    else if (first || moved[0] != slide(0) || moved[1] != slide(1) || moved[2] != slide(2) || moved[4] != slide(3)) {
         for (i = 0; i < 3; i++) moved[i] = slide(i);
-        if (pen_part(rows, x, y, h, 66, ROW(0) - 4, 892, ROW(2) + 46)) {
+        moved[4] = slide(3);
+        if (pen_part(rows, x, y, h, 66, ROW(0) - 4, 892, ROW(3) + 46)) {
             left_button(0, "CREATE ROOM", sets[set], cursor == CREATE);
             left_button(1, "ENTER CODE", 0, cursor == ENTER);
-            left_button(2, "YOUR NAME", *name ? name : "- - -", cursor == NAMED);
+            left_button(2, "OPEN ROOMS", 0, cursor == LISTS);
+            left_button(3, "YOUR NAME", *name ? name : "- - -", cursor == NAMED);
         }
     }
     if (!first) return;
@@ -831,30 +1182,60 @@ void netplay_over(int x, int y, int w, int h)
     }
     switch (page) {
     case MAIN:
-        page_foot(cursor == CREATE ? "LEFT / RIGHT : CASUAL  FT3  FT5  FT10" : cursor == ENTER ? "YOUR RIVAL'S CODE" : cursor == NAMED ? "WHAT YOUR RIVAL SEES" : "TO THE MAIN MENU");
+        page_foot(cursor == CREATE ? "LEFT / RIGHT : CASUAL  FT3  FT5  FT10" : cursor == ENTER ? "YOUR RIVAL'S CODE" : cursor == LISTS ? "ROOMS THAT ANYONE CAN JOIN" : cursor == NAMED ? "WHAT YOUR RIVAL SEES" : "TO THE MAIN MENU");
         break;
     case WAITS:
         page_head("YOUR ROOM");
-        letters(196, room_mine()->code, ROOM_CODE, -1, 78);
-        middle(320, has_left ? "YOUR RIVAL HAS LEFT. THE ROOM IS STILL OPEN" : *room_mine()->code ? room_reach() == ROOM_NEAR ? "COPIED ! ONLY PCS IN THIS NETWORK CAN USE IT" : "COPIED ! SEND IT TO YOUR RIVAL" : "GETTING YOUR CODE...", 24);
-        row(400, "SET", sets[room_mine()->set & 3], 0, 450);
-        row(448, "WHO CAN JOIN", room_reach() == ROOM_ANYWHERE ? "ANYONE WITH THE CODE" : room_reach() == ROOM_NEAR ? "ONLY THIS NETWORK" : "...", 0, 450);
+        letters(196, turns_on() ? room_code : room_mine()->code, ROOM_CODE, -1, 78);
+        middle(320, has_left ? "YOUR RIVAL HAS LEFT. THE ROOM IS STILL OPEN" : *room_mine()->code ? reach() == ROOM_NEAR ? "COPIED ! ONLY PCS IN THIS NETWORK CAN USE IT" : "COPIED ! SEND IT TO YOUR RIVAL" : "GETTING YOUR CODE...", 24);
+        row(400, "SET", sets[(turns_on() ? hall_line()->set : room_mine()->set) & 3], 0, 450);
+        row(448, "WHO CAN JOIN", reach() == ROOM_ANYWHERE ? !invites ? "ONLY WITH THE CODE" : hall_listed() == LISTED ? "ANYONE :  IN OPEN ROOMS" : hall_listed() == LISTED_FULL ? "CODE ONLY : THE LIST IS FULL" :
+            port_frames - invited > 480 ? "CODE ONLY : NO LIST NOW" : "ONE MOMENT..." : reach() == ROOM_NEAR ? "ONLY THIS NETWORK" : "...", choice == INVITES, 450);
         button(110, 520, 236, "COPY CODE", choice == COPIES);
         button(362, 520, 236, "BUTTONS", choice == SEES);
         button(614, 520, 236, "PRACTICE", choice == TRAINS);
         the_buttons(580);
-        page_foot(choice == TRAINS ? "PLAY WHILE YOU WAIT : YOUR ROOM GOES ON" : choice == SEES ? "TRY THEM, AND CHANGE THEM" : choice == CLOSES ? "IT CLOSES YOUR ROOM" : room_server_fails() ? "THE CODE SERVER DOES NOT WORK NOW. TRY LATER"
-            : room_reach() == ROOM_NEAR ? "NO INTERNET : THE ROOM IS ONLY FOR THIS NETWORK" : "SEND THE CODE TO YOUR RIVAL, AND TO WHO WATCHES");
+        page_foot(choice == INVITES ? reach() != ROOM_ANYWHERE ? "IT NEEDS INTERNET" : invites ? "WHO JOINS MAY SEE THE IP OF YOUR PC" : "LEFT / RIGHT : ONLY WITH THE CODE, OR ANYONE" : choice == TRAINS ? "PLAY WHILE YOU WAIT : YOUR ROOM GOES ON" : choice == SEES ? "TRY THEM, AND CHANGE THEM" : choice == CLOSES ? "IT CLOSES YOUR ROOM" : (!turns_on() && room_server_fails()) ? "THE CODE SERVER DOES NOT WORK NOW. TRY LATER"
+            : reach() == ROOM_NEAR ? "NO INTERNET : THE ROOM IS ONLY FOR THIS NETWORK" : "SEND THE CODE TO YOUR RIVAL, AND TO WHO WATCHES");
+        break;
+    case OPENS:
+        page_head("OPEN ROOMS");
+        n = opens_n < 0 ? 0 : opens_n;
+        if (opens_n == ROOMS_COME) middle(340, "LOOKING FOR THE ROOMS...", 26);
+        else if (opens_n == ROOMS_NOT) middle(320, "THE LIST CANNOT BE SEEN NOW", 26), middle(366, "WITH A CODE YOU CAN STILL PLAY", 21);
+        else if (!n) middle(320, "NO ROOMS", 30), middle(366, "CREATE ONE, AND LET ANYONE JOIN", 21);
+        else {
+            if (n > SEEN) snprintf(s, sizeof s, "%d - %d  OF  %d", opens_top + 1, opens_top + SEEN < n ? opens_top + SEEN : n, n), text(110, 130, s, 21, WHITE, DARK);
+            text(150, 186, "HOST", 18, WHITE, DARK), text(430, 186, "FROM", 18, WHITE, DARK), text_mid(640, 186, "SET", 18, WHITE, DARK), text_mid(752, 186, "ROOM", 18, WHITE, DARK);
+        }
+        for (i = 0; i < SEEN && opens_top + i < n; i++) {
+            const MEET_ROOM *r = &opens[opens_top + i];
+            int at = opens_top + i == opens_at;
+            float yy = 204 + 47 * i, size;
+            unsigned ink = at ? ORANGE : WHITE, soft = at ? TEAL : 0xFF7BE8D8u;
+            const char *land = land_of(r->from), *is = !r->state ? "WAITING" : r->state == 2 && r->set ? r->won : s;
+            snprintf(s, sizeof s, r->state == 2 ? "PLAYING" : "%d PLAYERS", r->people);
+            if (!at) shape(126, yy, 834, yy + 41, 21, EXITS, 0, 0, 0, 960);
+            else shape(126, yy - 1, 834, yy + 42, 22, CHOSEN, 0, 0, 0, 960), shape(140, yy + 2, 820, yy + 39, 19, WHITE, 0, 0, 0, 960);
+            size = wide_of(r->name, 25) > 264 ? 25 * 264 / wide_of(r->name, 25) : 25;
+            text(150, yy + 20.5f, r->name, size, ink, 0);
+            size = wide_of(land, 20) > 146 ? 20 * 146 / wide_of(land, 20) : 20;
+            text(430, yy + 20.5f, land, size, soft, 0), text_mid(640, yy + 20.5f, sets[r->set], 20, soft, 0), text_mid(752, yy + 20.5f, is, 18, r->state ? at ? ORANGE : CHOSEN : ink, 0);
+        }
+        if (n) button(196, 520, 276, "JOIN", opens_at < n);
+        button(n ? 488 : 342, 520, 276, "REFRESH", opens_at == n);
+        if (others) snprintf(s, sizeof s, "%d MORE, OF ANOTHER VERSION OF THE GAME", others), text_mid(480, 580, s, 17, WHITE, DARK);
+        page_foot(opens_at > n ? "BACK TO NETPLAY" : opens_at == n ? "ASK AGAIN WHICH ROOMS THERE ARE" : opens[opens_at].state ? "JOIN : YOU WATCH, AND WAIT FOR YOUR TURN" : "JOIN : YOU PLAY");
         break;
     case CODE:
         page_head("ENTER CODE");
-        calls = room_state() == ROOM_CALLS;
+        calls = room_state() == ROOM_CALLS || enters_at;
         n = strlen(code);
         letters(196, code, ROOM_CODE, boxes || !room_list(list, 4) ? n < ROOM_CODE ? n : -1 : -1, 78);
         middle(320, n == ROOM_CODE && !full ? "" : full && !calls ? "TO PLAY, OR TO SEE THEIR FIGHTS ?" : calls ? room_meets() ? "THE ROOM IS THERE. CONNECTING..." : "LOOKING FOR THE ROOM..." : "TYPE IT OR PASTE IT", 24);
         if (full) {
             if (!calls) button(196, 520, 276, "JOIN", !full_watch), button(488, 520, 276, "WATCH", full_watch);
-            page_foot(calls ? "ONE MOMENT" : full_watch ? "WATCH : YOU SEE THEIR FIGHTS, AND MAY WRITE" : "JOIN : YOU PLAY");
+            page_foot(calls ? "ONE MOMENT" : full_watch ? "WATCH : YOU SEE THEIR FIGHTS, AND MAY WRITE" : "JOIN : YOU PLAY, OR WAIT FOR YOUR TURN");
             break;
         }
         n = room_list(list, 4);
@@ -891,6 +1272,9 @@ void netplay_over(int x, int y, int w, int h)
                   stands == GOES ? "IT LEAVES THE ROOM" : left ? "ANY OF THE TWO CAN STOP IT" : room_ready() ? "WAITING FOR THE OTHER PLAYER" : "IT STARTS WHEN BOTH ARE READY");
         break;
     }
+    case TURN:
+        turn_draw();
+        break;
     case LOOKS: {
         int open = hall_frame() == HALL_OPEN && told.letter;
         page_head("WATCHING");

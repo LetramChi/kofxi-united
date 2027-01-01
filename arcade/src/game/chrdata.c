@@ -270,8 +270,10 @@ long sound_tables_load(char *snd, char *obj, long mode)
     return 0;
 }
 
+PORT_ONLY(void *port_motions(void *table);)
 void *motions_table(void)
 {
+    PORT_ONLY(return port_motions(g_motions);)
     return g_motions;
 }
 

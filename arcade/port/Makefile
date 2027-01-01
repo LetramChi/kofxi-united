@@ -20,7 +20,7 @@ LDEXTRA ?= -Wl,-z,noexecstack
 
 # a test build for Linux compares what the card draws: `make -C port sdl-linux`, and --compare
 SDLT   ?= $(wildcard $(ROOT)/build/sdl-linux32)
-ifeq ($(CC)$(if $(SDLT),1),gcc1)
+ifeq ($(CC)$(if $(SDLT),1)$(findstring sdl,$(WINDOW)),gcc1)
 GPU    := gpu_sdl
 GPUFLAGS := -I$(SDLT)/include
 LIBS   += $(SDLT)/lib/libSDL3.a -ldl
@@ -40,7 +40,7 @@ CHIPS  := -e 's/0xA0200000/((unsigned long)board_sram)/g' -e 's/0xA00\(1[0-9A-F]
           -e 's/0xA0600\(2[0-9A-F]\{2\}\)\b/((unsigned long)board_port + 0x\1)/g' -e 's/0xA05F[0-9A-F]\{4\}\b/((unsigned long)board_dma)/g' \
           -e 's/0xA[45]000000\b/board_ram/g' \
           -e 's/= \(time->month\[i\]\) \/ games;/= games ? \1 \/ games : 0;/'  # a month without games: Hitachi'\''s division gives 0
-POBJ   := $(patsubst %,$(B)/port/%.o,$(filter-out dbgwin mark window_% gpu_% pads_%,$(PORT)) window_$(WINDOW) $(GPU) $(if $(filter win32gpu_sdl,$(WINDOW)$(GPU)),pads_sdl,pads_none) $(if $(filter win32,$(WINDOW)),gpu_gl))
+POBJ   := $(patsubst %,$(B)/port/%.o,$(filter-out dbgwin mark window_% gpu_% pads_%,$(PORT)) window_$(WINDOW) $(GPU) $(if $(filter win32gpu_sdl sdlgpu_sdl,$(WINDOW)$(GPU)),pads_sdl,pads_none) $(if $(filter win32,$(WINDOW)),gpu_gl))
 
 # GekkoNet: the rollback's reckoning (port/gekkonet)
 GEKKO  := $(ROOT)/../port/gekkonet
@@ -76,7 +76,7 @@ $(B)/board/%.o: $(ROOT)/atomiswave/src/lib/sx/%.c include/board.h Makefile
 $(B)/board/sx_System.o: GFLAGS += -DsxSysReset=sxSysResetBoard
 # the game asks for a fifth player
 $(B)/board/sx_Input.o: GFLAGS += -DsxInputGetPlayer=sxInputPlayerOf
-$(B)/port/gpu_sdl.o $(B)/port/pads_sdl.o: PFLAGS += $(GPUFLAGS)
+$(B)/port/gpu_sdl.o $(B)/port/pads_sdl.o $(B)/port/window_sdl.o $(B)/port/desk.o: PFLAGS += $(GPUFLAGS)
 $(B)/port/disc.o: PFLAGS += -O2 $(if $(VANS),-DVANS='"$(VANS)"')
 $(B)/port/net.o $(B)/port/link.o: PFLAGS += -DGEKKONET_STATIC -I$(GEKKO)/include
 $(B)/gekko/%.o: $(GEKKO)/src/%.cpp $(wildcard $(GEKKO)/include/*.h $(GEKKO)/include/private/*.h $(GEKKO)/include/private/session/*.h)
@@ -87,12 +87,13 @@ $(B)/port/dbgwin.o: PFLAGS += -fno-toplevel-reorder -fno-common
 $(B)/port/mark%.o: src/mark.c
 	@mkdir -p $(@D)
 	$(CC) $(PFLAGS) -fno-common -DMARK=$* -c $< -o $@
-$(B)/port/report.o: $(B)/version.h
-$(B)/port/report.o: PFLAGS += -I$(B)
-# the commit; written again only when it changes
+$(B)/port/report.o $(B)/port/net.o: $(B)/version.h
+$(B)/port/report.o $(B)/port/net.o: PFLAGS += -I$(B)
+# the commit, and a sum of the source: two who play online have to have the same, whatever system each one has. Written again only when it changes
 $(B)/version.h: FORCE
 	@mkdir -p $(@D)
 	@echo '#define VERSION "$(shell git -C $(ROOT) log -1 --format="%h of %cs" 2>/dev/null || echo unknown)$(if $(shell git -C $(ROOT) status --porcelain -uno 2>/dev/null), with changes)"' > $@.new
+	@echo '#define SOURCE "$(shell cat $(sort $(wildcard $(ROOT)/src/game/* $(ROOT)/src/include/* $(ROOT)/atomiswave/src/lib/sx/* $(filter-out src/window_% src/gpu%,$(wildcard src/*)) include/* $(BOTH)/*.c $(BOTH)/*.h $(GEKKO)/src/* $(GEKKO)/include/*.h)) 2>/dev/null | cksum)"' >> $@.new
 	@cmp -s $@.new $@ && rm $@.new || mv $@.new $@
 FORCE:
 $(B)/port/%.o: src/%.c $(wildcard src/*.h $(BOTH)/*.h)
@@ -118,18 +119,25 @@ UNITED := $(ROOT)/build/port-united$(if $(DEV),-dev)
 united:
 	$(MAKE) $(if $(SDL),GPU=gpu_sdl GPUFLAGS=-I$(SDL)/include) CC="i686-w64-mingw32-gcc -DKOFXI_UNITED" NM=i686-w64-mingw32-nm B=$(UNITED) WINDOW=win32 \
 	  WINDRES=i686-w64-mingw32-windres RES= $(UNITED)/atomiswave.o
+# the same, for Linux
+UNITED_LINUX := $(ROOT)/build/port-united-linux$(if $(DEV),-dev)
+united-linux:
+	$(MAKE) GPU=gpu_sdl GPUFLAGS=-I$(SDL)/include CC="gcc -DKOFXI_UNITED -DWITH_SDL" NM=nm US= BINUTILS= B=$(UNITED_LINUX) WINDOW=sdl RES= $(UNITED_LINUX)/atomiswave.o
+# who puts them together, and what goes before each name in an object
+BINUTILS := i686-w64-mingw32-
+US     := _
 $(B)/gekko.a: $(NETOBJ)
-	rm -f $@; i686-w64-mingw32-ar rcs $@ $^
+	rm -f $@; $(BINUTILS)ar rcs $@ $^
 $(B)/atomiswave.o: $(B)/gekko.a $(GOBJ) $(B)/port/dbgwin.o $(POBJ) $(SOBJ) $(B)/port/mark0.o $(B)/port/mark1.o $(ROOT)/tools/portstubs.py $(ROOT)/config/aliases.tsv
 	$(PYTHON) $(ROOT)/tools/portstubs.py --nm $(NM) $(B)/missing $(GOBJ) $(B)/port/dbgwin.o $(POBJ) $(SOBJ)
 	$(CC) $(ARCH) -w -fno-pic -c $(B)/missing.c -o $(B)/missing.o
-	$(CC) $(ARCH) -nostdlib -r -o $(B)/all.o $(LINKORDER) $(B)/missing.o
-	(echo _atomiswave_run; cut -f2 $(ROOT)/config/aliases.tsv | grep '^g_' | sort -u | sed 's/^/_/') > $(B)/seen.txt
+	$(CC) $(ARCH) $(if $(US),,-no-pie) -nostdlib -r -o $(B)/all.o $(LINKORDER) $(B)/missing.o
+	(echo $(US)atomiswave_run; cut -f2 $(ROOT)/config/aliases.tsv | grep '^g_' | sort -u | sed 's/^/$(US)/') > $(B)/seen.txt
 	# config/aliases.tsv is for who links it: missing.ld. The other version has variables of the same names: these get aw_ in front
-	(cat $(B)/seen.txt; cut -f1 $(ROOT)/config/aliases.tsv | sed 's/^/_/') | grep '^_g_' | sort -u | sed 's/.*/& _aw&/' > $(B)/names.txt
-	i686-w64-mingw32-objcopy --keep-global-symbols=$(B)/seen.txt $(B)/all.o $(B)/some.o
-	i686-w64-mingw32-objcopy --redefine-syms=$(B)/names.txt $(B)/some.o $@
-	sed -i 's/_g_/_aw_g_/g' $(B)/missing.ld
+	(cat $(B)/seen.txt; cut -f1 $(ROOT)/config/aliases.tsv | sed 's/^/$(US)/') | grep '^$(US)g_' | sort -u | sed 's/.*/& $(US)aw$(if $(US),,_)&/' > $(B)/names.txt
+	$(BINUTILS)objcopy --keep-global-symbols=$(B)/seen.txt $(B)/all.o $(B)/some.o
+	$(BINUTILS)objcopy --redefine-syms=$(B)/names.txt $(B)/some.o $@
+	sed -i 's/\b$(US)g_/$(US)aw_g_/g' $(B)/missing.ld
 
 # SDL for the 32-bit Windows program, only with what the port uses (needs cmake, ninja, git and g++-mingw-w64-i686)
 sdl:
@@ -157,4 +165,5 @@ check: $(B)/$(EXE)
 
 clean:
 	rm -rf $(B)/game $(B)/port $(B)/board $(B)/missing.* $(B)/$(EXE)
-.PHONY: windows united sdl sdl-linux check clean
+
+.PHONY: windows united united-linux sdl sdl-linux check clean

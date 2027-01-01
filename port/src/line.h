@@ -5,7 +5,7 @@
 #define PORT_LINE_H
 
 typedef struct { unsigned char six, ip[16]; unsigned short port; } NETPLACE;       /* an address, of 4 or 16 bytes, and its port */
-typedef struct { long long four, six; } DOORS;                                 /* the two sockets; -1: it has none */
+typedef struct { long long four __attribute__((aligned(8))), six; } DOORS;     /* the two sockets; -1: it has none. 8: the two versions of the game are not compiled alike in Linux */
 typedef struct { DOORS doors; NETPLACE to; unsigned char key[32]; int host, taken; } NETLINE;         /* taken: by the match, that closes it */
 
 const char *line_open(DOORS *d, int port);      /* 0: any port. Why it could not, or 0 */

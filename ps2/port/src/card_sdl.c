@@ -1,12 +1,14 @@
 /* Copyright (C) 2026 LetramChi and contributors. AGPL-3.0, with the terms of NOTICE.md */
 /* card_sdl.c - the graphics card with Vulkan or Direct3D 12, through SDL's GPU library: draws the same as card_gl.c (shaders/game.src) and takes
  * it to the window, with the filters and all that goes over it. Everything in the thread of the game. */
-#ifdef _WIN32
+#if defined _WIN32 || defined WITH_SDL
 #define SDL_MAIN_HANDLED
 #include <pthread.h>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -42,6 +44,7 @@ static Uint32 bytes_n, bytes_most;
 typedef struct { SDL_GPUTexture *t; SDL_GPUTransferBuffer *way; int w, h; } OWN;
 static OWN own[OVERS + 1];
 
+#ifdef _WIN32
 /* ---- Direct3D takes the shaders already compiled, and the compiler comes with Windows (8.1 and later) ---- */
 typedef struct COMPILED {
     struct {
@@ -66,6 +69,7 @@ static COMPILED *hlsl(const char *text, const char *entry, const char *target)
     if (wrong) wrong->f->Release(wrong);
     return code;
 }
+#endif
 
 static SDL_GPUShader *shader(int game, int fragment)
 {
@@ -80,7 +84,9 @@ static SDL_GPUShader *shader(int game, int fragment)
         i.code = (const Uint8 *)(game ? fragment ? game_frag : game_vert : fragment ? show_frag : show_vert);
         i.code_size = game ? fragment ? sizeof game_frag : sizeof game_vert : fragment ? sizeof show_frag : sizeof show_vert;
         return SDL_CreateGPUShader(dev, &i);
-    } else {
+    }
+#ifdef _WIN32
+    {
         COMPILED *b = hlsl(game ? game_hlsl : show_hlsl, fragment ? "ps" : "vs", fragment ? "ps_5_1" : "vs_5_1");
         if (!b) return 0;
         i.format = SDL_GPU_SHADERFORMAT_DXBC, i.entrypoint = fragment ? "ps" : "vs";
@@ -89,6 +95,9 @@ static SDL_GPUShader *shader(int game, int fragment)
         b->f->Release(b);
         return s;
     }
+#else
+    return s;
+#endif
 }
 
 static SDL_GPUTexture *texture(SDL_GPUTextureFormat f, SDL_GPUTextureUsageFlags use, int w, int h)
@@ -400,6 +409,7 @@ static void layer(SDL_GPUCommandBuffer *c, SDL_GPURenderPass *pass, int i)
 }
 
 /* 1, and what: the window's picture; 0: the card has stopped; -1: there is nowhere to show it (minimized) */
+#ifdef _WIN32
 extern bool SDL_SendWindowEvent(SDL_Window *window, SDL_EventType type, int a, int b);    /* SDL's own, inside its library */
 /* the messages of the window go to window_win32.c, in another thread, and SDL sees none: it is told the only thing it needs */
 void sdl_sized(int w, int h)
@@ -409,6 +419,9 @@ void sdl_sized(int w, int h)
     if (w != was_w || h != was_h) SDL_SendWindowEvent(win, SDL_EVENT_WINDOW_RESIZED, was_w = w, was_h = h);
     SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
 }
+#else
+void sdl_sized(int w, int h) { }        /* the window is SDL's own */
+#endif
 static int begin(SDL_GPUCommandBuffer **c, SDL_GPUTexture **screen, int *sw, int *sh)
 {
     Uint32 w, h;
@@ -472,11 +485,18 @@ void sdl_present(void)
 {
     static const SDL_GPUPresentMode modes[3] = { SDL_GPU_PRESENTMODE_VSYNC, SDL_GPU_PRESENTMODE_MAILBOX, SDL_GPU_PRESENTMODE_IMMEDIATE };
     static const char *const names[3] = { "off", "on", "on, the newest picture" };
+#ifdef _WIN32
     HDC dc = GetDC(0);
     int hertz = GetDeviceCaps(dc, VREFRESH);
+#else
+    const SDL_DisplayMode *is = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(win));
+    int hertz = is ? (int)(is->refresh_rate + 0.5f) : 0;
+#endif
     SDL_GPUPresentMode m = modes[options.present == 0 && hertz > 1 && hertz < 59 ? 1 : options.present];       /* the time is this program's: a slower screen is not to stop it */
 
+#ifdef _WIN32
     ReleaseDC(0, dc);
+#endif
     if (!SDL_WindowSupportsGPUPresentMode(dev, win, m)) m = SDL_GPU_PRESENTMODE_VSYNC;
     SDL_SetGPUSwapchainParameters(dev, win, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, m);
     port_log("v-sync: %s; the screen is of %d Hz\n", names[m == SDL_GPU_PRESENTMODE_IMMEDIATE ? 0 : m == SDL_GPU_PRESENTMODE_VSYNC ? 1 : 2], hertz);
@@ -535,7 +555,9 @@ void sdl_none(void)                      /* as if it had never been */
         if (win) SDL_ReleaseWindowFromGPUDevice(dev, win);
         SDL_DestroyGPUDevice(dev);
     }
+#ifdef _WIN32
     if (win) SDL_DestroyWindow(win);
+#endif
     dev = 0, win = 0, show = 0, blank = depth = 0, game_vs = game_fs = 0, corners = 0, load = 0, corners_size = load_size = 0, news_n = bytes_n = 0;
     memset(slots, 0, sizeof slots), memset(own, 0, sizeof own), memset(ways, 0, sizeof ways);
     memset(aims, 0, sizeof aims), memset(samplers, 0, sizeof samplers);
@@ -569,14 +591,18 @@ int sdl_open(void *window, int d3d12, int any, int n)
     dev = SDL_CreateGPUDeviceWithProperties(p);
     SDL_DestroyProperties(p);
     if (dev) {
-        LONG_PTR proc;
         sdl_took = 1;
+#ifdef _WIN32
+        LONG_PTR proc;
         proc = GetWindowLongPtrA(window, GWLP_WNDPROC);
         p = SDL_CreateProperties();
         SDL_SetPointerProperty(p, SDL_PROP_WINDOW_CREATE_WIN32_HWND_POINTER, window);
         win = SDL_CreateWindowWithProperties(p);
         SDL_DestroyProperties(p);
         SetWindowLongPtrA(window, GWLP_WNDPROC, proc);         /* SDL had put itself before it */
+#else
+        win = window;                       /* it is window_sdl.c's: it stays */
+#endif
     }
     if (dev && win && SDL_ClaimWindowForGPUDevice(dev, win) && make()) {
         if (card_open(&card_sdl, n)) {

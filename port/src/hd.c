@@ -122,7 +122,7 @@ static const struct { short sheet, x, y, w, h; unsigned ink[INKS]; char how; } s
     { HD_RANKLIST, 0, 96, 256, 32 }, { HD_RANKLIST, 0, 128, 256, 32 }, { HD_RANKLIST, 0, 160, 256, 32 }, { HD_RANKLIST, 0, 192, 256, 32 }, { HD_RANKLIST, 0, 304, 256, 16 },
     { HD_RESULTS, 0, 320, 256, 80, { BLACK, 0xFFFFFFFF }, SOFT }, { HD_RESULTS, 0, 448, 128, 64 }, { HD_RESULTS, 0, 400, 256, 48, { BLACK, 0xFFFFFFFF }, SOFT }, { HD_RESULTS, 0, 0, 128, 32 }, { HD_RESULTS, 0, 32, 128, 32 }, { HD_RESULTS, 184, 192, 72, 32 }, { HD_RESULTS, 184, 224, 72, 32 },
     { HD_RESULTS, 0, 256, 256, 32 }, { HD_RESULTS, 0, 288, 256, 32 }, { HD_RESULTS, 128, 448, 128, 32 }, { HD_RESULTS, 128, 480, 128, 32 },
-    { HD_CSET, 0, 32, 256, 64 }, { HD_CSET, 0, 96, 64, 64 }, { HD_CSET, 0, 0, 220, 32 }, { HD_CSET, 64, 96, 96, 32 }, { HD_CSET, 160, 96, 96, 32 },
+    { HD_CSET, 0, 32, 256, 64 }, { HD_CSET, 0, 96, 64, 64 }, { HD_CSET, 32, 0, 96, 32 }, { HD_CSET, 128, 0, 96, 32 }, { HD_CSET, 64, 128, 64, 32, { 0 }, SQUARE }, { HD_CSET, 224, 16, 32, 16, { 0 }, SQUARE }, { HD_EDIT, 0, 0, 512, 64 }, { HD_EDIT, 128, 64, 96, 32 }, { HD_EDIT, 0, 64, 32, 32 }, { HD_CSET, 64, 96, 96, 32 }, { HD_CSET, 160, 96, 96, 32 },
 /* PRACTICE's menu */
     { HD_PRACTICE, 0, 0, 256, 32 }, { HD_PRACTICE, 0, 32, 256, 32 }, { HD_PRACTICE, 0, 64, 256, 32 }, { HD_PRACTICE, 0, 96, 256, 32 }, { HD_PRACTICE, 0, 128, 256, 32 }, { HD_PRACTICE, 0, 160, 256, 32 }, { HD_PRACTICE, 0, 192, 256, 32 }, { HD_PRACTICE, 0, 224, 256, 32 }, { HD_PRACTICE, 0, 256, 200, 32 }, { HD_PRACTICE, 0, 288, 194, 32 }, { HD_PRACTICE, 0, 320, 194, 32 }, { HD_PRACTICE, 0, 352, 96, 32 }, { HD_PRACTICE, 0, 384, 96, 32 }, { HD_PRACTICE, 96, 384, 98, 32 }, { HD_PRACTICE, 0, 416, 224, 32 }, { HD_PRACTICE, 0, 448, 224, 32 }, { HD_PRACTICE, 0, 480, 224, 32 }, { HD_PRACTICE, 224, 256, 32, 256 },
     /* PRACTICE's command screen, and the square letters that the pauses and the ranking have too */
@@ -141,7 +141,7 @@ static const struct { short sheet, x, y, w, h; unsigned ink[INKS]; char how; } s
     { HD_COMMAND, 0, 432, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 448, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 464, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 480, 256, 16, { 0 }, SQUARE }, { HD_COMMAND, 0, 496, 256, 16, { 0 }, SQUARE },
     { HD_RANKLIST, 0, 320, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 336, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 352, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 368, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 384, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 400, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 416, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 432, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 448, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 464, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 480, 256, 16, { 0 }, SQUARE }, { HD_RANKLIST, 0, 496, 256, 16, { 0 }, SQUARE },
     { HD_PRACTICE, 96, 352, 96, 32, { 0 }, SQUARE },
-    { HD_CSET, 0, 176, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 192, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 208, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 224, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 240, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 256, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 288, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 304, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 320, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 336, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 352, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 368, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 384, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 400, 256, 16, { 0 }, SQUARE },
+    { HD_CSET, 0, 176, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 192, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 208, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 224, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 240, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 256, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 288, 256, 64, { 0 }, SQUARE }, { HD_CSET, 0, 352, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 368, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 384, 256, 16, { 0 }, SQUARE }, { HD_CSET, 0, 400, 256, 16, { 0 }, SQUARE },
     /* GALLERY's; and what the buttons do there, that is in the sheet of the results */
     { HD_GALLERY, 0, 0, 32, 32 }, { HD_GALLERY, 64, 0, 96, 32 }, { HD_GALLERY, 160, 0, 96, 32 }, { HD_GALLERY, 64, 32, 64, 32 }, { HD_GALLERY, 128, 32, 64, 32 },
     { HD_GALLERY, 0, 32, 64, 32 }, { HD_GALLERY, 0, 64, 64, 32 }, { HD_GALLERY, 64, 64, 64, 32 }, { HD_GALLERY, 0, 96, 64, 32 }, { HD_GALLERY, 127, 96, 129, 32 }, { HD_GALLERY, 0, 128, 256, 32 },
@@ -971,13 +971,14 @@ static void cross(PAINT *p, float x, float y, float cx, float cy)
 /* where the game has the one of yes and the one of no: with the other CONFIRM BUTTON it is the other way (hd_buttons) */
 enum { CROSSED = 1, XBOX = 2 };                             /* XBOX: those of an Xbox gamepad, over_signs */
 static int signs_are, signs_made;
-static int has_signs(int which) { return which == HD_CHALLENGE || which == HD_RESULTS || which == HD_GALLERY || which == HD_COMMAND || which == HD_ORDER || which == HD_KEYS; }
-static int says(int which) { return which == HD_ORDER || which == HD_KEYS ? XBOX : CROSSED | XBOX; }         /* what changes there: in those two it is not of yes and no */
+static int has_signs(int which) { return which == HD_CHALLENGE || which == HD_RESULTS || which == HD_GALLERY || which == HD_COMMAND || which == HD_ORDER || which == HD_KEYS || which == HD_CSET || which == HD_EDIT; }
+static int says(int which) { return which == HD_ORDER || which == HD_KEYS || which == HD_CSET ? XBOX : CROSSED | XBOX; }         /* what changes there: in those two it is not of yes and no */
 static void sign_o(PAINT *p, float x, float y, float cx, float cy) { if (!(signs_made & XBOX)) (signs_made & CROSSED ? cross : circle)(p, x, y, cx, cy); }
 static void sign_x(PAINT *p, float x, float y, float cx, float cy) { if (!(signs_made & XBOX)) (signs_made & CROSSED ? circle : cross)(p, x, y, cx, cy); }
 
 /* those of COMMAND, flat and smaller, and the two dots after each */
 #define ROW_EDGE 0xFF686868
+#define EDIT_GREY 0xFFAAAAAA
 static void command_signs(PAINT *p, float x, float y)
 {
     int low = y >= 256, i;
@@ -1525,6 +1526,11 @@ static int layers(int n, int times)
         for (i = 0; i < w * h; i++) mine[i] = command_dot(sheet[HD_COMMAND].dots, wide, sign[n].x + i % w, sign[n].y + i / w);
         from = mine, wide = w;
     }
+    if (sign[n].sheet == HD_CSET && sign[n].y == 288 && signs_made & XBOX && (mine = malloc(w * h * sizeof *mine))) {      /* R2 and L2 COLOR EDIT: RT and LT, with the T of EDIT */
+        memcpy(mine, from, w * h * sizeof *mine);
+        for (y = 16; y < 48; y++) memcpy(mine + y * w + 25, from + y * w + 177, 15 * sizeof *mine);
+        from = mine;
+    }
 #define SHINE(c) (((c) >> 16 & 255) * 3 + ((c) >> 8 & 255) * 6 + ((c) & 255))
     for (i = 0; i < w * h; i++) {                       /* the colours there are; some are nearly another */
         unsigned c = from[i / w * wide + i % w];
@@ -1538,6 +1544,14 @@ static int layers(int n, int times)
     for (k = 0; ok && k < many; k++) {
         for (i = 0; i < w * h; i++) { unsigned c = from[i / w * wide + i % w]; mask[i] = c && (!k || SHINE(c) * 2 > SHINE(of[k]) + SHINE(of[k - 1])); }
         if ((ok = trace(mask, w, h, times, part, sign[n].how == SQUARE))) for (i = 0; i < W * H; i++) if (part[i] > 0) put(&on[i], (0.5f - part[i]) / times, of[k]);
+    }
+    if (ok && sign[n].sheet == HD_CSET && sign[n].y == 128 && w == 64) for (i = 0; i < W * H; i++) {        /* more and less, on a disc */
+        float a = 64 + (i % W + 0.5f) / times, b = 128 + (i / W + 0.5f) / times, cy = b < 144 ? 136 : 152;
+        PAINT p = { 0, 0, 0, 0, times };
+        if (a < 113) continue;
+        put(&p, disc(a, b, 120, cy, 5.1f), WHITE); put(&p, box(a, b, 117, 123, cy - 1, cy + 1), 0xFFC05A00);
+        if (b < 144) put(&p, box(a, b, 119, 121, cy - 3, cy + 3), 0xFFC05A00);
+        on[i] = p;
     }
     if (ok) ok = over_signs(n, times, on);
     for (y = 0; ok && y < H; y++) for (x = 0; x < W; x++) {
@@ -2077,6 +2091,7 @@ static const struct { short sheet; float x, y, r; char is; } shape[] = {
     { HD_RESULTS, 10, 173, 10.1f, 't' }, { HD_RESULTS, 120, 173, 10.1f, 's' }, { HD_RESULTS, 252, 173, 10.1f, 'o' }, { HD_RESULTS, -4, 237, 10.1f, 'o' }, { HD_RESULTS, 98.5f, 237, 10.1f, 'x' },
     { HD_COMMAND, 8, 248, 7.9f, 'o' }, { HD_COMMAND, 8, 264, 7.9f, 'x' }, { HD_COMMAND, 40, 248, 7.9f, 't' }, { HD_COMMAND, 40, 264, 7.9f, 's' },
     { HD_KEYS, 16, 464, 10.1f, 's' }, { HD_KEYS, 48, 464, 10.1f, 'c' }, { HD_KEYS, 80, 464, 10.1f, 't' }, { HD_KEYS, 112, 464, 10.1f, 'r' },
+    { HD_EDIT, 40, 16, 7.9f, 'o' }, { HD_EDIT, 40, 32, 7.9f, 'x' }, { HD_EDIT, 184, 16, 7.9f, 't' }, { HD_EDIT, 184, 32, 7.9f, 's' },
     { HD_ORDER, 224, 577.5f, 21, 's' }, { HD_ORDER, 376, 577.5f, 21, 'c' }, { HD_ORDER, 528, 577.5f, 21, 't' } };
 static int over_signs(int n, int times, PAINT *on)
 {
@@ -2096,13 +2111,115 @@ static int over_signs(int n, int times, PAINT *on)
         for (is = 0; is < g.W * g.H; is++) {
             float far = disc((is % g.W + 0.5f) / times, (is / g.W + 0.5f) / times, cx, cy, r);
             if (far > 1) continue;
-            put(&on[is], far, which == HD_COMMAND ? 0xFF686868 : BLACK); put(&on[is], far + edge, mixed(0xFF3E414B, 0xFF1C1D22, ((is / g.W + 0.5f) / times - cy + r) / (2 * r)));
+            put(&on[is], far, which == HD_COMMAND || which == HD_EDIT ? 0xFF686868 : BLACK); put(&on[is], far + edge, mixed(0xFF3E414B, 0xFF1C1D22, ((is / g.W + 0.5f) / times - cy + r) / (2 * r)));
         }
         across = cap / alphabet[ARCHIVO].cap, wide = text_line(0, ARCHIVO, one, 0, 0, across, across);
         text_line(&g, ARCHIVO, one, cx - wide / 2, cy + cap / 2, across, across);
         ok = inks(&g, on, 0, cy - cap / 2, cap, ink[k][0], ink[k][1], 0, 0);
     }
     free(g.turn);
+    return ok;
+}
+
+/* ---- HD_EDIT: the buttons under CHARACTER SETTING's colours, and R2 PAUSE ----
+ * What is straight is as it was: each dot, larger. The letters by their outlines, START and SELECT written, and the signs as COMMAND's */
+static const struct { unsigned long long sum; int at; } edit_tile[] = {
+    { 0xd080ea7a9a8842e1ull, 1 }, { 0xff63c4e26a545ee5ull, 5 }, { 0x16d9197995901e64ull, 10 }, { 0xb8a7c6a8e727e7c5ull, 14 }, { 0x30419536544052efull, 15 }, { 0xe752432bf29e6505ull, 17 }, { 0x0a1fc6e54a009a03ull, 21 }, { 0x4fd3b12575c78594ull, 26 }, { 0xfba923f05ccee397ull, 30 }, { 0x0192e844312b3ae9ull, 31 }, { 0x00535d494a65636dull, 36 }, { 0x1886c28135a9de1dull, 37 }, { 0xbacec19c9f1031c9ull, 38 },
+    { 0xfd13d8adfe312925ull, 3 }, { 0xe8aa5a3679175a03ull, 6 }, { 0x591955dbe97fcfb5ull, 32 } };            /* and the line over them: between two signs, and its end at the right */
+#define EDIT_TILES (int)(sizeof edit_tile / sizeof *edit_tile)
+static unsigned *edit_dots;
+static unsigned edit_dot(int x, int y) { return edit_dots[y * 512 + x]; }
+
+int hd_tile(unsigned (*dot)(int x, int y))
+{
+    static int seen, had[EDIT_TILES];
+    unsigned long long sum = 14695981039346656037ull;
+    int i, k, x, y;
+
+    for (i = 0; i < 32 * 32; i++) sum = (sum ^ dot(i & 31, i >> 5)) * 1099511628211ull;
+    for (k = 0; k < EDIT_TILES && edit_tile[k].sum != sum; k++) {}
+    if (k == EDIT_TILES || (!edit_dots && seen < EDIT_TILES && !(edit_dots = calloc(512 * 96, sizeof *edit_dots)))) return 0;
+    if (!had[k] && edit_dots) {
+        for (had[k] = 1, seen++, i = 0; i < 32 * 32; i++) edit_dots[((edit_tile[k].at >> 4) * 32 + (i >> 5)) * 512 + (edit_tile[k].at & 15) * 32 + (i & 31)] = dot(i & 31, i >> 5);
+        if (seen == EDIT_TILES) {                       /* those with nothing go on as the one before them */
+            for (y = 0; y < 96; y++) for (x = 32; x < 512; x++) if (!edit_dots[y * 512 + x]) edit_dots[y * 512 + x] = edit_dots[y * 512 + x - 1];
+            for (y = 0; y < 96; y++) for (x = 511; x >= 0; x--) if (!edit_dots[y * 512 + x] && x < 511) edit_dots[y * 512 + x] = edit_dots[y * 512 + x + 1];
+            hd_keep(HD_EDIT, 512, 96, edit_dot);
+            free(edit_dots), edit_dots = 0;
+        }
+    }
+    return 1 + edit_tile[k].at;
+}
+
+static void edit_signs(PAINT *p, float x, float y)
+{
+    float a, b, u, v, far;
+    int low = y >= 24, as_cross = low == !(signs_made & CROSSED);
+
+    if (signs_made & XBOX) return;
+    if (x < 50) {                                       /* circle and cross */
+        a = x - 40, b = y - (low ? 32 : 16), u = fabsf(a - b), v = fabsf(a + b);
+        if (fabsf(a) > 8.5f || fabsf(b) > 8.5f) return;
+        if (as_cross) { far = both((u < v ? u : v) * 0.7071f - 2.2f, both(fabsf(a), fabsf(b)) - 7); put(p, far - 1, ROW_EDGE); put(p, far, 0xFF49D6FF); }
+        else { far = hypotf(a, b); put(p, far - 8, ROW_EDGE); put(p, far - 7, 0xFFFF7878); put(p, far - 3.6f, ROW_EDGE); put(p, far - 2.6f, EDIT_GREY); }
+    } else if (!low) {                                  /* triangle: how far in from its edge */
+        far = both((fabsf(x - 184) - 1.6f - (y - 9) * 0.43f) * 0.9187f, fabsf(y - 16) - 7);
+        put(p, far, ROW_EDGE); put(p, far + 1, 0xFFA7FFA7); put(p, far + 3.6f, ROW_EDGE); put(p, far + 4.5f, EDIT_GREY);
+    } else {
+        far = box(x, y, 177, 191, 25, 39);
+        put(p, far, ROW_EDGE); put(p, far + 1, 0xFFFFA7FF); put(p, far + 4, ROW_EDGE); put(p, far + 5, EDIT_GREY);
+    }
+}
+
+static int edit_frame(int n, int times)
+{
+    static const struct { short x, y, w, h; } less[] = { { 32, 8, 16, 32 }, { 177, 9, 14, 30 }, { 322, 9, 24, 30 }, { 464, 8, 32, 32 } };      /* what is drawn apart */
+    int w = sign[n].w, h = sign[n].h, W = w * times, H = h * times, i, k, x, y, ok, top = sign[n].y == 0, xbox = signs_made & XBOX;
+    const unsigned *from = sheet[HD_EDIT].dots + sign[n].y * 512 + sign[n].x;
+    unsigned *to = new_dots + place[n].y * times * (WIDE * times) + place[n].x * times, last = 0, *mine = malloc(w * h * sizeof *mine);
+    unsigned char *mask = calloc(w * h, 1);             /* R2 PAUSE's letters */
+    float *part = malloc(W * H * sizeof *part);
+    PAINT *on = malloc(W * H * sizeof *on);
+    PAGE g = { 0, 0, W, H, times, 0 };
+
+    ok = mine && mask && part && on;
+    for (i = 0; ok && i < w * h; i++) {
+        unsigned c = mine[i] = from[i / w * 512 + i % w];
+        x = i % w, y = i / w;
+        if (top) {
+            for (k = 0; k < 4; k++) if (x >= less[k].x && x < less[k].x + less[k].w && y >= less[k].y && y < less[k].y + less[k].h && !(k == 2 && x >= 345)) mine[i] = EDIT_GREY;
+        } else if (sign[n].x && y < 12) mask[i] = c == 0xFF2B2B2B, mine[i] = WHITE;
+    }
+    if (ok && xbox && sign[n].x) for (y = 1; y < 11; y++) for (x = 27; x < 35; x++) mask[y * w + x] = y < 3 || x == 30 || x == 31;     /* RT PAUSE */
+    for (i = 0; ok && i < W * H; i++) { PAINT p = { 0, 0, 0, 0, times }; unsigned c = mine[i / W / times * w + i % W / times]; if (c) put(&p, -FAR, c); on[i] = p; }
+    if (ok && !top && (ok = trace(mask, w, h, times, part, 1))) for (i = 0; i < W * H; i++) if (part[i] > 0) put(&on[i], (0.5f - part[i]) / times, 0xFF2B2B2B);
+    for (i = 0; ok && top && i < W * H; i++) {
+        float X = (i % W + 0.5f) / times, Y = (i / W + 0.5f) / times;
+        if ((X < 50 || (X > 176 && X < 192)) && Y > 7 && Y < 41) edit_signs(&on[i], X, Y);
+        else if (X > 463 && X < 497 && Y > 7 && Y < 41) {
+            float y0 = Y < 23.5f ? 8 : 24, far = box_round(X, Y, 464, 496, y0, y0 + 15 + (y0 > 8), 2);
+            put(&on[i], far, ROW_EDGE); put(&on[i], far + 1, 0xFFADADAD);
+        }
+    }
+    for (k = 0; ok && top && k < 2; k++) {
+        static const char *const word[2] = { "START", "SELECT" };
+        float wide = text_line(0, HEAVY, word[k], 0, 0, 1, 1), base = k ? 36.8f : 20.3f, cap = 9;
+        if ((ok = (g.turn || (g.turn = calloc((W + 2) * H, sizeof(float)))) != 0)) {
+            text_line(&g, HEAVY, word[k], 467, base, 26 / wide, cap / alphabet[HEAVY].cap);
+            ok = inks(&g, on, 0, base - cap, cap, WHITE, WHITE, 0, 0);
+        }
+        if (ok) {                                       /* R1 and L1, or RB and LB */
+            float across = 12 / 15.8f, down = 12.0f / alphabet[HEAVY].cap;
+            const char *one = k ? "L" : "R", *two = xbox ? "B" : "1";
+            base = k ? 38 : 22;
+            text_line(&g, HEAVY, one, 323, base, across * (k ? 12.2f : 13.8f) / text_line(0, HEAVY, one, 0, 0, 1, 1), down);
+            text_line(&g, HEAVY, two, xbox ? 334 : 335, base, across * (xbox ? 12.4f : 8.2f) / text_line(0, HEAVY, two, 0, 0, 1, 1), down);
+            ok = inks(&g, on, 0, base - 12, 12, WHITE, WHITE, ROW_EDGE, 1.1f);
+        }
+    }
+    if (ok && top) ok = over_signs(n, times, on);
+    for (y = 0; ok && y < H; y++) for (x = 0; x < W; x++) to[y * WIDE * times + x] = last = dot_of(&on[y * W + x], last);
+    free(g.turn); free(mine); free(mask); free(part); free(on);
     return ok;
 }
 
@@ -2723,7 +2840,7 @@ static void *work(void *p)
     if ((new_dots = kept_read(name, WIDE * times, new_h * times))) { __atomic_store_n(&done, times, __ATOMIC_RELEASE); return 0; }
     new_dots = calloc(WIDE * times * new_h * times, sizeof *new_dots);
     ok = new_dots != 0;
-    for (i = 0; ok && i < SIGNS; i++) if (sign[i].sheet == which && sign[i].y + sign[i].h <= sheet[which].h) ok = sign[i].how >= SQUARE ? layers(i, times) : which == HD_CARD || which == HD_DONE ? card_piece(i, times) : which == HD_TITLES ? title_piece(i, times) : which == HD_PHRASES || which == HD_NARROW ? phrases(i, times) : sign[i].how == LOCAL ? local(i, times) : sign[i].how == LIGHT ? either(i, times) : sign[i].how ? (sign[i].how != ROUND || (which == HD_SELECT && sign[i].h == 376) ? inked : geometry)(i, times) : DRAWN ? geometry(i, times) : which == HD_RING ? outlines(i, times) : either(i, times);
+    for (i = 0; ok && i < SIGNS; i++) if (sign[i].sheet == which && sign[i].y + sign[i].h <= sheet[which].h) ok = which == HD_EDIT ? edit_frame(i, times) : sign[i].how >= SQUARE ? layers(i, times) : which == HD_CARD || which == HD_DONE ? card_piece(i, times) : which == HD_TITLES ? title_piece(i, times) : which == HD_PHRASES || which == HD_NARROW ? phrases(i, times) : sign[i].how == LOCAL ? local(i, times) : sign[i].how == LIGHT ? either(i, times) : sign[i].how ? (sign[i].how != ROUND || (which == HD_SELECT && sign[i].h == 376) ? inked : geometry)(i, times) : DRAWN ? geometry(i, times) : which == HD_RING ? outlines(i, times) : either(i, times);
     for (i = 0; ok && i < SIGNS; i++) if ((which == HD_RANK || which == HD_RANKS || which == HD_RESULTS) && sign[i].sheet == which && sign[i].how == SOFT) ok = thin_letters(i, times);
     for (i = 0; ok && i < SIGNS; i++) if (which == HD_SIGNS && sign[i].x == 440 && !sign[i].y) {      /* the 5 of the time goes a little into the 4's place: it would be seen at its side */
         int y, x = (place[i].x + 5 * 24) * times - 1;

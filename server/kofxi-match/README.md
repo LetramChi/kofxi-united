@@ -10,7 +10,7 @@ It knows nothing of the game: any port can use it as it is, and **the one that i
 
 | File | What it is |
 |---|---|
-| `src/index.js` | all of the server: the door (`fetch`) and the room (`MatchRoom`, one Durable Object for each code) |
+| `src/index.js` | all of the server: the door (`fetch`), the room (`MatchRoom`, one Durable Object for each code) and the list of the open ones (`OpenRooms`, one for all) |
 | `wrangler.toml` | its name, and that it has Durable Objects with SQLite, the ones of the free plan |
 | `package.json`, `package-lock.json` | Cloudflare's tool, `wrangler`, always the same version |
 | `deploy.cmd` | puts it on internet. It is what is written below |
@@ -72,6 +72,7 @@ A request is `application/x-www-form-urlencoded`; an answer, lines of `key=value
 | `POST /v1/join` | `code name ver lan pub v6 nat` | `state=ok` and the same of the host; or `error=` `not_found`, `version`, `busy` |
 | `POST /v1/close` | `code token` | `ok=1` |
 | `GET /v1/hall`, a WebSocket | the host: `code token ver`, and `tells=1` to be told who comes to play. Who watches: `code name ver` | what one sends goes to the others: the host's to the one he says (the first byte, 0 for all), the others' only to the host, with the number of who sends it. Text from the host: `X<number>` takes one out, `S0` `S1` spectators off and on, `P0` `P1` a match ends and begins. It closes with 4001 taken out, 4002 the room is over, 4003 it is not to be watched. Nothing is kept |
+| `GET /v1/rooms` | `ver` | the open rooms of that version: `rooms=N`, `others=M` (that wait, of other versions of the same game) and `r0=code\|state\|set\|country\|wins-wins\|watch\|name`... at most 50. state: 0 waits, 1 there are two, 2 they play. No address |
 | `GET /v1/poll` with `live=1` | `code token` | while they play: `state=live watchers=N` and `w0=id\|name\|lan\|pub\|v6`... |
 | `POST /v1/watch` | as `join` | the host; or `error=` `not_found`, `not_started`, `version`, `busy` |
 
@@ -99,6 +100,15 @@ From 0.5.0 on the host opens the hall with `tells=1`, and the server tells him b
 What the server sends by a WebSocket is not a request. A room that waits an hour is so some 12 questions and 6 alarms; 0.4.0 and older ask each second for 2 minutes and each 3 seconds after: some 1,280 an hour.
 The game goes back to asking each 1 to 3 seconds if that line is lost, if nobody answers its "are you there?" (each 40 seconds, 15 to answer), or if the server is an older one, which does not send the first `0 G`.
 The server knows by that same "are you there?" that the PC of a host has gone without a word: after 2 minutes without it the room is closed.
+
+### The open rooms
+
+A room is in the list only if its host asks for it, by his hall's line: `O1`, a tab, the set, a tab, `1` if there is somebody with him, a tab and his name. `O0` takes it out; `C3 2` is how the set goes. The answer is
+`0 O 1`, or `0 O 2` if there is no place: 3 of the same house, 300 in all. The room tells the list only when something in it changes, and each 10 minutes that it is still there; one that says nothing for 30 goes out.
+So an open room is some 6 to 10 requests more, and who looks at the list makes one each time (the game does not ask by itself, and not twice in 3 seconds). The country is what Cloudflare says of who creates the room.
+
+**The first `deploy.cmd` with it** makes the second Durable Object by itself (`v2` in `wrangler.toml`). Games of before go on as they were: they do not know of the list. With a server of before, the new game
+says THE LIST CANNOT BE SEEN NOW, and the rest works.
 
 ## Safety
 

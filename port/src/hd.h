@@ -11,7 +11,8 @@
  * HD_CONTINUE and HD_MASK, HD_SERVICE, HD_OVER: CONTINUE?, CONTINUE SERVICE, GAME OVER. HD_RANK and HD_RANKS: the ranking and its letters.
  * HD_COMES: HERE COMES A NEW CHALLENGER. HD_NEXT: NEXT STAGE. HD_PHRASES: the letters of the winner's phrases and of the scenes' texts, in English and Spanish, 1024 x 1024; HD_NARROW: the arcade's. HD_HOW: HOW TO PLAY, one for each language */
 enum { HD_SIGNS, HD_LETTERS, HD_NAMES, HD_WHEEL, HD_RING, HD_BONES, HD_COMPLETE, HD_LISTS, HD_BATTLE, HD_SCREEN, HD_KEYS, HD_RESULTS, HD_RANKLIST, HD_CSET, HD_PRACTICE, HD_CHALLENGE, HD_BLANK, HD_BACK, HD_CARD, HD_DONE, HD_COMMAND, HD_GALLERY, HD_TITLES, HD_FACES, HD_SELECT, HD_ORDER, HD_WIN, HD_TIME, HD_CLOCK,
-    HD_CONTINUE, HD_MASK, HD_SERVICE, HD_OVER, HD_RANK, HD_RANKS, HD_COMES, HD_NEXT, HD_HOW, HD_HAND, HD_PHRASES, HD_NARROW, HD_ROUND, HD_PORTRAIT = HD_ROUND + 6, HD_SMALL = HD_PORTRAIT + 6, HD_TEAM, HD_GAUGE = HD_TEAM + 8, HD_LOGO = HD_GAUGE + 8, HD_LOGOS, HD_ICONS, HD_FACES1, HD_SHEETS };      /* HD_LOGO: the title's logo, and HD_LOGOS, the small one of the demonstration's fights (logo.c). HD_ICONS: the ranking's faces (portraits.c), in HD_RANK, HD_FACES and HD_FACES1, the first ones of the menus, that is only the game's */
+    HD_CONTINUE, HD_MASK, HD_SERVICE, HD_OVER, HD_RANK, HD_RANKS, HD_COMES, HD_NEXT, HD_HOW, HD_HAND, HD_PHRASES, HD_NARROW, HD_ROUND, HD_EDIT = HD_ROUND + 6, HD_PORTRAIT, HD_SMALL = HD_PORTRAIT + 6, HD_TEAM, HD_GAUGE = HD_TEAM + 8, HD_LOGO = HD_GAUGE + 8, HD_LOGOS, HD_ICONS, HD_FACES1, HD_SHEETS };      /* HD_LOGO: the title's logo, and HD_LOGOS, the small one of the demonstration's fights (logo.c). HD_ICONS: the ranking's faces (portraits.c), in HD_RANK, HD_FACES and HD_FACES1, the first ones of the menus, that is only the game's */
+/* HD_EDIT: the buttons under CHARACTER SETTING's colours and R2 PAUSE, 512 x 96: they are in the drawing behind, that comes in tiles of 32 x 32. Two rows from the screen's line 416, and one from 96 */
 /* HD_ROUND: what is behind a member of the team, of each side, and around the face where each side's cursor is, that goes from one colour to another */
 #define HD_PORTRAITS (HD_SMALL - HD_PORTRAIT)     /* the select screen's faces, those being drawn: portraits.c. One of them in each; and HD_SMALL, its small ones */
 
@@ -20,6 +21,7 @@ enum { HD_SIGNS, HD_LETTERS, HD_NAMES, HD_WHEEL, HD_RING, HD_BONES, HD_COMPLETE,
 /* what the picture has: 0xFFRRGGBB, and 0 where there is nothing; the last three, 0xAARRGGBB. It is copied, the first time (HD_HOW, when it is another) */
 void hd_keep(int which, int w, int h, unsigned (*dot)(int x, int y));
 int hd_kept(int which);
+int hd_tile(unsigned (*dot)(int x, int y));      /* a picture of 32 x 32, 0xAARRGGBB: one of HD_EDIT's? 1 and which, 16 in each row; 0: no */
 unsigned hd_game(int which, int x, int y);       /* a dot of it */
 /* HD_CARD is of this challenge, 0 to 39, in English or Spanish (1); and its dots at the game's size, 512 x 192, 0xAARRGGBB */
 void hd_card(int which, int spanish);
